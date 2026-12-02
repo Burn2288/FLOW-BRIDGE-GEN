@@ -137,13 +137,13 @@ async def test_owner_financial_review_keeps_admin_but_halts_new_economic_actions
         assert (await current_capabilities(conn,owner))['protected_owner']
         assert await conn.fetchval('SELECT halted FROM settings WHERE id=1')
         assert await conn.fetchval('SELECT status FROM payments WHERE id=$1',payment)=='review'
-        assert await conn.fetchval("SELECT count(*) FROM audit_events WHERE target=$1 AND action='financial_review_protected_admin_retained'",payment)==1
+        assert await conn.fetchval("SELECT count(*) FROM audit_events WHERE target=$1 AND action='financial_review_protected_admin_retained'",owner)==1
         with pytest.raises(Rejected):
             await svc.reserve_interaction_on(conn,owner,991234,unlimited=True)
         assert await conn.fetchval('SELECT count(*) FROM interaction_attempts WHERE update_id=991234')==0
     assert not await svc.precheckout(owner,str(payment),100,'RUB')
 
-async def test_halt_blocks_no_interaction_confirmation_and_new_topup(env):
+async def test_sticky_review_blocks_no_interaction_confirmation_and_new_topup(env):
     from dataclasses import replace
     from elevenbot.core import Rejected
     from elevenbot.pricing import Pricing,Request
@@ -151,13 +151,25 @@ async def test_halt_blocks_no_interaction_confirmation_and_new_topup(env):
     from elevenbot.topups import Topups
     pool,cfg,svc,owner=env
     pricing=Pricing(pool,replace(cfg,access_mode='private'),adapters={'fixture':Price()})
-    await pool.execute('UPDATE settings SET halted=true WHERE id=1')
-    with pytest.raises(Rejected,match='остановлен'):
+    from test_platega_db import setup,REMOTE
+    payments,remote,payment,_=await setup(env)
+    await payments.sync(REMOTE)
+    remote.state='DISPUTED'
+    await payments.sync(REMOTE)
+    # A later provider status does not clear the old sticky economic block.
+    remote.state='CONFIRMED'
+    await payments.sync(REMOTE)
+    assert await pool.fetchval('SELECT status FROM payments WHERE id=$1',payment)=='succeeded'
+    await pool.execute('UPDATE settings SET halted=false WHERE id=1')
+    with pytest.raises(Rejected,match='на проверке'):
         await pricing.confirm(owner,uuid4(),991245,lambda *args:None,track_interaction=False)
     topups=Topups(pool,replace(cfg,topup_mode='test',access_mode='private'))
-    with pytest.raises(Rejected,match='остановлено'):
+    with pytest.raises(Rejected,match='на проверке'):
         await topups.quote(owner,100,100,'abcdef123456',test_session=True)
-    assert await pool.fetchval('SELECT count(*) FROM payments')==0
+    assert await pool.fetchval('SELECT count(*) FROM payments')==1
+    import asyncpg
+    with pytest.raises(asyncpg.RaiseError,match='IMMUTABLE_ECONOMIC_HOLD'):
+        await pool.execute("DELETE FROM audit_events WHERE action='financial_review_protected_admin_retained' AND target=$1",owner)
 
 async def test_revoked_admin_cannot_mutate_legacy_broadcast_draft(uninitialized_env):
     from elevenbot.broadcasts import Broadcasts

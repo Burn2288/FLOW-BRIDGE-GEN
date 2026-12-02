@@ -16,6 +16,10 @@ from test_ui import Bot
 
 async def test_private_image_delivery_recovery_keeps_ledger_and_admission(env):
     pool,cfg,_,owner=env
+    from elevenbot.admission_store import set_policy
+    from uuid import uuid4
+    async with pool.acquire() as conn:
+        await set_policy(conn,actor=owner,mode='private',expected_revision=0,operation_id=uuid4(),reason='synthetic private composite policy')
     cfg=replace(cfg,access_mode='private',admin_ids=(100,),pilot_user_ids=(101,),interaction_limit=10)
     adapter=SimpleNamespace(submit_image=AsyncMock(return_value=SimpleNamespace(status=200)),
                             image_result=AsyncMock(return_value=SimpleNamespace(image=MOCK_IMAGE,filename='test.png')),

@@ -26,5 +26,6 @@ async def apply_runtime_acl(conn, runtime):
         await conn.execute(f'REVOKE ALL ON {schema}.http_admin_role_events FROM {role}')
         await conn.execute(f'GRANT SELECT ON {schema}.http_admin_role_events TO {role}')
         await conn.execute(f'REVOKE ALL ON SEQUENCE {schema}.http_admin_role_events_revision_seq FROM {role}')
+        await conn.execute(f'REVOKE TRUNCATE ON {schema}.audit_events FROM {role}')
         for signature in FUNCTIONS:
             await conn.execute(f'GRANT EXECUTE ON FUNCTION {schema}.{signature} TO {role}')

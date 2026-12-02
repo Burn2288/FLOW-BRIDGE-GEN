@@ -220,3 +220,23 @@ BEGIN
   EXECUTE format('GRANT EXECUTE ON FUNCTION %I.r1_receipt_exists(text,uuid,uuid) TO elevenbot_app',s);
  END IF;
 END $install$;
+-- This marker replaces only the old protected-owner financial account block.
+-- It must remain sticky even when a later trusted provider status changes.
+CREATE UNIQUE INDEX r1_protected_admin_economic_hold ON audit_events(target)
+ WHERE action='financial_review_protected_admin_retained';
+CREATE FUNCTION r1_immutable_economic_hold() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF OLD.action='financial_review_protected_admin_retained' THEN
+  RAISE EXCEPTION 'IMMUTABLE_ECONOMIC_HOLD';
+ END IF;
+ RETURN COALESCE(NEW,OLD);
+END $$;
+CREATE TRIGGER r1_economic_hold_immutable BEFORE UPDATE OR DELETE ON audit_events
+ FOR EACH ROW EXECUTE FUNCTION r1_immutable_economic_hold();
+DO $$ BEGIN
+ IF to_regrole('elevenbot_app') IS NOT NULL THEN REVOKE TRUNCATE ON audit_events FROM elevenbot_app; END IF;
+END $$;
+
+DO $pin$ BEGIN
+ EXECUTE format('ALTER FUNCTION %I.r1_immutable_economic_hold() SET search_path=%I,pg_temp',current_schema(),current_schema());
+END $pin$;

@@ -139,6 +139,8 @@ class Service:
             return await self.reserve_interaction_on(c,u,update_id,unlimited=unlimited)
 
     async def reserve_interaction_on(self,c,u,update_id,*,unlimited):
+        from .financial_review import require_economic_admission
+        await require_economic_admission(c,u)
         await c.execute('SELECT pg_advisory_xact_lock(921186)')
         if await c.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'):
             raise Rejected('Запуск временно остановлен.')
@@ -178,6 +180,8 @@ class Service:
         cost=max(1,len(text)*(self.cfg.cost_per_char if mode=='live' else 1))
         async with self.pool.acquire() as c,c.transaction():
             await self.authorize(c,u)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(c,u)
             await c.execute('INSERT INTO quotes(id,user_id,mode,text_content,voice,speed,price,cost_bound,tariff) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',q,u,mode,text,voice,Decimal(str(speed)),price,cost,'retail-v1')
         return q,price
 
@@ -185,6 +189,8 @@ class Service:
         q=uid(q)
         async with self.pool.acquire() as c,c.transaction():
             await self.authorize(c,u)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(c,u)
             await c.fetchrow('SELECT * FROM wallets WHERE user_id=$1 AND mode=$2 FOR UPDATE',u,self.cfg.wallet_mode)
             old=await c.fetchrow('SELECT * FROM jobs WHERE quote_id=$1 AND user_id=$2',q,u)
             if old:return old['id']
@@ -430,6 +436,8 @@ class Service:
         if not self.cfg.payments_enabled or self.cfg.mode=='mock' or self.cfg.payment_backend!='stars': raise Rejected('Покупка временно недоступна.')
         async with self.pool.acquire() as c,c.transaction():
             await self.authorize(c,u)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(c,u)
             if await c.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'): raise Rejected('Покупка временно недоступна.')
             p=uuid.uuid4()
             await c.execute("INSERT INTO payments(id,user_id,amount,credits,currency,tariff,status) VALUES($1,$2,100,10000,'XTR','pack-v1','pending')",p,u)

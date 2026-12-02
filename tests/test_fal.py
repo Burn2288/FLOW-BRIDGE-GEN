@@ -104,10 +104,10 @@ async def test_fal_registered_pilot(env, outcome):
     assert await pilot.grant(owner,100,grant.id)==100
     n=0
 
-    async def send(text=None,callback=None):
+    async def send(text=None,callback=None,chat=100):
         nonlocal n
         n+=1
-        await app.handle(event(n,text,chat=100,callback=callback))
+        await app.handle(event(n,text,chat=chat,callback=callback))
 
     async def screen():
         return bot.messages[(await app.navigation.read(100)).active_id]
@@ -139,13 +139,16 @@ async def test_fal_registered_pilot(env, outcome):
     await send(text='A piano track')
     old=routes(await screen())['Генерировать']
     await send(text='/admin_logout')
-    await send(callback=old)
+    # Retired password logout does not revoke PostgreSQL ADMIN. A genuine
+    # ordinary actor still cannot confirm another user's isolated-pilot quote.
+    guest=await app.svc.identity(101)
+    await app.svc.accept(guest)
+    await send(chat=101,callback=old)
     assert not await pool.fetchval("SELECT 1 FROM clodex_music_jobs WHERE provider='fal'")
     await send(text='/admin')
     await send(text=cfg.admin_password)
     price=0.08
     assert tuple(await pilot.balance(owner))==(100,0)
-    await pool.execute('UPDATE settings SET halted=false WHERE id=1')
     await send(callback=old)
     current=routes(await screen())['Генерировать']
     assert old!=current and '80 токенов' in (await screen())[1]
@@ -153,8 +156,8 @@ async def test_fal_registered_pilot(env, outcome):
     await send(callback=current)
     create=('POST','queue.fal.run',f'/{LYRIA}')
     assert requests.count(create)==0
-    # Re-enable the global halt after acceptance: settlement/recovery must finish.
-    await pool.execute('UPDATE settings SET halted=true WHERE id=1')
+    # The approved isolated music pilot remains independent of the legacy worker halt.
+    assert await pool.fetchval('SELECT halted FROM settings WHERE id=1')
     job=await pool.fetchrow("SELECT id FROM clodex_music_jobs WHERE provider='fal'")
     row=(await app.svc.history(owner,music_providers=['fal']))[0]
     assert (row['id'],row['kind'],row['model_id'],row['status'])==(job['id'],'music:fal',LYRIA,'queued')
@@ -229,7 +232,7 @@ async def test_fal_catalogue_survives_restart_and_partial_refresh(env,tmp_path):
             return httpx.Response(503)
         return httpx.Response(200,json={'models':[entry(LYRIA)],'has_more':False,'next_cursor':None})
 
-    async def send(text=None,callback=None):
+    async def send(text=None,callback=None,chat=100):
         nonlocal n
         n+=1
         await app.handle(event(n,text,callback=callback))

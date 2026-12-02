@@ -80,8 +80,8 @@ class Topups:
         merchant=uid(self.client.cfg.merchant) if self.client.cfg.merchant else UUID(int=0)
         async with self.pool.acquire() as conn,conn.transaction():
             await self.svc.authorize(conn,user)
-            if await conn.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'):
-                raise Rejected('Пополнение временно остановлено.')
+            from .financial_review import require_economic_admission
+            await require_economic_admission(conn,user)
             if self.cfg.topup_mode=='test':
                 from .admin_authority import current_capabilities
                 if await current_capabilities(conn,user) is None:
@@ -140,8 +140,8 @@ class Topups:
             return row  # Already submitted: observation/reconciliation, never redispatch.
         async with self.pool.acquire() as conn,conn.transaction():
             await self.svc.authorize(conn,user)
-            if await conn.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'):
-                raise Rejected('Пополнение временно остановлено.')
+            from .financial_review import require_economic_admission
+            await require_economic_admission(conn,user)
             claimed=await conn.fetchval("""UPDATE topup_orders SET state='creating',next_check_at=now()+interval '1 minute'
                 WHERE payment_id=$1 AND state='new' AND expires_at>now() RETURNING payment_id""",row['id'])
         if claimed:
