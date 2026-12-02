@@ -81,3 +81,9 @@ AUDIT_VERDICT=PASS_PLAN_WITH_OPEN_DECISIONS. План принят главны�
 - **B06:** для будущего VDS rollout нужны owner-supplied actual SHA/config inventory и измерения ресурсного baseline; текущий VDS не проверялся и не менялся. Это блокирует deploy, а не данный документационный Draft.
 
 P0/P1 приоритеты нового scope не являются переносом обязательного функционала на STANDARD. Исходная историческая приёмка81/81 остаётся действительной для своего synthetic scope; готовность R1 отдельно NOT_ACCEPTED до новой процедуры.
+
+## Детальные рекомендуемые параметры DOC-DEEPENING-02
+
+Девять строк выше остаются единственным реестром решений и **не получили owner approval**. Детальные рекомендации наследуют их статус: UI palette/spacing/типографика/подвал — R1-D03 в DESIGN_SYSTEM; FX/markup/bounds/quote TTL и financial-mode compatibility — R1-D04 в FINANCE_CONTRACT; V1/V2 source lineage/refund/debt — R1-D05 там же; poll caps/AND-OR/snapshot/attribution/rates/retention и определения точных метрик — R1-D06 в COMMUNICATION/BACKEND/DATA; manual reason/preview/100000 cap — R1-D07 в FINANCE; legal hashes/consent/cooldown/report MIME/retention/notification selector — R1-D08 в OPERATIONS; credentials write/rotate, encrypted store/egress/DSL/budgets — R1-D09 в PROVIDER/BACKEND/API/DATA. Это конкретные предложения для review, не предоставление права писателю выбрать другие параметры во время реализации.
+
+[CONTRACT_INDEX](CONTRACT_INDEX.md) задаёт приоритет и терминологию; при расхождении краткого обзора и подробного DTO авторские документы должны быть согласованы до реализации. Точный roster и реальный Global_admin ID предоставляются владельцем приватно; пример/макет не подставляет настоящие ID или ключи. Безопасный native launch остаётся недоказанным до отдельно разрешённого эксперимента.

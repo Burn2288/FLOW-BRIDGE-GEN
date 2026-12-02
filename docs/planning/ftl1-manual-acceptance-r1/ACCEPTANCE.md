@@ -102,3 +102,7 @@ P0-ворота: безопасный настоящий one-click запуск 
 ## PLAN-CLOSURE-01: уточнение будущего прогона
 
 [LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) детализирует AC02/LX01–LX12, все NOT_RUN. [FIRST_IMPLEMENTATION_BATCH](FIRST_IMPLEMENTATION_BATCH.md) задаёт промежуточный выход только R1-02/03/04/05/07. Рекомендации DECISIONS ещё не утверждены: после их принятия дополнить AC08 периодами24ч/7дней/30дней/всё время с bounded запросами; AC18 — тестовой ставкой5% и согласованной cutoff-схемой; AC20 — single-operation bound100000 tokens и отрицательными100001/0/negative cases; AC22 — текстом и изображениями с approved MIME/size/count, owned read/IDOR и safe storage; AC12 — тремя templates sync JSON, async JSON create/poll и multipart. Эти параметры не являются выполненными тестами или уже действующими ограничениями.
+
+## Детальная трассировка DOC-DEEPENING-02
+
+[TRACEABILITY](TRACEABILITY.md) связывает все64 исходных G-ID с контрактами,26 parent и точными child ID из [ROADMAP](ROADMAP.md). Базовые AC01–AC26 и восемь критических срезов остаются; экранные/сервисные/числовые negative cases в деталях обязательны в соответствующих задачах. [CONTRACT_INDEX](CONTRACT_INDEX.md) задаёт приоритет API/data/subject/UX контрактов. Все execution outcomes по-прежнему NOT_RUN; макеты, JSON-примеры и нарисованные графики — документационные, не результаты Telegram/VDS/платежей.

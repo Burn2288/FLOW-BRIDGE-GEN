@@ -1,5 +1,25 @@
 # FTL1-MANUAL-ACCEPTANCE-R1 — документационный пакет
 
+**Текущий результат: READY_FOR_DETAILED_DOCUMENTATION_AUDIT.** DOC-DEEPENING-02 подготовлен на100% по запрошенным документационным выходам S1–S5; это не принятие будущей реализации. IMPLEMENTATION_AUTHORIZED=NO, VDS_CHANGES_AUTHORIZED=NO, MERGE_AUTHORIZED=NO.
+
+| Направление | Документационный прогресс | Проверяемый объём |
+|---|---|---|
+| S1 Telegram |100% |64 уникальных screen/menu ID, включая24 студийных экрана; callback contracts и точные шаблоны |
+| S2 оба Mini App |100% |38 user screens,84 admin screens (включая явно названные drawers/confirm views),22 design components и документационные wireframes |
+| S3 Backend/API/Data |100% |18 серверных BC-границ с операциями,126 уникальных method-route предложений,43 логические DM-сущности (не43 новые таблицы) |
+| S4 предметные |100% |4 контракта;46 функций:14 FC,9 PT,10 CM,13 OS. Это детализация общих BC, не дополнительные независимые backend-сервисы |
+| S5 Roadmap |100% |26 неизменённых parents,130 уникальных children, ацикличный DAG,64/64 исходных требования в TRACEABILITY |
+
+Все детальные документы доступны из [CONTRACT_INDEX](CONTRACT_INDEX.md). Дополнительные проверки подготовки: уникальность screen/BC/API/DM/child IDs;126 уникальных HTTP method-route пар; exact trace64 и сохранённые parent links; таблицы Markdown, синтетические JSON illustrations и5 исходных SHA256. Проверены и согласованы namespace work IDs/канонические kind, live-only task wallet против legacy demo, pending numeric admin assignments без phantom account, custom topup, credential write без plaintext readback, финансовый lineage, единые notification selector/state/event и exact activity aggregates. Ни одно из этих описаний не является выполненной миграцией или тестом runtime.
+
+Оставшиеся реальные входы/решения: утверждение девяти рекомендованных групп, приватный roster/Global_admin; поддерживаемый native launch и отдельное разрешение эксперимента; admin origin; UI tokens/подменю; commercial FX/limits и финансовый cutoff; metric/click/consent/retention параметры; report MIME/limits/legal publication/test targets; encrypted-secret storage/egress/recovery. Конкретные рекомендации и примеры уже даны, их не заменять скрытым выбором при программировании. После передачи подробной документации остановиться.
+
+
+**Текущая фаза DOC-DEEPENING-02: DOCUMENTATION_REFINEMENT.** PLAN-CLOSURE-01 принят главным аудитором как основа; уточнение требует подробных инженерных контрактов до разработки. IMPLEMENTATION_AUTHORIZED=NO, VDS_CHANGES_AUTHORIZED=NO, MERGE_AUTHORIZED=NO. Предыдущие статусы ниже — история документационных этапов, не разрешения.
+
+[CONTRACT_INDEX](CONTRACT_INDEX.md) — единая навигация S1–S5, терминология, владельцы общих контрактов и порядок применения SPEC/TASKLIST/API/DATA/ROADMAP без конкурирующих источников истины. [Исходное DOC-DEEPENING-02](sources/DOC_DEEPENING_02.md) сохранено побайтно.
+
+
 **Текущий результат PLAN-CLOSURE-01: READY_FOR_OWNER_DECISION_AND_IMPLEMENTATION_AUTHORIZATION.** AUDIT_VERDICT=PASS_PLAN_WITH_OPEN_DECISIONS; IMPLEMENTATION_AUTHORIZED=NO. Предыдущий READY_FOR_FTL1_R1_PLAN_REVIEW ниже сохранён как этап подготовки основы, не текущая авторизация.
 
 Добавлены [LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) — точный протокол, PREPARED_NOT_RUN — и [FIRST_IMPLEMENTATION_BATCH](FIRST_IMPLEMENTATION_BATCH.md) для R1-02/03/04/05/07. Все девять рекомендаций в [DECISIONS](DECISIONS.md) имеют статус RECOMMENDED_PENDING_OWNER_APPROVAL. [Исходное распоряжение](sources/PLAN_CLOSURE_01.md) сохранено побайтно.

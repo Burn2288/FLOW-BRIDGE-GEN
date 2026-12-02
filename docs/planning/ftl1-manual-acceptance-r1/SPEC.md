@@ -172,3 +172,7 @@ Notification route: event type → default group + optional override/topic/disab
 Ответ новой сущности: stable ID, state, revision, updated_at, безопасная audit reference. Read list ограничен cursor/limit; не загружать всю историю. Preview фиксирует fingerprint payload и текущую версию. Повтор confirm с тем же ключом и payload возвращает прежний результат, с иным payload —409. Предметные данные, audit и event/outbox записываются атомарно; provider I/O выполняется вне денежной транзакции с durable dispatch identity. Secrets и лишние персональные данные исключаются из API/UI/logs.
 
 VDS, upgrade, backup, ресурсы и preflight описаны в [CHANGE_MAP](CHANGE_MAP.md); выполнять эти действия автоматически в данной фазе нельзя.
+
+## Детальные инженерные контракты DOC-DEEPENING-02
+
+[CONTRACT_INDEX](CONTRACT_INDEX.md) раскрывает этот scope в Telegram UX, пользовательские/admin экраны, design system, backend/API/data и предметные контракты. Они конкретизируют существующие требования, не уменьшают22 направления/64 GAP/26 parent задач и не разрешают runtime. Полные предлагаемые routes/DTO и data constraints теперь задаются API_CONTRACTS/DATA_MODEL, а N10 выше сохраняется как обзор предыдущего этапа. TASKLIST владеет parents, ROADMAP — только child breakdown; TRACEABILITY подтверждает каждую исходную G-строку.

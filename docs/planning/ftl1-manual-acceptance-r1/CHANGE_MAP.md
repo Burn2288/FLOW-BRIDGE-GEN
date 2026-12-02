@@ -22,8 +22,8 @@
 | `POST /api/v1/session`, `DELETE /api/v1/session` | Signed Telegram identity и текущие сессии; R1-02 добавляет доказанную launch-схему и admin-origin/session isolation. Не принимать user ID URL или initDataUnsafe за login. |
 | `GET /api/v1/catalogue`, `/wallet`, `/profile`, `GET/PUT /api/v1/settings` | Общие источники user data; расширить UI/политику допуска и типизированные настройки без второго состояния. |
 | `GET /api/v1/admin/capabilities` | Текущие роли/права; проект перехода R1-03 к равным рабочим правам и защите Global_admin. |
-| `GET /api/v1/admin/model-visibility`, `POST .../{preview|confirm}` | Использовать существующие version/audit/CAS patterns для R1-14; не выдавать slice видимости за управление всеми capability. |
-| `GET /api/v1/admin/flux-tariff`, `POST .../{preview|confirm}` | Узкий D-02 disposable FLUX; широкие model/markup/currency операции ещё не разрешены этим endpoint. R1-15 требует нового согласованного контракта. |
+| `GET /api/v1/admin/model-visibility`, `POST .../{preview\|confirm}` | Использовать существующие version/audit/CAS patterns для R1-14; не выдавать slice видимости за управление всеми capability. |
+| `GET /api/v1/admin/flux-tariff`, `POST .../{preview\|confirm}` | Узкий D-02 disposable FLUX; широкие model/markup/currency операции ещё не разрешены этим endpoint. R1-15 требует нового согласованного контракта. |
 | `GET /api/v1/admin/operations`, `/admin/objects/{section}` | Текущие read DTO/агрегаты; R1-08/13 расширяют definitions, фильтры, freshness/balance semantics. |
 | `GET/POST /api/v1/support`, `GET /api/v1/admin/support`, `POST /api/v1/admin/support/reply` | Сохранить owner isolation и operator workflow; добавить общий cooldown/report-ban и настройки только после R1-22. |
 | `GET /api/v1/referral`, `/referral/finances` | Существующая attribution и spend-reward history; версия top-up policy и новая projection R1-18. |
@@ -103,3 +103,7 @@ HTTP quote/job команды дополнительно подключаютс�
 ## PLAN-CLOSURE-01: уточнение контуров
 
 [Первый batch](FIRST_IMPLEMENTATION_BATCH.md) детализирует только R1-02/03/04/05/07 и порядок schema/cutover. [Launch experiment](LAUNCH_EXPERIMENT.md) — подготовленный протокол, не выполненная операция. Девять рекомендаций DECISIONS ожидают владельца; финансовый cutoff с funding lineage остаётся будущим R1-18, не частью foundation batch. Для рекомендованных изображений обращений R1-22 дополнит MIME/size/count, owner-scoped storage/media retrieval, безопасный preview и migration contract; существующее отклонение attachments не выдаётся за реализованную поддержку.
+
+## Подробные контракты DOC-DEEPENING-02
+
+[CONTRACT_INDEX](CONTRACT_INDEX.md) связывает существующие seams этой карты с конкретными предлагаемыми API/DTO/сущностями и UX. DATA_MODEL сопоставляет расширения с действующей схемой, не заменяя users/wallets/ledger/catalog/jobs. Порядок schema/cutover в ROADMAP и FIRST_IMPLEMENTATION_BATCH должен сохранять upgrade/rollback ограничения этой карты. В этой фазе созданы только Markdown/ссылки; будущие таблицы и исполняемые маршруты не существуют от одного описания.
