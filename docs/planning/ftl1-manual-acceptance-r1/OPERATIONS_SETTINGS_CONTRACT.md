@@ -1,5 +1,19 @@
 # Предметный контракт юридических документов, репортов и уведомлений
 
+## DOC-OWNER-CLOSURE-04 — действующая дельта, 02.12.2026
+
+Текущий статус: **READY_FOR_DOCUMENTATION_FREEZE_AUDIT**, только `FUNCTIONAL_TEST`; это подготовка к независимому аудиту, не окончательный freeze. [Распоряжение владельца](sources/DOC_OWNER_CLOSURE_04.md) утверждает продуктовые R1-D01–R1-D09 (9/9); рекомендованные технические параметры согласованы главным аудитором только в делегированных пределах. Точная классификация каждой записи, включая AS_IS и составные условия, — [DECISION_PARAMETERS.json](DECISION_PARAMETERS.json); основания — [DECISIONS](DECISIONS.md). Утверждение продуктовой группы не означает закрытия всех её технических условий.
+
+Исторические `PROPOSED`, `RECOMMENDED_PENDING_OWNER_APPROVAL`, «не утверждено», «до решения» и списки открытых рекомендаций в сохранённом тексте DOC-DEEPENING-02 / DOC-FINALIZATION-03 ниже описывают статус **до** этого распоряжения. Они сохранены для истории и не являются текущими воротами повторного утверждения уже согласованных решений. Неизменённые предметные контракты сохраняют силу как критерии будущей реализации; текущие исключения и уточнения указаны в этой дельте и реестре параметров.
+
+Внешние факты не подтверждены: точный Telegram ID Global_admin, приватные roster/тестовые group/topic IDs, реальные FX/тарифы и секреты, фактическое размещение/восстановление ключей, VDS/DNS/HTTPS и native launch. Архитектура двух доменов утверждена, безопасный однокликовый вход не доказан: `LAUNCH_EXPERIMENT=PREPARED_NOT_RUN`. Новые коммерческие/юридические решения, отсутствующие в распоряжении, не согласуются под видом технических параметров. Реализация, merge, VDS и внешние операции отдельно не разрешены: `IMPLEMENTATION_AUTHORIZED=NO`, `MERGE_AUTHORIZED=NO`, `VDS_MODIFICATION_AUTHORIZED=NO`, `LAUNCH_EXPERIMENT_AUTHORIZED=NO`. Исторические 81/81 не изменены; runtime PASS не заявляется.
+
+D08 утверждает cooldown5мин с изменением ADMIN, до3 изображений по5МиБ и запрет сообщений в closed до явного reopen. F03-S3-007: все новые owner/operator messages в closed отклоняются409 TICKET_CLOSED без записи/доставки/смены статуса; отдельная ADMIN API132 status=open с CAS/reason предшествует следующему сообщению. Отправка никогда автоматически не переоткрывает ticket. Чтение истории остаётся доступным. Report-ban scope и остальные технические границы классифицированы по реестру; юридическая retention/publication и реальные notification targets отдельно не считаются предоставленными.
+
+Адресная приёмка: [AC22 / F03-S3-007](ACCEPTANCE.md#doc-owner-closure-04-ac22--f03-s3-007), AC24 и AT-RECOVERY; машинный lifecycle ticket в [DOMAIN_LIFECYCLES.json](DOMAIN_LIFECYCLES.json). Проверяются bot/user-app/admin/API, stale composer, гонка close/send, отказ без записи/доставки, отдельный ADMIN reopen с CAS и последующий ответ. Это критерии будущего прогона, `NOT_RUN`.
+
+## Сохранённый контракт и история DOC-FINALIZATION-03
+
 BATCH=DOC-DEEPENING-02 / S4 — FUNCTIONAL_TEST. Родительские R1-задачи и исторические владельцы определяются только [TASKLIST](TASKLIST.md); новых исторических номеров этот контракт не назначает.
 
 PROPOSED_FOR_OWNER_REVIEW. IMPLEMENTATION_AUTHORIZED=NO, VDS_CHANGES_AUTHORIZED=NO, MERGE_AUTHORIZED=NO. Все R1-D01–D09 — RECOMMENDED_PENDING_OWNER_APPROVAL; LAUNCH_EXPERIMENT=NOT_RUN. Связи: [SPEC N9](SPEC.md), [DECISIONS](DECISIONS.md), [BACKEND_CONTRACTS](BACKEND_CONTRACTS.md) BC15/16/17/18, [API_CONTRACTS](API_CONTRACTS.md), [DATA_MODEL](DATA_MODEL.md), [ADMIN_MINIAPP_UX_CONTRACT](ADMIN_MINIAPP_UX_CONTRACT.md). Задачи R1-21/22/23/24. Юридическая корректность текста и техническое опубликование — разные действия; план не утверждает юридический текст.

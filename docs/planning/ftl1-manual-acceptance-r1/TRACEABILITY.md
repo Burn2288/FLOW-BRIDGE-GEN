@@ -1,10 +1,10 @@
 # TRACEABILITY — 64 требования владельца
 
-Фаза **DOC-FINALIZATION-03**, уровень **FUNCTIONAL_TEST**. Исходные G01–G64 и 22 направления [GAP_MATRIX](GAP_MATRIX.md) сохранены без новой GAP-инвентаризации. Матрица адресует действующие контракты: SR — [SPEC](SPEC.md), TG — [Telegram](TELEGRAM_UX_CONTRACT.md), U/A — [пользовательский](USER_MINIAPP_UX_CONTRACT.md)/[административный](ADMIN_MINIAPP_UX_CONTRACT.md) UX, BC — [backend](BACKEND_CONTRACTS.md), API — [HTTP](API_CONTRACTS.md), DM — [данные](DATA_MODEL.md), FC/PT-F/CM-F/OS-F — четыре предметных контракта [индекса](CONTRACT_INDEX.md). Конкретные ID ниже являются доказательствами связи; ссылка на документ служит только навигации.
+Фаза **DOC-OWNER-CLOSURE-04**, уровень **FUNCTIONAL_TEST**. Исходные G01–G64 и 22 направления [GAP_MATRIX](GAP_MATRIX.md) сохранены без новой GAP-инвентаризации. Матрица адресует действующие контракты: SR — [SPEC](SPEC.md), TG — [Telegram](TELEGRAM_UX_CONTRACT.md), U/A — [пользовательский](USER_MINIAPP_UX_CONTRACT.md)/[административный](ADMIN_MINIAPP_UX_CONTRACT.md) UX, BC — [backend](BACKEND_CONTRACTS.md), API — [HTTP](API_CONTRACTS.md), DM — [данные](DATA_MODEL.md), FC/PT-F/CM-F/OS-F — четыре предметных контракта [индекса](CONTRACT_INDEX.md). Конкретные ID ниже являются доказательствами связи; ссылка на документ служит только навигации.
 
 Машиночитаемая производная — [TRACEABILITY.json](TRACEABILITY.json): 64 requirements, 130 tasks и reverse_map по реальным адресам, включая каждое действие TGA/UIA. Состав и статусы родителей определяет только TASKLIST; дети, deps и точные критерии — ROADMAP; API/данные/функции не получают вторую authority через эту производную. Все связи определяют обязательный scope будущей проверки, а не утверждают выполненный runtime.
 
-**IMPLEMENTATION_AUTHORIZED=NO; MERGE_AUTHORIZED=NO; VDS_MODIFICATION_AUTHORIZED=NO.** Native launch и LX01–LX12 — NOT_RUN, эксперимент PREPARED_NOT_RUN. Девять R1-D остаются RECOMMENDED_PENDING_OWNER_APPROVAL. Исторические 81/81 не включаются в новую R1-приёмку. AC-Gxx — критерий строки, не новый acceptance registry; обязательны перечисленные AC и все дочерние выходы.
+**IMPLEMENTATION_AUTHORIZED=NO; MERGE_AUTHORIZED=NO; VDS_MODIFICATION_AUTHORIZED=NO.** Native launch и LX01–LX12 — NOT_RUN, эксперимент PREPARED_NOT_RUN. Девять продуктовых R1-D утверждены владельцем (9/9); рекомендованные технические параметры согласованы главным аудитором в делегированных пределах по DECISIONS/DECISION_PARAMETERS.json. Это не закрывает внешние входы, native proof или отдельные разрешения операций. LAUNCH_EXPERIMENT_AUTHORIZED=NO. Исторические 81/81 не включаются в новую R1-приёмку. AC-Gxx — критерий строки, не новый acceptance registry; обязательны перечисленные AC и все дочерние выходы.
 
 ## Адресное покрытие
 
@@ -88,7 +88,7 @@
 | API129 | G13/G14/G48/G50/G51/G53 | Allowlisted audit domain соответствует истории admins/admission/referral/gateways/presets/manual_credit; произвольная универсальная SQL-поверхность не вводится |
 | API130/135 | G39 | Безопасное чтение и удаление только provider draft; опубликованные версии и secret plaintext не меняются |
 | API131/134 | G30; API134 также G33 | История неанонимных ответов и удаление только draft campaign — конкретные ранее заданные controls, не новый продуктовый scope |
-| API132/133 | G56 | Операторский просмотр ticket и CAS open/closed — конкретные действия A79; политика остаётся R1-D08 pending |
+| API132/133 | G56 | Операторский просмотр ticket и CAS open/closed — конкретные действия A79; политика R1-D08 утверждена; closed send → 409, только отдельный ADMIN reopen |
 | API136/137/138 | G42/G41/G55 соответственно | Удаление только capability/route/legal draft; published history сохраняется |
 
 Ни один API/предметная функция/child не оставлен вне G01–G64. Финальные адресные карты содержат 371 Telegram-действие, 996 Mini App действий, 138 API, 46 предметных функций и 130 дочерних задач; все эти множества полностью представлены в reverse_map, бесхозных ID — 0. Все 64 TG, 38 U и 84 A также покрыты. Готовность документа не означает успешное исполнение этих действий.
@@ -97,4 +97,8 @@
 
 26 родителей, 130 детей, 191 разрешаемое ребро, циклов 0; все 26 родительских наборов deps из TASKLIST сохранены. Пять дополнительных технических рёбер и их основания приведены в ROADMAP. Первый пакет R1-02/03/04/05/07: 25 детей, 27 рёбер, внешний предшественник только R1-01.05. Проверка не вводит разрешения на реализацию или эксперимент.
 
-В производной tasks: DOCUMENTATION_PRESENT — только R1-01.01–04 (материал представлен, owner acceptance отсутствует); OWNER_APPROVAL_NOT_GRANTED — R1-01.05; остальные 125 детей — PLANNED. Это различает наличие документа и будущий runtime. Реестр документальной готовности и точные общие evidence ведёт координатор; самопроверка не является независимым глобальным аудитом.
+В производной tasks: DOCUMENTATION_PRESENT — только R1-01.01–04 (материал представлен, приёмка Roadmap главным аудитором отсутствует); OWNER_APPROVAL_NOT_GRANTED — R1-01.05; остальные 125 детей — PLANNED. OWNER_APPROVAL_NOT_GRANTED здесь — исторический статус приёмки полного Roadmap/операционного разрешения, а не статус девяти уже утверждённых продуктовых решений. Это различает наличие документа и будущий runtime. Реестр документальной готовности и точные общие evidence ведёт координатор; самопроверка не является независимым глобальным аудитом.
+
+Основание утверждения: [исходное распоряжение владельца от 02.12.2026](sources/DOC_OWNER_CLOSURE_04.md). Документальная готовность READY_FOR_DOCUMENTATION_FREEZE_AUDIT; freeze не объявлен, Roadmap не принят до независимого аудита главного аудитора.
+
+Остаточные внешние условия, ответственные, блокируемые задачи, этапы и безопасная передача: [реестр S4](CHANGE_MAP.md#doc-owner-closure-04--s4--реестр-остаточных-внешних-условий).

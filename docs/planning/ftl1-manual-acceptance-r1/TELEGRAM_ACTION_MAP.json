@@ -10237,11 +10237,12 @@
           ],
           "operation": "support.ticket.read / support.messages.list; verify replyAllowed",
           "callback_contract_id": "CB17",
-          "access": "verified private-chat actor; own support scope under current policy; report-ban checked on create/reply per BC16; cooldown only new ticket",
+          "access": "verified private-chat actor; own support scope under current policy; report-ban checked on create/reply per BC16; cooldown only new ticket; current ticket status=open required; closed disables reply with reason; stale send→409 TICKET_CLOSED; zero new rows/outbox; no auto-reopen; only separate ADMIN API132 status=open permits next message",
           "errors": [
             "E: invalid/expired/foreign handle → safe TG01/TG02/TG03; owned missing/foreign indistinguishable",
             "E: temporary read failure → same-screen retry; mutation unknown → reconcile saved key",
-            "support.ticket.read; после TG67 создание тоже возвращается в TG68; closed ticket: reply недоступен с объяснением; cooldown не мешает чтению/ответу"
+            "support.ticket.read; после TG67 создание тоже возвращается в TG68; closed ticket: reply недоступен с объяснением; cooldown не мешает чтению/ответу",
+            "TICKET_CLOSED (409): «Обращение закрыто. Ответ возможен после повторного открытия администратором»; no message or delivery created"
           ],
           "repeat": "read/navigation: same authorized snapshot/no-op; mutation: saved key/result only; stale revision 409 → fresh preview, never second charge/ticket/invoice",
           "local_only": false,
@@ -10429,11 +10430,12 @@
           ],
           "operation": "support.ticket.read / support.messages.list; verify replyAllowed",
           "callback_contract_id": "CB17",
-          "access": "verified private-chat actor; own support scope under current policy; report-ban checked on create/reply per BC16; cooldown only new ticket",
+          "access": "verified private-chat actor; own support scope under current policy; report-ban checked on create/reply per BC16; cooldown only new ticket; current ticket status=open required; closed disables reply with reason; stale send→409 TICKET_CLOSED; zero new rows/outbox; no auto-reopen; only separate ADMIN API132 status=open permits next message",
           "errors": [
             "E: invalid/expired/foreign handle → safe TG01/TG02/TG03; owned missing/foreign indistinguishable",
             "E: temporary read failure → same-screen retry; mutation unknown → reconcile saved key",
-            "support.messages.list; 5 сообщений предложено, порядок по timestamp+ID; empty: «Ответов пока нет.»; только safe text/owned media"
+            "support.messages.list; 5 сообщений предложено, порядок по timestamp+ID; empty: «Ответов пока нет.»; только safe text/owned media",
+            "TICKET_CLOSED (409): «Обращение закрыто. Ответ возможен после повторного открытия администратором»; no message or delivery created"
           ],
           "repeat": "read/navigation: same authorized snapshot/no-op; mutation: saved key/result only; stale revision 409 → fresh preview, never second charge/ticket/invoice",
           "local_only": false,
@@ -10564,11 +10566,12 @@
           ],
           "operation": "support.reply.create; owned ticket/state/revision/key + outbox",
           "callback_contract_id": "CB17",
-          "access": "verified private-chat actor; own support scope under current policy; report-ban checked on create/reply per BC16; cooldown only new ticket",
+          "access": "verified private-chat actor; own support scope under current policy; report-ban checked on create/reply per BC16; cooldown only new ticket; current ticket status=open required; closed disables reply with reason; stale send→409 TICKET_CLOSED; zero new rows/outbox; no auto-reopen; only separate ADMIN API132 status=open permits next message",
           "errors": [
             "E: invalid/expired/foreign handle → safe TG01/TG02/TG03; owned missing/foreign indistinguishable",
             "E: temporary read failure → same-screen retry; mutation unknown → reconcile saved key",
-            "support.reply.draft/save/create; preview принятого текста до submit в том же сообщении; empty: «Введите текст ответа.»; закрыто во время ввода → TG69 без отправки"
+            "support.reply.draft/save/create; preview принятого текста до submit в том же сообщении; empty: «Введите текст ответа.»; закрыто во время ввода → TG69 без отправки",
+            "TICKET_CLOSED (409): «Обращение закрыто. Ответ возможен после повторного открытия администратором»; no message or delivery created"
           ],
           "repeat": "read/navigation: same authorized snapshot/no-op; mutation: saved key/result only; stale revision 409 → fresh preview, never second charge/ticket/invoice",
           "local_only": false,
@@ -12639,7 +12642,14 @@
       "unit": "Unicode graphemes",
       "rationale": "Bound labels without splitting emoji; full prompt retained",
       "source": "TELEGRAM_UX_CONTRACT.md#§2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-002",
@@ -12649,7 +12659,14 @@
       "unit": "models/page",
       "rationale": "Bound inline model choices; not owner-mandated library cap",
       "source": "TELEGRAM_UX_CONTRACT.md#§3 TG10/20/30/40",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-003",
@@ -12659,7 +12676,14 @@
       "unit": "events/page",
       "rationale": "Bound history keyboard",
       "source": "TELEGRAM_UX_CONTRACT.md#§4 TG55",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-004",
@@ -12669,7 +12693,14 @@
       "unit": "events/page",
       "rationale": "Bound reward history keyboard",
       "source": "TELEGRAM_UX_CONTRACT.md#§5 TG63",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-005",
@@ -12679,7 +12710,14 @@
       "unit": "tickets/page",
       "rationale": "Bound support list keyboard",
       "source": "TELEGRAM_UX_CONTRACT.md#§5 TG68",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-006",
@@ -12689,7 +12727,14 @@
       "unit": "messages/page",
       "rationale": "Bound support thread text and timestamp+ID ordering",
       "source": "TELEGRAM_UX_CONTRACT.md#§5 TG70",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-007",
@@ -12699,7 +12744,14 @@
       "unit": "timezone",
       "rationale": "Explicit date timezone until owner selection",
       "source": "TELEGRAM_UX_CONTRACT.md#§1",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-008",
@@ -12709,7 +12761,14 @@
       "unit": "hours",
       "rationale": "Bound lifetime of read handles; authority still rechecked",
       "source": "TELEGRAM_UX_CONTRACT.md#§9 CB01/CB02",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-009",
@@ -12719,7 +12778,14 @@
       "unit": "minutes",
       "rationale": "Bound mutation handle lifetime; never extends quote expiry",
       "source": "TELEGRAM_UX_CONTRACT.md#§9 CB03–CB18",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-010",
@@ -12729,7 +12795,14 @@
       "unit": "random bytes",
       "rationale": "Proposed opaque base64url handle; 32 encoded chars and r1: prefix remain below platform limit",
       "source": "TELEGRAM_UX_CONTRACT.md#§9",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-011",
@@ -12739,7 +12812,14 @@
       "unit": "one row / two buttons",
       "rationale": "Proposed placement; labels and role restrictions already required",
       "source": "TELEGRAM_UX_CONTRACT.md#§7",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-012",
@@ -12749,7 +12829,14 @@
       "unit": "menu layout",
       "rationale": "Concrete proposed subdivision of five required top-level entries",
       "source": "TELEGRAM_UX_CONTRACT.md#§2/§4/§5",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-013",
@@ -12759,7 +12846,14 @@
       "unit": "HTTPS origin",
       "rationale": "Proposed separate scope; DNS/certificate/native proof remain external gates",
       "source": "TELEGRAM_UX_CONTRACT.md#§7",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D02",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-014",
@@ -12769,7 +12863,14 @@
       "unit": "basis points",
       "rationale": "Test recommendation only; published policy must govern displayed terms",
       "source": "TELEGRAM_UX_CONTRACT.md#§10 D05 / TG64",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-015",
@@ -12779,7 +12880,14 @@
       "unit": "internal tokens",
       "rationale": "Proposed test cap; no Telegram user credit action",
       "source": "TELEGRAM_UX_CONTRACT.md#§10 D07",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-016",
@@ -12789,7 +12897,14 @@
       "unit": "minutes",
       "rationale": "Proposed common bot/app cooldown; range and zero-off require owner choice",
       "source": "TELEGRAM_UX_CONTRACT.md#§10 D08 / TG66",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-017",
@@ -12799,7 +12914,14 @@
       "unit": "client fallback mapping",
       "rationale": "Fallback itself is already an owner requirement; pending detail is installed-library serialization and client support matrix, not renewed approval of fallback",
       "source": "TELEGRAM_UX_CONTRACT.md#§1 / §10",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     }
   ]
 }

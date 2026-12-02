@@ -1,7 +1,7 @@
 {
-  "phase": "DOC-FINALIZATION-03",
-  "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-  "interpretation": "182 source-addressed records/groups, not182 distinct decisions. Aliases preserve provenance; all9 owner cards pending. Existing requirement/baseline/technical bounds are classified, not reapproved. related_decision_ids share dependency, no approval.",
+  "phase": "DOC-OWNER-CLOSURE-04",
+  "status": "CLASSIFIED_WITH_EXPLICIT_EXTERNAL_CONDITIONS",
+  "interpretation": "182 source-addressed records/groups, not 182 distinct decisions. Product decisions approved 9/9. Record status and component_statuses distinguish owner approval, delegated technical approval, AS_IS and unresolved external/policy/operation conditions. Compound components do not increase the 182 record count. Approval is documentation-only, never execution authorization. Original values/units/sources/decision IDs and aliases are preserved.",
   "parameters": [
     {
       "parameter_id": "RP-S1-001",
@@ -11,8 +11,15 @@
       "unit": "Unicode graphemes",
       "rationale": "Bound labels without splitting emoji; full prompt retained",
       "source": "TELEGRAM_UX_CONTRACT.md#§2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-002",
@@ -22,8 +29,15 @@
       "unit": "models/page",
       "rationale": "Bound inline model choices; not owner-mandated library cap",
       "source": "TELEGRAM_UX_CONTRACT.md#§3 TG10/20/30/40",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-003",
@@ -33,8 +47,15 @@
       "unit": "events/page",
       "rationale": "Bound history keyboard",
       "source": "TELEGRAM_UX_CONTRACT.md#§4 TG55",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-004",
@@ -44,8 +65,15 @@
       "unit": "events/page",
       "rationale": "Bound reward history keyboard",
       "source": "TELEGRAM_UX_CONTRACT.md#§5 TG63",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-005",
@@ -55,8 +83,15 @@
       "unit": "tickets/page",
       "rationale": "Bound support list keyboard",
       "source": "TELEGRAM_UX_CONTRACT.md#§5 TG68",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-006",
@@ -66,8 +101,15 @@
       "unit": "messages/page",
       "rationale": "Bound support thread text and timestamp+ID ordering",
       "source": "TELEGRAM_UX_CONTRACT.md#§5 TG70",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-007",
@@ -77,8 +119,15 @@
       "unit": "timezone",
       "rationale": "Explicit date timezone until owner selection",
       "source": "TELEGRAM_UX_CONTRACT.md#§1",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-008",
@@ -88,8 +137,15 @@
       "unit": "hours",
       "rationale": "Bound lifetime of read handles; authority still rechecked",
       "source": "TELEGRAM_UX_CONTRACT.md#§9 CB01/CB02",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-009",
@@ -99,8 +155,15 @@
       "unit": "minutes",
       "rationale": "Bound mutation handle lifetime; never extends quote expiry",
       "source": "TELEGRAM_UX_CONTRACT.md#§9 CB03–CB18",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-010",
@@ -110,8 +173,15 @@
       "unit": "random bytes",
       "rationale": "Proposed opaque base64url handle; 32 encoded chars and r1: prefix remain below platform limit",
       "source": "TELEGRAM_UX_CONTRACT.md#§9",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-011",
@@ -121,8 +191,15 @@
       "unit": "one row / two buttons",
       "rationale": "Proposed placement; labels and role restrictions already required",
       "source": "TELEGRAM_UX_CONTRACT.md#§7",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-012",
@@ -132,8 +209,15 @@
       "unit": "menu layout",
       "rationale": "Concrete proposed subdivision of five required top-level entries",
       "source": "TELEGRAM_UX_CONTRACT.md#§2/§4/§5",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-013",
@@ -143,8 +227,15 @@
       "unit": "HTTPS origin",
       "rationale": "Proposed separate scope; DNS/certificate/native proof remain external gates",
       "source": "TELEGRAM_UX_CONTRACT.md#§7",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D02",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-014",
@@ -154,8 +245,15 @@
       "unit": "basis points",
       "rationale": "Test recommendation only; published policy must govern displayed terms",
       "source": "TELEGRAM_UX_CONTRACT.md#§10 D05 / TG64",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-015",
@@ -165,8 +263,15 @@
       "unit": "internal tokens",
       "rationale": "Proposed test cap; no Telegram user credit action",
       "source": "TELEGRAM_UX_CONTRACT.md#§10 D07",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-016",
@@ -176,8 +281,15 @@
       "unit": "minutes",
       "rationale": "Proposed common bot/app cooldown; range and zero-off require owner choice",
       "source": "TELEGRAM_UX_CONTRACT.md#§10 D08 / TG66",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S1-017",
@@ -187,8 +299,15 @@
       "unit": "client fallback mapping",
       "rationale": "Fallback itself is already an owner requirement; pending detail is installed-library serialization and client support matrix, not renewed approval of fallback",
       "source": "TELEGRAM_UX_CONTRACT.md#§1 / §10",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-001",
@@ -219,8 +338,15 @@
       "unit": "sRGB HEX/alpha",
       "rationale": "Сохраняет тёмно-синее направление оригинального референса; не pixel sampling.",
       "source": "DESIGN_SYSTEM.md#палитра-и-семантика",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-002",
@@ -244,8 +370,15 @@
       "unit": "sRGB HEX",
       "rationale": "Сохраняет существующий выбор темы; будущая проверка контраста отдельно.",
       "source": "DESIGN_SYSTEM.md#палитра-и-семантика",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-003",
@@ -261,8 +394,15 @@
       "unit": "CSS family",
       "rationale": "Системный fallback без нового обязательного сетевого ресурса; Inter только доступный лицензированный local.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-004",
@@ -305,8 +445,15 @@
       "unit": "px / px / font-weight",
       "rationale": "Читаемые русские labels и денежные единицы на mobile/desktop.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-005",
@@ -316,8 +463,15 @@
       "unit": "px",
       "rationale": "Предотвращает нежелательный mobile zoom.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-006",
@@ -338,8 +492,15 @@
       "unit": "px",
       "rationale": "Единая шкала для обоих Mini App.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-007",
@@ -357,8 +518,15 @@
       "unit": "px",
       "rationale": "Согласует формы и карточки без новых визуальных решений.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-008",
@@ -374,8 +542,15 @@
       "unit": "px",
       "rationale": "Скруглённые панели соответствуют направлению референса.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-009",
@@ -397,8 +572,15 @@
       "unit": "CSS px",
       "rationale": "Читаемые controls и касание на телефоне.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-010",
@@ -413,8 +595,15 @@
       "unit": "px",
       "rationale": "Focus различим без декоративного свечения.",
       "source": "DESIGN_SYSTEM.md#доступность-и-будущая-проверка",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-011",
@@ -441,8 +630,15 @@
       "unit": "deg / percent / px",
       "rationale": "Тонкая cyan/violet обводка оригинального направления.",
       "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-012",
@@ -468,8 +664,15 @@
       "unit": "deg / percent",
       "rationale": "Объём панели без яркого neon.",
       "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-013",
@@ -483,8 +686,15 @@
       "unit": "CSS shadow",
       "rationale": "Одна выделенная статистическая карточка, сдержанная глубина.",
       "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-014",
@@ -499,8 +709,15 @@
       "unit": "ms",
       "rationale": "Короткие переходы без бесконечной пульсации.",
       "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-015",
@@ -513,8 +730,15 @@
       "unit": "label set",
       "rationale": "Не создаёт конкурирующие пять вкладок; нет Back на главной.",
       "source": "DESIGN_SYSTEM.md#навигация-графики-и-modal",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-016",
@@ -527,8 +751,15 @@
       "unit": "px",
       "rationale": "Те же существующие разделы, безопасная ширина контента.",
       "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-017",
@@ -542,8 +773,15 @@
       "unit": "px",
       "rationale": "Формы линейны, overview может иметь колонки.",
       "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-018",
@@ -582,8 +820,15 @@
       "unit": "CSS px / columns",
       "rationale": "Сохраняет все обязательные поля без горизонтального scroll.",
       "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-019",
@@ -598,8 +843,15 @@
       "unit": "px / formula",
       "rationale": "Inset не суммируется дважды; confirm не перекрыт клавиатурой/footer.",
       "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-020",
@@ -618,8 +870,15 @@
       "unit": "SVG units",
       "rationale": "Outline и русская подпись; не emoji-only.",
       "source": "DESIGN_SYSTEM.md#навигация-графики-и-modal",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-021",
@@ -629,8 +888,15 @@
       "unit": "percent",
       "rationale": "Не скрывает grid и значения; разные unit не делят ось.",
       "source": "DESIGN_SYSTEM.md#навигация-графики-и-modal",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-022",
@@ -647,8 +913,15 @@
       "unit": "ratio / percent / CSS px",
       "rationale": "Будущий проверяемый критерий, не измеренный runtime PASS.",
       "source": "DESIGN_SYSTEM.md#доступность-и-будущая-проверка",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-023",
@@ -658,8 +931,15 @@
       "unit": "Unicode graphemes",
       "rationale": "Полный prompt остаётся в U14; текущее значение только рекомендация D03.",
       "source": "USER_MINIAPP_UX_CONTRACT.md#схемы-и-поведенческие-границы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-024",
@@ -672,8 +952,15 @@
       "unit": "font px / line px",
       "rationale": "Снижает риск переполнения заголовка.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-025",
@@ -683,8 +970,15 @@
       "unit": "HTTPS origin",
       "rationale": "Отдельный admin scope; окончательный origin зависит от безопасного launch gate.",
       "source": "ADMIN_MINIAPP_UX_CONTRACT.md#общие-правила-реестра",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "UI_ACTION_MAP.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "UI_ACTION_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D02",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-001",
@@ -693,10 +987,17 @@
       "unit": "items",
       "rationale": "Bounded default lists",
       "source": "API_CONTRACTS.md#формат-права-совместимость",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 20,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-002",
@@ -705,10 +1006,17 @@
       "unit": "items",
       "rationale": "Bounded requests",
       "source": "API_CONTRACTS.md#формат-права-совместимость",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 100,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-003",
@@ -717,10 +1025,17 @@
       "unit": "items",
       "rationale": "Bounded history scans",
       "source": "API_CONTRACTS.md#формат-права-совместимость",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 50,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-004",
@@ -729,10 +1044,17 @@
       "unit": "items",
       "rationale": "Owner requirement maximum5; default5 recommendation",
       "source": "API_CONTRACTS.md / API57",
-      "status": "OWNER_REQUIREMENT_MAX5_DEFAULT_RECOMMENDED",
+      "status": "OWNER_APPROVED_PRODUCT",
       "classification": "MIXED_REQUIREMENT_AND_RECOMMENDATION",
       "recommended_value": 5,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "OWNER_REQUIREMENT_MAX5_DEFAULT_RECOMMENDED",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-005",
@@ -741,10 +1063,17 @@
       "unit": "minutes",
       "rationale": "Bound immutable confirmation lifetime",
       "source": "DATA_MODEL.md / DM42",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 10,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-006",
@@ -753,10 +1082,17 @@
       "unit": "minutes",
       "rationale": "Pending quote lifetime; baseline5 retained until approval",
       "source": "DATA_MODEL.md / DM42",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "OWNER_APPROVED_PRODUCT",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 10,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-007",
@@ -765,10 +1101,17 @@
       "unit": "minutes",
       "rationale": "Target and before balance stale protection",
       "source": "DATA_MODEL.md / DM42",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 5,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-008",
@@ -777,10 +1120,17 @@
       "unit": "internal units per command",
       "rationale": "Bound functional test manual credit",
       "source": "BACKEND_CONTRACTS.md / BC13",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "OWNER_APPROVED_PRODUCT",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 100000,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-009",
@@ -789,13 +1139,20 @@
       "unit": "characters",
       "rationale": "Auditable manual justification",
       "source": "API_CONTRACTS.md / CreditPreview",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         5,
         500
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-010",
@@ -804,13 +1161,20 @@
       "unit": "characters",
       "rationale": "Auditable authority/config changes",
       "source": "API_CONTRACTS.md / ReasonRevision",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         1,
         200
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D01",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-011",
@@ -819,13 +1183,20 @@
       "unit": "characters",
       "rationale": "Stable key size",
       "source": "API_CONTRACTS.md / ProviderDraft",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         1,
         64
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-012",
@@ -834,13 +1205,20 @@
       "unit": "characters",
       "rationale": "Readable bounded title",
       "source": "API_CONTRACTS.md / ProviderDraft",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         1,
         100
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-013",
@@ -849,13 +1227,20 @@
       "unit": "characters",
       "rationale": "Bound operator labels",
       "source": "API_CONTRACTS.md / SegmentDraft, CampaignDraft",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         1,
         100
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-014",
@@ -864,13 +1249,20 @@
       "unit": "characters",
       "rationale": "Telegram-supported bounded question",
       "source": "API_CONTRACTS.md / PollContent",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         1,
         200
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-015",
@@ -879,13 +1271,20 @@
       "unit": "options",
       "rationale": "Recommendation capped by verified actual Telegram platform",
       "source": "API_CONTRACTS.md / PollContent",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         2,
         10
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-016",
@@ -894,13 +1293,20 @@
       "unit": "characters",
       "rationale": "Telegram-supported bounded labels",
       "source": "API_CONTRACTS.md / PollContent",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         1,
         100
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-017",
@@ -909,13 +1315,20 @@
       "unit": "basis points",
       "rationale": "0 disables future reward; not chosen active rate",
       "source": "API_CONTRACTS.md / ReferralPolicyDraft",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         0,
         10000
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-018",
@@ -924,13 +1337,20 @@
       "unit": "characters",
       "rationale": "Bound safe legal editing/render",
       "source": "API_CONTRACTS.md / LegalDraft",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         1,
         200000
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-019",
@@ -945,7 +1365,14 @@
         1,
         2000
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "AS_IS_BASELINE",
+      "approval_basis": {
+        "source": "API_CONTRACTS.md / SupportCreate",
+        "decision_id": "R1-D08",
+        "authority": "existing baseline; recorded without reapproval",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-020",
@@ -957,7 +1384,14 @@
       "status": "AS_IS_BASELINE",
       "classification": "EXISTING_CONTRACT_BOUND",
       "recommended_value": 8000,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "AS_IS_BASELINE",
+      "approval_basis": {
+        "source": "API_CONTRACTS.md / SupportCreate",
+        "decision_id": "R1-D08",
+        "authority": "existing baseline; recorded without reapproval",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-021",
@@ -966,10 +1400,17 @@
       "unit": "seconds",
       "rationale": "Recommended5min common bot/app cooldown",
       "source": "DATA_MODEL.md / DM36",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "OWNER_APPROVED_PRODUCT",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 300,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-022",
@@ -978,13 +1419,20 @@
       "unit": "seconds, step60",
       "rationale": "0 off; wire minutes0..1440; exact×60 adapter",
       "source": "DATA_MODEL.md / DM36",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         0,
         86400
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-023",
@@ -993,14 +1441,21 @@
       "unit": "MIME allowlist",
       "rationale": "Owned image-only recommendation",
       "source": "DATA_MODEL.md / DM36",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": [
         "image/jpeg",
         "image/png",
         "image/webp"
       ],
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-024",
@@ -1009,10 +1464,17 @@
       "unit": "files per message",
       "rationale": "Bound attachments",
       "source": "DATA_MODEL.md / DM36",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "OWNER_APPROVED_PRODUCT",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 3,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-025",
@@ -1021,10 +1483,17 @@
       "unit": "bytes per image",
       "rationale": "5MiB bound",
       "source": "DATA_MODEL.md / DM36",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "OWNER_APPROVED_PRODUCT",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 5242880,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-026",
@@ -1033,10 +1502,17 @@
       "unit": "pixels",
       "rationale": "20MP decompression bound",
       "source": "DATA_MODEL.md / DM36",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 20000000,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-027",
@@ -1045,10 +1521,17 @@
       "unit": "policy",
       "rationale": "Recommended closed conversation read-only until operator reopens",
       "source": "BACKEND_CONTRACTS.md#уточнение-адресных-транспортных-границ-doc-finalization-03",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "OWNER_APPROVED_PRODUCT",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": "reject409_until_reopened",
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-028",
@@ -1057,10 +1540,17 @@
       "unit": "seconds",
       "rationale": "Рекомендация: inactive staged secret без единой DB/version/job reference удалять не раньше часа после staging; час даёт окно recovery DB bind. Альтернатива24ч при ручном recovery; referenced/pinned secret не удалять независимо от возраста.",
       "source": "DATA_MODEL.md / DM10; API_CONTRACTS.md / RP-S3-028",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 3600,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-029",
@@ -1069,10 +1559,17 @@
       "unit": "seconds",
       "rationale": "Сохранить existing SESSION_SECONDS=600 для user/admin bearer, без sliding prolongation от polling; fresh launch после expiry. Это рекомендация сохранить baseline, не утверждение native launch. Альтернатива300с при приоритете меньшего окна утечки; роли/admission всё равно fresh DB на каждом действии.",
       "source": "miniapp/backend/web.py:24,111–124; DATA_MODEL.md / DM05",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 600,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D02",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-030",
@@ -1081,10 +1578,17 @@
       "unit": "seconds",
       "rationale": "Рекомендация: staged unbound owned upload expires_at=created_at+1ч; attached upload выходит из staging TTL и живёт по отдельной support/media retention policy. Альтернатива24ч для длинной формы ценой хранения; финансовые/work/message metadata не удаляются.",
       "source": "DATA_MODEL.md / DM38; API_CONTRACTS.md / RP-S3-030",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "recommended_value": 3600,
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S3-031",
@@ -1093,7 +1597,7 @@
       "unit": "seconds and attempts; separate campaign/notification profiles",
       "rationale": "Lease120с покрывает bounded stage I/O≤60с и outcome commit; heartbeat30с продлевается только текущим fence. Истёкший sending не redispatch: unknown до evidence. Campaign≤3 retries после initial по CM; notification≤5total по OPS; Retry-After приоритетен в24ч deadline. Альтернативаlease180с/heartbeat30с при медленном commit, без увеличения attempts/deadline. Это рекомендации D06 для DM22 и D08 для DM41; не финансовые external-create retries.",
       "source": "COMMUNICATION_CONTRACT.md / CM-F05 operational limits; OPERATIONS_SETTINGS_CONTRACT.md / OS-F12 retry budgets; DATA_MODEL.md / DM22, DM41; API_CONTRACTS.md / RP-S3-031",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
       "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
       "related_decision_ids": [
         "R1-D08"
@@ -1121,7 +1625,14 @@
         },
         "unknown_auto_retries": 0
       },
-      "catalogue_source": "API_LINK_MAP.json"
+      "catalogue_source": "API_LINK_MAP.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-001",
@@ -1131,8 +1642,15 @@
       "unit": "bps",
       "rationale": "Protect erroneous entry; negative markup disabled",
       "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-002",
@@ -1142,8 +1660,15 @@
       "unit": "darkflow_token",
       "rationale": "Compatibility with existing fixed pricing",
       "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-003",
@@ -1153,8 +1678,15 @@
       "unit": "darkflow_token",
       "rationale": "Finite technical bound, not commercial limit",
       "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-004",
@@ -1164,8 +1696,15 @@
       "unit": "minutes",
       "rationale": "Explicit reconfirm after expiry",
       "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-005",
@@ -1175,8 +1714,15 @@
       "unit": "minutes",
       "rationale": "Unknown/stale observations fail closed; explicit contractual valid_until may replace default",
       "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-006",
@@ -1186,8 +1732,35 @@
       "unit": "policy",
       "rationale": "No invented commercial FX",
       "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual commercial FX values, confirmed source and expiry",
+          "status": "EXTERNAL_INPUT_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / finance operator",
+          "resolution_stage": "before publishing a real FX revision",
+          "dependent_tasks": [
+            "R1-15",
+            "R1-19"
+          ],
+          "closure_criteria": "Provide confirmed dated conversion values and expiry; no inferred conversion",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-007",
@@ -1197,8 +1770,15 @@
       "unit": "policy",
       "rationale": "Unknown is not free",
       "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-008",
@@ -1208,8 +1788,15 @@
       "unit": "policy",
       "rationale": "Tariff publication never silently reprices accepted quote",
       "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-009",
@@ -1219,8 +1806,15 @@
       "unit": "decimal places",
       "rationale": "Exact rational arithmetic and bounded transport",
       "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-010",
@@ -1230,8 +1824,15 @@
       "unit": "attempts",
       "rationale": "Deadlock recovery without duplicate payment",
       "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-011",
@@ -1241,8 +1842,15 @@
       "unit": "count",
       "rationale": "Bounded menus",
       "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-012",
@@ -1252,8 +1860,15 @@
       "unit": "integer",
       "rationale": "Deterministic order",
       "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-013",
@@ -1263,8 +1878,15 @@
       "unit": "policy",
       "rationale": "No ambiguous duplicate amount",
       "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-014",
@@ -1274,8 +1896,34 @@
       "unit": "policy",
       "rationale": "No invented new commercial limits/default",
       "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual allow_custom and commercial min/max",
+          "status": "EXTERNAL_INPUT_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / finance operator",
+          "resolution_stage": "before enabling new custom top-up configuration",
+          "dependent_tasks": [
+            "R1-19"
+          ],
+          "closure_criteria": "Provide explicit commercial configuration; preserve existing flow meanwhile",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-015",
@@ -1285,8 +1933,35 @@
       "unit": "policy",
       "rationale": "XTR precision0 is not RUB",
       "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "new XTR conversion/refund/limits policy",
+          "status": "PRODUCT_POLICY_APPROVAL_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner",
+          "resolution_stage": "before enabling new XTR presets",
+          "dependent_tasks": [
+            "R1-19"
+          ],
+          "closure_criteria": "Separate explicit commercial conversion/refund/limits approval",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs",
+          "applicability": "Disabled conditional extension, not a missing approval of R1-D01–R1-D09 and not required for the bounded R1 path. Do not enable this extension, retain beyond its bound, or execute automatic deletion until its separate policy/operation approval exists."
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-016",
@@ -1296,8 +1971,15 @@
       "unit": "bps",
       "rationale": "Concrete test recommendation, not active commercial rate",
       "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-017",
@@ -1307,8 +1989,15 @@
       "unit": "bps",
       "rationale": "No historical recalculation",
       "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-018",
@@ -1318,8 +2007,15 @@
       "unit": "policy",
       "rationale": "No process-clock race",
       "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
     },
     {
       "parameter_id": "RP-S4-019",
@@ -1329,8 +2025,15 @@
       "unit": "policy",
       "rationale": "One deterministic boundary; separately owner-approved",
       "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
     },
     {
       "parameter_id": "RP-S4-020",
@@ -1340,8 +2043,15 @@
       "unit": "policy",
       "rationale": "No invented eligible history",
       "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
     },
     {
       "parameter_id": "RP-S4-021",
@@ -1351,8 +2061,15 @@
       "unit": "policy",
       "rationale": "Cutoff does not change spend order",
       "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
     },
     {
       "parameter_id": "RP-S4-022",
@@ -1362,8 +2079,15 @@
       "unit": "policy",
       "rationale": "Immutable proven basis",
       "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
     },
     {
       "parameter_id": "RP-S4-023",
@@ -1373,8 +2097,15 @@
       "unit": "formula",
       "rationale": "Original rate snapshot and capped monotonic delta",
       "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
     },
     {
       "parameter_id": "RP-S4-024",
@@ -1384,8 +2115,15 @@
       "unit": "policy",
       "rationale": "Do not debit purchased funds arbitrarily",
       "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
     },
     {
       "parameter_id": "RP-S4-025",
@@ -1395,8 +2133,15 @@
       "unit": "policy",
       "rationale": "No double V1+V2 award",
       "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
     },
     {
       "parameter_id": "RP-S4-026",
@@ -1406,8 +2151,15 @@
       "unit": "formula",
       "rationale": "Preserve existing Platega mapping; small partials may recover disproportionately early; XTR mapping unapproved",
       "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
     },
     {
       "parameter_id": "RP-S4-027",
@@ -1417,8 +2169,15 @@
       "unit": "darkflow_token/command",
       "rationale": "Finite test bound",
       "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-028",
@@ -1428,8 +2187,15 @@
       "unit": "Unicode characters",
       "rationale": "Reviewable purpose",
       "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-029",
@@ -1439,8 +2205,15 @@
       "unit": "minutes",
       "rationale": "Reduce wrong-target confirmation",
       "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-030",
@@ -1450,8 +2223,15 @@
       "unit": "policy",
       "rationale": "Preserve provenance",
       "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-031",
@@ -1461,8 +2241,15 @@
       "unit": "policy",
       "rationale": "Confirm exactly shown target and resulting balance",
       "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-032",
@@ -1472,8 +2259,15 @@
       "unit": "policy",
       "rationale": "No accidental whole-base send",
       "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-033",
@@ -1483,8 +2277,15 @@
       "unit": "count",
       "rationale": "Bounded evaluation",
       "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-034",
@@ -1494,8 +2295,15 @@
       "unit": "days",
       "rationale": "All-time uses bounded aggregates",
       "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-035",
@@ -1505,8 +2313,15 @@
       "unit": "minutes",
       "rationale": "Avoid stale confirm",
       "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-036",
@@ -1516,8 +2331,15 @@
       "unit": "users",
       "rationale": "Minimize disclosure",
       "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-037",
@@ -1527,8 +2349,15 @@
       "unit": "policy",
       "rationale": "No surprise audience expansion",
       "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-038",
@@ -1538,8 +2367,15 @@
       "unit": "policy",
       "rationale": "Supported transport only",
       "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-039",
@@ -1549,8 +2385,15 @@
       "unit": "count/row/graphemes",
       "rationale": "Bounded preview",
       "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-040",
@@ -1560,8 +2403,15 @@
       "unit": "policy",
       "rationale": "No open redirect/admin action injection",
       "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-041",
@@ -1571,8 +2421,15 @@
       "unit": "policy",
       "rationale": "sendMediaGroup has no inline keyboard",
       "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-042",
@@ -1582,8 +2439,34 @@
       "unit": "policy",
       "rationale": "No hidden broadcast",
       "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual approved Eligible test recipient and permission to send",
+          "status": "SEPARATE_OPERATION_AUTHORIZATION_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / current ADMIN",
+          "resolution_stage": "before any real API72 test send",
+          "dependent_tasks": [
+            "R1-11"
+          ],
+          "closure_criteria": "Privately identify one approved recipient and authorize that test send",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-043",
@@ -1593,8 +2476,15 @@
       "unit": "policy",
       "rationale": "Send only reviewed payload",
       "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-044",
@@ -1604,8 +2494,34 @@
       "unit": "policy",
       "rationale": "Only observable answers may enter segments",
       "source": "COMMUNICATION_CONTRACT.md#cm-04-опрос-изменение-ответа-и-история",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual Telegram SDK/API change/withdraw and attribution capability",
+          "status": "EXTERNAL_TECHNICAL_GATE",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Telegram integration engineer",
+          "resolution_stage": "during separately authorized integration validation",
+          "dependent_tasks": [
+            "R1-10"
+          ],
+          "closure_criteria": "Record versioned observed capability evidence; unsupported capability stays blocked",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-045",
@@ -1615,8 +2531,36 @@
       "unit": "days",
       "rationale": "Personal data minimization; no deletion authorized now",
       "source": "COMMUNICATION_CONTRACT.md#cm-04-опрос-изменение-ответа-и-история",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "retention extension beyond proposed 90-day technical window",
+          "status": "PRODUCT_POLICY_APPROVAL_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / legal policy owner",
+          "resolution_stage": "before retaining aggregates longer or enabling automatic deletion",
+          "dependent_tasks": [
+            "R1-10",
+            "R1-21"
+          ],
+          "closure_criteria": "Approve legal retention/deletion policy; 90 days is a technical bound, no deletion permission",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs",
+          "applicability": "Disabled conditional extension, not a missing approval of R1-D01–R1-D09 and not required for the bounded R1 path. Do not enable this extension, retain beyond its bound, or execute automatic deletion until its separate policy/operation approval exists."
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-046",
@@ -1626,8 +2570,15 @@
       "unit": "policy",
       "rationale": "No replay count inflation",
       "source": "COMMUNICATION_CONTRACT.md#cm-04-опрос-изменение-ответа-и-история",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-047",
@@ -1637,8 +2588,15 @@
       "unit": "requests/second",
       "rationale": "Conservative proposal, not platform guaranteed quota",
       "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-048",
@@ -1648,8 +2606,15 @@
       "unit": "request/second/chat",
       "rationale": "Conservative shared limiter",
       "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-049",
@@ -1659,8 +2624,15 @@
       "unit": "inflight requests",
       "rationale": "Bound resource use",
       "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-050",
@@ -1670,8 +2642,15 @@
       "unit": "retries",
       "rationale": "Never blind retry unknown",
       "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-051",
@@ -1681,8 +2660,15 @@
       "unit": "hours",
       "rationale": "Finite delivery lifetime; platform RetryAfter wins within deadline",
       "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-052",
@@ -1692,8 +2678,36 @@
       "unit": "policy",
       "rationale": "No paid delivery implicitly enabled",
       "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "paid Stars broadcast budget/cost authorization",
+          "status": "PRODUCT_POLICY_APPROVAL_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner",
+          "resolution_stage": "before enabling paid broadcasts",
+          "dependent_tasks": [
+            "R1-09",
+            "R1-11"
+          ],
+          "closure_criteria": "Separate explicit paid broadcast budget and cost approval; disabled until then",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs",
+          "applicability": "Disabled conditional extension, not a missing approval of R1-D01–R1-D09 and not required for the bounded R1 path. Do not enable this extension, retain beyond its bound, or execute automatic deletion until its separate policy/operation approval exists."
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-053",
@@ -1703,8 +2717,15 @@
       "unit": "characters/count",
       "rationale": "Product subset, check pinned Bot API",
       "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-054",
@@ -1714,8 +2735,15 @@
       "unit": "policy",
       "rationale": "Bot API lacks general exactly-once",
       "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-055",
@@ -1725,8 +2753,15 @@
       "unit": "policy",
       "rationale": "Campaign does not starve user actions",
       "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-056",
@@ -1736,8 +2771,15 @@
       "unit": "policy",
       "rationale": "Do not claim preview bots are humans",
       "source": "COMMUNICATION_CONTRACT.md#cm-06-метрики-и-клики",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-057",
@@ -1747,8 +2789,15 @@
       "unit": "formula",
       "rationale": "No fake zero/read metric",
       "source": "COMMUNICATION_CONTRACT.md#cm-06-метрики-и-клики",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-058",
@@ -1758,8 +2807,15 @@
       "unit": "periods",
       "rationale": "Carry existing D06 choices; timezone/meaningful/paid definitions owner pending",
       "source": "COMMUNICATION_CONTRACT.md#cm-06-метрики-и-клики",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-059",
@@ -1769,8 +2825,15 @@
       "unit": "locale",
       "rationale": "Initial bounded implementation",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-060",
@@ -1780,8 +2843,15 @@
       "unit": "KiB UTF-8",
       "rationale": "Bound safe renderer",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-061",
@@ -1791,8 +2861,15 @@
       "unit": "policy",
       "rationale": "Exact bot/web consent identity",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-062",
@@ -1802,8 +2879,15 @@
       "unit": "policy",
       "rationale": "No competing live writer",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-063",
@@ -1813,8 +2897,15 @@
       "unit": "policy",
       "rationale": "No hidden active hash change",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-064",
@@ -1824,8 +2915,15 @@
       "unit": "policy",
       "rationale": "Explicit current text agreement; callbacks and accepted obligations still recover",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-065",
@@ -1835,8 +2933,15 @@
       "unit": "Unicode code points",
       "rationale": "Bounded safe report",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-066",
@@ -1846,8 +2951,15 @@
       "unit": "policy",
       "rationale": "Finite safe MVP",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-067",
@@ -1857,8 +2969,15 @@
       "unit": "MiB",
       "rationale": "Bound memory/storage",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-068",
@@ -1868,8 +2987,15 @@
       "unit": "megapixels",
       "rationale": "Decoder budget",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-069",
@@ -1879,8 +3005,15 @@
       "unit": "policy",
       "rationale": "Untrusted filenames do not establish format",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-070",
@@ -1890,8 +3023,15 @@
       "unit": "seconds",
       "rationale": "Five-minute recommendation",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-071",
@@ -1901,8 +3041,15 @@
       "unit": "seconds",
       "rationale": "0 disables cooldown only",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-072",
@@ -1912,8 +3059,15 @@
       "unit": "policy",
       "rationale": "Concurrent requests cannot bypass period",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-073",
@@ -1923,8 +3077,15 @@
       "unit": "policy",
       "rationale": "Funds/generation/history unaffected",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-074",
@@ -1934,8 +3095,15 @@
       "unit": "policy",
       "rationale": "Do not cut off ongoing support; owner pending",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-075",
@@ -1945,8 +3113,36 @@
       "unit": "days",
       "rationale": "Pending legal policy; no automatic deletion now",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "legal approval and operational permission for image deletion",
+          "status": "PRODUCT_POLICY_APPROVAL_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / legal policy owner",
+          "resolution_stage": "before enabling automatic retention deletion",
+          "dependent_tasks": [
+            "R1-21",
+            "R1-22"
+          ],
+          "closure_criteria": "Approve retention/deletion policy; proposed 90 days alone does not authorize deletion",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs",
+          "applicability": "Disabled conditional extension, not a missing approval of R1-D01–R1-D09 and not required for the bounded R1 path. Do not enable this extension, retain beyond its bound, or execute automatic deletion until its separate policy/operation approval exists."
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-076",
@@ -1956,8 +3152,15 @@
       "unit": "policy",
       "rationale": "No cross-studio or random fallback",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-077",
@@ -1967,8 +3170,15 @@
       "unit": "policy",
       "rationale": "Versioned safe canonical events",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-078",
@@ -1978,8 +3188,15 @@
       "unit": "policy",
       "rationale": "Retry does not move to new group",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-079",
@@ -1989,8 +3206,15 @@
       "unit": "attempts",
       "rationale": "Finite bounded retries",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-080",
@@ -2000,8 +3224,15 @@
       "unit": "hours",
       "rationale": "Finite queue",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-081",
@@ -2011,8 +3242,15 @@
       "unit": "duration sequence",
       "rationale": "Conservative retry schedule",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-082",
@@ -2022,8 +3260,15 @@
       "unit": "policy",
       "rationale": "No blind force-send",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-083",
@@ -2033,8 +3278,15 @@
       "unit": "policy",
       "rationale": "Groups are not admin authority",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-084",
@@ -2044,8 +3296,34 @@
       "unit": "policy",
       "rationale": "No unauthorized send",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "private Telegram group/topic test targets and test-send permission",
+          "status": "SEPARATE_OPERATION_AUTHORIZATION_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / current ADMIN",
+          "resolution_stage": "before any real group/topic test send",
+          "dependent_tasks": [
+            "R1-23"
+          ],
+          "closure_criteria": "Provide preapproved private target IDs and authorize bounded test action",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-085",
@@ -2055,8 +3333,15 @@
       "unit": "policy",
       "rationale": "Initial declarative scope",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-086",
@@ -2066,8 +3351,15 @@
       "unit": "policy",
       "rationale": "No arbitrary execution",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-087",
@@ -2077,8 +3369,35 @@
       "unit": "policy",
       "rationale": "No plaintext in client/template config",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual provider API credentials",
+          "status": "EXTERNAL_INPUT_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Provider account owner / deployment operator",
+          "resolution_stage": "before authenticated provider integration",
+          "dependent_tasks": [
+            "R1-12",
+            "R1-13"
+          ],
+          "closure_criteria": "Securely provision valid scoped credentials; retain only masked reference in evidence",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-088",
@@ -2088,8 +3407,36 @@
       "unit": "policy",
       "rationale": "No unbounded unknown final charge",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual variable-price upper bound and settlement commercial policy",
+          "status": "PRODUCT_POLICY_APPROVAL_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / provider account owner",
+          "resolution_stage": "before quoting variable-price provider operation",
+          "dependent_tasks": [
+            "R1-12",
+            "R1-15"
+          ],
+          "closure_criteria": "Confirm cost upper bound and explicitly approve settlement policy; unknown cost blocks order",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs",
+          "applicability": "Disabled conditional extension, not a missing approval of R1-D01–R1-D09 and not required for the bounded R1 path. Do not enable this extension, retain beyond its bound, or execute automatic deletion until its separate policy/operation approval exists."
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-089",
@@ -2099,8 +3446,15 @@
       "unit": "seconds",
       "rationale": "Explicit observed state",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-04-каталог-баланс-и-себестоимость",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-090",
@@ -2110,8 +3464,15 @@
       "unit": "minutes",
       "rationale": "Null unavailable is not zero",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-04-каталог-баланс-и-себестоимость",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-091",
@@ -2121,8 +3482,15 @@
       "unit": "policy",
       "rationale": "No unreviewed route/price",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-04-каталог-баланс-и-себестоимость",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-092",
@@ -2132,8 +3500,15 @@
       "unit": "policy",
       "rationale": "No hidden paid fallback",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-06-маршрут-версии-disable",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-093",
@@ -2143,8 +3518,15 @@
       "unit": "policy",
       "rationale": "No automatic paid retry/fallback",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-06-маршрут-версии-disable",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-094",
@@ -2154,8 +3536,35 @@
       "unit": "policy",
       "rationale": "No secret plaintext receipt/audit/log; keyed HMAC dedup",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual master-key placement and deployed encrypted store",
+          "status": "EXTERNAL_INPUT_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Deployment operator / security owner",
+          "resolution_stage": "before provisioning operational credentials",
+          "dependent_tasks": [
+            "R1-12",
+            "R1-25"
+          ],
+          "closure_criteria": "Document and privately provision target key placement outside DB/Git; verify access separation",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-095",
@@ -2165,8 +3574,35 @@
       "unit": "policy",
       "rationale": "Do not break accepted async jobs",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual master-key recovery procedure and target-environment proof",
+          "status": "EXTERNAL_TECHNICAL_GATE",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Deployment operator / security owner",
+          "resolution_stage": "before operational secret cutover and recovery acceptance",
+          "dependent_tasks": [
+            "R1-12",
+            "R1-25"
+          ],
+          "closure_criteria": "Provide explicit recovery procedure and separately authorized recovery evidence; no invented recovery mechanism",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
     },
     {
       "parameter_id": "RP-S4-096",
@@ -2176,8 +3612,15 @@
       "unit": "policy",
       "rationale": "SSRF/DNS rebinding protection",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-097",
@@ -2187,8 +3630,15 @@
       "unit": "redirects",
       "rationale": "No inherited media URL trust",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-098",
@@ -2198,8 +3648,15 @@
       "unit": "seconds",
       "rationale": "Finite network time",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-099",
@@ -2209,8 +3666,15 @@
       "unit": "MiB",
       "rationale": "Bound memory",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-100",
@@ -2220,8 +3684,15 @@
       "unit": "count",
       "rationale": "Bound materialization",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-101",
@@ -2231,8 +3702,15 @@
       "unit": "MiB",
       "rationale": "Bound storage",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-102",
@@ -2242,8 +3720,15 @@
       "unit": "seconds",
       "rationale": "Avoid unbounded poll traffic",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-103",
@@ -2253,8 +3738,15 @@
       "unit": "count/duration",
       "rationale": "Exhaustion never automatic failed/release",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-104",
@@ -2264,8 +3756,15 @@
       "unit": "pages/models",
       "rationale": "Finite discovery",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-105",
@@ -2275,8 +3774,15 @@
       "unit": "request",
       "rationale": "Finite read-only observation",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-106",
@@ -2286,8 +3792,15 @@
       "unit": "retries/duration",
       "rationale": "Only safe reads",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-107",
@@ -2297,8 +3810,15 @@
       "unit": "attempt",
       "rationale": "Unknown create never blindly repeated",
       "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-108",
@@ -2308,8 +3828,15 @@
       "unit": "records/page",
       "rationale": "Bounded reads",
       "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S4-109",
@@ -2319,8 +3846,15 @@
       "unit": "records/page",
       "rationale": "Bounded reads",
       "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
-      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     }
   ]
 }

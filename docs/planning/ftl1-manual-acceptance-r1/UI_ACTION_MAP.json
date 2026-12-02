@@ -3885,8 +3885,8 @@
           "request_dto": "API89: ∅",
           "response_dto": "API89: ReferralInfo",
           "target_screen_ids": [],
-          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники U27. Особые состояния: 5% — пока рекомендация; не отображать pending как действующую политику",
-          "validation": "API89: Existing route expanded with trigger/version; API89: Existing route expanded with trigger/version; 5% — пока рекомендация; не отображать pending как действующую политику"
+          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники U27. Особые состояния: Начальная ставка5% утверждена владельцем; UI показывает опубликованную версию policy, без автоматического runtime cutover",
+          "validation": "API89: Existing route expanded with trigger/version; API89: Existing route expanded with trigger/version; Начальная ставка5% утверждена владельцем; UI показывает опубликованную версию policy, без автоматического runtime cutover"
         },
         {
           "action_id": "UIA0215",
@@ -3897,8 +3897,8 @@
           "request_dto": "N/A",
           "response_dto": "N/A",
           "target_screen_ids": [],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники U27. Особые состояния: 5% — пока рекомендация; не отображать pending как действующую политику",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. 5% — пока рекомендация; не отображать pending как действующую политику; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники U27. Особые состояния: Начальная ставка5% утверждена владельцем; UI показывает опубликованную версию policy, без автоматического runtime cutover",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Начальная ставка5% утверждена владельцем; UI показывает опубликованную версию policy, без автоматического runtime cutover; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -3912,8 +3912,8 @@
           "target_screen_ids": [
             "U27"
           ],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники U27. Особые состояния: 5% — пока рекомендация; не отображать pending как действующую политику",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. 5% — пока рекомендация; не отображать pending как действующую политику; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники U27. Особые состояния: Начальная ставка5% утверждена владельцем; UI показывает опубликованную версию policy, без автоматического runtime cutover",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Начальная ставка5% утверждена владельцем; UI показывает опубликованную версию policy, без автоматического runtime cutover; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -3927,8 +3927,8 @@
           "target_screen_ids": [
             "U03"
           ],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники U27. Особые состояния: 5% — пока рекомендация; не отображать pending как действующую политику",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. 5% — пока рекомендация; не отображать pending как действующую политику; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники U27. Особые состояния: Начальная ставка5% утверждена владельцем; UI показывает опубликованную версию policy, без автоматического runtime cutover",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Начальная ставка5% утверждена владельцем; UI показывает опубликованную версию policy, без автоматического runtime cutover; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -3944,8 +3944,8 @@
           "request_dto": "API89: ∅",
           "response_dto": "API89: ReferralInfo",
           "target_screen_ids": [],
-          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники U27. Особые состояния: 5% — пока рекомендация; не отображать pending как действующую политику",
-          "validation": "API89: Existing route expanded with trigger/version; API89: Existing route expanded with trigger/version; 5% — пока рекомендация; не отображать pending как действующую политику"
+          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники U27. Особые состояния: Начальная ставка5% утверждена владельцем; UI показывает опубликованную версию policy, без автоматического runtime cutover",
+          "validation": "API89: Existing route expanded with trigger/version; API89: Existing route expanded with trigger/version; Начальная ставка5% утверждена владельцем; UI показывает опубликованную версию policy, без автоматического runtime cutover"
         }
       ],
       "component_ids": [
@@ -4371,8 +4371,8 @@
           "request_dto": "API102: SupportCreate",
           "response_dto": "API102: SupportMessage",
           "target_screen_ids": [],
-          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники U33,U32. Особые состояния: Report ban применяется по предметному контракту; cooldown новых обращений не мешает чтению и обычному ответу",
-          "validation": "API102: Owned old ticket reply; no new-ticket cooldown; API102: Owned old ticket reply; no new-ticket cooldown; Report ban применяется по предметному контракту; cooldown новых обращений не мешает чтению и обычному ответу"
+          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники U33,U32. Особые состояния: Report ban применяется по предметному контракту; cooldown новых обращений не мешает чтению и обычному ответу Closed: composer/send disabled with reason «Обращение закрыто. Ответ возможен после повторного открытия администратором». Stale send→409 TICKET_CLOSED; zero new message/attachment/outbox/status rows. Never auto-reopen; separate ADMIN API132 status=open must succeed first.",
+          "validation": "API102: Owned old ticket reply; no new-ticket cooldown; API102: Owned old ticket reply; no new-ticket cooldown; Report ban применяется по предметному контракту; cooldown новых обращений не мешает чтению и обычному ответу Closed: composer/send disabled with reason «Обращение закрыто. Ответ возможен после повторного открытия администратором». Stale send→409 TICKET_CLOSED; zero new message/attachment/outbox/status rows. Never auto-reopen; separate ADMIN API132 status=open must succeed first."
         },
         {
           "action_id": "UIA0242",
@@ -10819,8 +10819,8 @@
           "request_dto": "N/A",
           "response_dto": "N/A",
           "target_screen_ids": [],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -10832,8 +10832,8 @@
           "request_dto": "N/A",
           "response_dto": "N/A",
           "target_screen_ids": [],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -10845,8 +10845,8 @@
           "request_dto": "N/A",
           "response_dto": "N/A",
           "target_screen_ids": [],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -10862,8 +10862,8 @@
           "request_dto": "API126: API_CONTRACTS.md::API126.Request",
           "response_dto": "API126: API_CONTRACTS.md::API126.Response",
           "target_screen_ids": [],
-          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending",
-          "validation": "API126: Never echo plaintext; keyed HMAC payload dedup; rotate binds draft only, publish separately; no GET plaintext; API126: Never echo plaintext; keyed HMAC payload dedup; rotate binds draft only, publish separately; no GET plaintext; После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending"
+          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external",
+          "validation": "API126: Never echo plaintext; keyed HMAC payload dedup; rotate binds draft only, publish separately; no GET plaintext; API126: Never echo plaintext; keyed HMAC payload dedup; rotate binds draft only, publish separately; no GET plaintext; После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external"
         },
         {
           "action_id": "UIA0604",
@@ -10878,8 +10878,8 @@
           "request_dto": "API126: API_CONTRACTS.md::API126.Request",
           "response_dto": "API126: API_CONTRACTS.md::API126.Response",
           "target_screen_ids": [],
-          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending",
-          "validation": "API126: Never echo plaintext; keyed HMAC payload dedup; rotate binds draft only, publish separately; no GET plaintext; API126: Never echo plaintext; keyed HMAC payload dedup; rotate binds draft only, publish separately; no GET plaintext; После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending"
+          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external",
+          "validation": "API126: Never echo plaintext; keyed HMAC payload dedup; rotate binds draft only, publish separately; no GET plaintext; API126: Never echo plaintext; keyed HMAC payload dedup; rotate binds draft only, publish separately; no GET plaintext; После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external"
         },
         {
           "action_id": "UIA0605",
@@ -10890,8 +10890,8 @@
           "request_dto": "N/A",
           "response_dto": "N/A",
           "target_screen_ids": [],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -10906,8 +10906,8 @@
             "A40",
             "A39"
           ],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -10922,8 +10922,8 @@
             "A40",
             "A39"
           ],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -10937,8 +10937,8 @@
           "target_screen_ids": [
             "A02"
           ],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 pending; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A40,A39. Особые состояния: После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. После записи plaintext не возвращается; не autofill/log/URL; secret storage D09 technical design approved; actual key placement/recovery remains external; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         }
       ],
@@ -15219,7 +15219,7 @@
             "A71"
           ],
           "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A69. Особые состояния: Рекомендуемый тестовый предел 100000 pending D07; only credit, не debit",
-          "validation": "API87: Limit pending D07; no balance write; API87: Limit pending D07; no balance write; Рекомендуемый тестовый предел 100000 pending D07; only credit, не debit"
+          "validation": "API87: Owner-approved limit100000 per operation; no balance write; API87: Owner-approved limit100000 per operation; no balance write; Рекомендуемый тестовый предел 100000 pending D07; only credit, не debit"
         },
         {
           "action_id": "UIA0855",
@@ -16412,8 +16412,8 @@
           "request_dto": "API104: API_CONTRACTS.md::API104.Request",
           "response_dto": "API104: SupportMessage",
           "target_screen_ids": [],
-          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A78. Особые состояния: Ответ виден в обоих клиентах; MIME/owned storage D08; не раскрывать приватные links группе",
-          "validation": "API104: Existing operator route; message immutable; API104: Existing operator route; message immutable; Ответ виден в обоих клиентах; MIME/owned storage D08; не раскрывать приватные links группе"
+          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A78. Особые состояния: Ответ виден в обоих клиентах; MIME/owned storage D08; не раскрывать приватные links группе Closed: composer/send disabled with reason «Обращение закрыто. Ответ возможен после повторного открытия администратором». Stale send→409 TICKET_CLOSED; zero new message/attachment/outbox/status rows. Never auto-reopen; separate ADMIN API132 status=open must succeed first.",
+          "validation": "API104: Existing operator route; message immutable; API104: Existing operator route; message immutable; Ответ виден в обоих клиентах; MIME/owned storage D08; не раскрывать приватные links группе Closed: composer/send disabled with reason «Обращение закрыто. Ответ возможен после повторного открытия администратором». Stale send→409 TICKET_CLOSED; zero new message/attachment/outbox/status rows. Never auto-reopen; separate ADMIN API132 status=open must succeed first."
         },
         {
           "action_id": "UIA0919",
@@ -16457,8 +16457,8 @@
           "request_dto": "API132: API_CONTRACTS.md::API132.Request",
           "response_dto": "API132: Ticket",
           "target_screen_ids": [],
-          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — тот же idempotency key; 401 очистить cache; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без fake success. open/closed; reason/revision; append-only event; повтор same state no-op; D08 pending.",
-          "validation": "API132: D08 pending; append event/CAS, closed→open allowed; same target status no-op; no UPDATE immutable tickets; Ответ виден в обоих клиентах; MIME/owned storage D08; не раскрывать приватные links группе"
+          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — тот же idempotency key; 401 очистить cache; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без fake success. open/closed; reason/revision; append-only event; повтор same state no-op; D08 pending. Separate explicit ADMIN reopen status=open with reason/current revision CAS; send is not reopen; refresh API133 after durable success.",
+          "validation": "API132: D08 approved; separate ADMIN reopen only; append event/CAS, closed→open allowed; same target status no-op; no UPDATE immutable tickets; Ответ виден в обоих клиентах; MIME/owned storage D08; не раскрывать приватные links группе"
         },
         {
           "action_id": "UIA0922",
@@ -16581,8 +16581,8 @@
           "request_dto": "API107: ∅",
           "response_dto": "API107: ReportPolicy",
           "target_screen_ids": [],
-          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
-          "validation": "API107: 0 means off only once approved; API107: 0 means off only once approved; Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate"
+          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
+          "validation": "API107: 0 means cooldown off; approved technical range; no bypass of other guards; API107: 0 means cooldown off; approved technical range; no bypass of other guards; Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate"
         },
         {
           "action_id": "UIA0928",
@@ -16593,8 +16593,8 @@
           "request_dto": "N/A",
           "response_dto": "N/A",
           "target_screen_ids": [],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -16606,8 +16606,8 @@
           "request_dto": "N/A",
           "response_dto": "N/A",
           "target_screen_ids": [],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -16623,8 +16623,8 @@
           "request_dto": "API108: API_CONTRACTS.md::API108.Request",
           "response_dto": "API108: ReportPolicy",
           "target_screen_ids": [],
-          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
-          "validation": "API108: Recommendation0..1440; no silent runtime default; API108: Recommendation0..1440; no silent runtime default; Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate"
+          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
+          "validation": "API108: Approved technical range0..1440; owner default5min; no runtime configuration performed; API108: Approved technical range0..1440; owner default5min; no runtime configuration performed; Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate"
         },
         {
           "action_id": "UIA0931",
@@ -16637,8 +16637,8 @@
           "target_screen_ids": [
             "A73"
           ],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -16652,8 +16652,8 @@
           "target_screen_ids": [
             "A02"
           ],
-          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
-          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
+          "state_rules": "Локальное состояние; не повторять mutation при Back; безопасный draft без secret. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
+          "validation": "Локальные поля не authority; HTML/JS/secret/произвольный URL не исполняются; серверная проверка отложена до typed API действия. Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate; server authority и validation из соответствующего BC/API; клиент не задаёт actor/цену/права.",
           "na_reason": "N/A: только локальный UI/переход/просмотр уже полученных данных; серверный эффект отсутствует."
         },
         {
@@ -16669,8 +16669,8 @@
           "request_dto": "API107: ∅",
           "response_dto": "API107: ReportPolicy",
           "target_screen_ids": [],
-          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
-          "validation": "API107: 0 means off only once approved; API107: 0 means off only once approved; Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate"
+          "state_rules": "loading/empty/ready/success/error/disabled; success только durable response; busy исключает двойное confirm; unknown — сверка тем же ключом; 401 очистить cache/вход; 403 закрыть данные; owned404 без различения; 409 refresh/review; 422 field_errors; 429 remaining_seconds; 503 без подставного success. Parent определяется сохранённым origin; допустимые источники A73. Особые состояния: Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate",
+          "validation": "API107: 0 means cooldown off; approved technical range; no bypass of other guards; API107: 0 means cooldown off; approved technical range; no bypass of other guards; Диапазон D08 согласован технически; default5мин утверждён владельцем; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate"
         }
       ],
       "component_ids": [
@@ -17362,7 +17362,14 @@
       "unit": "sRGB HEX/alpha",
       "rationale": "Сохраняет тёмно-синее направление оригинального референса; не pixel sampling.",
       "source": "DESIGN_SYSTEM.md#палитра-и-семантика",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-002",
@@ -17386,7 +17393,14 @@
       "unit": "sRGB HEX",
       "rationale": "Сохраняет существующий выбор темы; будущая проверка контраста отдельно.",
       "source": "DESIGN_SYSTEM.md#палитра-и-семантика",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-003",
@@ -17402,7 +17416,14 @@
       "unit": "CSS family",
       "rationale": "Системный fallback без нового обязательного сетевого ресурса; Inter только доступный лицензированный local.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-004",
@@ -17445,7 +17466,14 @@
       "unit": "px / px / font-weight",
       "rationale": "Читаемые русские labels и денежные единицы на mobile/desktop.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-005",
@@ -17455,7 +17483,14 @@
       "unit": "px",
       "rationale": "Предотвращает нежелательный mobile zoom.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-006",
@@ -17476,7 +17511,14 @@
       "unit": "px",
       "rationale": "Единая шкала для обоих Mini App.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-007",
@@ -17494,7 +17536,14 @@
       "unit": "px",
       "rationale": "Согласует формы и карточки без новых визуальных решений.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-008",
@@ -17510,7 +17559,14 @@
       "unit": "px",
       "rationale": "Скруглённые панели соответствуют направлению референса.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-009",
@@ -17532,7 +17588,14 @@
       "unit": "CSS px",
       "rationale": "Читаемые controls и касание на телефоне.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-010",
@@ -17547,7 +17610,14 @@
       "unit": "px",
       "rationale": "Focus различим без декоративного свечения.",
       "source": "DESIGN_SYSTEM.md#доступность-и-будущая-проверка",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-011",
@@ -17574,7 +17644,14 @@
       "unit": "deg / percent / px",
       "rationale": "Тонкая cyan/violet обводка оригинального направления.",
       "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-012",
@@ -17600,7 +17677,14 @@
       "unit": "deg / percent",
       "rationale": "Объём панели без яркого neon.",
       "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-013",
@@ -17614,7 +17698,14 @@
       "unit": "CSS shadow",
       "rationale": "Одна выделенная статистическая карточка, сдержанная глубина.",
       "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-014",
@@ -17629,7 +17720,14 @@
       "unit": "ms",
       "rationale": "Короткие переходы без бесконечной пульсации.",
       "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-015",
@@ -17642,7 +17740,14 @@
       "unit": "label set",
       "rationale": "Не создаёт конкурирующие пять вкладок; нет Back на главной.",
       "source": "DESIGN_SYSTEM.md#навигация-графики-и-modal",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-016",
@@ -17655,7 +17760,14 @@
       "unit": "px",
       "rationale": "Те же существующие разделы, безопасная ширина контента.",
       "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-017",
@@ -17669,7 +17781,14 @@
       "unit": "px",
       "rationale": "Формы линейны, overview может иметь колонки.",
       "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-018",
@@ -17708,7 +17827,14 @@
       "unit": "CSS px / columns",
       "rationale": "Сохраняет все обязательные поля без горизонтального scroll.",
       "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-019",
@@ -17723,7 +17849,14 @@
       "unit": "px / formula",
       "rationale": "Inset не суммируется дважды; confirm не перекрыт клавиатурой/footer.",
       "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-020",
@@ -17742,7 +17875,14 @@
       "unit": "SVG units",
       "rationale": "Outline и русская подпись; не emoji-only.",
       "source": "DESIGN_SYSTEM.md#навигация-графики-и-modal",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-021",
@@ -17752,7 +17892,14 @@
       "unit": "percent",
       "rationale": "Не скрывает grid и значения; разные unit не делят ось.",
       "source": "DESIGN_SYSTEM.md#навигация-графики-и-modal",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-022",
@@ -17769,7 +17916,14 @@
       "unit": "ratio / percent / CSS px",
       "rationale": "Будущий проверяемый критерий, не измеренный runtime PASS.",
       "source": "DESIGN_SYSTEM.md#доступность-и-будущая-проверка",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-023",
@@ -17779,7 +17933,14 @@
       "unit": "Unicode graphemes",
       "rationale": "Полный prompt остаётся в U14; текущее значение только рекомендация D03.",
       "source": "USER_MINIAPP_UX_CONTRACT.md#схемы-и-поведенческие-границы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-024",
@@ -17792,7 +17953,14 @@
       "unit": "font px / line px",
       "rationale": "Снижает риск переполнения заголовка.",
       "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D03",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     },
     {
       "parameter_id": "RP-S2-025",
@@ -17802,7 +17970,14 @@
       "unit": "HTTPS origin",
       "rationale": "Отдельный admin scope; окончательный origin зависит от безопасного launch gate.",
       "source": "ADMIN_MINIAPP_UX_CONTRACT.md#общие-правила-реестра",
-      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D02",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
     }
   ]
 }

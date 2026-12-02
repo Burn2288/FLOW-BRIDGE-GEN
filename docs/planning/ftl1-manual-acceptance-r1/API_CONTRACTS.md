@@ -1,5 +1,19 @@
 # R1 — HTTP API: точный проект
 
+## DOC-OWNER-CLOSURE-04 — действующая дельта, 02.12.2026
+
+Текущий статус: **READY_FOR_DOCUMENTATION_FREEZE_AUDIT**, только `FUNCTIONAL_TEST`; это подготовка к независимому аудиту, не окончательный freeze. [Распоряжение владельца](sources/DOC_OWNER_CLOSURE_04.md) утверждает продуктовые R1-D01–R1-D09 (9/9); рекомендованные технические параметры согласованы главным аудитором только в делегированных пределах. Точная классификация каждой записи, включая AS_IS и составные условия, — [DECISION_PARAMETERS.json](DECISION_PARAMETERS.json); основания — [DECISIONS](DECISIONS.md). Утверждение продуктовой группы не означает закрытия всех её технических условий.
+
+Исторические `PROPOSED`, `RECOMMENDED_PENDING_OWNER_APPROVAL`, «не утверждено», «до решения» и списки открытых рекомендаций в сохранённом тексте DOC-DEEPENING-02 / DOC-FINALIZATION-03 ниже описывают статус **до** этого распоряжения. Они сохранены для истории и не являются текущими воротами повторного утверждения уже согласованных решений. Неизменённые предметные контракты сохраняют силу как критерии будущей реализации; текущие исключения и уточнения указаны в этой дельте и реестре параметров.
+
+Внешние факты не подтверждены: точный Telegram ID Global_admin, приватные roster/тестовые group/topic IDs, реальные FX/тарифы и секреты, фактическое размещение/восстановление ключей, VDS/DNS/HTTPS и native launch. Архитектура двух доменов утверждена, безопасный однокликовый вход не доказан: `LAUNCH_EXPERIMENT=PREPARED_NOT_RUN`. Новые коммерческие/юридические решения, отсутствующие в распоряжении, не согласуются под видом технических параметров. Реализация, merge, VDS и внешние операции отдельно не разрешены: `IMPLEMENTATION_AUTHORIZED=NO`, `MERGE_AUTHORIZED=NO`, `VDS_MODIFICATION_AUTHORIZED=NO`, `LAUNCH_EXPERIMENT_AUTHORIZED=NO`. Исторические 81/81 не изменены; runtime PASS не заявляется.
+
+F03-S3-007: API102 и API104 требуют current status=open; closed →409 TICKET_CLOSED без записи сообщения, уведомления или смены статуса. API132 — отдельная ADMIN-команда status=open/closed с ReasonRevision/CAS; repeated same target — безопасный no-op. API133 возвращает вычисленный current status, историю и revision; его чтение не переоткрывает ticket. API101/133 разрешают чтение закрытой истории. DTO/HTTP counts138/60 сохраняются.
+
+Адресная приёмка: [AC22 / F03-S3-007](ACCEPTANCE.md#doc-owner-closure-04-ac22--f03-s3-007), AC24 и AT-RECOVERY; машинный lifecycle ticket в [DOMAIN_LIFECYCLES.json](DOMAIN_LIFECYCLES.json). Проверяются bot/user-app/admin/API, stale composer, гонка close/send, отказ без записи/доставки, отдельный ADMIN reopen с CAS и последующий ответ. Это критерии будущего прогона, `NOT_RUN`.
+
+## Сохранённый контракт и история DOC-FINALIZATION-03
+
 BATCH DOC-FINALIZATION-03 / S3 — FUNCTIONAL_TEST. Область R1-01–R1-26; исторические TASK_ID/MASTER не переопределяются.
 
 **PROPOSED / DOCUMENTATION_ONLY, IMPLEMENTATION_AUTHORIZED=NO.** HEAD уточнения `648f1833aa91922040bb6a685bdaf57165c8206f`. Девять R1-D решений не утверждены, launch experiment **NOT_RUN**. Реальная поверхность находится в `miniapp/backend/web.py`, `image_commands.py`, `topups.py`, `stars.py` и единственном `miniapp/openapi.json`. Таблицы ниже — будущая спецификация для обновления этого OpenAPI после разрешения реализации, не второй исполняемый OpenAPI.
@@ -71,8 +85,8 @@ List: cursor nullable opaque string, limit int32 default20 max100 с domain over
 | ConsentAccept | documents:{kind:terms/privacy,version_id:UUID,hash:sha256hex}[] exactly current required kinds |
 | SupportCreate | body:string1..2000 and UTF8<=8000 bytes; attachment_ids:UUID[]; request_id:UUID |
 | SupportMessage | id:UUID; ticket_id:UUID; author:owner/operator; body:string; attachments:{id:UUID,mime:string,size:Int64,download_path:string}[]; created_at:Timestamp |
-| Ticket | id:UUID; owner_id:UUID; status:open/closed; revision:Revision; created_at:Timestamp; messages:SupportMessage[] bounded through cursor; baseline open, target event projection only after D08 |
-| ReportPolicy | cooldown_minutes:int32 0..1440 recommendation pending D08; revision:Revision; updated_at:Timestamp |
+| Ticket | id:UUID; owner_id:UUID; status:open/closed; revision:Revision; created_at:Timestamp; messages:SupportMessage[] bounded through cursor; baseline open/revision0, current event projection per approved D08; closed forbids append |
+| ReportPolicy | cooldown_minutes:int32 0..1440 approved technical D08; revision:Revision; updated_at:Timestamp |
 | NotificationRoute | event_family:string finite allowlist; kind:image/video/audio/music\|null; enabled:boolean; group_id:Int64 negative; thread_id:int32 positive\|null; revision:Revision; updated_at:Timestamp |
 | Upload | id:UUID; owner_id:UUID; mime:string; size:Int64; sha256:string; state:staged/attached/expired; expires_at:Timestamp |
 
@@ -183,9 +197,9 @@ List: cursor nullable opaque string, limit int32 default20 max100 с domain over
 | API99 | `GET /api/v1/support` | U / BC16 | cursor,limit | 200 Page<Ticket> | Existing owner history; report-ban does not hide it |
 | API100 | `POST /api/v1/support` | G / BC16 | SupportCreate | 201 Ticket | Atomic shared cooldown;429 remaining seconds; same request replay |
 | API101 | `GET /api/v1/support/{id}` | U / BC16 | cursor,limit | 200 Ticket | 404 foreign; paged messages |
-| API102 | `POST /api/v1/support/{id}/messages` | U / BC16 | SupportCreate | 201 SupportMessage | Owned old ticket reply; no new-ticket cooldown |
+| API102 | `POST /api/v1/support/{id}/messages` | U / BC16 | SupportCreate | 201 SupportMessage | Owned open ticket reply; closed→409 TICKET_CLOSED; no auto-reopen; no new-ticket cooldown |
 | API103 | `GET /api/v1/admin/support` | A / BC16 | cursor,limit,status?:open/closed | 200 Page<Ticket> | Existing inbox, DB authority |
-| API104 | `POST /api/v1/admin/support/reply` | A / BC16 | {ticket_id:UUID,body:string1..2000,request_id:UUID} | 201 SupportMessage | Existing operator route; message immutable |
+| API104 | `POST /api/v1/admin/support/reply` | A / BC16 | {ticket_id:UUID,body:string1..2000,request_id:UUID} | 201 SupportMessage | Existing operator route; open only; closed→409 TICKET_CLOSED until separate ADMIN API132 reopen; message immutable |
 | API105 | `GET /api/v1/campaign-clicks/{token}` | public / BC11 | ∅ | 302 Location approved saved HTTPS URL | Opaque token; invalid404; no open redirect; counted under explicit measurability policy |
 | API106 | `POST /api/v1/payments/{gateway_id}/callbacks` | S / BC12 | ProviderCallback versioned authenticated schema | 200 {accepted:boolean,payment_id:UUID,state:string} | Provider signature, merchant/currency/amount/event dedup; adapter preserves current callback URL |
 | API107 | `GET /api/v1/admin/report-policy` | A / BC16 | ∅ | 200 ReportPolicy | 0 means off only once approved |
@@ -250,7 +264,7 @@ API126 передаёт secret_value только по HTTPS в write-only bound
 | API129 | `GET /api/v1/admin/audit` | A / BC18 | cursor,limit,domain:admins/admission/referral/gateways/presets/manual_credit,target_id?:string,receipt_id?:UUID,from?:Timestamp,to?:Timestamp | 200 Page<AuditEntry> | Allowlisted source adapters; no arbitrary table/SQL; legacy exact source namespace retained |
 | API130 | `GET /api/v1/admin/providers/{id}/draft` | A / BC05 | ∅ | 200 SafeProviderDraft | Only safe draft; never raw secret/config auth header; id=provider_key |
 | API131 | `GET /api/v1/admin/campaigns/{id}/answers` | A / BC11 | cursor,limit,poll_id?:string,respondent_user_id?:UUID,option_id?:UUID | 200 Page<PollAnswerChange> | Nonanonymous poll only; anonymous returns409 POLL_NOT_TARGETABLE, no fabricated persons |
-| API132 | `POST /api/v1/admin/support/{id}/status` | A / BC16 | {status:open/closed}+ReasonRevision | 200 Ticket | D08 pending; append event/CAS, closed→open allowed; same target status no-op; no UPDATE immutable tickets |
+| API132 | `POST /api/v1/admin/support/{id}/status` | A / BC16 | {status:open/closed}+ReasonRevision | 200 Ticket | D08 approved; separate ADMIN reopen only; append event/CAS, closed→open allowed; same target status no-op; no UPDATE immutable tickets |
 | API133 | `GET /api/v1/admin/support/{id}` | A / BC16 | cursor,limit | 200 Ticket | Current operator reads bounded messages/attachments; no owner impersonation |
 | API134 | `DELETE /api/v1/admin/campaigns/{id}/draft` | A / BC11 | ReasonRevision | 204 ∅ | Only editable draft; referenced confirmed campaign409; no recipient/delivery/history delete |
 | API135 | `DELETE /api/v1/admin/providers/{id}/draft` | A / BC05 | ReasonRevision | 204 ∅ | Draft tombstone only; published/pinned versions retained; orphan staged secret cleanup separate |

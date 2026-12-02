@@ -1,5 +1,17 @@
 # Предметный контракт сегментов, опросов и рассылок
 
+## DOC-OWNER-CLOSURE-04 — действующая дельта, 02.12.2026
+
+Текущий статус: **READY_FOR_DOCUMENTATION_FREEZE_AUDIT**, только `FUNCTIONAL_TEST`; это подготовка к независимому аудиту, не окончательный freeze. [Распоряжение владельца](sources/DOC_OWNER_CLOSURE_04.md) утверждает продуктовые R1-D01–R1-D09 (9/9); рекомендованные технические параметры согласованы главным аудитором только в делегированных пределах. Точная классификация каждой записи, включая AS_IS и составные условия, — [DECISION_PARAMETERS.json](DECISION_PARAMETERS.json); основания — [DECISIONS](DECISIONS.md). Утверждение продуктовой группы не означает закрытия всех её технических условий.
+
+Исторические `PROPOSED`, `RECOMMENDED_PENDING_OWNER_APPROVAL`, «не утверждено», «до решения» и списки открытых рекомендаций в сохранённом тексте DOC-DEEPENING-02 / DOC-FINALIZATION-03 ниже описывают статус **до** этого распоряжения. Они сохранены для истории и не являются текущими воротами повторного утверждения уже согласованных решений. Неизменённые предметные контракты сохраняют силу как критерии будущей реализации; текущие исключения и уточнения указаны в этой дельте и реестре параметров.
+
+Внешние факты не подтверждены: точный Telegram ID Global_admin, приватные roster/тестовые group/topic IDs, реальные FX/тарифы и секреты, фактическое размещение/восстановление ключей, VDS/DNS/HTTPS и native launch. Архитектура двух доменов утверждена, безопасный однокликовый вход не доказан: `LAUNCH_EXPERIMENT=PREPARED_NOT_RUN`. Новые коммерческие/юридические решения, отсутствующие в распоряжении, не согласуются под видом технических параметров. Реализация, merge, VDS и внешние операции отдельно не разрешены: `IMPLEMENTATION_AUTHORIZED=NO`, `MERGE_AUTHORIZED=NO`, `VDS_MODIFICATION_AUTHORIZED=NO`, `LAUNCH_EXPERIMENT_AUTHORIZED=NO`. Исторические 81/81 не изменены; runtime PASS не заявляется.
+
+D06 утверждает периоды24ч/7д/30д/all, AND/OR-фильтры, total/unique clicks и nonanonymous polls для сегментации; рекомендованные технические лимиты согласованы в делегированных пределах по реестру. Test recipients остаются приватным внешним входом; реальная Telegram capability и юридическое основание/retention не доказываются утверждением продуктовой политики. Отправки отдельно не разрешены.
+
+## Сохранённый контракт и история DOC-FINALIZATION-03
+
 BATCH=DOC-DEEPENING-02 / S4 — FUNCTIONAL_TEST. Родительские R1-задачи и исторические владельцы определяются только [TASKLIST](TASKLIST.md); новых исторических номеров этот контракт не назначает.
 
 PROPOSED_FOR_OWNER_REVIEW; IMPLEMENTATION_AUTHORIZED=NO. Все девять R1-D остаются RECOMMENDED_PENDING_OWNER_APPROVAL, LAUNCH_EXPERIMENT=NOT_RUN. Массовые и тестовые отправки сейчас не выполняются. Связи: [SPEC N5](SPEC.md), [DECISIONS](DECISIONS.md), [BACKEND_CONTRACTS](BACKEND_CONTRACTS.md) BC09/10/11/18, [API_CONTRACTS](API_CONTRACTS.md), [DATA_MODEL](DATA_MODEL.md), [ADMIN_MINIAPP_UX_CONTRACT](ADMIN_MINIAPP_UX_CONTRACT.md); задачи R1-08/09/10/11.

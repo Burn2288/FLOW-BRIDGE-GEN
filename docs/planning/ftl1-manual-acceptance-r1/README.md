@@ -1,6 +1,32 @@
 # FTL1-MANUAL-ACCEPTANCE-R1 — документационный пакет
 
-**Текущий результат: READY_FOR_FINAL_DOCUMENTATION_AUDIT.** DOC-FINALIZATION-03 завершён на100% по документационным выходам S1–S5. Это передача главному аудитору, без самостоятельного объявления окончательной приёмки. IMPLEMENTATION_AUTHORIZED=NO; MERGE_AUTHORIZED=NO; VDS_MODIFICATION_AUTHORIZED=NO; STANDARD_AUTHORIZED=NO; HIGH_PRODUCTION_AUTHORIZED=NO. ACTIVE_COMPLETION_LEVEL=FUNCTIONAL_TEST, LAUNCH_EXPERIMENT=PREPARED_NOT_RUN.
+**Текущий результат: READY_FOR_DOCUMENTATION_FREEZE_AUDIT.** DOC-OWNER-CLOSURE-04: закрепление9/9 продуктовых решений владельца и классификация182 записей параметров. Это документационная передача главному аудитору, который отдельно объявляет окончательный freeze. DOCUMENTATION_ACCEPTED=NO; ROADMAP_STRUCTURAL_CHECK=PASS; ROADMAP_ACCEPTED=NO. IMPLEMENTATION_AUTHORIZED=NO; MERGE_AUTHORIZED=NO; VDS_MODIFICATION_AUTHORIZED=NO; LAUNCH_EXPERIMENT_AUTHORIZED=NO; STANDARD_AUTHORIZED=NO; HIGH_PRODUCTION_AUTHORIZED=NO. ACTIVE_COMPLETION_LEVEL=FUNCTIONAL_TEST; LAUNCH_EXPERIMENT=PREPARED_NOT_RUN.
+
+Исходное [распоряжение DOC-OWNER-CLOSURE-04](sources/DOC_OWNER_CLOSURE_04.md), включая оригинальные решения владельца §4, сохранено побайтно. Оно сменяет checkpoint AWAITING_OWNER_DECISIONS только в части продуктовых решений/согласования технических рекомендаций и разрешения этой документационной дельты; права выполнять операции не предоставляет. DOC-DEEPENING-02 и DOC-FINALIZATION-03 повторно не выполнялись.
+
+| Направление | Прогресс документационного задания | Результат |
+|---|---|---|
+| S1 закрепление решений |100% |[DECISIONS](DECISIONS.md):9/9 OWNER_APPROVED_PRODUCT, техническое согласование и внешние условия отделены |
+| S2 параметры |100% |[DECISION_PARAMETERS](DECISION_PARAMETERS.json):182/182 классифицированы, значения/единицы/source/aliases сохранены; точное распределение ниже |
+| S3 зависимые контракты |100% |Статусы согласованы без расширения scope; F03-S3-007 закрыт документально:closed ticket→409 до отдельного явного reopen, без auto-reopen отправкой |
+| S4 внешние условия |100% |[CHANGE_MAP](CHANGE_MAP.md):stage-specific условия, ответственные, closure criteria, безопасная передача; факты/секреты не выдуманы |
+| S5 Roadmap |100% |26 parents/130 children/191edges без циклов; gates учитывают решения, но первый пакет не запущен |
+
+Распределение182 записей (сумма182):42 `OWNER_APPROVED_PRODUCT`;125 `CHIEF_AUDITOR_APPROVED_TECHNICAL`;2 `AS_IS_BASELINE`;13 `APPROVED_WITH_EXTERNAL_INPUTS`. Составные записи не разбиты в новые IDs:в каждой отдельно согласован технический компонент, а остаток —4 внешних входа,2 технических gate,2 разрешения операции и5 отключённых условных будущих политик(XTR/paid broadcasts/retention extensions/variable-price settlement). Последние не являются неутверждёнными R1-D01–09 и не обязательны для ограниченного R1-сценария. Ни179 прежних pending записей, ни182 суммарно не объявляются безусловно разрешёнными к исполнению.
+
+В [реестре внешних условий](CHANGE_MAP.md#doc-owner-closure-04--s4--реестр-остаточных-внешних-условий)12 открытых условий F04-EXT-01–12:они привязаны к реальным этапам и не требуют секретов сейчас. Реальные коммерческие значения и факт deployed keystore не подставлены техническим согласованием.
+
+Общий прогресс запрошенной документационной дельты —100%. Это не доля реализации и не независимая окончательная приёмка. [CONTRACT_INDEX](CONTRACT_INDEX.md) содержит обновлённые DR01–DR15, [FINALIZATION_FINDINGS](FINALIZATION_FINDINGS.md) — закрытие F03-S3-007 и сохранённую историю остальных наблюдений.
+
+Неизменные структурные счётчики:64G/22SR/26parents/130children/191DAGedges/138API/60DTO/43logicalDM/18BC/46functions/15lifecycles. Сохранены64TG/38U/84A/22components,371TGA/996UIA и inverse2002ID без orphan. FIRST_IMPLEMENTATION_BATCH — прежние25children/27incomingedges; все новые runtime AC остаются NOT_RUN.
+
+Внешние входы и проверки требуются на своих этапах:фактический Global_admin ID и roster;FX/условия провайдеров;тестовые group/topic IDs;API-ключи;размещение/восстановление ключей;native proof;фактическое VDS/DNS/HTTPS;разрешения операций. Их не требуется заполнять секретами в документационном PR. Архитектура двух доменов утверждена, безопасный однокликовый native launch ещё не доказан. Расширения платных режимов вне утверждённой политики не включаются техническим согласованием.
+
+Код,миграции,runtime/workflows,VDS,DNS,Telegram/BotFather и платёжные настройки не изменены. Эксперименты,платежи,генерации и рассылки не запускались. Исторические81/81 и продуктовая main2f57ef221f765a61ee13f725582d05451b282b1a сохранены. Публикация — тот же Draft PR118, без merge; после передачи остановиться.
+
+## История предыдущих документационных этапов
+
+**Исторический результат DOC-FINALIZATION-03: READY_FOR_FINAL_DOCUMENTATION_AUDIT.** DOC-FINALIZATION-03 завершён на100% по документационным выходам S1–S5. Это передача главному аудитору, без самостоятельного объявления окончательной приёмки. IMPLEMENTATION_AUTHORIZED=NO; MERGE_AUTHORIZED=NO; VDS_MODIFICATION_AUTHORIZED=NO; STANDARD_AUTHORIZED=NO; HIGH_PRODUCTION_AUTHORIZED=NO. ACTIVE_COMPLETION_LEVEL=FUNCTIONAL_TEST, LAUNCH_EXPERIMENT=PREPARED_NOT_RUN.
 
 | Направление | Прогресс | Проверенный документационный объём |
 |---|---|---|
@@ -18,7 +44,7 @@
 
 Остаток — решения девяти карточек и приватные входы владельца; отдельно разрешённый native launch; последующие runtime/migration/rollout проверки. Никакой из них не подменён PASS. Код, migrations, runtime/workflows, VDS, Telegram, payments/generations/broadcasts не изменялись и не запускались этим заданием. После публикации документационного пакета остановиться.
 
-## История предыдущих документационных этапов
+
 
 **Историческая фаза DOC-DEEPENING-02: DOCUMENTATION_REFINEMENT.** PLAN-CLOSURE-01 принят главным аудитором как основа; уточнение требует подробных инженерных контрактов до разработки. IMPLEMENTATION_AUTHORIZED=NO, VDS_CHANGES_AUTHORIZED=NO, MERGE_AUTHORIZED=NO. Предыдущие статусы ниже — история документационных этапов, не разрешения.
 

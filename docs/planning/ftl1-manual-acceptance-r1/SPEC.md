@@ -1,6 +1,10 @@
 # FTL1-MANUAL-ACCEPTANCE-R1 — уточнённое техническое задание
 
-Статус: **PLAN_PROPOSED / DOCUMENTATION_ONLY**. ACTIVE_COMPLETION_LEVEL=FUNCTIONAL_TEST, CURRENT_PHASE=MANUAL_ACCEPTANCE_CORRECTION. Разработка R1 не разрешена этим PR; ни один описанный ниже новый endpoint, экран или миграция не объявляется существующим.
+Статус: **READY_FOR_DOCUMENTATION_FREEZE_AUDIT / DOCUMENTATION_ONLY**. ACTIVE_COMPLETION_LEVEL=FUNCTIONAL_TEST, CURRENT_PHASE=MANUAL_ACCEPTANCE_CORRECTION. Разработка R1 не разрешена этим PR; ни один описанный ниже новый endpoint, экран или миграция не объявляется существующим.
+
+## Текущее основание DOC-OWNER-CLOSURE-04
+
+[Исходное распоряжение и оригинальные решения владельца §4](sources/DOC_OWNER_CLOSURE_04.md) утверждают9/9 продуктовых групп. Рекомендованные technical параметры согласованы главным аудитором в делегированных пределах; classification каждого из182 records в DECISION_PARAMETERS, owner cards в DECISIONS, внешние входы/проверки в CHANGE_MAP. Это актуальный authority поверх сохранённых ниже исторических рекомендаций/pending формулировок предыдущих этапов. Неизвестные commercial/input values не выбираются инженером. Закрытое обращение не принимает сообщения до отдельного явного reopen; отправка не открывает автоматически. Реализация/merge/VDS/launch experiment не разрешены. DOCUMENTATION_ACCEPTED=NO;ROADMAP_ACCEPTED=NO;freeze только после независимого аудита главного аудитора.
 
 ## Authority и исходное состояние
 

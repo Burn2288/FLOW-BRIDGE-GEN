@@ -1,6 +1,6 @@
 # ROADMAP — дочерний план исполнения R1
 
-Уровень **FUNCTIONAL_TEST**, текущая фаза **DOC-FINALIZATION-03**. `IMPLEMENTATION_AUTHORIZED=NO`, `VDS_CHANGES_AUTHORIZED=NO`, `MERGE_AUTHORIZED=NO`. [LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) остаётся **NOT_RUN**. Все результаты, тесты, роли и файловые записи ниже — будущий план, а не свидетельство выполнения.
+Уровень **FUNCTIONAL_TEST**, текущая фаза **DOC-OWNER-CLOSURE-04**. `IMPLEMENTATION_AUTHORIZED=NO`, `VDS_MODIFICATION_AUTHORIZED=NO`, `MERGE_AUTHORIZED=NO`, `LAUNCH_EXPERIMENT_AUTHORIZED=NO`. [LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) остаётся **PREPARED_NOT_RUN**. Все результаты, тесты, роли и файловые записи ниже — будущий план, а не свидетельство выполнения.
 
 ## Авторитетность и правила чтения
 
@@ -10,7 +10,7 @@
 
 `id` и `deps` — машиночитаемые колонки DAG: идентификатор `R1-NN.NN`, зависимости через запятую, `-` = нет. Вход .01 каждого родителя требует .05 всех его зависимостей TASKLIST; следующие узлы зависят от предыдущего. Это консервативные обязательные ворота; подготовка независимых черновиков допустима, принятие результата до deps запрещено. Внешние owner/native/deploy gates не превращаются в фиктивные дочерние PASS.
 
-Все девять R1-D имеют статус RECOMMENDED_PENDING_OWNER_APPROVAL в [DECISIONS](DECISIONS.md); перечень ниже — ссылки на блокирующие группы, не их новый реестр. Для реализации любой строки требуется отдельное явное разрешение владельца; финансовые операции, test-send и VDS имеют также свои отдельные ограничения.
+Все девять продуктовых решений R1-D01–R1-D09 утверждены владельцем 02.12.2026 (9/9), основание — [DECISIONS](DECISIONS.md). Рекомендованные технические параметры согласованы главным аудитором только в делегированных пределах и без изменения продуктовой политики; точная классификация — [DECISION_PARAMETERS.json](DECISION_PARAMETERS.json). AS_IS, отсутствующие внешние входы, native technical proof и разрешения операций остаются отдельными категориями. Упоминания групп у строк ниже задают применимую authority, а не повторное ожидание продуктового решения и не утверждение полной технической готовности группы. Для реализации любой строки требуется отдельное явное разрешение владельца; финансовые операции, test-send и VDS имеют также свои отдельные ограничения.
 
 ## R1-01 — Зафиксировать предметную сверку и согласовать пакет
 
@@ -18,23 +18,23 @@
 
 **Файловая область / lock:** Сейчас только docs/planning/ftl1-manual-acceptance-r1/*; исторический docs/planning/completion-level-register.json читается, не меняется. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [SPEC.md](SPEC.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC01 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D01–R1-D09.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [SPEC.md](SPEC.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC01 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D01–R1-D09.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
 | R1-01.01 | - | Проверка принятого сопоставления 64 требований и 22 направлений без повторной GAP-инвентаризации; критерий: множество G-ID равно G01–G64, направления 1–22 не потеряны. | Документальная проверка: множество G-ID равно G01–G64, направления 1–22 не потеряны. DOCUMENTATION_PRESENT; проверка этой версии ожидает интеграции. | M |
 | R1-01.02 | R1-01.01 | Согласование UX, API, событий и единой модели сущностей; критерий: нет второго кошелька/identity; все shared DTO имеют одного владельца. | Сверка контрактов: нет второго кошелька/identity; все shared DTO имеют одного владельца. DOCUMENTATION_PRESENT; проверка этой версии ожидает интеграции. | M |
-| R1-01.03 | R1-01.02 | Фиксация девяти рекомендаций и оставшихся входных данных владельца; критерий: ровно девять pending групп, нет утверждённого скрытого default. | Проверка DECISIONS: ровно девять pending групп, нет утверждённого скрытого default. DOCUMENTATION_PRESENT; проверка этой версии ожидает интеграции. | L |
+| R1-01.03 | R1-01.02 | Фиксация девяти утверждённых продуктовых решений и оставшихся внешних входов; критерий: ровно девять owner-approved групп, каждый параметр классифицирован, нет скрытого неутверждённого default. | Проверка DECISIONS/DECISION_PARAMETERS: девять owner-approved групп, техническое согласование в пределах делегирования, внешние входы и разрешения выделены отдельно. DOCUMENTATION_PRESENT; проверка этой версии ожидает интеграции. | L |
 | R1-01.04 | R1-01.03 | Проверка ссылок, 130 дочерних узлов и ацикличности графа; критерий: 130 уникальных ID, deps существуют, обратного ребра нет. | Markdown/DAG проверка: 130 уникальных ID, deps существуют, обратного ребра нет. DOCUMENTATION_PRESENT; проверка этой версии ожидает интеграции. | M |
-| R1-01.05 | R1-01.04 | Передача полного пакета для документационного аудита с exact HEAD/TREE; критерий: exact HEAD/TREE и все документы переданы; owner approval отдельно, NOT_GRANTED. | Аудит пакета: exact HEAD/TREE и все документы переданы; owner approval отдельно, NOT_GRANTED. OWNER_APPROVAL_NOT_GRANTED. | L |
+| R1-01.05 | R1-01.04 | Передача полного пакета для документационного аудита с exact HEAD/TREE; критерий: exact HEAD/TREE и все документы переданы; приёмка полного Roadmap/freeze и разрешение реализации отдельно, NOT_GRANTED. | Аудит пакета: exact HEAD/TREE и все документы переданы; приёмка полного Roadmap/freeze и разрешение реализации отдельно, NOT_GRANTED. OWNER_APPROVAL_NOT_GRANTED. | L |
 
 ## R1-02 — Доказать безопасный однокликовый запуск двух приложений
 
 **Для каждой строки:** приоритет P0; writer: auth/backend; технический контракт: [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md) (семейство BC01; точные операции определены там). UX/API/data: [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md).
 
-**Файловая область / lock:** src/elevenbot/telegram.py, config.py; miniapp/backend/web.py; miniapp/frontend/app.js; .env.example; compose.miniapp.yaml. Предлагаемые новые session/launch structures после выбора R1-D02. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
+**Файловая область / lock:** src/elevenbot/telegram.py, config.py; miniapp/backend/web.py; miniapp/frontend/app.js; .env.example; compose.miniapp.yaml. Предлагаемые новые session/launch structures по утверждённой архитектуре R1-D02, после native proof и отдельного разрешения. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC02 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D02.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC02 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D02.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@
 
 **Файловая область / lock:** src/elevenbot/admin_authority.py, admin_access.py, telegram_operations.py, config.py, setup_service.py; miniapp/backend/web.py; .env.example; migrations/* — будущая additive миграция роли/аудита по резерву интегратора. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC03 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D01.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC03 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D01.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -66,7 +66,7 @@
 
 **Файловая область / lock:** src/elevenbot/admission.py, admission_store.py, admin_authority.py, core.py, config.py; miniapp/backend/web.py, miniapp/frontend/app.js; будущие admission schema/API. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC04 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D01.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC04 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D01.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -82,7 +82,7 @@
 
 **Файловая область / lock:** src/elevenbot/telegram.py, navigation.py, interaction.py, task_launch.py; существующие welcome.png и darkflow-energy-strip-1200x80-2x.mp4 читаются/сохраняются; tests/test_navigation.py, test_ui.py. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [TELEGRAM_UX_CONTRACT.md](TELEGRAM_UX_CONTRACT.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC05 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D02, R1-D03.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [TELEGRAM_UX_CONTRACT.md](TELEGRAM_UX_CONTRACT.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC05 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D02, R1-D03.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -98,7 +98,7 @@
 
 **Файловая область / lock:** src/elevenbot/library.py, media_delivery.py, core.py, telegram.py; miniapp/backend/web.py, miniapp/frontend/app.js; tests/test_ml03_pages.py, test_library_projection.py; возможное additive settlement snapshot поле по проверке legacy источников. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), [TELEGRAM_UX_CONTRACT.md](TELEGRAM_UX_CONTRACT.md), добавить evidence для AC06 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D03.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), [TELEGRAM_UX_CONTRACT.md](TELEGRAM_UX_CONTRACT.md), добавить evidence для AC06 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D03.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -114,7 +114,7 @@
 
 **Файловая область / lock:** miniapp/frontend/index.html, style.css, app.js, assets/*; miniapp/backend/web.py static route/origin handling; miniapp/tests/admin_ui.test.cjs. Предлагаемый shared shell модуль без нового backend/DB. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC07 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D02, R1-D03.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC07 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D02, R1-D03.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -130,7 +130,7 @@
 
 **Файловая область / lock:** src/elevenbot/operations_read_model.py, job_timeline.py, aggregate.py; miniapp/backend/web.py, miniapp/frontend/app.js; новые additive event/aggregate storage только после инвентаризации. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC08 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D06.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [BACKEND_CONTRACTS.md](BACKEND_CONTRACTS.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC08 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D06.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -146,7 +146,7 @@
 
 **Файловая область / lock:** src/elevenbot/broadcasts.py, consent.py, admission.py, telegram.py; miniapp/backend/web.py; будущие campaign recipient/segment/poll-answer schemas; tests/test_broadcasts.py. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [COMMUNICATION_CONTRACT.md](COMMUNICATION_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC09 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D06, R1-D08.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [COMMUNICATION_CONTRACT.md](COMMUNICATION_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC09 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D06, R1-D08.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -162,7 +162,7 @@
 
 **Файловая область / lock:** src/elevenbot/telegram.py, broadcasts.py; miniapp/backend/web.py, miniapp/frontend/app.js; предлагаемый poll service/storage; tests/test_broadcasts.py плюс новые poll tests. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [COMMUNICATION_CONTRACT.md](COMMUNICATION_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC10 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D06.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [COMMUNICATION_CONTRACT.md](COMMUNICATION_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC10 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D06.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -178,7 +178,7 @@
 
 **Файловая область / lock:** src/elevenbot/broadcasts.py, telegram.py; miniapp/backend/web.py, miniapp/frontend/app.js; новые click/step events при необходимости; tests/test_broadcasts.py. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [COMMUNICATION_CONTRACT.md](COMMUNICATION_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC11 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D06, R1-D08.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [COMMUNICATION_CONTRACT.md](COMMUNICATION_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC11 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D06, R1-D08.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -194,7 +194,7 @@
 
 **Файловая область / lock:** src/elevenbot/provider_manifest.py, provider_lifecycle.py, providers.py, discovery.py, provider_execution.py, anymodel.py, fal.py; будущие durable registry/template records, egress guard и secret reference service. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [PROVIDER_TEMPLATE_CONTRACT.md](PROVIDER_TEMPLATE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC12 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D09.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [PROVIDER_TEMPLATE_CONTRACT.md](PROVIDER_TEMPLATE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC12 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D09.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -210,7 +210,7 @@
 
 **Файловая область / lock:** src/elevenbot/discovery.py, provider_lifecycle.py, operations_read_model.py; miniapp/backend/web.py, miniapp/frontend/app.js; существующие adapters +capability balance. Новые структуры здесь являются предложениями для последующей реализации; не утверждается, что соответствующие routes/таблицы уже существуют. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [PROVIDER_TEMPLATE_CONTRACT.md](PROVIDER_TEMPLATE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC13 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D09.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [PROVIDER_TEMPLATE_CONTRACT.md](PROVIDER_TEMPLATE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC13 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D09.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -226,7 +226,7 @@
 
 **Файловая область / lock:** `src/elevenbot/model_capabilities.py`, `speech_capabilities.py`, `model_policy.py`, `model_visibility.py`, `providers.py`, `provider_execution.py`, `submission.py`, `task_launch.py`; `miniapp/backend/web.py`. Новые версии маршрутов и их миграции — предложение для последующей реализации. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [PROVIDER_TEMPLATE_CONTRACT.md](PROVIDER_TEMPLATE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC14 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D04, R1-D09.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [PROVIDER_TEMPLATE_CONTRACT.md](PROVIDER_TEMPLATE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC14 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D04, R1-D09.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -242,7 +242,7 @@
 
 **Файловая область / lock:** `src/elevenbot/pricing.py`, `tariff_admin.py`, `fixture_tariff.py`, `clodex_pricing.py`, `anymodel_pricing.py`, `task_wallet.py`; `miniapp/backend/web.py`; `tests/test_fixture_tariff_roundtrip.py`. Будущие миграции версий цен резервируются отдельно. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [FINANCE_CONTRACT.md](FINANCE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC15 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D04.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [FINANCE_CONTRACT.md](FINANCE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC15 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D04.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -258,7 +258,7 @@
 
 **Файловая область / lock:** `src/elevenbot/telegram.py`, `task_launch.py`, `submission.py`, `task_receipts.py`, `media_delivery.py`, `anymodel_image_jobs.py`, `video.py`, `anymodel_speech.py`, `clodex_music.py`; `tests/test_process_e2e.py`. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [TELEGRAM_UX_CONTRACT.md](TELEGRAM_UX_CONTRACT.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC16 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D04, R1-D09.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [TELEGRAM_UX_CONTRACT.md](TELEGRAM_UX_CONTRACT.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC16 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D04, R1-D09.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -274,7 +274,7 @@
 
 **Файловая область / lock:** `miniapp/frontend/app.js`, `style.css`, `index.html`; `miniapp/backend/web.py`, `image_commands.py`; `miniapp/openapi.json`; `miniapp/tests/works_ui.test.cjs` и HTTP-тесты. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC17 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D02.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC17 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D02.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -290,7 +290,7 @@
 
 **Файловая область / lock:** `src/elevenbot/referrals.py`, `referral_reward_policy.py`, `referral_rewards.py`, `topups.py`, `reconciliation.py`, `task_wallet.py`; `tests/test_rf02_policy.py`, `test_ft022_referrals.py`. Будущая additive миграция хранит версию политики и происхождение события. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [FINANCE_CONTRACT.md](FINANCE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC18 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D05.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [FINANCE_CONTRACT.md](FINANCE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC18 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D05.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -306,7 +306,7 @@
 
 **Файловая область / lock:** `src/elevenbot/topups.py`, `topup_ui.py`, `platega.py`, `platega_web.py`, `runtime_config.py`; `miniapp/backend/stars.py`, `web.py`, `frontend/app.js`. Будущая миграция настроек шлюзов определяется после сверки. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [FINANCE_CONTRACT.md](FINANCE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC19 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D04.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [FINANCE_CONTRACT.md](FINANCE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC19 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D04.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -322,7 +322,7 @@
 
 **Файловая область / lock:** `src/elevenbot/task_wallet.py`, `reconciliation.py`, `operations_objects.py`; `miniapp/backend/web.py`, `frontend/app.js`. Новые команда ручного зачисления и аудит/миграция — предложения для последующей реализации. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [FINANCE_CONTRACT.md](FINANCE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC20 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D07.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [FINANCE_CONTRACT.md](FINANCE_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC20 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D07.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -338,7 +338,7 @@
 
 **Файловая область / lock:** `src/elevenbot/consent.py`, `legal/terms.md`, `legal/privacy.md`, `telegram.py`; `miniapp/backend/web.py`, `frontend/app.js`. Будущие хранилище версий и миграция документов определяются отдельным решением. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [OPERATIONS_SETTINGS_CONTRACT.md](OPERATIONS_SETTINGS_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC21 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D08.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [OPERATIONS_SETTINGS_CONTRACT.md](OPERATIONS_SETTINGS_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC21 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D08.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -354,7 +354,7 @@
 
 **Файловая область / lock:** `src/elevenbot/support_tickets.py`, `telegram_operations.py`, `core.py`; `miniapp/backend/web.py`, `frontend/app.js`; `tests/test_sl02_support_tickets.py`. Будущая схема лимитов/банов резервируется отдельно. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [OPERATIONS_SETTINGS_CONTRACT.md](OPERATIONS_SETTINGS_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC22 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D08.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [OPERATIONS_SETTINGS_CONTRACT.md](OPERATIONS_SETTINGS_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC22 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D08.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -370,7 +370,7 @@
 
 **Файловая область / lock:** `src/elevenbot/telegram.py`, `task_receipts.py`, `support_tickets.py`, `topups.py`, `job_timeline.py`; `miniapp/backend/web.py`, `frontend/app.js`. Модуль маршрутизации уведомлений/outbox и его schema — будущие предложения. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [OPERATIONS_SETTINGS_CONTRACT.md](OPERATIONS_SETTINGS_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC23 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D08.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [OPERATIONS_SETTINGS_CONTRACT.md](OPERATIONS_SETTINGS_CONTRACT.md), [ADMIN_MINIAPP_UX_CONTRACT.md](ADMIN_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC23 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D08.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -386,7 +386,7 @@
 
 **Файловая область / lock:** `src/elevenbot/telegram.py`, `wallet_history.py`, `referrals.py`, `support_tickets.py`; `miniapp/frontend/app.js`, `backend/web.py`; `tests/test_chat_isolation.py`, `miniapp/tests/referral_ui.test.cjs`, `stars_ui.test.cjs`. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), [TELEGRAM_UX_CONTRACT.md](TELEGRAM_UX_CONTRACT.md), добавить evidence для AC24 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** R1-D03, R1-D05, R1-D07, R1-D08.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), [TELEGRAM_UX_CONTRACT.md](TELEGRAM_UX_CONTRACT.md), добавить evidence для AC24 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** R1-D03, R1-D05, R1-D07, R1-D08.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -402,7 +402,7 @@
 
 **Файловая область / lock:** `compose.yaml`, `compose.miniapp.yaml`, `compose.dev.yaml`, `Dockerfile`, `.env.example`, фактическая конфигурация Caddy; `docs/operations/DEPLOYMENT.md`. Новая топология уточняется после инвентаризации, не считается уже установленной. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [FIRST_IMPLEMENTATION_BATCH.md](FIRST_IMPLEMENTATION_BATCH.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC25 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** нет дополнительной R1-D группы; остаются разрешения и gates родителя.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [FIRST_IMPLEMENTATION_BATCH.md](FIRST_IMPLEMENTATION_BATCH.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC25 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** нет дополнительной R1-D группы; остаются разрешения и gates родителя.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -418,7 +418,7 @@
 
 **Файловая область / lock:** `tests/*`, `miniapp/tests/*`, `verification/*`, `docs/acceptance/TEST_MATRIX.md` и пакет R1. Исторический canonical register не перенумеровывать. Отдельный журнал R1 использует существующий audit lifecycle, не конкурирующий MASTER. Общие файлы записываются только назначенным интегратором соответствующего seam.
 
-**Документационные изменения каждой строки:** актуализировать соответствующий раздел [ACCEPTANCE.md](ACCEPTANCE.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC26 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Блокирующие решения каждой строки:** нет дополнительной R1-D группы; остаются разрешения и gates родителя.
+**Документационные изменения каждой строки:** актуализировать соответствующий раздел [ACCEPTANCE.md](ACCEPTANCE.md), [USER_MINIAPP_UX_CONTRACT.md](USER_MINIAPP_UX_CONTRACT.md), [API_CONTRACTS.md](API_CONTRACTS.md), [DATA_MODEL.md](DATA_MODEL.md), добавить evidence для AC26 в [ACCEPTANCE.md](ACCEPTANCE.md) и согласованный CHANGE_MAP. **Применимые утверждённые продуктовые решения / остаточные gates каждой строки:** нет дополнительной R1-D группы; остаются разрешения и gates родителя.
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
@@ -434,7 +434,7 @@
 
 | Волна | Независимые пакеты при готовых deps | Контрольная точка / промежуточная проверка |
 |---|---|---|
-| W0 | R1-01 | Полные контракты, 64 строки trace, 130 уникальных узлов, решения честно pending, отдельное разрешение |
+| W0 | R1-01 | Полные контракты, 64 строки trace, 130 уникальных узлов, 9/9 продуктовых решений закреплены; технические параметры классифицированы; внешние gates открыты, отдельное разрешение |
 | W1 | R1-02 и R1-03; отдельно разрешённая R1-06 | Auth native gate и authority DB invariant; библиотека не зависит от UI shell |
 | W2 | R1-04, R1-05, R1-07, R1-12 | Первый пакет: native launch, revoke, admission, exact menus, две поверхности; provider security проверяется отдельно |
 | W3 | R1-08, R1-13, R1-14, R1-20, R1-21, R1-22 — только после deps своего родителя | Unit/HTTP/DB upgrade из legacy, current authority, IDOR, bounded queries, safe preview; shell не закрывает отраслевые задачи |
@@ -494,3 +494,13 @@
 | `R1-22.05` | R1-21.05 | Support create и отказ по устаревшему consent проверяются против единой опубликованной legal authority |
 
 Замкнутый граф содержит все 191 разрешаемое ребро, циклов нет. Это проверка документального плана; принятие технических ворот, native launch и runtime-сценариев остаётся NOT_RUN. Первые .01 всех родителей сохраняют .05 каждой зависимости TASKLIST. Рёбра внутри родителя и перечисленные межпакетные ворота обязательны независимо от таблицы волн.
+
+## DOC-OWNER-CLOSURE-04: границы входных ворот
+
+Продуктовое утверждение 9/9 и согласование технических параметров не предоставляют фактический Global_admin ID, приватный roster, коммерческие FX/условия провайдеров, test group/topic IDs, API-ключи и секреты, доказательство размещения/восстановления ключей или фактическое состояние VDS/DNS/HTTPS. Эти входы требуются по зависимым задачам до соответствующего bootstrap, финансового расчёта, test-send, provider probe или deploy; безопасный канал и критерии закрытия определяются отдельным реестром внешних условий. На документационной стадии значения не выдумываются и секреты в GitHub не требуются.
+
+Утверждение двух доменов не доказывает безопасный one-click native launch: R1-02/LX01–LX12 остаются PREPARED_NOT_RUN/NOT_RUN. IMPLEMENTATION_AUTHORIZED=NO; MERGE_AUTHORIZED=NO; VDS_MODIFICATION_AUTHORIZED=NO; LAUNCH_EXPERIMENT_AUTHORIZED=NO. READY_FOR_DOCUMENTATION_FREEZE_AUDIT — готовность к независимому аудиту документации после интеграционных проверок; freeze объявляет главный аудитор отдельно. FIRST_IMPLEMENTATION_BATCH и инженерные статусы автоматически не запускаются и не закрываются.
+
+Основание утверждения: [исходное распоряжение владельца от 02.12.2026](sources/DOC_OWNER_CLOSURE_04.md). Документальная готовность READY_FOR_DOCUMENTATION_FREEZE_AUDIT; freeze не объявлен, Roadmap не принят до независимого аудита главного аудитора.
+
+Остаточные внешние условия, ответственные, блокируемые задачи, этапы и безопасная передача: [реестр S4](CHANGE_MAP.md#doc-owner-closure-04--s4--реестр-остаточных-внешних-условий).

@@ -86,7 +86,7 @@
 
 ## Очерёдность и выходные ворота
 
-**Сейчас:** review документов и owner decisions. Статус READY_FOR_FTL1_R1_PLAN_REVIEW не означает разрешения на реализацию или новый runtime PASS.
+**Сейчас:** DOC-OWNER-CLOSURE-04; девять продуктовых решений утверждены, технические параметры согласованы в делегированных пределах. Целевой статус READY_FOR_DOCUMENTATION_FREEZE_AUDIT не означает разрешения на реализацию или новый runtime PASS.
 
 **После отдельного утверждения:** R1-02 технический native launch эксперимент; authority/admission и общие UI/contracts; независимые функциональные волны согласно [TASKLIST](TASKLIST.md); автоматизация изолированной среды; интегрированный кандидат; согласованный VDS smoke владельца; два новых независимых глобальных аудита одного итогового HEAD/TREE; текущий CI; отдельное owner merge approval; проверка actual merge и deployment. При несовпадении дерева/базы прежний PASS не переносится автоматически.
 
@@ -101,7 +101,7 @@ P0-ворота: безопасный настоящий one-click запуск 
 
 ## PLAN-CLOSURE-01: уточнение будущего прогона
 
-[LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) детализирует AC02/LX01–LX12, все NOT_RUN. [FIRST_IMPLEMENTATION_BATCH](FIRST_IMPLEMENTATION_BATCH.md) задаёт промежуточный выход только R1-02/03/04/05/07. Рекомендации DECISIONS ещё не утверждены: после их принятия дополнить AC08 периодами24ч/7дней/30дней/всё время с bounded запросами; AC18 — тестовой ставкой5% и согласованной cutoff-схемой; AC20 — single-operation bound100000 tokens и отрицательными100001/0/negative cases; AC22 — текстом и изображениями с approved MIME/size/count, owned read/IDOR и safe storage; AC12 — тремя templates sync JSON, async JSON create/poll и multipart. Эти параметры не являются выполненными тестами или уже действующими ограничениями.
+[LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) детализирует AC02/LX01–LX12, все NOT_RUN. [FIRST_IMPLEMENTATION_BATCH](FIRST_IMPLEMENTATION_BATCH.md) задаёт промежуточный выход только R1-02/03/04/05/07. Продуктовые решения DECISIONS утверждены 9/9; в будущем прогоне обязательны AC08 периодами24ч/7дней/30дней/всё время с bounded запросами; AC18 — тестовой ставкой5% и согласованной cutoff-схемой; AC20 — single-operation bound100000 tokens и отрицательными100001/0/negative cases; AC22 — текстом и изображениями с approved MIME/size/count, owned read/IDOR и safe storage; AC12 — тремя templates sync JSON, async JSON create/poll и multipart. Эти утверждённые параметры не являются выполненными тестами или уже действующими runtime-ограничениями.
 
 ## Детальная трассировка DOC-DEEPENING-02
 
@@ -110,3 +110,13 @@ P0-ворота: безопасный настоящий one-click запуск 
 ## DOC-FINALIZATION-03: документальная проверка отделена от исполнения
 
 Критерии документационной готовности: [DR01–DR15](CONTRACT_INDEX.md). Их PASS_DOCUMENTATION подтверждает адресность и согласованность контрактов, не результаты AC01–26. Полные адресные связи находятся в TRACEABILITY.json и API_LINK_MAP.json. Синтетические FE01–14 пересчитаны отдельно в FINANCE_EXAMPLE_CHECKS.json; это арифметика спецификации, не тест реального кошелька. Все новые runtime, native, disposable migration/cutover/rollback probes остаются NOT_RUN; launch PREPARED_NOT_RUN. Historical81/81 не переписываются.
+
+## DOC-OWNER-CLOSURE-04: AC22 / F03-S3-007
+
+Обязательный будущий сценарий: закрыть обращение; попытаться отправить сообщение из Telegram и User Mini App и прямым API, включая ADMIN send. Каждый send в closed возвращает HTTP 409 TICKET_CLOSED (транспорт Telegram показывает эквивалентный безопасный отказ); статус остаётся closed, сообщение/вложения не записываются и событие доставки не создаётся. Отправка не выполняет auto-reopen. Только отдельная явная операция ADMIN reopen с текущей authority и аудитом переводит closed → open; после успешного reopen отправка разрешена по обычным owned-access и attachment checks. Неавторизованный пользователь и stale/current-role revoke не могут выполнить reopen. Этот критерий закрывает документальную неоднозначность F03-S3-007; фактический AC22 остаётся NOT_RUN.
+
+Точная классификация решений — [DECISIONS](DECISIONS.md) / [DECISION_PARAMETERS.json](DECISION_PARAMETERS.json): продуктовые 9/9, технические параметры в делегированных пределах, AS_IS, внешние входы, внешний native experiment и разрешения операций различаются. Private IDs/roster, фактические FX/provider terms, секреты/размещение и восстановление ключей, VDS/DNS/HTTPS ещё требуют предоставления/проверки перед соответствующим действием. Native launch PREPARED_NOT_RUN, LX01–LX12 NOT_RUN; архитектура двух доменов не является launch proof. IMPLEMENTATION_AUTHORIZED=NO; MERGE_AUTHORIZED=NO; VDS_MODIFICATION_AUTHORIZED=NO; LAUNCH_EXPERIMENT_AUTHORIZED=NO. Исторические 81/81 сохранены; новых runtime PASS нет.
+
+Основание утверждения: [исходное распоряжение владельца от 02.12.2026](sources/DOC_OWNER_CLOSURE_04.md). Документальная готовность READY_FOR_DOCUMENTATION_FREEZE_AUDIT; freeze не объявлен, Roadmap не принят до независимого аудита главного аудитора.
+
+Остаточные внешние условия, ответственные, блокируемые задачи, этапы и безопасная передача: [реестр S4](CHANGE_MAP.md#doc-owner-closure-04--s4--реестр-остаточных-внешних-условий).

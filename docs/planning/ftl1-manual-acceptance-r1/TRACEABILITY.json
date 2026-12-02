@@ -1,5 +1,5 @@
 {
-  "phase": "DOC-FINALIZATION-03",
+  "phase": "DOC-OWNER-CLOSURE-04",
   "requirements": [
     {
       "g_id": "G01",
@@ -3850,7 +3850,7 @@
       "dependency_ids": [
         "R1-01.02"
       ],
-      "criterion": "Фиксация девяти рекомендаций и оставшихся входных данных владельца; критерий: ровно девять pending групп, нет утверждённого скрытого default.",
+      "criterion": "Фиксация девяти утверждённых продуктовых решений и оставшихся внешних входов; критерий: ровно девять owner-approved групп, каждый параметр классифицирован, нет скрытого неутверждённого default.",
       "acceptance_ids": [
         "AC01"
       ],
@@ -3874,7 +3874,7 @@
       "dependency_ids": [
         "R1-01.04"
       ],
-      "criterion": "Передача полного пакета для документационного аудита с exact HEAD/TREE; критерий: exact HEAD/TREE и все документы переданы; owner approval отдельно, NOT_GRANTED.",
+      "criterion": "Передача полного пакета для документационного аудита с exact HEAD/TREE; критерий: exact HEAD/TREE и все документы переданы; приёмка полного Roadmap/freeze и разрешение реализации отдельно, NOT_GRANTED.",
       "acceptance_ids": [
         "AC01"
       ],

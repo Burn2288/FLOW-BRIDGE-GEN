@@ -1,5 +1,19 @@
 # R1 — модель данных и совместимый переход
 
+## DOC-OWNER-CLOSURE-04 — действующая дельта, 02.12.2026
+
+Текущий статус: **READY_FOR_DOCUMENTATION_FREEZE_AUDIT**, только `FUNCTIONAL_TEST`; это подготовка к независимому аудиту, не окончательный freeze. [Распоряжение владельца](sources/DOC_OWNER_CLOSURE_04.md) утверждает продуктовые R1-D01–R1-D09 (9/9); рекомендованные технические параметры согласованы главным аудитором только в делегированных пределах. Точная классификация каждой записи, включая AS_IS и составные условия, — [DECISION_PARAMETERS.json](DECISION_PARAMETERS.json); основания — [DECISIONS](DECISIONS.md). Утверждение продуктовой группы не означает закрытия всех её технических условий.
+
+Исторические `PROPOSED`, `RECOMMENDED_PENDING_OWNER_APPROVAL`, «не утверждено», «до решения» и списки открытых рекомендаций в сохранённом тексте DOC-DEEPENING-02 / DOC-FINALIZATION-03 ниже описывают статус **до** этого распоряжения. Они сохранены для истории и не являются текущими воротами повторного утверждения уже согласованных решений. Неизменённые предметные контракты сохраняют силу как критерии будущей реализации; текущие исключения и уточнения указаны в этой дельте и реестре параметров.
+
+Внешние факты не подтверждены: точный Telegram ID Global_admin, приватные roster/тестовые group/topic IDs, реальные FX/тарифы и секреты, фактическое размещение/восстановление ключей, VDS/DNS/HTTPS и native launch. Архитектура двух доменов утверждена, безопасный однокликовый вход не доказан: `LAUNCH_EXPERIMENT=PREPARED_NOT_RUN`. Новые коммерческие/юридические решения, отсутствующие в распоряжении, не согласуются под видом технических параметров. Реализация, merge, VDS и внешние операции отдельно не разрешены: `IMPLEMENTATION_AUTHORIZED=NO`, `MERGE_AUTHORIZED=NO`, `VDS_MODIFICATION_AUTHORIZED=NO`, `LAUNCH_EXPERIMENT_AUTHORIZED=NO`. Исторические 81/81 не изменены; runtime PASS не заявляется.
+
+F03-S3-007: DM35 current status вычисляется из immutable support_ticket_status_events (fallback existing open/revision0). Любой append support message/operator reply проверяет status=open под общим ticket/authority lock; closed →409 TICKET_CLOSED и ноль новых message/outbox/status rows. Только отдельная ADMIN-команда API132 append status=open является reopen; API133 читает projection. Старые support_tickets/messages immutable guards и43 логические сущности сохраняются.
+
+Адресная приёмка: [AC22 / F03-S3-007](ACCEPTANCE.md#doc-owner-closure-04-ac22--f03-s3-007), AC24 и AT-RECOVERY; машинный lifecycle ticket в [DOMAIN_LIFECYCLES.json](DOMAIN_LIFECYCLES.json). Проверяются bot/user-app/admin/API, stale composer, гонка close/send, отказ без записи/доставки, отдельный ADMIN reopen с CAS и последующий ответ. Это критерии будущего прогона, `NOT_RUN`.
+
+## Сохранённый контракт и история DOC-FINALIZATION-03
+
 BATCH DOC-FINALIZATION-03 / S3 — FUNCTIONAL_TEST. Область R1-01–R1-26; исторические TASK_ID/MASTER не переопределяются.
 
 **PROPOSED / DOCUMENTATION_ONLY**. Исходный HEAD `648f1833aa91922040bb6a685bdaf57165c8206f`; IMPLEMENTATION_AUTHORIZED=NO, VDS_CHANGES_AUTHORIZED=NO. Это конкретное предложение схемы для будущих миграций, **не SQL DDL и не выполненные миграции**. Номера миграций не резервируются этой фазой. Проверены действующие migrations001–064 и seams `core.py`, `library.py`, `pricing.py`, `task_wallet.py`, `topups.py`, `referral_rewards.py`, `support_tickets.py`, `admin_authority.py`, `provider_lifecycle.py`, `miniapp/backend/web.py`. Повторная GAP-инвентаризация здесь не ведётся.
@@ -262,7 +276,7 @@ PostgreSQL: UUID для users/request/event/version; bigint для Telegram IDs,
 | `support_tickets` | Existing `id uuid PK; owner_id uuid FK users; request_id uuid; status text open; created_at timestamptz` | UQ(owner_id,request_id), IDX(owner_id,created_at DESC,id DESC); immutable trigger retained. No in-place status extension just because UI says history; if future closed state approved, append status events |
 | `support_messages` | Existing `id uuid PK; ticket_id uuid FK tickets; request_id uuid; body text1..2000/bytes<=8000; created_at timestamptz` | UQ(ticket_id,request_id), IDX(ticket,created_at,id), immutable. User attachments via DM38, not HTML in body |
 | `support_operator_replies` | Existing `id uuid PK; ticket_id uuid FK tickets; actor_id uuid FK users; request_id uuid; body text; created_at timestamptz` | UQ(ticket_id,request_id), immutable. A current operator can reply; report-only ban doesn't suppress old ticket replies |
-| `support_ticket_status_events` — NEW target | `id uuid PK; ticket_id uuid FK support_tickets; revision bigint>0; status text open/closed; actor_id uuid FK users; reason text1..200; request_id uuid; created_at timestamptz` | UQ(ticket_id,revision), UQ(actor_id,request_id); append-only; latest event under ticket/authority lock is status projection; no events means existing open/revision0. API132 current A/CAS; API133 operator detail. D08 pending closed-reply policy; baseline immutable ticket row never UPDATE |
+| `support_ticket_status_events` — NEW target | `id uuid PK; ticket_id uuid FK support_tickets; revision bigint>0; status text open/closed; actor_id uuid FK users; reason text1..200; request_id uuid; created_at timestamptz` | UQ(ticket_id,revision), UQ(actor_id,request_id); append-only; latest event under ticket/authority lock is status projection; no events means existing open/revision0. API132 current A/CAS; API133 operator detail. D08 approved: closed rejects all new messages409 TICKET_CLOSED until separate ADMIN API132 reopen; no auto-reopen; baseline immutable ticket row never UPDATE |
 
 ## DM36 — report policy (NEW)
 
