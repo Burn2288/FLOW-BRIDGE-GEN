@@ -1,3 +1,5 @@
+> Актуализация Windows Local, 2026-12-02: SSH/infra/upgrade/ACL и anonymous HTTPS/UI реально выполнены; owner-only bootstrap ожидает private JSON. Ниже сохранён подготовительный runbook/исторический срез8c677; его NOT_RUN относится к моменту подготовки. Текущие факты и ограничения — в [едином отчёте](VDS_QUALIFICATION_REPORT.md). Native LX01–LX12 остаются NOT_RUN.
+
 # [Burn2288 #8 | MASTER #25 | AD-02] — S3: Telegram и native readiness — FUNCTIONAL_TEST
 
 Статус: **PREPARATION_COMPLETE_WITH_EXPLICIT_BLOCKERS**, не native PASS. Основание — распоряжение `R1-IMPLEMENTATION-01-VDS-QUALIFICATION`, разделы 3, 4, 13 и 15. `NATIVE_EXPERIMENT_PREPARATION_AUTHORIZED=YES`; `NATIVE_LAUNCH_EXPERIMENT_AUTHORIZED=NO_PENDING_EXPLICIT_SCOPE`. Разрешение администрировать выделенный тестовый VDS не означает разрешение LX01–LX12. Merge, реальные платежи, платные генерации и массовые рассылки не разрешены.

@@ -79,8 +79,8 @@ if ($LASTEXITCODE -ne 0) {
     throw 'BLOCKED: first SSH identity check failed; do not proceed to inventory or changes.'
 }
 $identity = @($result | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
-if ($identity.Count -ne 2 -or $identity[0] -cne 'root' -or $identity[1] -cne 'vps45293') {
-    throw 'BLOCKED: expected exactly root and vps45293; stop before inventory or any modification.'
+if ($identity.Count -ne 2 -or $identity[0] -cne 'root' -or $identity[1] -cnotin @('vps45293', 'vps45293.virterion.net')) {
+    throw 'BLOCKED: expected root and owner-approved vps45293 or vps45293.virterion.net; stop before inventory or any modification.'
 }
-Write-Output 'whoami=root; hostname=vps45293; TARGET=CONFIRMED; first command was whoami; hostname.'
+Write-Output ('whoami=root; hostname=' + $identity[1] + '; TARGET=CONFIRMED; first command was whoami; hostname.')
 Write-Output 'No inventory, deployment, migration, key enrollment, or native experiment was performed.'
