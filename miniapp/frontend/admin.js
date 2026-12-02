@@ -175,6 +175,7 @@ element('confirm-cancel').onclick = () => { if (!mutationPending) dialog.close()
 element('confirm-submit').onclick = async () => {
   if (!pendingChange || mutationPending) return;
   mutationPending = true;
+  element('roster-status').textContent = 'Выполняется изменение…';
   element('confirm-submit').disabled = true;
   element('confirm-cancel').disabled = true;
   element('confirm-status').textContent = 'Сохранение…';
