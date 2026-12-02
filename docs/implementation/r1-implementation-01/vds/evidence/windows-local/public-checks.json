@@ -1,6 +1,6 @@
 {
   "classification": "VDS_REAL_HTTP",
-  "observed_at": "2026-12-02T19:06:48.560Z",
+  "observed_at": "2026-12-02T20:22:30.959Z",
   "tls": [
     {
       "host": "flowgen.jcmir.ru",
@@ -53,7 +53,7 @@
       "path": "/api/v1/session",
       "status": 401,
       "bytes": 211,
-      "sha256": "19fdd81b4e30ca66b35921a256ead42a85997848c28c7b3c0f387148488d0c3b"
+      "sha256": "05c5fc3e4b5e1624f9ca7193e2218c1f3a444c84a9edc5eb4e0b4dc929a75746"
     },
     {
       "host": "flowgen.jcmir.ru",
@@ -88,7 +88,7 @@
       "path": "/api/v1/session",
       "status": 403,
       "bytes": 211,
-      "sha256": "10db74f8481f39097fdfea37fe2c3f888c186f183c4853b4c46ca4d474d09b5a",
+      "sha256": "28066dfe5d03c0c0afa98b895fc6c6b8d7b364130ca1b23670822bb1ecd4e0ec",
       "probe": "cross_origin_denied"
     },
     {
@@ -110,7 +110,7 @@
       "path": "/api/v1/session",
       "status": 401,
       "bytes": 211,
-      "sha256": "5d5f5030cd5f6639086fa6134ba6aefe717f4f9cdd5e47e7a4e62325148561a8"
+      "sha256": "dfee158a81dda1f45d6ac2aba2dd9881d4dea4348a84cb21ce6336ba43d16d6b"
     },
     {
       "host": "admin.flowgen.jcmir.ru",
@@ -145,7 +145,7 @@
       "path": "/api/v1/session",
       "status": 403,
       "bytes": 211,
-      "sha256": "c91d1c53078a5250681c06b8e43b0e7df0673923636019c69a3e09ef8722b637",
+      "sha256": "8cb09d87d6c4cccf40d3fa802f6b66f8087f30aba9105135a8ef598cd67ddd93",
       "probe": "cross_origin_denied"
     }
   ],

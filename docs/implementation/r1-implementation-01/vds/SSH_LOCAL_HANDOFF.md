@@ -1,4 +1,4 @@
-> Актуализация Windows Local, 2026-12-02: SSH/infra/upgrade/ACL и anonymous HTTPS/UI реально выполнены; owner-only bootstrap ожидает private JSON. Ниже сохранён подготовительный runbook/исторический срез8c677; его NOT_RUN относится к моменту подготовки. Текущие факты и ограничения — в [едином отчёте](VDS_QUALIFICATION_REPORT.md). Native LX01–LX12 остаются NOT_RUN.
+> Актуализация Windows Local, 2026-12-02: SSH/infra/upgrade/ACL/owner-only bootstrap и запуск bot/worker/backend реально выполнены; d392 CI45/45 push runs и102/102 checks PASS. Ниже сохранён подготовительный runbook/исторический срез8c677; его NOT_RUN относится к моменту подготовки. Текущие факты — в [едином отчёте](VDS_QUALIFICATION_REPORT.md). Native LX01–LX12 и multi-user acceptance остаются NOT_RUN/BLOCKED.
 
 # Windows-local SSH handoff — VDS qualification
 

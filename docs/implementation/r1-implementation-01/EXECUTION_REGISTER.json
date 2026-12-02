@@ -1,7 +1,7 @@
 {
   "batch_id": "R1-IMPLEMENTATION-01",
   "phase": "VDS_QUALIFICATION",
-  "status": "PARTIAL_WITH_EXPLICIT_BLOCKER",
+  "status": "VDS_READY_WITH_NATIVE_GATE",
   "active_completion_level": "FUNCTIONAL_TEST",
   "implementation_authorized": true,
   "launch_experiment_authorized": false,
@@ -581,8 +581,8 @@
     "executor": "WINDOWS_LOCAL",
     "windows_local_execution": "PASS",
     "ssh_connection_from_codex": "PASS_OWNER_APPROVED_EXACT_FQDN",
-    "deployed_head": "d808a29a73016dd926a8f45e0ecf274822fc3bd6",
-    "deployed_tree": "85cd6cae12e7391d620758c7d1eddc3ebcea1c7f",
+    "deployed_head": "d392088e62dd5225c26ef1e40093acca4a069c45",
+    "deployed_tree": "2abb129eaa4a29a9bd2a520e729e81bf256040b1",
     "vds_runtime_inventory": "PASS",
     "migrations": "PASS_67_TO_70_FILES_065_066_067",
     "runtime_acl": "PASS_ACTUAL_PRINCIPAL_PLUS_5_ROLLED_BACK_SCRATCH_DENIALS",
@@ -609,10 +609,10 @@
     },
     "report": "vds/VDS_QUALIFICATION_REPORT.md",
     "local_coordinator_task": "vds/LOCAL_COORDINATOR_TASK.md",
-    "owner_bootstrap": "PENDING_PRIVATE_JSON_NOT_READY",
+    "owner_bootstrap": "PASS_EXISTING_VERIFIED_OWNER_ONLY",
     "additional_admins_pilots_required_for_bootstrap": false,
-    "bot_worker_state": "STOPPED_PENDING_APPROVED_OWNER_INPUT",
-    "deployed_sha_ci": "FAIL_FT031_DOM_AND_R1_SYNTHETIC_TIMING; TEST_ONLY_FIX_LOCAL_4_DOM_153_BROWSER_PASS; NEW_HEAD_CI_PENDING",
+    "bot_worker_state": "HEALTHY_RESTARTS_0; EXACT_D392_IMAGE",
+    "deployed_sha_ci": "PASS_102_OF_102_CHECKS; 45_OF_45_PUSH_RUNS",
     "runtime_evidence": "vds/evidence/windows-local/runtime-checks.json",
     "autonomous_engineering": {
       "native_scope_automatically_authorized": false,
@@ -620,6 +620,10 @@
       "order_source": "sources/OWNER_AUTONOMOUS_ENGINEERING_ORDER.md",
       "frozen_contracts_unchanged": true,
       "authorized": true
-    }
+    },
+    "status": "VDS_READY_WITH_NATIVE_GATE",
+    "owner_runtime_evidence": "vds/evidence/windows-local/owner-bootstrap-runtime.json",
+    "private_test_bot_binding": "PASS_GETME_CONFIG_MATCH_NO_WEBHOOK_NO_PENDING_UPDATES",
+    "native_launch_code": "KNOWN_FAIL_CLOSED_GATE_NOT_IMPLEMENTED; NATIVE_SCOPE_NOT_AUTHORIZED"
   }
 }

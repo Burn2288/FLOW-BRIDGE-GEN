@@ -2,23 +2,23 @@
 
 `[Burn2288 #8 | MASTER #25 | AD-02] — VDS qualification — FUNCTIONAL_TEST`.
 
-**PARTIAL_WITH_EXPLICIT_BLOCKER.** SSH и инфраструктурная квалификация реально выполнены из Windows Local 2026-12-02. Backend кандидата развёрнут и проверен на обоих HTTPS origins. Initial c049/71fef был развёрнут первым; затем исправлена ложная подсказка входа и развёрнут exact d808/85cd6. Bootstrap единственного Global_admin ожидает заполнения приватного owner JSON. Дополнительные ADMIN и пилоты не требуются для первичного bootstrap; многопользовательские испытания остаются отдельным обязательным этапом. Bot/worker остановлены, платежи/платные генерации выключены. Полная готовность VDS и R1 не объявляется.
+**VDS_READY_WITH_NATIVE_GATE.** Тестовый полигон квалифицирован в доступном инфраструктурном scope: owner-only bootstrap выполнен, все сервисы работают, backup/restore/upgrade/ACL/HTTPS и anonymous UI проверены. Первым развёрнут согласованный c049/71fef, затем d808 с исправленной подсказкой; текущая exact revision d392/2abb1 включает исправления UI-тестов и OP01. CI текущего runtime:45/45 push runs и102/102 checks PASS. Это готовность тестового VDS с явным native gate, не приёмка всего R1: signed reply launch остаётся fail-closed кодовым пробелом, authenticated multi-user и LX01–LX12 не выполнены. Code22/25 и strict isolated10/25 не повышены; независимый аудит впереди.
 
 ## Ревизии и границы доказательства
 
 | Поле | Факт |
 |---|---|
 | Initial runtime, действительно развёрнут и проверен | c04968956aa3e42665e9ed957be6b53bc53b91ba / 71fefacd9bd0f4c47ef1194c0465c69239ee868a |
-| Текущий deployed backend HEAD | `d808a29a73016dd926a8f45e0ecf274822fc3bd6` |
-| Текущий deployed backend TREE | `85cd6cae12e7391d620758c7d1eddc3ebcea1c7f` |
-| Текущий работающий image | `sha256:6a317f7bda86f39d3033a8c6ad6b1413ef1f44fd9e32d2a9209ac894b11d3296` |
-| Attestation | Архив exact Git HEAD/TREE проверен SHA256 после SCP; все 173 скопированных source/asset/dependency файла совпали внутри работающего image; module paths соответствуют /app/src и /app/miniapp; code bind mounts отсутствуют |
+| Текущий deployed bot/worker/backend HEAD | `d392088e62dd5225c26ef1e40093acca4a069c45` |
+| Текущий deployed bot/worker/backend TREE | `2abb129eaa4a29a9bd2a520e729e81bf256040b1` |
+| Текущий работающий image | `sha256:44f518cf543e02ac1847bf304a126d84317f289fb0e3d469acdf893fb27886f3` |
+| Attestation | Архив exact Git HEAD/TREE проверен SHA256 после SCP; все173 source/asset/dependency файла совпали внутри каждого из3 работающих app containers; module paths соответствуют /app/src и /app/miniapp; code bind mounts отсутствуют |
 | Исходный серверный checkout | main 2f57ef2 / 022df97, clean; это не доказательство ревизии старых образов |
-| Tooling/report HEAD | Коммит доказательств после d808; не выдаётся за deployed revision |
+| Tooling/report HEAD | Коммит доказательств после d392; не выдаётся за deployed revision |
 | main / freeze / historical | main2f57ef2, freeze7109847, исторические81/81 и protected Git blobs сохранены; merge не выполнялся |
 | Критерии первого пакета | Code22/25; strict isolated10/25; без повышения |
 
-[Runtime evidence](evidence/windows-local/runtime-checks.json), [HTTP/TLS/browser evidence](evidence/windows-local/public-checks.json), [точные операторские команды](../../../../scripts/test-vds/qualification-20261202/README.md). Старый cloud-отчёт остаётся доступен [на immutable8c677](https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/8c6776f2e0574a9c63138ebac6ea20d1f5e78593/docs/implementation/r1-implementation-01/vds/VDS_QUALIFICATION_REPORT.md); его NOT_RUN описывают прежний executor.
+[Runtime evidence](evidence/windows-local/runtime-checks.json), [owner bootstrap/runtime evidence](evidence/windows-local/owner-bootstrap-runtime.json), [exact deployed CI](evidence/windows-local/deployed-ci-checks.json), [HTTP/TLS/browser evidence](evidence/windows-local/public-checks.json), [точные операторские команды](../../../../scripts/test-vds/qualification-20261202/README.md). Старый cloud-отчёт остаётся доступен [на immutable8c677](https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/8c6776f2e0574a9c63138ebac6ea20d1f5e78593/docs/implementation/r1-implementation-01/vds/VDS_QUALIFICATION_REPORT.md); его NOT_RUN описывают прежний executor.
 
 ## S1 — доступ, sandbox binding и deployment
 
@@ -26,7 +26,7 @@ Windows10.0.19045. Незакоммиченные изменения сущес�
 
 Read-only inventory: Ubuntu24.04, kernel6.8.0-139-generic,1CPU,983544KiB RAM,2097148KiB swap; initial свободно11075780KiB на root. Docker29.10.1, Compose5.8.1, Caddy2.11.9. Подтверждены project path и labels flowbridge-vds-test, volumes pgdata/audio/catalogue, фактическое совпадение DB endpoint/имени/runtime credentials у трёх клиентов. PostgreSQL16.15 только внутри Docker; backend только127.0.0.1:8091; public22/80/443. На хосте нет pg tools; dump/restore выполнялись инструментами DB container. Другие проекты и DNS не изменялись.
 
-Применены существующие Compose-файлы с небольшим image override; новый framework не создавался. Один image собран последовательно. Работает miniapp/backend; db сохранён. Bot/worker остаются остановленными, без restart loops. Старые pre-065 writers не запускать против новой authority schema.
+Применены существующие Compose-файлы с небольшим image override; новый framework не создавался. Images собирались последовательно. Bot/worker/backend работают на одном exact d392 image, PostgreSQL сохранён. Bot/worker/db healthy, backend HTTP health200; restart counts0, traceback/process_stopped/TelegramConflict0. Старые pre-065 writers не запускать против новой authority schema.
 
 ## S2 — backup, isolated restore, migration и ACL
 
@@ -42,17 +42,21 @@ Runtime principal установлен из фактической конфиг�
 
 ## S3 — owner bootstrap и Telegram/native
 
-Владелец утвердил bootstrap только своего Global_admin, остальные ADMIN/pilot списки пусты. На Windows создан приватный JSON вне всех Git checkouts и открыт Блокнот; требуется числовой owner ID, подтверждение уже настроенного test bot и ready flag. На последней проверке файл не был заполнен. Права не назначались, legacy ADMIN не импортировались автоматически. [Owner-only helper](../../../../scripts/test-vds/bootstrap-approved-owner.py) использует договорный bootstrap/import, требует существующую незаблокированную verified identity, не создаёт users/identities/wallets и не выводит ID.
+Владелец передал числовой ID в private owner JSON и отдельно явно подтвердил test bot/готовность файла. Проверена существующая незаблокированная identity, затем [owner-only helper](../../../../scripts/test-vds/bootstrap-approved-owner.py) выполнил договорный bootstrap/import: active ADMIN1, pilots0, protected owner=True, capabilities5. Повторные bootstrap/import — no-op; users/identities/wallets не создавались. Приватный pre-bootstrap dump сохранён. В source изменились ровно4 ожидаемые таблицы: r1_authority_state, r1_admin_members, http_admin_role_events, r1_pilot_state; все остальные таблицы остались прежними. Global_admin записан только в private env, ACCESS_MODE=private. Дополнительные ADMIN/pilot accounts для bootstrap не потребовались.
 
-После валидного private input координатор проверяет owner identity, выполняет repeat-safe bootstrap единственного owner и private pilot policy с пустым roster, recreates необходимые containers с конфигурацией. Отсутствие остальных аккаунтов не блокирует это. Если owner identity отсутствует, фиксируется конкретный prerequisite; phantom account запрещён. До подтверждения test bot он не запускался и Telegram API не вызывался.
+После bootstrap успешно проверены actual runtime capabilities и сохранение authority после recreate. На отдельной restored DB с тем же утверждённым owner все6 protected-owner probes отклонены и откатаны: removal state/member, block user/delete identity, revoke-role event и штатный mutation helper. Source эти probes не затрагивали; реальный владелец не отзывался.
+
+Read-only Telegram getMe/getWebhookInfo подтвердили configured token↔bot ID/username; публично сохранён только hash binding. Webhook отсутствует, pending updates0. Перед стартом проверены5 очередей: unsettled jobs/progress/broadcasts/deliveries/music — все0. Отключены payments/generation/topups, live music, auto catalogue refresh и provider pilots. После этого bot/worker/backend действительно запущены; health и actual owner authority проверены повторно. Никаких LX taps, signed-proof extraction, synthetic public login или owner messages координатор не выполнял.
 
 Actual client versions/accounts и native scope отсутствуют. LX01–LX12 **все NOT_RUN**, native execution отдельно не разрешён. Текущий reply launch остаётся fail-closed кодовым gate; исправление текста не реализует однокликовый вход и не заменяет native evidence. Signed/synthetic login bypass на VDS не использовался. Multi-user revoke, outage, API06/API139 authenticated scenarios BLOCKED до реальных участников/согласованного scope.
+
+Перед финальным d392 cutover снова остановлены3 writers, сохранены private DB/config backup, выполнены idempotent migrate/actual ACL: manifest70→70, новые migrations0, fingerprints всех таблиц совпали до/после. Затем recreated3 app containers; source hashes173/173 проверены в каждом, code bind mounts отсутствуют. Финансовая read-only диагностика после запуска: все4 mismatch/review counters0.
 
 ## S4 — real DNS, HTTPS и практический anonymous UI
 
 Из Windows оба DNS A=103.65.231.24. В существующий единственный Caddy site добавлен только exact admin origin; config validation PASS, reload PASS. Оба origins направлены к одному backend/БД. Direct TLS без proxy/исключений доверяет Let’s Encrypt YE2: user certificate до2027-02-27, admin до2027-03-02. Оба root и health200; GET session401. Wallet/profile без credentials401; user→admin capabilities403, admin anonymous capabilities401; user admin.js404, admin admin.js200; foreign Origin403. Нет вывода account/admin data.
 
-Реальный local Chrome, strict TLS, без SDK injection/route mock/login bypass: обе поверхности320/360/390/430/1280,10 screenshots, pageerrors0, failed requests0, horizontal overflow0. Проверены доступные anonymous navigation user home→studio→catalogue и admin home→access→roster; закрытые действия остаются disabled. Визуально просмотрены minimum-width screenshots. Этот результат не подтверждает authenticated loading/empty/data/revoke/outage states, Telegram safe areas/BackButton или полный design/native acceptance.
+Реальный local Chrome, strict TLS, без SDK injection/route mock/login bypass: обе поверхности320/360/390/430/1280,10 screenshots, pageerrors0, failed requests0, horizontal overflow0. Проверены доступные anonymous navigation user home→studio→catalogue и admin home→access→roster; закрытые действия остаются disabled. Матрица повторена после owner bootstrap и final d392 cutover; визуально просмотрены minimum-width/desktop screenshots. Этот результат не подтверждает authenticated loading/empty/data/revoke/outage states, Telegram safe areas/BackButton или полный design/native acceptance.
 
 | Width | User screenshot | Admin screenshot |
 |---|---|---|
@@ -69,7 +73,11 @@ Actual client versions/accounts и native scope отсутствуют. LX01–L
 3. Compose run consumed operator stdin после первой scratch migration. Fixed закрытием stdin; safe повторный scratch no-op и source execution завершены с preservation checks.
 4. Публичный user UI предлагал несуществующую «Открыть каталог». Исправлено только сообщение согласно текущему fail-closed gate, [commit d808](https://github.com/Burn2288/FLOW-BRIDGE-GEN/commit/d808a29a73016dd926a8f45e0ecf274822fc3bd6);4 existing JS UI tests PASS; новая exact revision реально redeployed/173 source hashes verified/10-width-origin retest PASS.
 
-Первоначальная выдача exact deployed d808 показывала check-runs0/workflow-runs0 при enabled Actions; позднее появились запуски. Два запуска d808 завершились FAIL: [FT031 DOM UI](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46950160803) и [R1 synthetic browser](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46950160774). Python/PostgreSQL regression steps этих запусков прошли; отказы относятся к преждевременной проверке UI:100 setImmediate turns не гарантировали завершение WebCrypto, а фиксированные50ms не гарантировали обновление пагинации DOM. Ожидания исправлены на ограниченное wall-clock ожидание условия и появление конкретной строки/empty-state; утверждения о поведении сохранены. Ретест Windows Local:4 DOM tests PASS и153 synthetic browser assertions PASS. Это LOCAL_FIXTURE, не native/VDS proof. Файлы приложения не менялись, backend остаётся exact d808/85cd6. Новый test/tooling HEAD и его CI отдельно фиксируются в Draft119; **старый failed exact-head CI не объявляется PASS**. Самопроверка не является независимым аудитом.
+История CI сохранена: d808 первоначально имел3 FAIL (два timing failures UI и OP01, ожидавший старый /miniapp recovery hint). На9c90 первые два исправлены; OP01 всё ещё44/45. В d392 обновлена существующая OP01 проверка под действующий fail-closed текст и добавлена проверка отсутствия session token без proof; условие допуска не ослаблено. Linux OP01 ретест:3 passed; R1/FT031, shared HTTP/PG и остальные применимые workflow runs прошли.
+
+**Final exact deployed d392:45/45 push workflow runs PASS,102/102 GitHub checks PASS,0 pending/0 non-PASS** (включены pull_request и push checks, обе страницы API). [CI evidence](evidence/windows-local/deployed-ci-checks.json); [R1](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46958347416), [OP01](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46958347269), [S2](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46958347479), [composite](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46958347427). Code и миграции приложения после d808 не менялись; изменены тесты/операционные правила. Failed CI старого SHA не переименован в PASS. Self-check не является независимым аудитом. Последующий report/tooling SHA и его CI отдельно указываются в PR119.
+
+ML01 attempt1 остановился между завершённым setup и ещё не начавшейся установкой пакетов более чем на12 минут, без активного шага. Этот единственный run отменён и повторён на том же SHA; attempt2 PASS. Успешные44 workflow заново не запускались. Исторический cancelled attempt не объявлен PASS;102/102 — текущие latest check runs после успешного retry.
 
 Локальные проверки checkpoint:4 JS UI tests PASS; PowerShell AST PASS; новые Python helpers compile PASS;88 Markdown files checked;81 historical tasks/DAG/evidence register valid; все114 protected Git blobs совпали с hash manifest. Existing source worktree не переключался и его незакоммиченные изменения не затронуты. Remote main получен штатным fetch; локальная main ref не перемещалась согласно прямому запрету владельца.
 
@@ -77,35 +85,35 @@ Actual client versions/accounts и native scope отсутствуют. LX01–L
 
 | Task | Code | Strict isolated | VDS/native boundary |
 |---|---|---|---|
-| R1-02.01 | IMPLEMENTED_PENDING_TEST | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-02.02 | BLOCKED | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-02.03 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-02.04 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-02.05 | IMPLEMENTED_PENDING_TEST | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-03.01 | PASS | PASS | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-03.02 | PASS | PASS | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-03.03 | PASS | PASS | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-03.04 | PASS | PASS | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-03.05 | PASS | PASS | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-04.01 | PASS | PASS | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-04.02 | PASS | PASS | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-04.03 | PASS | PASS | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-04.04 | PASS | PASS | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-04.05 | PASS | PASS | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-05.01 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-05.02 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-05.03 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-05.04 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-05.05 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-07.01 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-07.02 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-07.03 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-07.04 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
-| R1-07.05 | PASS | BLOCKED | Infrastructure/anonymous evidence only; full scenario BLOCKED |
+| R1-02.01 | IMPLEMENTED_PENDING_TEST | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-02.02 | BLOCKED | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-02.03 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-02.04 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-02.05 | IMPLEMENTED_PENDING_TEST | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-03.01 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-03.02 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-03.03 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-03.04 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-03.05 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-04.01 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-04.02 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-04.03 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-04.04 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-04.05 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-05.01 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-05.02 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-05.03 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-05.04 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-05.05 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-07.01 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-07.02 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-07.03 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-07.04 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-07.05 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
 
 Denominator25, code22/25, strict isolated10/25 сохранены. R1-03/04 isolated PASS не переименованы в полную VDS/native приёмку. Все12 external conditions сохраняются. Следующий пакет/R1-06/R1-08 не начат; merge, production, реальные платежи/платные генерации/массовые рассылки, STANDARD/HIGH_PRODUCTION не выполнялись.
 
-Оставшиеся входы: заполненный private owner JSON; затем реальные test actors/client versions и отдельно согласованный native scope. Дополнительно необходимы exact-head CI checks и независимый аудит. Сейчас **PARTIAL_WITH_EXPLICIT_BLOCKER**, не READY_FOR_VDS_QUALIFICATION_AUDIT и не VDS_READY_WITH_NATIVE_GATE.
+Оставшиеся входы: реальные B/C/D/E test actors и client versions для отдельно согласованного native scope. Signed reply launch остаётся известным кодовым gate; исправление требования one-click или обход авторизации не разрешены. Multi-user revoke/outage/API06/API139 и LX01–LX12 не объявлены PASS. Тестовый VDS — **VDS_READY_WITH_NATIVE_GATE**, полный R1 — PARTIAL_WITH_EXTERNAL_GATES; далее нужен независимый аудит и отдельно согласованный native scope. Owner JSON больше не является блокировкой.
 
 ## Постоянное распоряжение об автономности — 02.12.2026
 
