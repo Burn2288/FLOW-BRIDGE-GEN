@@ -128,10 +128,13 @@ async def check_miniapp_journey(telegram, owner, tester, base, cert, client, pen
                 # Synthetic signed SDK fixture, not a proven native Telegram launch.
                 keyboard_url = inline_url = base + '/'
                 if external == 101:
-                    # A keyboard WebView can lack signed initData. Follow its recovery hint.
+                    # A WebView without signed initData must show the pending
+                    # launch gate, without inventing a /miniapp recovery button.
                     signed_data, launch_data = launch_data, ''
                     await page.goto(keyboard_url)
-                    await expect(page.locator('#status')).to_contain_text('/miniapp')
+                    await expect(page.locator('#status')).to_have_text(
+                        'Безопасный вход через Telegram пока недоступен. Проверка запуска ещё не завершена.')
+                    assert await page.evaluate("sessionStorage.getItem('miniapp.user.session')") is None
                     launch_data = signed_data
                     await page.route('**/api/v1/catalogue', lambda route: route.abort('internetdisconnected'),
                                      times=1)
