@@ -12,7 +12,7 @@ let previewRevision = 0;
 let openPreview;
 let referralLoaded = false;
 let referralRequest;
-let activePanel = 'catalogue';
+let activePanel = 'home';
 
 async function request(path, options = {}) {
   let response;
@@ -25,6 +25,7 @@ async function request(path, options = {}) {
     if (!(error instanceof TypeError)) throw error;
     throw Object.assign(Error('Нет связи с сервером. Проверьте подключение.'), {networkError: true});
   }
+  if (response.status === 401) { token = undefined; sessionStorage.removeItem('miniapp.user.session'); }
   if (response.status === 401) throw Object.assign(Error('Откройте приложение заново из Telegram.'), {status: 401});
   if (response.status === 403) throw Object.assign(Error('Откройте бот и проверьте доступ к аккаунту.'), {status: 403});
   if (response.status === 428 && path === '/api/v1/session') {
@@ -167,9 +168,10 @@ async function showWorks(target) {
   const revision = ++worksRevision;
   closePreview();
   works.replaceChildren();
-  const data = await (await request('/api/v1/works?page=' + target)).json();
+  const data = await (await request('/api/v1/works?page=' + Math.floor(target / 2))).json();
   if (revision !== worksRevision) return;
-  for (const work of data.works) {
+  const visibleWorks = data.works.slice((target % 2) * 5, (target % 2) * 5 + 5);
+  for (const work of visibleWorks) {
     const kinds = { image: 'Изображение', video: 'Видео', audio: 'Аудио', chat: 'Текст', music: 'Музыка' };
     const states = { queued: 'В очереди', dispatching: 'Выполняется', succeeded: 'Готово',
       failed: 'Ошибка', cancelled: 'Отменено', uncertain: 'Требует проверки' };
@@ -213,10 +215,10 @@ async function showWorks(target) {
     }
     works.append(item);
   }
-  if (!data.works.length) works.append(listItem('Работ пока нет.'));
+  if (!visibleWorks.length) works.append(listItem('Работ пока нет.'));
   page = target;
   document.querySelector('#previous').disabled = !page;
-  document.querySelector('#next').disabled = data.works.length < 10;
+  document.querySelector('#next').disabled = target % 2 === 0 ? data.works.length <= 5 : data.works.length < 10;
 }
 
 function generationForm(model, operation, voices) {
@@ -363,7 +365,8 @@ async function start(termsVersion) {
   // initData is single-use. Resume only the session for this launch in this tab.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(telegram.initData));
   const launch = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-  const saved = JSON.parse(sessionStorage.getItem('miniapp.session'));
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem('miniapp.user.session')); } catch { sessionStorage.removeItem('miniapp.user.session'); }
   if (saved?.launch === launch) token = saved.token;
   if (!token) {
     history.replaceState({ ...history.state, jobId: null }, '');
@@ -383,12 +386,12 @@ async function start(termsVersion) {
       presentedTerms = error.documents.version;
       return;
     }
-    sessionStorage.setItem('miniapp.session', JSON.stringify({ launch, token }));
+    sessionStorage.setItem('miniapp.user.session', JSON.stringify({ launch, token }));
   }
   if (activePanel === 'consent') {
     consentPanel.hidden = true;
     navigation.hidden = false;
-    selectPanel('catalogue');
+    selectPanel('home');
   }
   // The user may select a panel while authentication is still pending.
   if (activePanel === 'support') void showSupport();
@@ -406,7 +409,8 @@ async function start(termsVersion) {
   applyTheme(settings.theme);
   themeInputs.forEach(input => input.disabled = false);
   renderCatalogue(catalogue);
-  status.textContent = '';
+  status.dataset.error = 'false';
+  status.textContent = 'Подключено';
   if (!document.querySelector('#balance').hidden) await showBalance();
   if (history.state?.jobId) {
     selectPanel('library');
@@ -519,7 +523,7 @@ for (const input of themeInputs) input.onchange = () => {
 };
 retryTheme.onclick = saveTheme;
 
-const tabs = [...document.querySelectorAll('nav [data-panel]')];
+const tabs = [...document.querySelectorAll('[data-panel]')];
 const card = document.querySelector('#job-card');
 const overview = document.querySelector('#library-overview');
 const jobStatus = document.querySelector('#job-status');
@@ -533,15 +537,25 @@ const states = {
 };
 let cardRevision = 0;
 
+const shellParents = {studio:'home', catalogue:'studio',library:'studio',account:'home',balance:'account',profile:'account',settings:'account',referral:'home',support:'home',information:'home',consent:'home'};
+function shellBack() { navigate(shellParents[activePanel] ?? 'home'); }
 function selectPanel(panel) {
+  if (!Object.hasOwn(shellParents, panel) && panel !== 'home') return;
   activePanel = panel;
+  for (const section of document.querySelectorAll('main > section')) section.hidden = section.id !== panel;
   for (const button of tabs) {
-    const selected = button.dataset.panel === panel;
-    document.getElementById(button.dataset.panel).hidden = !selected;
-    if (selected) button.setAttribute('aria-current', 'page');
+    if (button.dataset.panel === panel) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
+  document.querySelector('#shell-back').hidden = panel === 'home' || panel === 'consent';
+  if (panel === 'home' || panel === 'consent') telegram?.BackButton?.hide();
+  else telegram?.BackButton?.show();
+  const heading = document.querySelector('#' + panel + ' h1');
+  if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
+  window.scrollTo(0,0);
 }
+document.querySelector('#shell-back').onclick = shellBack;
+telegram?.BackButton?.onClick(shellBack);
 
 async function showReferral() {
   if (referralLoaded) return;
