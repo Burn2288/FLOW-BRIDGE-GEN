@@ -73,6 +73,8 @@ Browser:85 assertions на синтетических ответах и15 про
 
 112 frozen/historical/source/asset файлов сверяются по [BASELINE_SHA256SUMS](BASELINE_SHA256SUMS); historical81/81 и product main/completed_level не меняются. Итоговый HEAD/TREE и CI фиксируются в метаданных PR, чтобы не создавать самоссылочный Git SHA.
 
+Изолированный профиль кандидата `162627680fdbf766ae7dc7f082adf391eefb2282` / TREE `4945e2a8ac45bd2a5973c4a97d4b0bf9de03a2ad`: **97 PASS**, browser **85 PASS**, real loopback HTTP/PG browser **15 PASS**. Documentation:79 Markdown,81 структурных записей,14 проверок реестра PASS;112 SHA-256 совпадают. Это инженерная самопроверка, не независимое аудиторское заключение. Итоговые проверки опубликованной ревизии и их результаты фиксируются в PR119; промежуточные неуспешные CI сохранены в истории.
+
 ## Найденные проблемы
 
 | ID | Проблема | Решение / доказательство | Статус |
@@ -90,6 +92,9 @@ Browser:85 assertions на синтетических ответах и15 про
 | I01-D11 | localhost static preview попадал под production Host guard | Отдельный database-free static preview, все API503; production origin checks не ослаблены | FIXED |
 | I01-D12 | Старый тарифный UI guard зависел от retired password session | Private mode плюс current DB pricing.admin, повторная проверка внутри мутаций сохранена | FIXED |
 | I01-D13 | Legacy broadcast mutation могла опираться только на UI request context | Transactional freshDB guard до draft/confirm/update/cancel/stop; revoked actor не меняет draft/queue | FIXED |
+| I01-D14 | DEV Compose seed использовал private identity до bootstrap и retired OWNER_ADMIN | Явный synthetic DB bootstrap/import в isolated DEV fixture, без production bootstrap/startup/env resurrection | FIXED |
+| I01-D15 | Legacy DOM harness обращался к удалённой admin tab и старым номерам library pages | Обновлён только DOM fixture/вызов legacy renderer, сохранены outage/403/race assertions;4/4 PASS | FIXED |
+| I01-D16 | Background CI shell наследовал ignored SIGINT и зависал при cleanup HTTP fixture | Явные loop signal handlers SIGINT/SIGTERM и finally удаления только своего schema; background shutdown проверен | FIXED |
 
 ## Оставшиеся внешние условия и передача
 

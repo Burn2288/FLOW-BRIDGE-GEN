@@ -3,7 +3,7 @@
 Requires the repository's exact disposable DSN guard. Creates and drops its own
 random schema, never connects to VDS or production. Stop with SIGINT for cleanup.
 """
-import asyncio,uuid,os,sys
+import asyncio,uuid,os,sys,signal
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'));sys.path.insert(0,str(ROOT))
@@ -33,7 +33,11 @@ async def main():
   runner=web.AppRunner(create_app(pool,replace(cfg,access_mode='private')));await runner.setup()
   await web.TCPSite(runner,'127.0.0.1',39119).start()
   print('READY synthetic HTTP/PG fixture on127.0.0.1:39119',flush=True)
-  await asyncio.Event().wait()
+  stop=asyncio.Event()
+  loop=asyncio.get_running_loop()
+  # Background CI shells may inherit SIGINT ignored; register both explicitly.
+  for sig in (signal.SIGINT,signal.SIGTERM):loop.add_signal_handler(sig,stop.set)
+  await stop.wait()
  finally:
   if runner:await runner.cleanup()
   await pool.close();await control.execute(f'DROP SCHEMA {schema} CASCADE');await control.close()

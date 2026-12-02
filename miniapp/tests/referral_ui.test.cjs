@@ -32,15 +32,16 @@ test('referral tab selected during delayed login loads once, reports failure, re
       append(...children) { this.children.push(...children); },
       setAttribute(name, value) { this[name] = value; },
       removeAttribute(name) { delete this[name]; },
+      focus() {},
     });
     return elements.get(selector);
   }
-  const panels = ['catalogue', 'library', 'balance', 'settings', 'referral'];
-  for (const panel of panels) element(panel).hidden = panel !== 'catalogue';
+  const panels = ['home', 'studio', 'account', 'catalogue', 'library', 'balance', 'settings', 'referral'];
+  for (const panel of panels) Object.assign(element(panel), {id: panel, hidden: panel !== 'home'});
   const tabs = panels.map(panel => Object.assign(element(`tab:${panel}`), {dataset: {panel}}));
   const document = {
     querySelector: element,
-    querySelectorAll: selector => selector === 'nav [data-panel]' ? tabs : [],
+    querySelectorAll: selector => selector === '[data-panel]' ? tabs : selector === 'main > section' ? panels.map(element) : [],
     getElementById: element,
     createElement: () => element(`created:${elements.size}`),
   };
@@ -71,7 +72,7 @@ test('referral tab selected during delayed login loads once, reports failure, re
   let clipboard;
   const context = {
     navigator: {clipboard: {writeText: async value => { clipboard = value; }}},
-    window: {Telegram: {WebApp: telegram}}, document, fetch,
+    window: {Telegram: {WebApp: telegram}, scrollTo() {}}, document, fetch,
     crypto: webcrypto, TextEncoder, Promise, setImmediate,
     history: {state: {}, replaceState(state) { this.state = state; }},
     sessionStorage: {getItem: () => null, setItem() {}},
