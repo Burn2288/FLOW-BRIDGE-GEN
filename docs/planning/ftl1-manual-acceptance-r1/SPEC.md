@@ -176,3 +176,7 @@ VDS, upgrade, backup, ресурсы и preflight описаны в [CHANGE_MAP]
 ## Детальные инженерные контракты DOC-DEEPENING-02
 
 [CONTRACT_INDEX](CONTRACT_INDEX.md) раскрывает этот scope в Telegram UX, пользовательские/admin экраны, design system, backend/API/data и предметные контракты. Они конкретизируют существующие требования, не уменьшают22 направления/64 GAP/26 parent задач и не разрешают runtime. Полные предлагаемые routes/DTO и data constraints теперь задаются API_CONTRACTS/DATA_MODEL, а N10 выше сохраняется как обзор предыдущего этапа. TASKLIST владеет parents, ROADMAP — только child breakdown; TRACEABILITY подтверждает каждую исходную G-строку.
+
+## DOC-FINALIZATION-03 — согласованный срез
+
+Текущий scope22 SR/64 G/26 R1 родителей сохранён. Источники и протокол передачи: [исходный prompt](sources/DOC_FINALIZATION_03.md), [CONTRACT_INDEX DR01–15](CONTRACT_INDEX.md), [сведение findings](FINALIZATION_FINDINGS.md). Точные проекты интерфейсов теперь включают138 API: исходные126 плюс12 адресно обоснованных в findings и API_CONTRACTS; это не реализованные новые маршруты. ROADMAP сохраняет130 children; поправлены только пять конкретных зависимостей. Рекомендации и обязательные требования различаются в девяти карточках DECISIONS и182 записях параметров. На этой стадии нет разрешения реализации, merge, эксперимента или VDS.

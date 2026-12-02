@@ -1,26 +1,31 @@
 # FTL1-MANUAL-ACCEPTANCE-R1 — документационный пакет
 
-**Текущий результат: READY_FOR_DETAILED_DOCUMENTATION_AUDIT.** DOC-DEEPENING-02 подготовлен на100% по запрошенным документационным выходам S1–S5; это не принятие будущей реализации. IMPLEMENTATION_AUTHORIZED=NO, VDS_CHANGES_AUTHORIZED=NO, MERGE_AUTHORIZED=NO.
+**Текущий результат: READY_FOR_FINAL_DOCUMENTATION_AUDIT.** DOC-FINALIZATION-03 завершён на100% по документационным выходам S1–S5. Это передача главному аудитору, без самостоятельного объявления окончательной приёмки. IMPLEMENTATION_AUTHORIZED=NO; MERGE_AUTHORIZED=NO; VDS_MODIFICATION_AUTHORIZED=NO; STANDARD_AUTHORIZED=NO; HIGH_PRODUCTION_AUTHORIZED=NO. ACTIVE_COMPLETION_LEVEL=FUNCTIONAL_TEST, LAUNCH_EXPERIMENT=PREPARED_NOT_RUN.
 
-| Направление | Документационный прогресс | Проверяемый объём |
+| Направление | Прогресс | Проверенный документационный объём |
 |---|---|---|
-| S1 Telegram |100% |64 уникальных screen/menu ID, включая24 студийных экрана; callback contracts и точные шаблоны |
-| S2 оба Mini App |100% |38 user screens,84 admin screens (включая явно названные drawers/confirm views),22 design components и документационные wireframes |
-| S3 Backend/API/Data |100% |18 серверных BC-границ с операциями,126 уникальных method-route предложений,43 логические DM-сущности (не43 новые таблицы) |
-| S4 предметные |100% |4 контракта;46 функций:14 FC,9 PT,10 CM,13 OS. Это детализация общих BC, не дополнительные независимые backend-сервисы |
-| S5 Roadmap |100% |26 неизменённых parents,130 уникальных children, ацикличный DAG,64/64 исходных требования в TRACEABILITY |
+| S1 |100% |64 TG,371 адресное действие,19 callback groups; targets/Back/label/row/access/errors/repeat/parity |
+| S2 |100% |38 U +84 A,996 действий,22 компонента; DTO/API/BC/states и local N/A |
+| S3 |100% |18 BC,138 API (126 исходных сохранены +12 обоснованных дополнений),60 именованных DTO,43 логические DM |
+| S4 |100% |46 функций,15 lifecycle,14/14 независимо пересчитанных синтетических примеров |
+| S5 |100% |64 G,22 SR,26 parents/130 children;191 ребро DAG,0 циклов;0 orphan IDs |
 
-Все детальные документы доступны из [CONTRACT_INDEX](CONTRACT_INDEX.md). Дополнительные проверки подготовки: уникальность screen/BC/API/DM/child IDs;126 уникальных HTTP method-route пар; exact trace64 и сохранённые parent links; таблицы Markdown, синтетические JSON illustrations и5 исходных SHA256. Проверены и согласованы namespace work IDs/канонические kind, live-only task wallet против legacy demo, pending numeric admin assignments без phantom account, custom topup, credential write без plaintext readback, финансовый lineage, единые notification selector/state/event и exact activity aggregates. Ни одно из этих описаний не является выполненной миграцией или тестом runtime.
+[CONTRACT_INDEX](CONTRACT_INDEX.md) — единая навигация и фиксированный реестр готовности DR01–DR15. [FINALIZATION_FINDINGS](FINALIZATION_FINDINGS.md) —33 наблюдения writers (32 документально устранены, одно решение D08 pending), пересечения S2/S3 явно не выдаются за разные дефекты. [DECISIONS](DECISIONS.md) содержит девять окончательных карточек; [DECISION_PARAMETERS](DECISION_PARAMETERS.json) собирает182 адресных записи/группы рекомендаций с точными значениями, единицами и статусом, включая повторные ссылки на общие параметры.
 
-Оставшиеся реальные входы/решения: утверждение девяти рекомендованных групп, приватный roster/Global_admin; поддерживаемый native launch и отдельное разрешение эксперимента; admin origin; UI tokens/подменю; commercial FX/limits и финансовый cutoff; metric/click/consent/retention параметры; report MIME/limits/legal publication/test targets; encrypted-secret storage/egress/recovery. Конкретные рекомендации и примеры уже даны, их не заменять скрытым выбором при программировании. После передачи подробной документации остановиться.
+12 API-дополнений закрывают конкретные UI/backend разрывы:127/128 — инвентаризация уже существующих settings;129 — безопасный audit/history read;130 — полный safe provider draft;131 — bounded poll-answer history;132/133 — admin ticket status/detail;134–138 — пять typed draft cancellation routes. Это документационные проектные контракты; наличие нового ID не означает реализованный endpoint. Три unsaved forms и статическая помощь явно local; данные не выдумываются. Реестр33 наблюдений хранит причины каждого изменения.
 
+Трассировка адресует реальные ID. Обратная карта покрывает2002 ID, включая371TGA/996UIA/138API/46functions/130children; каждое назначение связано с исходным scope. FIRST_IMPLEMENTATION_BATCH сохраняет25 children и27 входящих edges (включая внешний предшественник), только R1-01.05 — внешняя DAG-зависимость; разрешения, native proof и контрактные ворота перечислены отдельно. Исторические81/81 и продуктовая main2f57ef221f765a61ee13f725582d05451b282b1a сохранены.
 
-**Текущая фаза DOC-DEEPENING-02: DOCUMENTATION_REFINEMENT.** PLAN-CLOSURE-01 принят главным аудитором как основа; уточнение требует подробных инженерных контрактов до разработки. IMPLEMENTATION_AUTHORIZED=NO, VDS_CHANGES_AUTHORIZED=NO, MERGE_AUTHORIZED=NO. Предыдущие статусы ниже — история документационных этапов, не разрешения.
+Остаток — решения девяти карточек и приватные входы владельца; отдельно разрешённый native launch; последующие runtime/migration/rollout проверки. Никакой из них не подменён PASS. Код, migrations, runtime/workflows, VDS, Telegram, payments/generations/broadcasts не изменялись и не запускались этим заданием. После публикации документационного пакета остановиться.
+
+## История предыдущих документационных этапов
+
+**Историческая фаза DOC-DEEPENING-02: DOCUMENTATION_REFINEMENT.** PLAN-CLOSURE-01 принят главным аудитором как основа; уточнение требует подробных инженерных контрактов до разработки. IMPLEMENTATION_AUTHORIZED=NO, VDS_CHANGES_AUTHORIZED=NO, MERGE_AUTHORIZED=NO. Предыдущие статусы ниже — история документационных этапов, не разрешения.
 
 [CONTRACT_INDEX](CONTRACT_INDEX.md) — единая навигация S1–S5, терминология, владельцы общих контрактов и порядок применения SPEC/TASKLIST/API/DATA/ROADMAP без конкурирующих источников истины. [Исходное DOC-DEEPENING-02](sources/DOC_DEEPENING_02.md) сохранено побайтно.
 
 
-**Текущий результат PLAN-CLOSURE-01: READY_FOR_OWNER_DECISION_AND_IMPLEMENTATION_AUTHORIZATION.** AUDIT_VERDICT=PASS_PLAN_WITH_OPEN_DECISIONS; IMPLEMENTATION_AUTHORIZED=NO. Предыдущий READY_FOR_FTL1_R1_PLAN_REVIEW ниже сохранён как этап подготовки основы, не текущая авторизация.
+**Исторический результат PLAN-CLOSURE-01: READY_FOR_OWNER_DECISION_AND_IMPLEMENTATION_AUTHORIZATION.** AUDIT_VERDICT=PASS_PLAN_WITH_OPEN_DECISIONS; IMPLEMENTATION_AUTHORIZED=NO. Предыдущий READY_FOR_FTL1_R1_PLAN_REVIEW ниже сохранён как этап подготовки основы, не текущая авторизация.
 
 Добавлены [LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) — точный протокол, PREPARED_NOT_RUN — и [FIRST_IMPLEMENTATION_BATCH](FIRST_IMPLEMENTATION_BATCH.md) для R1-02/03/04/05/07. Все девять рекомендаций в [DECISIONS](DECISIONS.md) имеют статус RECOMMENDED_PENDING_OWNER_APPROVAL. [Исходное распоряжение](sources/PLAN_CLOSURE_01.md) сохранено побайтно.
 

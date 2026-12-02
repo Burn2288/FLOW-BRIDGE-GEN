@@ -106,3 +106,7 @@ P0-ворота: безопасный настоящий one-click запуск 
 ## Детальная трассировка DOC-DEEPENING-02
 
 [TRACEABILITY](TRACEABILITY.md) связывает все64 исходных G-ID с контрактами,26 parent и точными child ID из [ROADMAP](ROADMAP.md). Базовые AC01–AC26 и восемь критических срезов остаются; экранные/сервисные/числовые negative cases в деталях обязательны в соответствующих задачах. [CONTRACT_INDEX](CONTRACT_INDEX.md) задаёт приоритет API/data/subject/UX контрактов. Все execution outcomes по-прежнему NOT_RUN; макеты, JSON-примеры и нарисованные графики — документационные, не результаты Telegram/VDS/платежей.
+
+## DOC-FINALIZATION-03: документальная проверка отделена от исполнения
+
+Критерии документационной готовности: [DR01–DR15](CONTRACT_INDEX.md). Их PASS_DOCUMENTATION подтверждает адресность и согласованность контрактов, не результаты AC01–26. Полные адресные связи находятся в TRACEABILITY.json и API_LINK_MAP.json. Синтетические FE01–14 пересчитаны отдельно в FINANCE_EXAMPLE_CHECKS.json; это арифметика спецификации, не тест реального кошелька. Все новые runtime, native, disposable migration/cutover/rollback probes остаются NOT_RUN; launch PREPARED_NOT_RUN. Historical81/81 не переписываются.

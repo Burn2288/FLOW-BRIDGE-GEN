@@ -107,3 +107,9 @@ HTTP quote/job команды дополнительно подключаютс�
 ## Подробные контракты DOC-DEEPENING-02
 
 [CONTRACT_INDEX](CONTRACT_INDEX.md) связывает существующие seams этой карты с конкретными предлагаемыми API/DTO/сущностями и UX. DATA_MODEL сопоставляет расширения с действующей схемой, не заменяя users/wallets/ledger/catalog/jobs. Порядок schema/cutover в ROADMAP и FIRST_IMPLEMENTATION_BATCH должен сохранять upgrade/rollback ограничения этой карты. В этой фазе созданы только Markdown/ссылки; будущие таблицы и исполняемые маршруты не существуют от одного описания.
+
+## DOC-FINALIZATION-03 — фактический документационный delta
+
+База сравнения648f1833aa91922040bb6a685bdaf57165c8206f. Изменены только документы внутри этого R1-пакета: согласованы64TG/122MiniApp screens/22components/18BC/43DM/46functions; добавлены адресные JSON maps, lifecycle/arithmetic и сведение findings. API01–126 сохранены, добавлены127–138 по конкретным пробелам UI; это proposed target contract, кроме127/128 — ранее существующие settings. 130children сохранены, добавлены пять технических DAG edges. Исходный F03prompt сохранён побайтно с SHA256; предыдущие snapshots, reference, GAP, historical81/81, completion registers и workplans без изменений.
+
+Подготовка не меняет src, runtime OpenAPI, SQL migrations, workflows, env, VDS/DNS/BotFather и данные. Документационные helper checks выполняются вне репозитория. Diff/HEAD/TREE и успешный Documentation CI опубликованной ревизии передаются в PR118. Запечатанные A/B отчёты и исходные оценки не затронуты. Новая реализация не принята; разрешений нет.

@@ -184,3 +184,9 @@ Invoice фиксирует gateway/config IDs/revisions, selector kind preset/cu
 ## 10. Что остаётся закрыто до решения владельца
 
 R1-D04: коммерческие FX значения/источники, markup/quote bounds, fixed compatibility, quote binding и zero-cost policy. R1-D05: 500 bps test rate, durable T0, pending invoices, proven legacy lineage, basis до/после payment debt repayment, refund mapping, debt и rollback. R1-D07: 100000 limit, PROMOTIONAL/MANUAL category, reason/preview TTL. Gateway activation, actual presets/min/max, Platega policy revision и XTR conversion остаются отдельными pending параметрами. Технические DTO/locks/IDs — проект инженерного контракта; отсутствие owner approval денежных параметров не подменяется утверждением о готовности.
+
+## DOC-FINALIZATION-03 — адресная проверка S4
+
+[DOMAIN_LIFECYCLES.json](DOMAIN_LIFECYCLES.json) фиксирует адресные BC/API/DM/AC связи всех46 функций, состояния, guards, инициатора, побочный эффект и recovery. Пустой API список означает внутреннюю команду с объяснением, а не новый HTTP route. Реестр parameters собирает конкретные числовые и операционные рекомендации этих четырёх контрактов под существующие R1-D04–D09; все имеют статус RECOMMENDED_PENDING_OWNER_APPROVAL. Синтетические fixtures и действующие legacy guards не становятся рекомендуемыми коммерческими настройками.
+
+Все14 FE примеров независимо пересчитаны exact Fraction/integer arithmetic; входы, формулы, нормализованные результаты и сравнение сохранены в [FINANCE_EXAMPLE_CHECKS.json](FINANCE_EXAMPLE_CHECKS.json). Совпадение арифметики не доказывает runtime, конкурентную безопасность или утверждение policy. Реальных платежей, генераций и внешних запросов не было.

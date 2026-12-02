@@ -1,6 +1,6 @@
 # ROADMAP — дочерний план исполнения R1
 
-Уровень **FUNCTIONAL_TEST**, текущая фаза **DOCUMENTATION_REFINEMENT**. `IMPLEMENTATION_AUTHORIZED=NO`, `VDS_CHANGES_AUTHORIZED=NO`, `MERGE_AUTHORIZED=NO`. [LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) остаётся **NOT_RUN**. Все результаты, тесты, роли и файловые записи ниже — будущий план, а не свидетельство выполнения.
+Уровень **FUNCTIONAL_TEST**, текущая фаза **DOC-FINALIZATION-03**. `IMPLEMENTATION_AUTHORIZED=NO`, `VDS_CHANGES_AUTHORIZED=NO`, `MERGE_AUTHORIZED=NO`. [LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) остаётся **NOT_RUN**. Все результаты, тесты, роли и файловые записи ниже — будущий план, а не свидетельство выполнения.
 
 ## Авторитетность и правила чтения
 
@@ -282,7 +282,7 @@
 | R1-17.02 | R1-17.01 | Owned upload/form/back/retry с сохранением контекста; критерий: Back/retry сохраняет допустимый draft, invalid upload не отправляется. | Form test: Back/retry сохраняет допустимый draft, invalid upload не отправляется. Фактическое исполнение NOT_RUN. | M |
 | R1-17.03 | R1-17.02 | Общие server quote/confirm и обработка expired session; критерий: expiry не подтверждает старую форму; tampered quote/user ID denied. | Session test: expiry не подтверждает старую форму; tampered quote/user ID denied. Фактическое исполнение NOT_RUN. | L |
 | R1-17.04 | R1-17.03 | Status/result/download и библиотека с pagination 5; критерий: максимум пять, owned result/download; чужой media ID denied. | Library test: максимум пять, owned result/download; чужой media ID denied. Фактическое исполнение NOT_RUN. | M |
-| R1-17.05 | R1-17.04 | Четыре parity прохода и tampered user/quote/job/media отказ; критерий: те же inputs дают ту же цену и общий job; API outage не рисует fake balance. | Parity test: те же inputs дают ту же цену и общий job; API outage не рисует fake balance. Фактическое исполнение NOT_RUN. | L |
+| R1-17.05 | R1-17.04, R1-16.05 | Четыре parity прохода и tampered user/quote/job/media отказ; критерий: те же inputs дают ту же цену и общий job; API outage не рисует fake balance. | Parity test: те же inputs дают ту же цену и общий job; API outage не рисует fake balance. Фактическое исполнение NOT_RUN. | L |
 
 ## R1-18 — Реферальные начисления по eligible top-up
 
@@ -362,7 +362,7 @@
 | R1-22.02 | R1-22.01 | Report-only ban/unban с actor/reason/audit; критерий: report-ban блокирует лишь new create, unban/audit доступны текущему admin. | Ban test: report-ban блокирует лишь new create, unban/audit доступны текущему admin. Фактическое исполнение NOT_RUN. | M |
 | R1-22.03 | R1-22.02 | Owned text/image storage по утверждённым MIME/size/count; критерий: утверждённые MIME/size/count соблюдены; чужой owned URL denied. | Attachment test: утверждённые MIME/size/count соблюдены; чужой owned URL denied. Фактическое исполнение NOT_RUN. | L |
 | R1-22.04 | R1-22.03 | Operator inbox/reply/history в обоих клиентах во время report-ban; критерий: забаненный на reports читает историю и ответ оператора в обоих клиентах. | Reply test: забаненный на reports читает историю и ответ оператора в обоих клиентах. Фактическое исполнение NOT_RUN. | M |
-| R1-22.05 | R1-22.04 | Concurrent create/replay/IDOR и сохранение денег/генераций при бане; критерий: duplicate request не создаёт второй ticket; ban не меняет wallet/jobs. | Isolation test: duplicate request не создаёт второй ticket; ban не меняет wallet/jobs. Фактическое исполнение NOT_RUN. | L |
+| R1-22.05 | R1-22.04, R1-21.05 | Concurrent create/replay/IDOR и сохранение денег/генераций при бане; критерий: duplicate request не создаёт второй ticket; ban не меняет wallet/jobs. | Isolation test: duplicate request не создаёт второй ticket; ban не меняет wallet/jobs. Фактическое исполнение NOT_RUN. | L |
 
 ## R1-23 — Маршрутизация уведомлений по группам и темам
 
@@ -378,7 +378,7 @@
 | R1-23.02 | R1-23.01 | Transactional outbox из committed top-up/job/report событий; критерий: rollback business txn не публикует event; committed event имеет unique dedup key. | Outbox test: rollback business txn не публикует event; committed event имеет unique dedup key. Фактическое исполнение NOT_RUN. | M |
 | R1-23.03 | R1-23.02 | Разрешённый group/topic test-send и проверка прав; критерий: invalid group/thread/missing rights дают явную ошибку, чужой test target запрещён. | Target test: invalid group/thread/missing rights дают явную ошибку, чужой test target запрещён. Фактическое исполнение NOT_RUN. | L |
 | R1-23.04 | R1-23.03 | Delivery status/retry/dedup/unknown после restart; критерий: restart не повторяет known success; unknown outcome не скрывается как delivered. | Retry test: restart не повторяет known success; unknown outcome не скрывается как delivered. Фактическое исполнение NOT_RUN. | M |
-| R1-23.05 | R1-23.04 | Safe payload без secrets/private URL/prompt и независимость business commit; критерий: нет secret/private URL/prompt; send error не откатывает ledger/job/report. | Payload test: нет secret/private URL/prompt; send error не откатывает ledger/job/report. Фактическое исполнение NOT_RUN. | L |
+| R1-23.05 | R1-23.04, R1-16.05, R1-17.05 | Safe payload без secrets/private URL/prompt и независимость business commit; критерий: нет secret/private URL/prompt; send error не откатывает ledger/job/report. | Payload test: нет secret/private URL/prompt; send error не откатывает ledger/job/report. Фактическое исполнение NOT_RUN. | L |
 
 ## R1-24 — Целостные пользовательские разделы и parity
 
@@ -390,8 +390,8 @@
 
 | id | deps | Точный результат и критерий реализации | Тесты / проверка результата | Сложность |
 |---|---|---|---|---|
-| R1-24.01 | R1-05.05,R1-07.05,R1-18.05,R1-19.05,R1-20.05,R1-21.05,R1-22.05 | Личный кабинет, общий баланс и owned ledger history двух клиентов; критерий: C/D видят свой общий balance/ledger, чужой history ID denied. | Cabinet test: C/D видят свой общий balance/ledger, чужой history ID denied. Фактическое исполнение NOT_RUN. | M |
-| R1-24.02 | R1-24.01 | Top-up и referral link/условия/history по текущим версиям; критерий: версия условий совпадает, ноль gateways не предлагает создать invoice. | Referral/top-up test: версия условий совпадает, ноль gateways не предлагает создать invoice. Фактическое исполнение NOT_RUN. | M |
+| R1-24.01 | R1-05.05,R1-07.05,R1-18.05,R1-19.05,R1-20.05,R1-21.05,R1-22.05, R1-06.05 | Личный кабинет, общий баланс и owned ledger history двух клиентов; критерий: C/D видят свой общий balance/ledger, чужой history ID denied. | Cabinet test: C/D видят свой общий balance/ledger, чужой history ID denied. Фактическое исполнение NOT_RUN. | M |
+| R1-24.02 | R1-24.01 | Top-up и referral link/условия/history по текущим версиям; критерий: версия условий совпадает, ноль gateways не предлагает создать invoice., R1-06.05 | Referral/top-up test: версия условий совпадает, ноль gateways не предлагает создать invoice. Фактическое исполнение NOT_RUN. | M |
 | R1-24.03 | R1-24.02 | Support replies и legal/info/help по точному дереву; критерий: ответ читается обоими клиентами и current legal доступен без команды. | Support/legal test: ответ читается обоими клиентами и current legal доступен без команды. Фактическое исполнение NOT_RUN. | L |
 | R1-24.04 | R1-24.03 | Все Back/draft recovery/empty/error/revoke состояния; критерий: все Back/empty/error/revoke ветки reachable, draft не создаёт повторную оплату. | Navigation test: все Back/empty/error/revoke ветки reachable, draft не создаёт повторную оплату. Фактическое исполнение NOT_RUN. | M |
 | R1-24.05 | R1-24.04 | Полный parity проход C/D/admin без fake data и /miniapp обхода; критерий: C/D/admin получают реальные данные, UI не требует /miniapp второго шага. | End-to-end test: C/D/admin получают реальные данные, UI не требует /miniapp второго шага. Фактическое исполнение NOT_RUN. | L |
@@ -481,3 +481,16 @@
 Лишь после двух глобальных PASS, ручного принятия, применимых CI и отсутствия blockers запрашивается отдельное merge permission владельца. Текущий `MERGE_AUTHORIZED=NO`; этот roadmap не разрешает merge или rollout. После фактически разрешённого merge отдельно сверяются remote main SHA/TREE и deployment proof; до наблюдения этих фактов финальный R1 DONE не объявляется. Завершение документационного задания не запускает эту последовательность автоматически.
 
 Связь всех 64 требований с конкретными дочерними результатами и критериями: [TRACEABILITY](TRACEABILITY.md). Общая иерархия документов: [CONTRACT_INDEX](CONTRACT_INDEX.md).
+
+## Адресный аудит DAG — DOC-FINALIZATION-03
+
+Состав сохранён: 26 родителей и 130 уникальных дочерних узлов. Исходные 186 рёбер дополнены пятью техническими зависимостями, всего 191 ребро. Родительские зависимости TASKLIST не заменены; дополнительные ворота относятся к приёмке дочернего результата.
+
+| Дочерний результат | Дополнительное обязательное основание | Причина |
+|---|---|---|
+| `R1-17.05` | R1-16.05 | Parity Mini App проверяется против завершённого Telegram-прохода четырёх студий |
+| `R1-23.05` | R1-16.05, R1-17.05 | Проверка уведомлений четырёх типов требует подтверждённых generation events обоих клиентов |
+| `R1-24.01` | R1-06.05 | Полный пользовательский кабинет использует принятую библиотечную проекцию и provenance |
+| `R1-22.05` | R1-21.05 | Support create и отказ по устаревшему consent проверяются против единой опубликованной legal authority |
+
+Замкнутый граф содержит все 191 разрешаемое ребро, циклов нет. Это проверка документального плана; принятие технических ворот, native launch и runtime-сценариев остаётся NOT_RUN. Первые .01 всех родителей сохраняют .05 каждой зависимости TASKLIST. Рёбра внутри родителя и перечисленные межпакетные ворота обязательны независимо от таблицы волн.

@@ -1,6 +1,6 @@
 # Административный Mini App — экранный контракт S2
 
-Статус: **PROPOSED_FOR_OWNER_REVIEW**, только FUNCTIONAL_TEST. Это проект экранного контракта DOC-DEEPENING-02 на исходном HEAD `151a02bfc7b13a456e3f4ee0487de4702ae488f8`, а не описание готового приложения. Реализация, миграции, эксперимент, VDS и отправки не выполнялись. **LAUNCH_EXPERIMENT = NOT_RUN**; однокликовая авторизация не доказана. Девять R1-D01–R1-D09 в [DECISIONS](DECISIONS.md) сохраняют статус **RECOMMENDED_PENDING_OWNER_APPROVAL**.
+Статус: **PROPOSED_FOR_OWNER_REVIEW**, только FUNCTIONAL_TEST. Это проект экранного контракта DOC-FINALIZATION-03 на baseline HEAD `648f1833aa91922040bb6a685bdaf57165c8206f`, а не описание готового приложения. Реализация, миграции, эксперимент, VDS и отправки не выполнялись. **LAUNCH_EXPERIMENT = PREPARED_NOT_RUN**; однокликовая авторизация не доказана. Девять R1-D01–R1-D09 в [DECISIONS](DECISIONS.md) сохраняют статус **RECOMMENDED_PENDING_OWNER_APPROVAL**.
 
 Основание: [требования владельца](sources/OWNER_REQUIREMENTS.md), [SPEC](SPEC.md), [оригинальный визуальный референс](ADMIN_PANEL_REFERENCE.webp), [матрица фактов](GAP_MATRIX.md). Референс просмотрен как изображение; используются его тёмно-синяя композиция, светлая типографика, голубо-фиолетовые обводки и мягкое свечение. Чужие имя, числа, проценты и опечатки не переносятся. Любые макеты здесь — **ДЕМОНСТРАЦИЯ**, без фактических метрик и доказательств работы.
 
@@ -18,7 +18,7 @@
 
 Обозначения BC — единые сервисы [BACKEND_CONTRACTS](BACKEND_CONTRACTS.md): BC01 identity/session, BC02 admins, BC03 admission, BC04 catalogue/capabilities, BC05 providers/routes, BC06 quote/pricing, BC09 statistics, BC10 segments, BC11 campaigns, BC12 gateways/topups, BC13 manual credit, BC14 referrals, BC15 legal, BC16 support/ban, BC17 notifications, BC18 settings/audit. Точные методы/схемы и типы не дублируются: [API](API_CONTRACTS.md), [данные](DATA_MODEL.md).
 
-Для всех draft-редакторов A19/A28/A40/A51/A54/A58/A61/A67/A75 доступны «Сохранить черновик», «Отменить изменения» и «Удалить черновик» с подтверждением. Удаление draft не удаляет published version, jobs, ledger, campaigns или audit. При отсутствии собственного draft действие недоступно; при конфликте revisions — обновление и review. Published сущности не удаляются физически: используются disable/archive либо новая версия/rollback по предметному контракту. В списке draft показываются unsaved/сохранён/time/revision, редактирование не публикует автоматически. Копирование исторической кампании создаёт новый draft и новый ID, а не изменяет историю.
+Для draft-редакторов A19/A28/A40/A51/A54/A58/A61/A67/A75 различаются локальные изменения, сохранённый серверный draft и immutable preview. «Отменить изменения» сбрасывает только локальную форму; «Удалить черновик» с подтверждением требует отдельного typed API и не подменяется local reset. В A58/A61/A67 используется только локальная форма и server preview с TTL; «Сохранить» означает сохранить локальные изменения, не durable серверный draft. Persisted configuration появляется лишь после существующего confirm/publish. Typed удаление сохранённых draft: API134 A19/A28; API135 A40; API136 A51; API137 A54; API138 A75. Удаление draft не удаляет published version, jobs, ledger, campaigns или audit. При отсутствии собственного draft действие недоступно; при конфликте revisions — обновление и review. Published сущности не удаляются физически: используются disable/archive либо новая версия/rollback по предметному контракту. В списке draft показываются unsaved/сохранён/time/revision, редактирование не публикует автоматически. Копирование исторической кампании создаёт новый draft и новый ID, а не изменяет историю.
 
 ## Реестр
 
@@ -85,12 +85,12 @@
 | A59 — История тарифов | 4.4.2; A57 | Версии, actor, unit, FX/markup snapshots; immutable history | Rollback как новый draft → A58; Назад → A57 | BC18/06 | Исторические quote/settlement/цены библиотеки не пересчитываются |
 | A60 — Реферальная политика | 4.4.2; A37 | Trigger top-up, basis/rate/version, cutoff и исключения, legacy policy/debt | Изменить → A61; История → A62; Назад → A37 | BC14 | Не применять 5% автоматически; CAPTURE_V1 и TOPUP_V2 не двойные rewards |
 | A61 — Черновик/preview рефералов | 4.4.2; A60 | Rate bps, effective policy/cutoff, basis, исключения; synthetic пример с маркировкой | Preview; Опубликовать с подтверждением → A60; Отмена → A60 | BC14 | D05 approval gate; 0 отключает новые rewards; старые события не переписывать |
-| A62 — История реферальной политики | 4.4.2; A60 | Policy versions/actor/boundary; события rewards/reversal/debt по разрешённому доступу | Открыть audit; Назад → A60 | BC14/18 | Откат только новая будущая policy без превращения V2 funds в V1 |
+| A62 — История реферальной политики | 4.4.2; A60 | API129 domain=referral: immutable safe before/after policy versions/actor/boundary; reward/reversal/debt только в доступном audit payload, без выдуманной полной экономической истории | Открыть audit; Назад → A60 | BC14/18 | Откат только новая будущая policy без превращения V2 funds в V1 |
 | A63 — Пополнение баланса | 4.5; A02 | Три карточки: шлюзы, пресеты, ручное начисление | Шлюзы → A64; Пресеты → A66; Начислить → A69; История → A72 | BC12/13 | Не выполнять внешних live операций одним входом в раздел |
 | A64 — Платёжные шлюзы | 4.5; A63 | Фактически имеющиеся Platega/Stars и другие, availability/state, методы/валюты,last check | Открыть → A65; Назад → A63 | BC12 | Не выдумывать интеграцию по названию; all-off точный пользовательский ответ |
-| A65 — Настройки шлюза | 4.5; A64 | Enable/disable, methods/currencies, masked credentials, last check и deployment gate; diff | Preview; Сохранить с подтверждением; История → A72; Назад → A64 | BC12 | Disable не отменяет reconciliation/webhook/refund; запрещён plaintext secret readback |
-| A66 — Пресеты шлюза | 4.5; A63 | Gateway/currency, ordered positive amount, active, min/max, revision | Добавить/изменить → A67; Удалить с подтверждением; Preview → A68 | BC12 | Дубликаты согласно контракту; удаление будущего пресета не invoice |
-| A67 — Редактор пресета | 4.5; A66 | Минимальные денежные единицы целым, currency, active/order/min/max | Сохранить draft; Preview → A68; Отмена → A66 | BC12 | Positive integer, min≤amount≤max, нет float; RUB не XTR |
+| A65 — Настройки шлюза | 4.5; A64 | Gateway DTO: enabled/minimum_minor/maximum_minor/custom_enabled редактируемы; currency/deployment_available readonly; diff; methods/credentials/last_check только если authority их возвращает | Preview; Сохранить с подтверждением; История → A72; Назад → A64 | BC12 | Disable не отменяет reconciliation/webhook/refund; запрещён plaintext secret readback |
+| A66 — Пресеты шлюза | 4.5; A63 | Gateway/currency, ordered positive amount, active, min/max, revision | Добавить/изменить → A67; Удалить из будущего меню с подтверждением (API82 enabled=false); Preview → A68 | BC12 | Дубликаты согласно контракту; удаление будущего пресета не invoice |
+| A67 — Редактор пресета | 4.5; A66 | Минимальные денежные единицы целым, currency, active/order/min/max | Сохранить локальную форму; Preview → A68; Отмена → A66 | BC12 | Positive integer, min≤amount≤max, нет float; RUB не XTR |
 | A68 — Preview клиентского меню пополнения | 4.5; A66/A67 | Шлюз/пресеты как у пользователя, diff revision; all-off текст | Опубликовать с подтверждением → A66; Изменить → A67 | BC12 | Не создаёт invoice; существующие invoice snapshot сохраняются |
 | A69 — Поиск получателя начисления | 4.5; A63 | Текущий @username или Telegram ID, reason; результат stable UUID/ID/profile/balance | Найти; Выбрать однозначный target → A70; Назад → A63 | BC13 | Not found/ambiguous отказ; ID группы не аккаунт; имя не authority |
 | A70 — Ручное начисление: форма | 4.5; A69 | Target readonly UUID/Telegram ID, amount/unit, обязательная причина/основание | Preview → A71; Изменить получателя → A69; Отмена → A63 | BC13 | Рекомендуемый тестовый предел 100000 pending D07; only credit, не debit |
@@ -102,7 +102,7 @@
 | A76 — Legal preview и publish confirmation | 4.4.2/4.6; A75 | Безопасный rendered текст, diff/hash/version/date, эффект reconsent | Опубликовать с подтверждением → A74; Изменить → A75 | BC15 | Публикация боевых условий требует отдельного решения; consent хранит exact hash |
 | A77 — История legal/rollback | 4.4.2/4.6; A74 | Kind/version/hash/actor/date, safe view и audit | Взять за новый draft → A75; Назад → A74 | BC15/18 | Rollback новая версия, прежние согласия не удалять |
 | A78 — Очередь обращений | 4.6; A73 | ID/date/user/status/тема; фильтры и пагинация | Открыть → A79; Бан-лист → A81; Назад → A73 | BC16 | БД authority; отсутствие group notification не потеря ticket |
-| A79 — Карточка обращения оператора | 4.6; A78 | Ticket, безопасные текст/вложения, thread/history; reply text/status | Ответить; Изменить статус с подтверждением; Report-ban → A82; Назад → A78 | BC16 | Ответ виден в обоих клиентах; MIME/owned storage D08; не раскрывать приватные links группе |
+| A79 — Карточка обращения оператора | 4.6; A78 | Ticket, безопасные текст/вложения, thread/history; reply text/status | Ответить; Изменить статус open/closed с подтверждением API132; Report-ban → A82; Назад → A78 | BC16 | Ответ виден в обоих клиентах; MIME/owned storage D08; не раскрывать приватные links группе |
 | A80 — Cooldown новых обращений | 4.6; A73 | Минуты, current revision, пояснение scope; recommended 5/0 off | Preview; Сохранить с подтверждением; Назад → A73 | BC16 | Диапазон D08 pending; только новые tickets, не чтение/обычные ответы; общий атомарный bot/app gate |
 | A81 — Report-ban список | 4.6; A73 | User ID, date/actor/reason, active; поиск и пагинация | Добавить → A82; Разбанить с подтверждением → A82; Назад → A73 | BC16 | Бан только reports, не сервис/деньги; история сохраняется |
 | A82 — Ban/unban подтверждение | 4.6; A81/A79 | Target UUID/Telegram ID, scope reports, reason, before/after | Забанить/разбанить → A81; Отмена → источник | BC16 | Current authority/CAS; не глобальный user ban; явный scope перед confirm |
@@ -193,3 +193,106 @@ flowchart TD
 Будущая проверка R1-03/04/07–15/18–23: Global_admin+два равных обычных администратора, неизвестный пользователь, revoked session, IDOR, old revision, двойной confirm и параллельные мутации. Полное создание/изменение/preview/confirm/history/disable/rollback в каждой предметной ветке, пустая БД, недоступный API, unknown delivery, rate-limit, restart и audit. Ширины 320/360/390/430 и Desktop; клавиатура и screen reader. В текущей документационной фазе **все runtime проверки NOT_RUN**.
 
 Открытые параметры: roster/bootstrap и owner recovery (D01), launch/origin (D02), footer/tokens (D03), FX/markup/routes (D04), reward/cutoff/refund/debt (D05), timezone/events/unique attribution/consent и Telegram limits (D06), manual category/100000 test cap (D07), cooldown/range/MIME/limits/legal publish/test groups (D08), storage/allowed hosts/template limits (D09). Никакая строка реестра не повышает pending recommendation до approved.
+
+## DOC-FINALIZATION-03 — адресный контракт действий
+
+[UI_ACTION_MAP.json](UI_ACTION_MAP.json) — производный реестр **каждого** управления: отдельные entry-load, CRUD, preview, confirm, отмена, Back, пагинация и безопасный retry чтения. Корень содержит 38 U + 84 A, ID действий уникальны во всём пакете. Строка действия содержит точные `api_ids`, `bc_ids`, request/response DTO из API authority, target, validation, security/state/error rules. DTO в этом документе заново не определяются. `local_only=true` и пустые API/BC обозначают только локальный эффект; `local_only=false` с пустым API — явно заблокированную неполноту, никогда работающую функцию. `na_reason` объясняет различие. Ссылки API-ID разрешаются по строке реестра API_CONTRACTS, не по похожему имени маршрута.
+
+Каждый control наследует общие Mobile/Desktop, loading/empty/error/success/disabled и security выше; адресные правила добавлены в JSON. Чтение при входе и переход — разные действия: навигация сама не публикует и не отправляет. Play/Pause/Seek, локальный preview вложения, clipboard/share и выбор формы — локальны; binary download/media и upload защищены API. Кнопка оплаты открывает только серверный HTTPS checkout_url; факт возврата не доказывает paid. Back/Отмена закрывают confirm без повторения команды. Выход из несохранённого редактора явно различает «Сохранить», «Покинуть», «Остаться»; ошибка сохранения сохраняет редактор. Физическое удаление опубликованной сущности, проводок и истории не предлагается.
+
+Если экран имеет несколько родителей, `parent_id` — стабильный основной родитель, а `target_screen_ids` Back и сохранённый origin определяют фактический возврат. Прямой deep-link без контекста использует основной parent. U09 возвращается в одну из U05/U06/U07/U08 по category; U14 — в исходную страницу U16/U17/U18/U19 либо U13; U37 — в U02/U26/U36. A56 различает capabilities и routes; пагинация не смешивает две истории.
+
+Текущая проверка является документационной. Native WebView, visual screenshots, API-вызовы, отправки, генерации, платёж и launch-эксперимент **не выполнялись**. Девять R1-D01–R1-D09 остаются RECOMMENDED_PENDING_OWNER_APPROVAL.
+
+### Индекс проверенных действий экрана
+
+Каждый диапазон UIA ниже включает индивидуальные controls, а не одну суммарную кнопку; несмежные ID перечислены явно. Полный label/DTO/target/state находится в JSON; API-ID здесь — объединение именно этих действий. N/A применяется только к локальным controls.
+
+| Экран | Action ID | Точные API-ID | Компоненты |
+|---|---|---|---|
+| A01 | UIA0268–UIA0270 | API01 | C01, C04, C06, C07, C13, C17, C21 |
+| A02 | UIA0271–UIA0281 | API64 | C01, C02, C03, C04, C06, C07, C13, C17, C21 |
+| A03 | UIA0282–UIA0286 | N/A — локальный экран/данные родителя | C01, C02, C03, C07, C13, C20, C21 |
+| A04 | UIA0287–UIA0296, UIA0974 | API04 | C01, C06, C07, C08, C13, C14, C15, C20, C21 |
+| A05 | UIA0297–UIA0302, UIA0975 | API04 | C01, C06, C07, C13, C21 |
+| A06 | UIA0303–UIA0305 | API05 | C01, C06, C07, C13, C18, C21 |
+| A07 | UIA0306–UIA0309, UIA0995 | API04 | C01, C07, C13, C20, C21 |
+| A08 | UIA0310–UIA0313 | API06 | C01, C06, C07, C13, C18, C21 |
+| A09 | UIA0314–UIA0327, UIA0976 | API07, API10, API11 | C01, C06, C07, C12, C13, C14, C15, C20, C21 |
+| A10 | UIA0328–UIA0334, UIA0977 | API07, API08 | C01, C06, C07, C08, C13, C19, C21 |
+| A11 | UIA0335–UIA0337, UIA0996 | API07 | C01, C05, C07, C13, C20, C21 |
+| A12 | UIA0338–UIA0341 | API09 | C01, C06, C07, C13, C18, C21 |
+| A13 | UIA0342–UIA0345, UIA0978–UIA0980 | API129 | C01, C06, C07, C13, C14, C15, C20, C21 |
+| A14 | UIA0346–UIA0354 | API64 | C01, C04, C06, C07, C13, C17, C21 |
+| A15 | UIA0355–UIA0356 | N/A — локальный экран/данные родителя | C01, C07, C13, C21 |
+| A16 | UIA0357–UIA0361 | API64 | C01, C04, C06, C07, C13, C17, C21 |
+| A17 | UIA0362–UIA0366 | N/A — локальный экран/данные родителя | C01, C02, C03, C07, C13, C20, C21 |
+| A18 | UIA0367–UIA0377 | API68, API75, API76 | C01, C06, C07, C13, C14, C15, C21 |
+| A19 | UIA0378–UIA0394 | API69, API70, API134 | C01, C06, C07, C08, C13, C16, C18, C19, C21 |
+| A20 | UIA0395–UIA0405 | API65, API66, API67 | C01, C06, C07, C13, C16, C21 |
+| A21 | UIA0406–UIA0411 | API71, API72 | C01, C06, C07, C13, C19, C21 |
+| A22 | UIA0412–UIA0415 | API73 | C01, C06, C07, C13, C18, C21 |
+| A23 | UIA0416–UIA0429 | API74, API75, API76, API77, API124 | C01, C06, C07, C13, C18, C19, C21 |
+| A24 | UIA0430–UIA0438 | API75, API76, API78 | C01, C04, C06, C07, C13, C17, C21 |
+| A25 | UIA0439–UIA0443, UIA0981–UIA0983 | API131 | C01, C06, C07, C12, C13, C14, C15, C16, C20, C21 |
+| A26 | UIA0444–UIA0453 | API65, API66, API67 | C01, C06, C07, C13, C14, C15, C16, C19, C21 |
+| A27 | UIA0454–UIA0464 | API68, API75, API76 | C01, C06, C07, C13, C14, C15, C20, C21 |
+| A28 | UIA0465–UIA0482 | API69, API70, API117, API134 | C01, C06, C07, C08, C09, C10, C11, C13, C16, C18, C19, C21, C22 |
+| A29 | UIA0483–UIA0494 | N/A — локальный экран/данные родителя | C01, C06, C07, C08, C09, C10, C13, C18, C19, C21 |
+| A30 | UIA0495–UIA0505 | API65, API66, API67 | C01, C06, C07, C13, C16, C21 |
+| A31 | UIA0506–UIA0511 | API71, API72 | C01, C06, C07, C08, C11, C13, C19, C21, C22 |
+| A32 | UIA0512–UIA0515 | API73 | C01, C06, C07, C13, C18, C21 |
+| A33 | UIA0516–UIA0528 | API74, API75, API76, API77 | C01, C06, C07, C11, C13, C18, C19, C21, C22 |
+| A34 | UIA0529–UIA0537 | API75, API76, API78 | C01, C06, C07, C13, C20, C21 |
+| A35 | UIA0538–UIA0542 | API76 | C01, C06, C07, C08, C13, C21 |
+| A36 | UIA0543–UIA0553 | API68, API76, API78 | C01, C06, C07, C08, C13, C14, C15, C20, C21 |
+| A37 | UIA0554–UIA0563 | N/A — локальный экран/данные родителя | C01, C06, C07, C08, C13, C18, C21, C22 |
+| A38 | UIA0564–UIA0573 | API18, API28, API29 | C01, C06, C07, C13, C21 |
+| A39 | UIA0574–UIA0585 | API28, API29, API30, API31 | C01, C06, C07, C13, C20, C21 |
+| A40 | UIA0586–UIA0599, UIA0984 | API19, API20, API21, API130, API135 | C01, C06, C07, C08, C13, C18, C19, C21 |
+| A41 | UIA0600–UIA0608 | API126 | C01, C06, C07, C08, C13, C18, C19, C21 |
+| A42 | UIA0609–UIA0615 | API20, API21 | C01, C06, C07, C08, C13, C21 |
+| A43 | UIA0616–UIA0619 | API22 | C01, C06, C07, C13, C18, C19, C21 |
+| A44 | UIA0620–UIA0625 | API22, API23, API30, API31 | C01, C06, C07, C11, C13, C19, C21, C22 |
+| A45 | UIA0626–UIA0629 | API24 | C01, C06, C07, C13, C18, C19, C21 |
+| A46 | UIA0630–UIA0636 | API25, API26, API28 | C01, C06, C07, C13, C20, C21 |
+| A47 | UIA0637–UIA0645 | API27, API39 | C01, C06, C07, C13, C14, C15, C18, C19, C20, C21 |
+| A48 | UIA0646–UIA0653 | API32, API34, API35, API36 | C01, C05, C06, C07, C08, C13, C18, C19, C21 |
+| A49 | UIA0654–UIA0663 | API14, API38, API43 | C01, C06, C07, C13, C18, C21 |
+| A50 | UIA0664–UIA0674 | API43, API44, API45, API46 | C01, C06, C07, C13, C18, C19, C20, C21 |
+| A51 | UIA0675–UIA0690 | API15, API16, API46, API136 | C01, C06, C07, C08, C13, C18, C19, C21 |
+| A52 | UIA0691–UIA0695 | API16, API17 | C01, C06, C07, C13, C18, C19, C21 |
+| A53 | UIA0696–UIA0705 | API32, API38 | C01, C06, C07, C12, C13, C20, C21 |
+| A54 | UIA0706–UIA0723 | API33, API34, API35, API38, API137 | C01, C06, C07, C08, C12, C13, C18, C19, C21 |
+| A55 | UIA0724–UIA0727 | API35, API36 | C01, C06, C07, C12, C13, C18, C19, C21 |
+| A56 | UIA0728–UIA0740 | API37, API40, API41, API42 | C01, C06, C07, C13, C18, C19, C20, C21 |
+| A57 | UIA0741–UIA0746, UIA0985 | API14, API50 | C01, C06, C07, C13, C20, C21 |
+| A58 | UIA0747–UIA0762 | API50, API51, API59 | C01, C06, C07, C13, C18, C19, C21 |
+| A59 | UIA0763–UIA0771 | API60, API61 | C01, C05, C06, C07, C13, C18, C19, C20, C21 |
+| A60 | UIA0772–UIA0777 | API91 | C01, C06, C07, C12, C13, C20, C21 |
+| A61 | UIA0778–UIA0793 | API91, API92, API93 | C01, C06, C07, C12, C13, C18, C19, C21 |
+| A62 | UIA0794–UIA0797, UIA0986–UIA0988 | API129 | C01, C06, C07, C12, C13, C20, C21 |
+| A63 | UIA0798–UIA0803 | N/A — локальный экран/данные родителя | C01, C02, C03, C07, C13, C20, C21 |
+| A64 | UIA0804–UIA0811 | API79, API123 | C01, C06, C07, C13, C21 |
+| A65 | UIA0812–UIA0819 | API79, API80 | C01, C06, C07, C08, C13, C18, C19, C20, C21 |
+| A66 | UIA0820–UIA0831 | API81, API82 | C01, C06, C07, C13, C18, C19, C21 |
+| A67 | UIA0832–UIA0843 | N/A — локальный экран/данные родителя | C01, C06, C07, C08, C09, C10, C13, C18, C19, C21 |
+| A68 | UIA0844–UIA0847 | API82 | C01, C06, C07, C13, C18, C19, C21 |
+| A69 | UIA0848–UIA0852 | API86 | C01, C06, C07, C13, C21 |
+| A70 | UIA0853–UIA0858 | API87 | C01, C06, C07, C09, C10, C13, C18, C19, C21 |
+| A71 | UIA0859–UIA0863 | API88 | C01, C06, C07, C13, C18, C20, C21 |
+| A72 | UIA0864–UIA0867, UIA0989–UIA0991 | API129 | C01, C06, C07, C13, C14, C15, C19, C20, C21 |
+| A73 | UIA0868–UIA0874 | N/A — локальный экран/данные родителя | C01, C07, C13, C21 |
+| A74 | UIA0875–UIA0881, UIA0992 | API94, API116 | C01, C06, C07, C13, C20, C21, C22 |
+| A75 | UIA0882–UIA0893 | API95, API96, API138 | C01, C06, C07, C08, C09, C10, C13, C18, C19, C21, C22 |
+| A76 | UIA0894–UIA0898 | API96, API97 | C01, C06, C07, C13, C18, C19, C21 |
+| A77 | UIA0899–UIA0908 | API98, API116 | C01, C06, C07, C13, C18, C19, C20, C21, C22 |
+| A78 | UIA0909–UIA0917 | API103, API133 | C01, C06, C07, C13, C14, C15, C21 |
+| A79 | UIA0918–UIA0926, UIA0993 | API104, API118, API132, API133 | C01, C06, C07, C11, C13, C18, C19, C21, C22 |
+| A80 | UIA0927–UIA0933 | API107, API108 | C01, C06, C07, C08, C13, C18, C19, C21 |
+| A81 | UIA0934–UIA0942 | API119 | C01, C06, C07, C13, C14, C15, C18, C19, C20, C21 |
+| A82 | UIA0943–UIA0947 | API109, API110 | C01, C06, C07, C13, C18, C21 |
+| A83 | UIA0948–UIA0960, UIA0994 | API111, API112, API113 | C01, C06, C07, C11, C13, C18, C19, C20, C21, C22 |
+| A84 | UIA0961–UIA0970 | API114, API125 | C01, C06, C07, C13, C20, C21 |
+
+Численные и операционные UI-рекомендации перечислены адресно в `UI_ACTION_MAP.json.parameters`: 25 групп RP-S2-001–RP-S2-025 с точными значениями, обоснованием и R1-D02/D03. Этот каталог не утверждает параметры. Пять верхних пунктов и размер страницы библиотеки до пяти работ — уже заданные требования владельца и не вынесены на повторное утверждение. Предметные денежные/медиа/cooldown лимиты наследуются из профильных authority, не получают конкурирующих UI defaults.

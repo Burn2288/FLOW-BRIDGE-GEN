@@ -1,0 +1,2326 @@
+{
+  "phase": "DOC-FINALIZATION-03",
+  "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+  "interpretation": "182 source-addressed records/groups, not182 distinct decisions. Aliases preserve provenance; all9 owner cards pending. Existing requirement/baseline/technical bounds are classified, not reapproved. related_decision_ids share dependency, no approval.",
+  "parameters": [
+    {
+      "parameter_id": "RP-S1-001",
+      "decision_id": "R1-D03",
+      "name": "work_excerpt_limit",
+      "recommended_value": 32,
+      "unit": "Unicode graphemes",
+      "rationale": "Bound labels without splitting emoji; full prompt retained",
+      "source": "TELEGRAM_UX_CONTRACT.md#§2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-002",
+      "decision_id": "R1-D03",
+      "name": "model_page_size",
+      "recommended_value": 5,
+      "unit": "models/page",
+      "rationale": "Bound inline model choices; not owner-mandated library cap",
+      "source": "TELEGRAM_UX_CONTRACT.md#§3 TG10/20/30/40",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-003",
+      "decision_id": "R1-D03",
+      "name": "ledger_page_size",
+      "recommended_value": 5,
+      "unit": "events/page",
+      "rationale": "Bound history keyboard",
+      "source": "TELEGRAM_UX_CONTRACT.md#§4 TG55",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-004",
+      "decision_id": "R1-D03",
+      "name": "referral_history_page_size",
+      "recommended_value": 5,
+      "unit": "events/page",
+      "rationale": "Bound reward history keyboard",
+      "source": "TELEGRAM_UX_CONTRACT.md#§5 TG63",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-005",
+      "decision_id": "R1-D03",
+      "name": "ticket_page_size",
+      "recommended_value": 5,
+      "unit": "tickets/page",
+      "rationale": "Bound support list keyboard",
+      "source": "TELEGRAM_UX_CONTRACT.md#§5 TG68",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-006",
+      "decision_id": "R1-D03",
+      "name": "thread_page_size",
+      "recommended_value": 5,
+      "unit": "messages/page",
+      "rationale": "Bound support thread text and timestamp+ID ordering",
+      "source": "TELEGRAM_UX_CONTRACT.md#§5 TG70",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-007",
+      "decision_id": "R1-D06",
+      "name": "display_timezone",
+      "recommended_value": "UTC",
+      "unit": "timezone",
+      "rationale": "Explicit date timezone until owner selection",
+      "source": "TELEGRAM_UX_CONTRACT.md#§1",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-008",
+      "decision_id": "R1-D03",
+      "name": "navigation_handle_ttl",
+      "recommended_value": 24,
+      "unit": "hours",
+      "rationale": "Bound lifetime of read handles; authority still rechecked",
+      "source": "TELEGRAM_UX_CONTRACT.md#§9 CB01/CB02",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-009",
+      "decision_id": "R1-D03",
+      "name": "mutation_handle_ttl",
+      "recommended_value": 15,
+      "unit": "minutes",
+      "rationale": "Bound mutation handle lifetime; never extends quote expiry",
+      "source": "TELEGRAM_UX_CONTRACT.md#§9 CB03–CB18",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-010",
+      "decision_id": "R1-D03",
+      "name": "callback_handle_entropy",
+      "recommended_value": 24,
+      "unit": "random bytes",
+      "rationale": "Proposed opaque base64url handle; 32 encoded chars and r1: prefix remain below platform limit",
+      "source": "TELEGRAM_UX_CONTRACT.md#§9",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-011",
+      "decision_id": "R1-D03",
+      "name": "admin_reply_layout",
+      "recommended_value": "Приложение | Админ панель",
+      "unit": "one row / two buttons",
+      "rationale": "Proposed placement; labels and role restrictions already required",
+      "source": "TELEGRAM_UX_CONTRACT.md#§7",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-012",
+      "decision_id": "R1-D03",
+      "name": "additional_submenus",
+      "recommended_value": "account/referral/support/information submenus as TG50–75",
+      "unit": "menu layout",
+      "rationale": "Concrete proposed subdivision of five required top-level entries",
+      "source": "TELEGRAM_UX_CONTRACT.md#§2/§4/§5",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-013",
+      "decision_id": "R1-D02",
+      "name": "admin_origin",
+      "recommended_value": "https://admin.flowgen.jcmir.ru/",
+      "unit": "HTTPS origin",
+      "rationale": "Proposed separate scope; DNS/certificate/native proof remain external gates",
+      "source": "TELEGRAM_UX_CONTRACT.md#§7",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-014",
+      "decision_id": "R1-D05",
+      "name": "topup_reward_rate",
+      "recommended_value": 500,
+      "unit": "basis points",
+      "rationale": "Test recommendation only; published policy must govern displayed terms",
+      "source": "TELEGRAM_UX_CONTRACT.md#§10 D05 / TG64",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-015",
+      "decision_id": "R1-D07",
+      "name": "manual_credit_test_limit",
+      "recommended_value": 100000,
+      "unit": "internal tokens",
+      "rationale": "Proposed test cap; no Telegram user credit action",
+      "source": "TELEGRAM_UX_CONTRACT.md#§10 D07",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-016",
+      "decision_id": "R1-D08",
+      "name": "new_report_cooldown",
+      "recommended_value": 5,
+      "unit": "minutes",
+      "rationale": "Proposed common bot/app cooldown; range and zero-off require owner choice",
+      "source": "TELEGRAM_UX_CONTRACT.md#§10 D08 / TG66",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S1-017",
+      "decision_id": "R1-D03",
+      "name": "unsupported_style_adapter",
+      "recommended_value": "native unstyled button preserving exact label/order/action",
+      "unit": "client fallback mapping",
+      "rationale": "Fallback itself is already an owner requirement; pending detail is installed-library serialization and client support matrix, not renewed approval of fallback",
+      "source": "TELEGRAM_UX_CONTRACT.md#§1 / §10",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "TELEGRAM_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-001",
+      "decision_id": "R1-D03",
+      "name": "Тёмная палитра",
+      "recommended_value": {
+        "color.bg.canvas": "#070F2B",
+        "color.bg.surface": "#111D3D",
+        "color.bg.raised": "#1B2A50",
+        "color.bg.overlay": "#030816CC",
+        "color.text.primary": "#F7F9FF",
+        "color.text.secondary": "#C2CEE6",
+        "color.text.muted": "#9EAFD0",
+        "color.accent.cyan": "#65D7FF",
+        "color.accent.violet": "#C18AFF",
+        "color.accent.magenta": "#E17AEF",
+        "color.positive": "#54E7A2",
+        "color.danger": "#FF8D9A",
+        "color.warning": "#FFD078",
+        "color.info": "#8FB9FF",
+        "color.border.default": "#536F9D",
+        "color.border.decorative": "#34466F",
+        "color.action.ink": "#071126",
+        "color.focus": "#A4E8FF",
+        "color.disabled.bg": "#25314B",
+        "color.disabled.text": "#ADB9D0"
+      },
+      "unit": "sRGB HEX/alpha",
+      "rationale": "Сохраняет тёмно-синее направление оригинального референса; не pixel sampling.",
+      "source": "DESIGN_SYSTEM.md#палитра-и-семантика",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-002",
+      "decision_id": "R1-D03",
+      "name": "Светлая тема",
+      "recommended_value": {
+        "canvas": "#F2F5FC",
+        "surface": "#FFFFFF",
+        "raised": "#E7EDF8",
+        "primary": "#122042",
+        "secondary": "#34476A",
+        "muted": "#536482",
+        "cyan/link": "#075D87",
+        "violet": "#6941AA",
+        "positive": "#12663F",
+        "danger": "#A82039",
+        "warning": "#795000",
+        "border": "#71819C",
+        "focus": "#006A94"
+      },
+      "unit": "sRGB HEX",
+      "rationale": "Сохраняет существующий выбор темы; будущая проверка контраста отдельно.",
+      "source": "DESIGN_SYSTEM.md#палитра-и-семантика",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-003",
+      "decision_id": "R1-D03",
+      "name": "Font stack",
+      "recommended_value": [
+        "Inter",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "unit": "CSS family",
+      "rationale": "Системный fallback без нового обязательного сетевого ресурса; Inter только доступный лицензированный local.",
+      "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-004",
+      "decision_id": "R1-D03",
+      "name": "Размеры/line-height/weight типографики",
+      "recommended_value": {
+        "Display": {
+          "mobile": "28 / 34 px / 700",
+          "desktop": "40 / 48 px / 700"
+        },
+        "H1": {
+          "mobile": "24 / 30 px / 700",
+          "desktop": "32 / 40 px / 700"
+        },
+        "H2": {
+          "mobile": "20 / 26 px / 650",
+          "desktop": "24 / 32 px / 650"
+        },
+        "Body": {
+          "mobile": "16 / 24 px / 400",
+          "desktop": "16 / 24 px / 400"
+        },
+        "Label": {
+          "mobile": "14 / 20 px / 600",
+          "desktop": "14 / 20 px / 600"
+        },
+        "Caption": {
+          "mobile": "13 / 18 px / 400",
+          "desktop": "13 / 18 px / 400"
+        },
+        "Metric": {
+          "mobile": "28 / 34 px / 700",
+          "desktop": "36 / 44 px / 700"
+        },
+        "Code/ID": {
+          "mobile": "14 / 20 px / 400, monospace",
+          "desktop": "то же"
+        }
+      },
+      "unit": "px / px / font-weight",
+      "rationale": "Читаемые русские labels и денежные единицы на mobile/desktop.",
+      "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-005",
+      "decision_id": "R1-D03",
+      "name": "Mobile input minimum font",
+      "recommended_value": 16,
+      "unit": "px",
+      "rationale": "Предотвращает нежелательный mobile zoom.",
+      "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-006",
+      "decision_id": "R1-D03",
+      "name": "Spacing scale",
+      "recommended_value": [
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        32,
+        40,
+        48,
+        64
+      ],
+      "unit": "px",
+      "rationale": "Единая шкала для обоих Mini App.",
+      "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-007",
+      "decision_id": "R1-D03",
+      "name": "Form/card/grid spacing",
+      "recommended_value": {
+        "label_input": 8,
+        "fields": 16,
+        "sections": 24,
+        "card_padding": 20,
+        "card_padding_mobile": 16,
+        "grid_gap_mobile": 16,
+        "grid_gap_desktop": 24
+      },
+      "unit": "px",
+      "rationale": "Согласует формы и карточки без новых визуальных решений.",
+      "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-008",
+      "decision_id": "R1-D03",
+      "name": "Radius",
+      "recommended_value": {
+        "input/button": 12,
+        "badge": 999,
+        "card": 24,
+        "dialog": 24,
+        "small_preview": 16
+      },
+      "unit": "px",
+      "rationale": "Скруглённые панели соответствуют направлению референса.",
+      "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-009",
+      "decision_id": "R1-D03",
+      "name": "Control size",
+      "recommended_value": {
+        "minimum_touch": [
+          44,
+          44
+        ],
+        "primary_min_height": 48,
+        "icon_button": [
+          44,
+          44
+        ],
+        "icon": 24,
+        "textarea_min_height": 120
+      },
+      "unit": "CSS px",
+      "rationale": "Читаемые controls и касание на телефоне.",
+      "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-010",
+      "decision_id": "R1-D03",
+      "name": "Borders and focus",
+      "recommended_value": {
+        "border": 1,
+        "selected_outline": 2,
+        "focus_outline": 2,
+        "focus_offset": 3
+      },
+      "unit": "px",
+      "rationale": "Focus различим без декоративного свечения.",
+      "source": "DESIGN_SYSTEM.md#доступность-и-будущая-проверка",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-011",
+      "decision_id": "R1-D03",
+      "name": "Decorative gradient",
+      "recommended_value": {
+        "angle": 125,
+        "stops": [
+          [
+            "#65D7FF",
+            "0%"
+          ],
+          [
+            "#7E9BFF",
+            "48%"
+          ],
+          [
+            "#C18AFF",
+            "100%"
+          ]
+        ],
+        "border_width": 1
+      },
+      "unit": "deg / percent / px",
+      "rationale": "Тонкая cyan/violet обводка оригинального направления.",
+      "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-012",
+      "decision_id": "R1-D03",
+      "name": "Surface gradient",
+      "recommended_value": {
+        "angle": 145,
+        "stops": [
+          [
+            "#16284C",
+            "0%"
+          ],
+          [
+            "#121B39",
+            "60%"
+          ],
+          [
+            "#1B1840",
+            "100%"
+          ]
+        ]
+      },
+      "unit": "deg / percent",
+      "rationale": "Объём панели без яркого neon.",
+      "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-013",
+      "decision_id": "R1-D03",
+      "name": "Glow/shadow",
+      "recommended_value": {
+        "card_cyan": "0 0 24px #65D7FF1F",
+        "card_violet": "0 0 32px #C18AFF14",
+        "dialog": "0 16px 48px #00000066"
+      },
+      "unit": "CSS shadow",
+      "rationale": "Одна выделенная статистическая карточка, сдержанная глубина.",
+      "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-014",
+      "decision_id": "R1-D03",
+      "name": "Motion",
+      "recommended_value": {
+        "hover/focus": 120,
+        "disclosure": 180,
+        "page_transition_max": 160,
+        "reduced_motion": 0
+      },
+      "unit": "ms",
+      "rationale": "Короткие переходы без бесконечной пульсации.",
+      "source": "DESIGN_SYSTEM.md#градиенты-глубина-и-движение",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-015",
+      "decision_id": "R1-D03",
+      "name": "Footer navigation",
+      "recommended_value": [
+        "Главная",
+        "Контекстный Назад"
+      ],
+      "unit": "label set",
+      "rationale": "Не создаёт конкурирующие пять вкладок; нет Back на главной.",
+      "source": "DESIGN_SYSTEM.md#навигация-графики-и-modal",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-016",
+      "decision_id": "R1-D03",
+      "name": "Desktop sidebar",
+      "recommended_value": {
+        "width": 224,
+        "gap": 24
+      },
+      "unit": "px",
+      "rationale": "Те же существующие разделы, безопасная ширина контента.",
+      "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-017",
+      "decision_id": "R1-D03",
+      "name": "Layout bounds",
+      "recommended_value": {
+        "content_max": 1120,
+        "form/dialog_max": 640,
+        "card_min": 280
+      },
+      "unit": "px",
+      "rationale": "Формы линейны, overview может иметь колонки.",
+      "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-018",
+      "decision_id": "R1-D03",
+      "name": "Breakpoint layouts",
+      "recommended_value": [
+        {
+          "range": "320–359",
+          "columns": 1,
+          "padding": 12,
+          "gap": 12
+        },
+        {
+          "range": "360–430",
+          "columns": 1,
+          "padding": 16,
+          "gap": 16
+        },
+        {
+          "range": "431–767",
+          "form_columns": 1,
+          "cards_optional": 2,
+          "card_min": 280
+        },
+        {
+          "range": "768–1023",
+          "overview_columns": 2,
+          "form_columns": 1
+        },
+        {
+          "range": "≥1024",
+          "grid_columns": "2–3",
+          "card_min": 280
+        }
+      ],
+      "unit": "CSS px / columns",
+      "rationale": "Сохраняет все обязательные поля без горизонтального scroll.",
+      "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-019",
+      "decision_id": "R1-D03",
+      "name": "Safe area spacing",
+      "recommended_value": {
+        "header_top": "max(Telegram inset,CSS env)+16",
+        "footer_bottom": "max(Telegram inset,CSS env)+12",
+        "main_bottom": "actual footer height+16",
+        "fallback_inset": 0
+      },
+      "unit": "px / formula",
+      "rationale": "Inset не суммируется дважды; confirm не перекрыт клавиатурой/footer.",
+      "source": "DESIGN_SYSTEM.md#mobile-desktop-и-безопасные-области",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-020",
+      "decision_id": "R1-D03",
+      "name": "Icon geometry",
+      "recommended_value": {
+        "viewbox": [
+          24,
+          24
+        ],
+        "stroke": [
+          1.75,
+          2
+        ]
+      },
+      "unit": "SVG units",
+      "rationale": "Outline и русская подпись; не emoji-only.",
+      "source": "DESIGN_SYSTEM.md#навигация-графики-и-modal",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-021",
+      "decision_id": "R1-D03",
+      "name": "Chart area opacity maximum",
+      "recommended_value": 12,
+      "unit": "percent",
+      "rationale": "Не скрывает grid и значения; разные unit не делят ось.",
+      "source": "DESIGN_SYSTEM.md#навигация-графики-и-modal",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-022",
+      "decision_id": "R1-D03",
+      "name": "Accessibility target",
+      "recommended_value": {
+        "WCAG": "2.2 AA",
+        "normal_text_contrast_min": "4.5:1",
+        "large_text_contrast_min": "3:1",
+        "controls/focus_contrast_min": "3:1",
+        "text_zoom": 200,
+        "reflow_width": 320
+      },
+      "unit": "ratio / percent / CSS px",
+      "rationale": "Будущий проверяемый критерий, не измеренный runtime PASS.",
+      "source": "DESIGN_SYSTEM.md#доступность-и-будущая-проверка",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-023",
+      "decision_id": "R1-D03",
+      "name": "Prompt excerpt limit",
+      "recommended_value": 32,
+      "unit": "Unicode graphemes",
+      "rationale": "Полный prompt остаётся в U14; текущее значение только рекомендация D03.",
+      "source": "USER_MINIAPP_UX_CONTRACT.md#схемы-и-поведенческие-границы",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-024",
+      "decision_id": "R1-D03",
+      "name": "Display on 320px",
+      "recommended_value": [
+        26,
+        32
+      ],
+      "unit": "font px / line px",
+      "rationale": "Снижает риск переполнения заголовка.",
+      "source": "DESIGN_SYSTEM.md#типографика-размеры-и-интервалы",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S2-025",
+      "decision_id": "R1-D02",
+      "name": "Admin origin",
+      "recommended_value": "https://admin.flowgen.jcmir.ru/",
+      "unit": "HTTPS origin",
+      "rationale": "Отдельный admin scope; окончательный origin зависит от безопасного launch gate.",
+      "source": "ADMIN_MINIAPP_UX_CONTRACT.md#общие-правила-реестра",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "UI_ACTION_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-001",
+      "decision_id": "R1-D03",
+      "name": "generic_page_default",
+      "unit": "items",
+      "rationale": "Bounded default lists",
+      "source": "API_CONTRACTS.md#формат-права-совместимость",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 20,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-002",
+      "decision_id": "R1-D03",
+      "name": "generic_page_max",
+      "unit": "items",
+      "rationale": "Bounded requests",
+      "source": "API_CONTRACTS.md#формат-права-совместимость",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 100,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-003",
+      "decision_id": "R1-D06",
+      "name": "campaign_support_notification_history_max",
+      "unit": "items",
+      "rationale": "Bounded history scans",
+      "source": "API_CONTRACTS.md#формат-права-совместимость",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 50,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-004",
+      "decision_id": "R1-D03",
+      "name": "works_page_default_and_max",
+      "unit": "items",
+      "rationale": "Owner requirement maximum5; default5 recommendation",
+      "source": "API_CONTRACTS.md / API57",
+      "status": "OWNER_REQUIREMENT_MAX5_DEFAULT_RECOMMENDED",
+      "classification": "MIXED_REQUIREMENT_AND_RECOMMENDATION",
+      "recommended_value": 5,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-005",
+      "decision_id": "R1-D09",
+      "name": "generic_preview_ttl",
+      "unit": "minutes",
+      "rationale": "Bound immutable confirmation lifetime",
+      "source": "DATA_MODEL.md / DM42",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 10,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-006",
+      "decision_id": "R1-D04",
+      "name": "r1_quote_ttl",
+      "unit": "minutes",
+      "rationale": "Pending quote lifetime; baseline5 retained until approval",
+      "source": "DATA_MODEL.md / DM42",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 10,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-007",
+      "decision_id": "R1-D07",
+      "name": "manual_credit_preview_ttl",
+      "unit": "minutes",
+      "rationale": "Target and before balance stale protection",
+      "source": "DATA_MODEL.md / DM42",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 5,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-008",
+      "decision_id": "R1-D07",
+      "name": "manual_credit_limit",
+      "unit": "internal units per command",
+      "rationale": "Bound functional test manual credit",
+      "source": "BACKEND_CONTRACTS.md / BC13",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 100000,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-009",
+      "decision_id": "R1-D07",
+      "name": "manual_credit_reason_bounds",
+      "unit": "characters",
+      "rationale": "Auditable manual justification",
+      "source": "API_CONTRACTS.md / CreditPreview",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        5,
+        500
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-010",
+      "decision_id": "R1-D01",
+      "name": "admin_change_reason_bounds",
+      "unit": "characters",
+      "rationale": "Auditable authority/config changes",
+      "source": "API_CONTRACTS.md / ReasonRevision",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        1,
+        200
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-011",
+      "decision_id": "R1-D09",
+      "name": "provider_key_length",
+      "unit": "characters",
+      "rationale": "Stable key size",
+      "source": "API_CONTRACTS.md / ProviderDraft",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        1,
+        64
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-012",
+      "decision_id": "R1-D09",
+      "name": "provider_title_length",
+      "unit": "characters",
+      "rationale": "Readable bounded title",
+      "source": "API_CONTRACTS.md / ProviderDraft",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        1,
+        100
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-013",
+      "decision_id": "R1-D06",
+      "name": "segment_campaign_title_length",
+      "unit": "characters",
+      "rationale": "Bound operator labels",
+      "source": "API_CONTRACTS.md / SegmentDraft, CampaignDraft",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        1,
+        100
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-014",
+      "decision_id": "R1-D06",
+      "name": "poll_question_length",
+      "unit": "characters",
+      "rationale": "Telegram-supported bounded question",
+      "source": "API_CONTRACTS.md / PollContent",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        1,
+        200
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-015",
+      "decision_id": "R1-D06",
+      "name": "poll_option_count",
+      "unit": "options",
+      "rationale": "Recommendation capped by verified actual Telegram platform",
+      "source": "API_CONTRACTS.md / PollContent",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        2,
+        10
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-016",
+      "decision_id": "R1-D06",
+      "name": "poll_option_text_length",
+      "unit": "characters",
+      "rationale": "Telegram-supported bounded labels",
+      "source": "API_CONTRACTS.md / PollContent",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        1,
+        100
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-017",
+      "decision_id": "R1-D05",
+      "name": "referral_rate_range",
+      "unit": "basis points",
+      "rationale": "0 disables future reward; not chosen active rate",
+      "source": "API_CONTRACTS.md / ReferralPolicyDraft",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        0,
+        10000
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-018",
+      "decision_id": "R1-D08",
+      "name": "legal_markdown_length",
+      "unit": "characters",
+      "rationale": "Bound safe legal editing/render",
+      "source": "API_CONTRACTS.md / LegalDraft",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        1,
+        200000
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-019",
+      "decision_id": "R1-D08",
+      "name": "support_body_length",
+      "unit": "characters",
+      "rationale": "Existing text support bounds retained",
+      "source": "API_CONTRACTS.md / SupportCreate",
+      "status": "AS_IS_BASELINE",
+      "classification": "EXISTING_CONTRACT_BOUND",
+      "recommended_value": [
+        1,
+        2000
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-020",
+      "decision_id": "R1-D08",
+      "name": "support_body_utf8_max",
+      "unit": "bytes",
+      "rationale": "Existing support byte safety bound",
+      "source": "API_CONTRACTS.md / SupportCreate",
+      "status": "AS_IS_BASELINE",
+      "classification": "EXISTING_CONTRACT_BOUND",
+      "recommended_value": 8000,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-021",
+      "decision_id": "R1-D08",
+      "name": "cooldown_default",
+      "unit": "seconds",
+      "rationale": "Recommended5min common bot/app cooldown",
+      "source": "DATA_MODEL.md / DM36",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 300,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-022",
+      "decision_id": "R1-D08",
+      "name": "cooldown_range",
+      "unit": "seconds, step60",
+      "rationale": "0 off; wire minutes0..1440; exact×60 adapter",
+      "source": "DATA_MODEL.md / DM36",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        0,
+        86400
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-023",
+      "decision_id": "R1-D08",
+      "name": "support_image_mime",
+      "unit": "MIME allowlist",
+      "rationale": "Owned image-only recommendation",
+      "source": "DATA_MODEL.md / DM36",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ],
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-024",
+      "decision_id": "R1-D08",
+      "name": "support_images_max",
+      "unit": "files per message",
+      "rationale": "Bound attachments",
+      "source": "DATA_MODEL.md / DM36",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 3,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-025",
+      "decision_id": "R1-D08",
+      "name": "support_image_size_max",
+      "unit": "bytes per image",
+      "rationale": "5MiB bound",
+      "source": "DATA_MODEL.md / DM36",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 5242880,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-026",
+      "decision_id": "R1-D08",
+      "name": "support_image_pixels_max",
+      "unit": "pixels",
+      "rationale": "20MP decompression bound",
+      "source": "DATA_MODEL.md / DM36",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 20000000,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-027",
+      "decision_id": "R1-D08",
+      "name": "closed_ticket_owner_reply",
+      "unit": "policy",
+      "rationale": "Recommended closed conversation read-only until operator reopens",
+      "source": "BACKEND_CONTRACTS.md#уточнение-адресных-транспортных-границ-doc-finalization-03",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": "reject409_until_reopened",
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-028",
+      "decision_id": "R1-D09",
+      "name": "staged_secret_cleanup_grace",
+      "unit": "seconds",
+      "rationale": "Рекомендация: inactive staged secret без единой DB/version/job reference удалять не раньше часа после staging; час даёт окно recovery DB bind. Альтернатива24ч при ручном recovery; referenced/pinned secret не удалять независимо от возраста.",
+      "source": "DATA_MODEL.md / DM10; API_CONTRACTS.md / RP-S3-028",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 3600,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-029",
+      "decision_id": "R1-D02",
+      "name": "session_expiry",
+      "unit": "seconds",
+      "rationale": "Сохранить existing SESSION_SECONDS=600 для user/admin bearer, без sliding prolongation от polling; fresh launch после expiry. Это рекомендация сохранить baseline, не утверждение native launch. Альтернатива300с при приоритете меньшего окна утечки; роли/admission всё равно fresh DB на каждом действии.",
+      "source": "miniapp/backend/web.py:24,111–124; DATA_MODEL.md / DM05",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 600,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-030",
+      "decision_id": "R1-D09",
+      "name": "upload_staging_expiry",
+      "unit": "seconds",
+      "rationale": "Рекомендация: staged unbound owned upload expires_at=created_at+1ч; attached upload выходит из staging TTL и живёт по отдельной support/media retention policy. Альтернатива24ч для длинной формы ценой хранения; финансовые/work/message metadata не удаляются.",
+      "source": "DATA_MODEL.md / DM38; API_CONTRACTS.md / RP-S3-030",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "recommended_value": 3600,
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S3-031",
+      "decision_id": "R1-D06",
+      "name": "queue_lease_and_retry_limits",
+      "unit": "seconds and attempts; separate campaign/notification profiles",
+      "rationale": "Lease120с покрывает bounded stage I/O≤60с и outcome commit; heartbeat30с продлевается только текущим fence. Истёкший sending не redispatch: unknown до evidence. Campaign≤3 retries после initial по CM; notification≤5total по OPS; Retry-After приоритетен в24ч deadline. Альтернативаlease180с/heartbeat30с при медленном commit, без увеличения attempts/deadline. Это рекомендации D06 для DM22 и D08 для DM41; не финансовые external-create retries.",
+      "source": "COMMUNICATION_CONTRACT.md / CM-F05 operational limits; OPERATIONS_SETTINGS_CONTRACT.md / OS-F12 retry budgets; DATA_MODEL.md / DM22, DM41; API_CONTRACTS.md / RP-S3-031",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "classification": "POLICY_OPERATIONAL_RECOMMENDATION",
+      "related_decision_ids": [
+        "R1-D08"
+      ],
+      "recommended_value": {
+        "lease_seconds": 120,
+        "heartbeat_seconds": 30,
+        "external_stage_deadline_seconds": 60,
+        "campaign": {
+          "max_retries_after_initial": 3,
+          "deadline_seconds": 86400,
+          "retry_only": "proven_not_accepted",
+          "retry_after": "platform value within remaining deadline"
+        },
+        "notification": {
+          "max_total_attempts": 5,
+          "deadline_seconds": 86400,
+          "backoff_seconds": [
+            10,
+            60,
+            300,
+            1800
+          ],
+          "retry_only": "proven_not_accepted"
+        },
+        "unknown_auto_retries": 0
+      },
+      "catalogue_source": "API_LINK_MAP.json"
+    },
+    {
+      "parameter_id": "RP-S4-001",
+      "decision_id": "R1-D04",
+      "name": "percent markup bounds",
+      "recommended_value": "0..100000",
+      "unit": "bps",
+      "rationale": "Protect erroneous entry; negative markup disabled",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-002",
+      "decision_id": "R1-D04",
+      "name": "fixed markup bounds",
+      "recommended_value": "0..1000000",
+      "unit": "darkflow_token",
+      "rationale": "Compatibility with existing fixed pricing",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-003",
+      "decision_id": "R1-D04",
+      "name": "retail quote maximum",
+      "recommended_value": "1000000",
+      "unit": "darkflow_token",
+      "rationale": "Finite technical bound, not commercial limit",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-004",
+      "decision_id": "R1-D04",
+      "name": "quote TTL",
+      "recommended_value": "10",
+      "unit": "minutes",
+      "rationale": "Explicit reconfirm after expiry",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-005",
+      "decision_id": "R1-D04",
+      "name": "provider cost freshness default",
+      "recommended_value": "15",
+      "unit": "minutes",
+      "rationale": "Unknown/stale observations fail closed; explicit contractual valid_until may replace default",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-006",
+      "decision_id": "R1-D04",
+      "name": "FX publication",
+      "recommended_value": "confirmed source + explicit expiry; owner-supplied values",
+      "unit": "policy",
+      "rationale": "No invented commercial FX",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-007",
+      "decision_id": "R1-D04",
+      "name": "zero cost",
+      "recommended_value": "paid retail=0 denied; separate explicitly approved free route only",
+      "unit": "policy",
+      "rationale": "Unknown is not free",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-008",
+      "decision_id": "R1-D04",
+      "name": "quote binding",
+      "recommended_value": "immutable cost and route until expiry; disabled/revoked route fails before reserve",
+      "unit": "policy",
+      "rationale": "Tariff publication never silently reprices accepted quote",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-009",
+      "decision_id": "R1-D04",
+      "name": "source conversion precision",
+      "recommended_value": "at most12 decimal digits for ProviderCost",
+      "unit": "decimal places",
+      "rationale": "Exact rational arithmetic and bounded transport",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-010",
+      "decision_id": "R1-D04",
+      "name": "DB transaction retry",
+      "recommended_value": "3 with bounded jitter, whole DB tx same key; no external-create retry",
+      "unit": "attempts",
+      "rationale": "Deadlock recovery without duplicate payment",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-011",
+      "decision_id": "R1-D04",
+      "name": "active presets maximum",
+      "recommended_value": "12 per gateway/currency",
+      "unit": "count",
+      "rationale": "Bounded menus",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-012",
+      "decision_id": "R1-D04",
+      "name": "preset/gateway order range",
+      "recommended_value": "0..9999; UUID tie-break",
+      "unit": "integer",
+      "rationale": "Deterministic order",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-013",
+      "decision_id": "R1-D04",
+      "name": "preset uniqueness",
+      "recommended_value": "gateway+currency+amount unique",
+      "unit": "policy",
+      "rationale": "No ambiguous duplicate amount",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-014",
+      "decision_id": "R1-D04",
+      "name": "custom topup",
+      "recommended_value": "preserve existing custom flow; allow_custom and min/max owner-supplied; preset XOR custom",
+      "unit": "policy",
+      "rationale": "No invented new commercial limits/default",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-015",
+      "decision_id": "R1-D04",
+      "name": "XTR conversion",
+      "recommended_value": "new XTR presets blocked pending separate owner conversion/refund/limits approval",
+      "unit": "policy",
+      "rationale": "XTR precision0 is not RUB",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-016",
+      "decision_id": "R1-D05",
+      "name": "V2 test reward rate",
+      "recommended_value": "500",
+      "unit": "bps",
+      "rationale": "Concrete test recommendation, not active commercial rate",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-017",
+      "decision_id": "R1-D05",
+      "name": "referral editable rate range",
+      "recommended_value": "0..10000;0 future awards off",
+      "unit": "bps",
+      "rationale": "No historical recalculation",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-018",
+      "decision_id": "R1-D05",
+      "name": "cutoff",
+      "recommended_value": "durable serialized DB T0 revision; confirmed credit determines V1/V2",
+      "unit": "policy",
+      "rationale": "No process-clock race",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-019",
+      "decision_id": "R1-D05",
+      "name": "pending invoice treatment",
+      "recommended_value": "invoice before T0, confirmed credit after T0 => TOPUP_V2",
+      "unit": "policy",
+      "rationale": "One deterministic boundary; separately owner-approved",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-020",
+      "decision_id": "R1-D05",
+      "name": "legacy eligibility",
+      "recommended_value": "proven PAID lineage remains CAPTURE_V1; UNKNOWN stays unknown",
+      "unit": "policy",
+      "rationale": "No invented eligible history",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-021",
+      "decision_id": "R1-D05",
+      "name": "paid lot ordering",
+      "recommended_value": "existing lot-id order within PAID; no V1/V2 preference",
+      "unit": "policy",
+      "rationale": "Cutoff does not change spend order",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-022",
+      "decision_id": "R1-D05",
+      "name": "V2 reward basis",
+      "recommended_value": "original confirmed purchased internal credit, before payment-debt repayment; exclude fees/test/manual/promo/referral",
+      "unit": "policy",
+      "rationale": "Immutable proven basis",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-023",
+      "decision_id": "R1-D05",
+      "name": "reward/reversal rounding",
+      "recommended_value": "floor(basis*bps/10000); cumulative reversal=original-floor((basis-returned)*original_bps/10000)",
+      "unit": "formula",
+      "rationale": "Original rate snapshot and capped monotonic delta",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-024",
+      "decision_id": "R1-D05",
+      "name": "debt recovery",
+      "recommended_value": "referral funds only, separate shortfall debt; new rewards and restored REFERRAL repay-first",
+      "unit": "policy",
+      "rationale": "Do not debit purchased funds arbitrarily",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-025",
+      "decision_id": "R1-D05",
+      "name": "rollback",
+      "recommended_value": "new future-credit policy revision; V2 lots never become capture eligible; fence old writers",
+      "unit": "policy",
+      "rationale": "No double V1+V2 award",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-026",
+      "decision_id": "R1-D05",
+      "name": "RUB cumulative refund mapping",
+      "recommended_value": "ceil(original credits * cumulative returned minor / original minor), immutable gateway revision",
+      "unit": "formula",
+      "rationale": "Preserve existing Platega mapping; small partials may recover disproportionately early; XTR mapping unapproved",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-027",
+      "decision_id": "R1-D07",
+      "name": "manual credit maximum",
+      "recommended_value": "100000",
+      "unit": "darkflow_token/command",
+      "rationale": "Finite test bound",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-028",
+      "decision_id": "R1-D07",
+      "name": "manual reason length",
+      "recommended_value": "5..500",
+      "unit": "Unicode characters",
+      "rationale": "Reviewable purpose",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-029",
+      "decision_id": "R1-D07",
+      "name": "manual preview TTL",
+      "recommended_value": "5",
+      "unit": "minutes",
+      "rationale": "Reduce wrong-target confirmation",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-030",
+      "decision_id": "R1-D07",
+      "name": "manual funding classification",
+      "recommended_value": "PROMOTIONAL, source_kind MANUAL; no payment or referral reward",
+      "unit": "policy",
+      "rationale": "Preserve provenance",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-031",
+      "decision_id": "R1-D07",
+      "name": "manual preview stale balance",
+      "recommended_value": "require new preview if before balance/revision or selector binding changed",
+      "unit": "policy",
+      "rationale": "Confirm exactly shown target and resulting balance",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-032",
+      "decision_id": "R1-D06",
+      "name": "segment DSL",
+      "recommended_value": "flat ALL/ANY; mandatory Eligible always AND; empty requires explicit all-eligible",
+      "unit": "policy",
+      "rationale": "No accidental whole-base send",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-033",
+      "decision_id": "R1-D06",
+      "name": "predicate maximum",
+      "recommended_value": "20",
+      "unit": "count",
+      "rationale": "Bounded evaluation",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-034",
+      "decision_id": "R1-D06",
+      "name": "raw event window",
+      "recommended_value": "366",
+      "unit": "days",
+      "rationale": "All-time uses bounded aggregates",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-035",
+      "decision_id": "R1-D06",
+      "name": "audience preview TTL",
+      "recommended_value": "10",
+      "unit": "minutes",
+      "rationale": "Avoid stale confirm",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-036",
+      "decision_id": "R1-D06",
+      "name": "masked preview sample",
+      "recommended_value": "10 maximum",
+      "unit": "users",
+      "rationale": "Minimize disclosure",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-037",
+      "decision_id": "R1-D06",
+      "name": "audience snapshot",
+      "recommended_value": "freeze unique users on confirm; changed fingerprint/count requires new preview; recheck eligibility each send",
+      "unit": "policy",
+      "rationale": "No surprise audience expansion",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-038",
+      "decision_id": "R1-D06",
+      "name": "broadcast media scope",
+      "recommended_value": "text or single photo/video/audio/document; album2..10 photo/video; capability-gated existing single types preserved",
+      "unit": "policy",
+      "rationale": "Supported transport only",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-039",
+      "decision_id": "R1-D06",
+      "name": "button limits",
+      "recommended_value": "8 maximum,2 per row,label32 graphemes",
+      "unit": "count/row/graphemes",
+      "rationale": "Bounded preview",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-040",
+      "decision_id": "R1-D06",
+      "name": "button actions",
+      "recommended_value": "HTTPS allowlist or allowlisted callback; opaque tracking; no raw identity",
+      "unit": "policy",
+      "rationale": "No open redirect/admin action injection",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-041",
+      "decision_id": "R1-D06",
+      "name": "album companion",
+      "recommended_value": "separate stage only when buttons; text «Действия к сообщению выше»",
+      "unit": "policy",
+      "rationale": "sendMediaGroup has no inline keyboard",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-042",
+      "decision_id": "R1-D06",
+      "name": "test recipient",
+      "recommended_value": "one explicitly approved Eligible target per API72 request; tests excluded production counts",
+      "unit": "policy",
+      "rationale": "No hidden broadcast",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-043",
+      "decision_id": "R1-D06",
+      "name": "content change",
+      "recommended_value": "invalidate previous test and preview, require reconfirm",
+      "unit": "policy",
+      "rationale": "Send only reviewed payload",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-044",
+      "decision_id": "R1-D06",
+      "name": "poll mode",
+      "recommended_value": "nonanonymous personal regular single/multiple choice; change/withdraw intended; quiz excluded; verify SDK/API capabilities",
+      "unit": "policy",
+      "rationale": "Only observable answers may enter segments",
+      "source": "COMMUNICATION_CONTRACT.md#cm-04-опрос-изменение-ответа-и-история",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-045",
+      "decision_id": "R1-D06",
+      "name": "poll history retention",
+      "recommended_value": "90; aggregates longer only approved legal policy",
+      "unit": "days",
+      "rationale": "Personal data minimization; no deletion authorized now",
+      "source": "COMMUNICATION_CONTRACT.md#cm-04-опрос-изменение-ответа-и-история",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-046",
+      "decision_id": "R1-D06",
+      "name": "poll answer order",
+      "recommended_value": "dedup and order by verified transport update identity; preserve withdrawal/history; unknown attribution quarantined",
+      "unit": "policy",
+      "rationale": "No replay count inflation",
+      "source": "COMMUNICATION_CONTRACT.md#cm-04-опрос-изменение-ответа-и-история",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-047",
+      "decision_id": "R1-D06",
+      "name": "bot rate",
+      "recommended_value": "20 maximum",
+      "unit": "requests/second",
+      "rationale": "Conservative proposal, not platform guaranteed quota",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-048",
+      "decision_id": "R1-D06",
+      "name": "private-chat rate",
+      "recommended_value": "1 maximum",
+      "unit": "request/second/chat",
+      "rationale": "Conservative shared limiter",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-049",
+      "decision_id": "R1-D06",
+      "name": "send concurrency",
+      "recommended_value": "5",
+      "unit": "inflight requests",
+      "rationale": "Bound resource use",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-050",
+      "decision_id": "R1-D06",
+      "name": "known-not-accepted retry maximum",
+      "recommended_value": "3",
+      "unit": "retries",
+      "rationale": "Never blind retry unknown",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-051",
+      "decision_id": "R1-D06",
+      "name": "retry deadline",
+      "recommended_value": "24",
+      "unit": "hours",
+      "rationale": "Finite delivery lifetime; platform RetryAfter wins within deadline",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-052",
+      "decision_id": "R1-D06",
+      "name": "paid broadcasts",
+      "recommended_value": "disabled until separate Stars budget/cost approval",
+      "unit": "policy",
+      "rationale": "No paid delivery implicitly enabled",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-053",
+      "decision_id": "R1-D06",
+      "name": "proposed poll bounds",
+      "recommended_value": "question200 characters;2..10 options; option100 characters",
+      "unit": "characters/count",
+      "rationale": "Product subset, check pinned Bot API",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-054",
+      "decision_id": "R1-D06",
+      "name": "unknown send policy",
+      "recommended_value": "no automatic replay; deliberate new attempt identity with duplicate-risk acknowledgement only",
+      "unit": "policy",
+      "rationale": "Bot API lacks general exactly-once",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-055",
+      "decision_id": "R1-D06",
+      "name": "limiter priority",
+      "recommended_value": "one limiter shared with transactional bot replies; prioritize user replies",
+      "unit": "policy",
+      "rationale": "Campaign does not starve user actions",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-056",
+      "decision_id": "R1-D06",
+      "name": "click attribution",
+      "recommended_value": "attributed only authenticated callback/landing proof; redirect-only GET unverified visit; unique campaign/button/window user IDs",
+      "unit": "policy",
+      "rationale": "Do not claim preview bots are humans",
+      "source": "COMMUNICATION_CONTRACT.md#cm-06-метрики-и-клики",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-057",
+      "decision_id": "R1-D06",
+      "name": "CTR",
+      "recommended_value": "unique attributed clicking recipients / delivered recipients; denominator0 => null",
+      "unit": "formula",
+      "rationale": "No fake zero/read metric",
+      "source": "COMMUNICATION_CONTRACT.md#cm-06-метрики-и-клики",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-058",
+      "decision_id": "R1-D06",
+      "name": "statistics periods",
+      "recommended_value": "24h/7d/30d/all; UTC boundaries with explicit display timezone; block observations24h/7d noncausal",
+      "unit": "periods",
+      "rationale": "Carry existing D06 choices; timezone/meaningful/paid definitions owner pending",
+      "source": "COMMUNICATION_CONTRACT.md#cm-06-метрики-и-клики",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-059",
+      "decision_id": "R1-D08",
+      "name": "legal locale",
+      "recommended_value": "ru only",
+      "unit": "locale",
+      "rationale": "Initial bounded implementation",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-060",
+      "decision_id": "R1-D08",
+      "name": "legal document maximum",
+      "recommended_value": "100",
+      "unit": "KiB UTF-8",
+      "rationale": "Bound safe renderer",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-061",
+      "decision_id": "R1-D08",
+      "name": "legal canonical hash",
+      "recommended_value": "SHA-256 of UTF-8, LF, no BOM; whitespace not trimmed; save normalization version",
+      "unit": "policy",
+      "rationale": "Exact bot/web consent identity",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-062",
+      "decision_id": "R1-D08",
+      "name": "legal authority",
+      "recommended_value": "DB after idempotent MD bootstrap import; MD export/bootstrap only",
+      "unit": "policy",
+      "rationale": "No competing live writer",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-063",
+      "decision_id": "R1-D08",
+      "name": "legal effective publish",
+      "recommended_value": "immediate effective_at<=now only; future scheduling denied",
+      "unit": "policy",
+      "rationale": "No hidden active hash change",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-064",
+      "decision_id": "R1-D08",
+      "name": "reconsent",
+      "recommended_value": "every changed active hash; no automatic materiality classification",
+      "unit": "policy",
+      "rationale": "Explicit current text agreement; callbacks and accepted obligations still recover",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-065",
+      "decision_id": "R1-D08",
+      "name": "report text length",
+      "recommended_value": "1..2000 after trim; LF/TAB only allowed controls",
+      "unit": "Unicode code points",
+      "rationale": "Bounded safe report",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-066",
+      "decision_id": "R1-D08",
+      "name": "report attachments",
+      "recommended_value": "1..3 images; optional text when image exists; JPEG/PNG/WebP only; no animation/SVG/GIF/HEIC/PDF/video/audio",
+      "unit": "policy",
+      "rationale": "Finite safe MVP",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-067",
+      "decision_id": "R1-D08",
+      "name": "report file size",
+      "recommended_value": "5 each,15 request",
+      "unit": "MiB",
+      "rationale": "Bound memory/storage",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-068",
+      "decision_id": "R1-D08",
+      "name": "report resolution",
+      "recommended_value": "20 maximum per image",
+      "unit": "megapixels",
+      "rationale": "Decoder budget",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-069",
+      "decision_id": "R1-D08",
+      "name": "attachment handling",
+      "recommended_value": "signature/decode/ownership validation; EXIF stripped in derivative; quarantined uploads cannot attach",
+      "unit": "policy",
+      "rationale": "Untrusted filenames do not establish format",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-070",
+      "decision_id": "R1-D08",
+      "name": "cooldown default",
+      "recommended_value": "300",
+      "unit": "seconds",
+      "rationale": "Five-minute recommendation",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-071",
+      "decision_id": "R1-D08",
+      "name": "cooldown bounds",
+      "recommended_value": "0..86400 step60; API minutes0..1440 exact ×60",
+      "unit": "seconds",
+      "rationale": "0 disables cooldown only",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-072",
+      "decision_id": "R1-D08",
+      "name": "cooldown scope",
+      "recommended_value": "user UUID across transports; DB time; last_successful_create+current policy; replay before cooldown",
+      "unit": "policy",
+      "rationale": "Concurrent requests cannot bypass period",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-073",
+      "decision_id": "R1-D08",
+      "name": "report ban",
+      "recommended_value": "report_create only; indefinite until explicit unban; no global user ban",
+      "unit": "policy",
+      "rationale": "Funds/generation/history unaffected",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-074",
+      "decision_id": "R1-D08",
+      "name": "append under report ban",
+      "recommended_value": "allow user append to existing open ticket, independent rate limit",
+      "unit": "policy",
+      "rationale": "Do not cut off ongoing support; owner pending",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-075",
+      "decision_id": "R1-D08",
+      "name": "support image retention",
+      "recommended_value": "90",
+      "unit": "days",
+      "rationale": "Pending legal policy; no automatic deletion now",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-076",
+      "decision_id": "R1-D08",
+      "name": "notification routes",
+      "recommended_value": "event_family+kind selector; image/video/audio/music; disabled override suppresses; no_route suppresses",
+      "unit": "policy",
+      "rationale": "No cross-studio or random fallback",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-077",
+      "decision_id": "R1-D08",
+      "name": "event allowlist",
+      "recommended_value": "finance.topup.credited; payment.failed/reconciliation_required; generation.succeeded/failed/uncertain + kind; support.ticket_created/reply_recorded; operations.delivery_failed",
+      "unit": "policy",
+      "rationale": "Versioned safe canonical events",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-078",
+      "decision_id": "R1-D08",
+      "name": "queued route revision",
+      "recommended_value": "pin target and revision; retarget only explicit audited admin action",
+      "unit": "policy",
+      "rationale": "Retry does not move to new group",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-079",
+      "decision_id": "R1-D08",
+      "name": "notification known-safe attempts",
+      "recommended_value": "5 maximum",
+      "unit": "attempts",
+      "rationale": "Finite bounded retries",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-080",
+      "decision_id": "R1-D08",
+      "name": "notification deadline",
+      "recommended_value": "24 maximum",
+      "unit": "hours",
+      "rationale": "Finite queue",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-081",
+      "decision_id": "R1-D08",
+      "name": "notification backoff",
+      "recommended_value": "10s/1min/5min/30min plus bounded jitter; RetryAfter priority",
+      "unit": "duration sequence",
+      "rationale": "Conservative retry schedule",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-082",
+      "decision_id": "R1-D08",
+      "name": "notification unknown recovery",
+      "recommended_value": "API125 ADMIN+CAS+durable sent/not_sent evidence only; not_sent retry_wait within budget otherwise failed",
+      "unit": "policy",
+      "rationale": "No blind force-send",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-083",
+      "decision_id": "R1-D08",
+      "name": "payload minimization",
+      "recommended_value": "no credentials/launch URLs/tokens/raw webhook/full prompt/private media/report body; diagnostic nonrecursive",
+      "unit": "policy",
+      "rationale": "Groups are not admin authority",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-084",
+      "decision_id": "R1-D08",
+      "name": "test targets",
+      "recommended_value": "explicit preapproved target and current ADMIN action; no implicit real group verification",
+      "unit": "policy",
+      "rationale": "No unauthorized send",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-085",
+      "decision_id": "R1-D09",
+      "name": "template types",
+      "recommended_value": "sync_json/async_json/multipart; schema_version2; existing adapters retained until cutover",
+      "unit": "policy",
+      "rationale": "Initial declarative scope",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-086",
+      "decision_id": "R1-D09",
+      "name": "mapping language",
+      "recommended_value": "closed schema, bounded field paths/enum-map/decimal scale/list projection; no code/env/files/SQL",
+      "unit": "policy",
+      "rationale": "No arbitrary execution",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-087",
+      "decision_id": "R1-D09",
+      "name": "provider auth",
+      "recommended_value": "server bearer/header API key or trusted adapter only; custom OAuth/signing needs adapter",
+      "unit": "policy",
+      "rationale": "No plaintext in client/template config",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-088",
+      "decision_id": "R1-D09",
+      "name": "variable pricing",
+      "recommended_value": "known upper bound and explicitly approved settlement policy before quote",
+      "unit": "policy",
+      "rationale": "No unbounded unknown final charge",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-089",
+      "decision_id": "R1-D09",
+      "name": "balance UI freshness",
+      "recommended_value": "60",
+      "unit": "seconds",
+      "rationale": "Explicit observed state",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-04-каталог-баланс-и-себестоимость",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-090",
+      "decision_id": "R1-D09",
+      "name": "balance stale warning",
+      "recommended_value": "5",
+      "unit": "minutes",
+      "rationale": "Null unavailable is not zero",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-04-каталог-баланс-и-себестоимость",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-091",
+      "decision_id": "R1-D09",
+      "name": "discovery publication",
+      "recommended_value": "catalogue never auto-publishes model/capability/price",
+      "unit": "policy",
+      "rationale": "No unreviewed route/price",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-04-каталог-баланс-и-себестоимость",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-092",
+      "decision_id": "R1-D09",
+      "name": "route selection",
+      "recommended_value": "deterministic priority then stable binding ID; provider choice only shown compatible capability",
+      "unit": "policy",
+      "rationale": "No hidden paid fallback",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-06-маршрут-версии-disable",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-093",
+      "decision_id": "R1-D09",
+      "name": "disable semantics",
+      "recommended_value": "no new quote/job before reserve; accepted jobs keep pinned config/secret; compromise stop/reconcile",
+      "unit": "policy",
+      "rationale": "No automatic paid retry/fallback",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-06-маршрут-версии-disable",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-094",
+      "decision_id": "R1-D09",
+      "name": "secret storage",
+      "recommended_value": "server encrypted versioned store; master key outside DB/Git; mask/reference only; staged write then separate publish",
+      "unit": "policy",
+      "rationale": "No secret plaintext receipt/audit/log; keyed HMAC dedup",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-095",
+      "decision_id": "R1-D09",
+      "name": "secret retention/recovery",
+      "recommended_value": "retain old key only for accepted jobs; revoke after last pin by explicit procedure; master-key recovery pending",
+      "unit": "policy",
+      "rationale": "Do not break accepted async jobs",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-096",
+      "decision_id": "R1-D09",
+      "name": "egress",
+      "recommended_value": "HTTPS allowlist canonical host/port, default443; reject all private/metadata/IP literals; verify DNS/CNAME/all A+AAAA and peer; pin address",
+      "unit": "policy",
+      "rationale": "SSRF/DNS rebinding protection",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-097",
+      "decision_id": "R1-D09",
+      "name": "redirect policy",
+      "recommended_value": "0 default; exception max2 with full hop checks and no cross-origin auth",
+      "unit": "redirects",
+      "rationale": "No inherited media URL trust",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-098",
+      "decision_id": "R1-D09",
+      "name": "connect/read/sync-total",
+      "recommended_value": "5/30/60",
+      "unit": "seconds",
+      "rationale": "Finite network time",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-099",
+      "decision_id": "R1-D09",
+      "name": "JSON body maximum",
+      "recommended_value": "2 decompressed",
+      "unit": "MiB",
+      "rationale": "Bound memory",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-100",
+      "decision_id": "R1-D09",
+      "name": "outputs maximum",
+      "recommended_value": "10",
+      "unit": "count",
+      "rationale": "Bound materialization",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-101",
+      "decision_id": "R1-D09",
+      "name": "media object/job maximum",
+      "recommended_value": "50/100",
+      "unit": "MiB",
+      "rationale": "Bound storage",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-102",
+      "decision_id": "R1-D09",
+      "name": "poll interval minimum",
+      "recommended_value": "2",
+      "unit": "seconds",
+      "rationale": "Avoid unbounded poll traffic",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-103",
+      "decision_id": "R1-D09",
+      "name": "poll budget",
+      "recommended_value": "60 polls/10 minutes then pending reconciliation",
+      "unit": "count/duration",
+      "rationale": "Exhaustion never automatic failed/release",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-104",
+      "decision_id": "R1-D09",
+      "name": "catalog budget",
+      "recommended_value": "10 pages ×100",
+      "unit": "pages/models",
+      "rationale": "Finite discovery",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-105",
+      "decision_id": "R1-D09",
+      "name": "balance probe budget",
+      "recommended_value": "1",
+      "unit": "request",
+      "rationale": "Finite read-only observation",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-106",
+      "decision_id": "R1-D09",
+      "name": "read-only retry",
+      "recommended_value": "3 maximum, backoff1/3/10s+jitter; RetryAfter within total deadline",
+      "unit": "retries/duration",
+      "rationale": "Only safe reads",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-107",
+      "decision_id": "R1-D09",
+      "name": "paid create default",
+      "recommended_value": "1",
+      "unit": "attempt",
+      "rationale": "Unknown create never blindly repeated",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-108",
+      "decision_id": "R1-D06",
+      "name": "communication history page bound",
+      "recommended_value": "1..50",
+      "unit": "records/page",
+      "rationale": "Bounded reads",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    },
+    {
+      "parameter_id": "RP-S4-109",
+      "decision_id": "R1-D08",
+      "name": "operations page bound",
+      "recommended_value": "1..50",
+      "unit": "records/page",
+      "rationale": "Bounded reads",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций",
+      "status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "catalogue_source": "DOMAIN_LIFECYCLES.json"
+    }
+  ]
+}
