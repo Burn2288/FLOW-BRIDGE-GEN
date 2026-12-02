@@ -71,3 +71,80 @@ async def test_reply_authority_is_fresh_and_fail_closed(monkeypatch):
     assert len((await app.reply_menu(101)).keyboard[0]) == 1
     current[0] = None
     assert len((await app.reply_menu(101)).keyboard[0]) == 1
+
+
+async def test_transport_retries_only_explicit_style_rejection_with_same_handles():
+    from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError
+    from aiogram.methods import SendMessage
+    from test_ui import app
+    application, bot = app()
+    original = bot.send_message
+    attempts = []
+    async def send(chat, text, reply_markup=None):
+        attempts.append(reply_markup)
+        if len(attempts) == 1:
+            raise TelegramBadRequest(SendMessage(chat_id=chat,text=text), 'button style is not supported')
+        return await original(chat,text,reply_markup)
+    bot.send_message = send
+    await application.r1_screen(100,Page('home'))
+    assert len(attempts) == 2
+    assert labels(attempts[0]) == labels(attempts[1])
+    assert [[b.callback_data for b in row] for row in attempts[0].inline_keyboard] == [[b.callback_data for b in row] for row in attempts[1].inline_keyboard]
+    assert all(not b.model_dump().get('style') for row in attempts[1].inline_keyboard for b in row)
+    assert len(bot.sent) == 1
+    for error in (TelegramBadRequest(SendMessage(chat_id=100,text='fixture'),'chat not found'), TelegramNetworkError(SendMessage(chat_id=100,text='fixture'),'timeout')):
+        from unittest.mock import AsyncMock
+        application.catalogue_screen = AsyncMock(side_effect=error)
+        import pytest
+        with pytest.raises(type(error)):
+            await application.r1_screen(100,Page('studio'))
+        assert application.catalogue_screen.await_count == 1
+
+
+async def test_transport_read_error_retry_preserves_page_and_back():
+    from test_ui import app
+    from unittest.mock import AsyncMock
+    application, bot = app()
+    application.navigation.read = AsyncMock(side_effect=OSError('fixture read offline'))
+    original = Page('library-photo',2,'opaque-server-cursor')
+    await application.r1_screen(100,original)
+    text, markup = bot.sent[-1]
+    assert text == 'Не удалось загрузить данные. Попробуйте ещё раз.'
+    assert labels(markup) == [['Повторить'],['Назад']]
+    assert application.read_navigation.resolve(markup.inline_keyboard[0][0].callback_data,100) == original
+    assert application.read_navigation.resolve(markup.inline_keyboard[1][0].callback_data,100) == Page('library')
+    assert application.read_navigation.resolve(markup.inline_keyboard[0][0].callback_data,200) is None
+
+
+async def test_transport_stale_callback_and_current_admission(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from test_ui import app, event
+    application, bot = app()
+    application.svc.accepted = True
+    allowed = [True]
+    async def is_admitted(*args):
+        return allowed[0]
+    monkeypatch.setitem(sys.modules,'elevenbot.admission',SimpleNamespace(is_admitted=is_admitted))
+    application.intercept_admin_update = AsyncMock(return_value=False)
+    await application.r1_screen(100,Page('home'))
+    original = bot.sent[-1][1].inline_keyboard[0][0].callback_data
+    async def callback(token):
+        update = event(callback=token)
+        state = await application.navigation.read(100)
+        update = update.model_copy(update={'callback_query': update.callback_query.model_copy(update={
+            'message': update.callback_query.message.model_copy(update={'message_id': state.active_id})})})
+        await application.handle(update)
+    await callback(original)
+    assert bot.sent[-1][0] == 'Студия\nВыберите действие.'
+    # Old owner callback has been retired by the transition; returns safe home.
+    await callback(original)
+    assert bot.sent[-1][0] == 'Добро пожаловать!\nВыберите раздел.'
+    current = bot.sent[-1][1].inline_keyboard[0][0].callback_data
+    allowed[0] = False
+    previous = len(bot.sent)
+    await callback(current)
+    assert len(bot.sent) == previous  # denial is callback-answer, no protected read
+    assert len(bot.answers) == 3
+    assert application.read_navigation.resolve(current,100) == Page('studio')

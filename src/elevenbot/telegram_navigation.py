@@ -57,14 +57,18 @@ class ReadNavigation:
             return None
         return value[1]
 
-    def render(self, owner, page, *, styles=True):
+    def render(self, owner, page, *, styles=True, error=False):
         text, parent, rows = SCREENS[page.screen]
+        if error:
+            text = 'Не удалось загрузить данные. Попробуйте ещё раз.'
+            rows = [[('Повторить', page, None)]]
+            parent = parent or 'home'
         entries = self.handles.setdefault(owner, {})
         # Retire the previous screen atomically: old callbacks cannot regain it.
         entries.clear()
         def button(label, target, style):
             token = 'r1:' + secrets.token_urlsafe(24)
-            entries[token] = (self.clock()+86400, Page(target))
+            entries[token] = (self.clock()+86400, target if isinstance(target, Page) else Page(target))
             fields = dict(text=label, callback_data=token)
             if styles and style:
                 fields['style'] = style
@@ -73,3 +77,18 @@ class ReadNavigation:
         if parent:
             keyboard.append([button('Назад', parent, 'danger')])
         return text, InlineKeyboardMarkup(inline_keyboard=keyboard)
+
+
+def unstyled(markup):
+    """Copy markup without style; preserve callback ownership and exact layout."""
+    return markup.model_copy(update={'inline_keyboard': [
+        [button.model_copy(update={'style': None}) for button in row]
+        for row in markup.inline_keyboard]})
+
+
+def style_unsupported(error):
+    reason = str(error).lower()
+    return any(fragment in reason for fragment in (
+        'button style is not supported', 'button style is unsupported',
+        'unsupported button style', 'unknown field \"style\"',
+        "unknown field 'style'"))

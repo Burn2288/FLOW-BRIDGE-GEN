@@ -96,7 +96,8 @@ async def test_one_navigation_panel_across_modes_and_restart(env,tmp_path):
         markup=bot.messages[state.active_id][2]
         labels=[button.text for row in markup.inline_keyboard for button in row]
         assert ('Тарифы моделей' in labels or '⚙️ Управление агрегатором' in labels)==admin
-        assert (RUBLE_MENU in state.keyboard_labels)==admin
+        assert 'Приложение' in state.keyboard_labels
+        assert RUBLE_MENU not in state.keyboard_labels
         return state
 
     async def replace_panel(text=None,callback=None,*,admin=False):
@@ -117,13 +118,13 @@ async def test_one_navigation_panel_across_modes_and_restart(env,tmp_path):
     protected=[welcome]
     for text in ('Ответ провайдера','⏳ Статус задачи'):
         protected.append((await bot.send_message(100,text)).message_id)
-    first=await replace_panel('/menu')
+    first=await replace_panel('/aggregators')
     await app.navigation_keyboard(100,'Главное меню',await app.reply_menu(100),force=True)
     old_keyboard=(await app.navigation.read(100)).keyboard_id
     await app.navigation_keyboard(100,'Выберите агрегатор ниже.',await app.reply_menu(100),force=True)
 
     bot.deny_delete.add(first.active_id)
-    await replace_panel('/menu')
+    await replace_panel('/aggregators')
     assert ('strip',first.active_id) in bot.events
     start=len(bot.events)
     await replace_panel(callback='agroot:clodex')
@@ -142,7 +143,7 @@ async def test_one_navigation_panel_across_modes_and_restart(env,tmp_path):
 
     app=TelegramApp(pool,cfg,bot)
     assert len(bot.events)==count
-    logged_out=await replace_panel('/menu')
+    logged_out=await replace_panel('/aggregators')
 
     count=len(bot.events)
     bot.fail_send=True
@@ -219,13 +220,13 @@ async def exercise_fresh_aggregators(pool,cfg,admin):
     assert bot.messages[state.keyboard_id][1]=='Главное меню'
     assert bot.messages[await app.svc.welcome_message(100)][2] is None
     await app.navigation.save(100,replace(state,keyboard_revision=0))
-    previous=await open_and_check(4,'/menu')
+    previous=await open_and_check(4,'/aggregators')
     keyboard=bot.messages[previous[1]][2]
     assert keyboard.resize_keyboard is True
     assert keyboard.is_persistent is False
     assert keyboard.one_time_keyboard is False
     welcome=await app.svc.welcome_message(100)
-    previous=await open_and_check(6,'/menu',previous)
+    previous=await open_and_check(6,'/aggregators',previous)
     assert previous[0]>welcome
     previous=await open_and_check(7,MENU[0],previous)
     await app.handle(event(8,callback='am'))
@@ -234,20 +235,20 @@ async def exercise_fresh_aggregators(pool,cfg,admin):
     assert all(message_id in bot.messages for message_id in previous)
     await send(9,MENU[1])
     works=(await app.navigation.read(100)).active_id
-    previous=await open_and_check(10,'/menu',previous)
+    previous=await open_and_check(10,'/aggregators',previous)
     assert works in bot.messages
 
     start=len(bot.events)
     bot.fail_animation=True
     with pytest.raises(TelegramNetworkError):
-        await send(11,'/menu')
+        await send(11,'/aggregators')
     failed=bot.events[start:]
     assert failed==[('send','gif'),('send_failed','gif')]
     assert await active()==previous[0]
     assert all(message_id in bot.messages for message_id in (*previous,works,welcome))
     assert (await app.navigation.read(100)).panel_ids['main_hint']==previous[1]
     bot.fail_animation=False
-    await asyncio.gather(send(12,MENU[0]),send(13,'/menu'))
+    await asyncio.gather(send(12,MENU[0]),send(13,'/aggregators'))
     latest=await app.navigation.read(100)
     assert await active()==latest.panel_ids['chooser']
     assert [i for i,(_,text,_) in bot.messages.items()
@@ -326,7 +327,8 @@ async def exercise_reply_keyboard(pool,cfg,user,admin,populated):
     assert ('Тарифы моделей' in chooser[1])==admin
     assert ('CLODEX' if admin else 'Агрегатор 1') in chooser[1]
     assert ('AnyModel' if admin else 'Агрегатор 2') in chooser[1]
-    assert (RUBLE_MENU in (await app.navigation.read(100)).keyboard_labels)==admin
+    assert 'Приложение' in (await app.navigation.read(100)).keyboard_labels
+    assert RUBLE_MENU not in (await app.navigation.read(100)).keyboard_labels
 
     old_panel=(await app.navigation.read(100)).active_id
     bot.fail_send=True
@@ -363,7 +365,7 @@ async def exercise_reply_keyboard(pool,cfg,user,admin,populated):
     await text('/menu@DarkFlowGen_Bot')
     assert await panel()==chooser
     n+=1
-    command=event(n,'/menu')
+    command=event(n,'/aggregators')
     command=command.model_copy(update={'message':command.message.model_copy(update={
         'entities':[MessageEntity(type='bot_command',offset=0,length=5)],
     })})
@@ -381,7 +383,7 @@ async def exercise_reply_keyboard(pool,cfg,user,admin,populated):
     assert all(bot.messages.get(message_id) for slot,message_id in previous.items() if slot!='works')
     assert not await app.svc.aggregate_context(user)
 
-    await text('/menu')
+    await text('/aggregators')
     assert await app.svc.welcome_message(100) is None
     await app.svc.save_welcome_message(100,999)
     await text('Обычное сообщение')
@@ -429,7 +431,7 @@ async def test_main_menu_client_views(env, tmp_path, monkeypatch, route):
         await app.handle(event(sequence, callback=action, source_message_id=client_view[0]))
         return await view()
 
-    await app.handle(event(sequence, '/menu'))
+    await app.handle(event(sequence, '/aggregators'))
     main = await view()
     if route in ('account', 'information'):
         action = 'section:2' if route == 'account' else 'section:3'

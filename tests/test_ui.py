@@ -111,7 +111,7 @@ async def test_welcome_consent_start_and_menu():
     assert photo.data==telegram.WELCOME_BANNER.read_bytes()
     assert caption==telegram.WELCOME_TEXT
     assert '🎵 Создавай музыку' in caption
-    assert [row[0].text for row in keyboard.keyboard]==MENU[:3]+[telegram.TOPUP_MENU]+MENU[3:]
+    assert [[button.text for button in row] for row in keyboard.keyboard]==[['Приложение']]
 
     for label in MENU:
         await a.handle(event(label))
@@ -139,9 +139,9 @@ async def test_welcome_fallback_retains_user_keyboard(monkeypatch,tmp_path,missi
         error=TelegramBadRequest(SendPhoto(chat_id=100,photo='fixture'),'fixture')
         b.send_photo=AsyncMock(side_effect=error)
     await a.handle(event('/start'))
-    text,keyboard=b.sent[-1]
+    text,keyboard=next((text,markup) for text,markup in b.sent if text==telegram.WELCOME_TEXT)
     assert text==telegram.WELCOME_TEXT
-    assert [[button.text for button in row] for row in keyboard.keyboard]==[[label] for label in MENU[:3]+[telegram.TOPUP_MENU]+MENU[3:]]
+    assert [[button.text for button in row] for row in keyboard.keyboard]==[['Приложение']]
     welcome=a.svc.welcome
     await a.handle(event(telegram.OPEN_CATALOGUE))
     assert b.sent[-1][1].inline_keyboard[-1][0].callback_data=='home'
@@ -184,9 +184,7 @@ async def test_admin_balance_keyboard_uses_current_wallet_and_opens_stale_labels
     app=TelegramApp(pool,cfg,bot)
 
     def check_keyboard(markup,balance):
-        assert [[button.text for button in row] for row in markup.keyboard]==[
-            [MENU[0]],[MENU[1]],[balance],[telegram.TOPUP_MENU],[telegram.RUBLE_MENU],[MENU[3]],
-        ]
+        assert [[button.text for button in row] for row in markup.keyboard]==[['Приложение','Админ панель']]
 
     await app.handle(event('/start'))
     assert bot.photos[-1][2] is None
@@ -214,7 +212,7 @@ async def test_admin_balance_keyboard_uses_current_wallet_and_opens_stale_labels
     check_keyboard(bot.sent[-2][1],'💳 1\u202f750 токенов')
     assert first_refresh in bot.deleted
     restarted=TelegramApp(pool,cfg,bot)
-    assert (await restarted.reply_menu(100)).keyboard[2][0].text=='💳 1\u202f750 токенов'
+    check_keyboard(await restarted.reply_menu(100), None)
 
 
 @pytest.mark.parametrize('rejected',[False,True])
@@ -232,9 +230,9 @@ async def test_aggregators_animation_navigation(monkeypatch,rejected):
         b.send_animation=AsyncMock(side_effect=error)
     await a.handle(event('/start'))
     assert b.photos[-1][2] is None
-    keyboard=b.sent[-1][1]
+    keyboard=next(markup for _,markup in reversed(b.sent) if hasattr(markup,'keyboard'))
     await a.handle(event(MENU[0]))
-    assert [[button.text for button in row] for row in keyboard.keyboard]==[[label] for label in MENU[:3]+[telegram.TOPUP_MENU]+MENU[3:]]
+    assert [[button.text for button in row] for row in keyboard.keyboard]==[['Приложение']]
     first=(await a.navigation.read(100)).active_id
     text,markup=b.sent[-1]
     assert text.startswith('DarkFlow | Gen\nВыберите агрегатор')

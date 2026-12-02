@@ -25,7 +25,7 @@ from .anymodel_speech import FISH,FISH_TITLE,SpeechPilot,voice_key
 from .anymodel_image_jobs import AnyModelImageJobs
 from .anymodel_pricing import AnyModelPricing
 from .navigation import Navigation
-from .telegram_navigation import ReadNavigation, Page, STALE, LAUNCH_GATE
+from .telegram_navigation import ReadNavigation, Page, STALE, LAUNCH_GATE, unstyled, style_unsupported
 from .support_tickets import SupportTickets
 from .model_capabilities import FLUX_MODEL, flux_card
 from .model_policy import ModelPolicy,ROUTES as MODEL_POLICY_ROUTES
@@ -39,6 +39,7 @@ from .aggregate import ProviderRegistry
 from .tariff_admin import ROUTES as TARIFF_ROUTES,RUBLE_MENU,TariffAdmin,default_params,rate_button,tariff_fields,tariff_params
 from .progress import ReportedTaskError,TaskProgress,UNKNOWN,WAITING
 import httpx
+from asyncpg import PostgresError
 
 MENU=['🌐 Агрегаторы','📁 Мои работы','💳 Баланс','❓ Помощь']
 MODEL_LIST_BACK='← К списку моделей'
@@ -136,6 +137,7 @@ class TelegramApp:
         self.admin_access=AdminAccess()
         self.navigation = Navigation(pool,bot)
         self.read_navigation = ReadNavigation()
+        self.r1_recovery = {}
         self.pending_speech = {}
         self.running_tasks = set()
         self.progress = TaskProgress(bot,pool)
@@ -604,15 +606,27 @@ class TelegramApp:
                         or command in RATE_COMMANDS or command in ('/miniapp','/referral'))
             if update.callback_query:
                 e=update.callback_query
+                active = None
+                read_error = False
+                if data.startswith('r1:'):
+                    try:
+                        active = (await self.navigation.read(ext)).active_id
+                    except (PostgresError, OSError):
+                        read_error = True
+                    if e.message and e.message.message_id == self.r1_recovery.get(ext):
+                        active = e.message.message_id
+                stale = data.startswith('r1:') and (not e.message or e.message.message_id != active or
+                        self.read_navigation.resolve(data, ext) is None)
                 try:
-                    await self.bot.answer_callback_query(e.id, text=STALE if
-                        data.startswith('r1:') and self.read_navigation.resolve(data, ext) is None else None)
+                    await self.bot.answer_callback_query(e.id, text=STALE if stale else None)
                 except TelegramBadRequest as error:
                     if not any(reason in str(error).lower() for reason in ('query is too old', 'query id is invalid')):
                         raise
-                active = (await self.navigation.read(ext)).active_id if data.startswith('r1:') else None
-                if data.startswith('r1:') and (not e.message or e.message.message_id != active or
-                        self.read_navigation.resolve(data, ext) is None):
+                if read_error:
+                    page = self.read_navigation.resolve(data, ext)
+                    await self.r1_read_error(ext, page or Page('home'))
+                    return
+                if stale:
                     await self.r1_screen(ext, Page('home'))
                     return
                 if e.message and not await self.navigation.allows(ext,e.message.message_id,data):
@@ -1455,9 +1469,27 @@ class TelegramApp:
             await self.refresh_balance_keyboard(ext)
         await self.r1_screen(ext, Page('home'))
 
+    async def r1_read_error(self, ext, page):
+        # Only public navigation metadata is retained; never cached account data.
+        text, markup = self.read_navigation.render(ext, page, error=True)
+        message = await self.bot.send_message(ext, text, reply_markup=unstyled(markup))
+        self.r1_recovery[ext] = message.message_id
+
     async def r1_screen(self, ext, page):
+        try:
+            await self.navigation.read(ext)
+        except (PostgresError, OSError):
+            await self.r1_read_error(ext, page)
+            return
         text, markup = self.read_navigation.render(ext, page)
-        await self.catalogue_screen(ext, text, markup)
+        try:
+            await self.catalogue_screen(ext, text, markup)
+        except TelegramBadRequest as error:
+            # This read-only render may be retried only after an explicit schema
+            # rejection. Network/unknown errors and mutations are never retried.
+            if not style_unsupported(error):
+                raise
+            await self.catalogue_screen(ext, text, unstyled(markup))
 
     def provider_title(self,ext,key):
         titles={'clodex':'Clodex' if self.pool is None else 'CLODEX','anymodel':'AnyModel',**self.providers.interactive}
