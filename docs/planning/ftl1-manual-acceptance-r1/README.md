@@ -1,5 +1,11 @@
 # FTL1-MANUAL-ACCEPTANCE-R1 — документационный пакет
 
+**Текущий результат PLAN-CLOSURE-01: READY_FOR_OWNER_DECISION_AND_IMPLEMENTATION_AUTHORIZATION.** AUDIT_VERDICT=PASS_PLAN_WITH_OPEN_DECISIONS; IMPLEMENTATION_AUTHORIZED=NO. Предыдущий READY_FOR_FTL1_R1_PLAN_REVIEW ниже сохранён как этап подготовки основы, не текущая авторизация.
+
+Добавлены [LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) — точный протокол, PREPARED_NOT_RUN — и [FIRST_IMPLEMENTATION_BATCH](FIRST_IMPLEMENTATION_BATCH.md) для R1-02/03/04/05/07. Все девять рекомендаций в [DECISIONS](DECISIONS.md) имеют статус RECOMMENDED_PENDING_OWNER_APPROVAL. [Исходное распоряжение](sources/PLAN_CLOSURE_01.md) сохранено побайтно.
+
+Текущее закрытие плана:100% документационных выходов (девять рекомендаций, launch-протокол, первый batch, согласование ссылок/проверок/публикация в том же Draft PR118). Эксперимент, программирование и миграции не запускались; полный scope26 задач и история81/81 сохранены. После передачи остановиться.
+
 **READY_FOR_FTL1_R1_PLAN_REVIEW** — готовность документационного результата к рассмотрению, не разрешение на реализацию или merge. Уровень исключительно FUNCTIONAL_TEST. Директива владельца02.12.2026 начинает отдельную ручную корректировку существующего уровня; прежняя приёмка81/81 на main2f57ef221f765a61ee13f725582d05451b282b1a сохранена.
 
 ## Документы для review

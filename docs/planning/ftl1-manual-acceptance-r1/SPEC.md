@@ -10,6 +10,10 @@ Baseline сверки: удалённая main `2f57ef221f765a61ee13f725582d0545
 
 Существующий код сверяется в [GAP_MATRIX](GAP_MATRIX.md), реализация планируется в [TASKLIST](TASKLIST.md), сценарии — в [ACCEPTANCE](ACCEPTANCE.md), обновления действующих источников истины — в [CHANGE_MAP](CHANGE_MAP.md). Пакет не заменяет весь METHOD_CORE: исходная архитектура изучена, но STANDARD/HIGH_PRODUCTION, новые commercial release gates и новые функции за пределами директивы здесь не открываются.
 
+## Текущее уточнение PLAN-CLOSURE-01
+
+План получил PASS_PLAN_WITH_OPEN_DECISIONS. Реализация не разрешена. Девять конкретных рекомендаций, включая тестовые5% referral и manual credit≤100000 tokens, периоды24ч/7дней/30дней/всё время, текст+изображения обращений и три API templates, имеют только RECOMMENDED_PENDING_OWNER_APPROVAL в [DECISIONS](DECISIONS.md). Не считать их введёнными настройками. Протокол [LAUNCH_EXPERIMENT](LAUNCH_EXPERIMENT.md) подготовлен, но не выполнен; [первый batch](FIRST_IMPLEMENTATION_BATCH.md) содержит R1-02/03/04/05/07 и не сокращает26 задач.
+
 ## 22 обязательных направления и поведение
 
 Каждый SR-ID привязан к действию пользователя, состояниям, серверному результату, данным, будущему API и критерию. Контракты API ниже — **предложения для реализации**, не описание работающих маршрутов; сверка текущих находится отдельно. Нет второго кошелька, каталога, БД пользователей или независимого backend админки. Telegram и обе веб-поверхности вызывают один предметный сервис.
@@ -100,7 +104,7 @@ Library item содержит stable kind/ID, owner, полный prompt и exce
 
 ## N5. Кампании, опросы и метрики
 
-Meaningful event имеет ID/user/time/channel/type; health и polling не увеличивают DAU. Период ограничен, timezone явная;7/30 дней — предложение. Registered, consented, active и paying различаются, manual/test не считаются реальным пополнением. Исторические неизвестные события не выдумываются.
+Meaningful event имеет ID/user/time/channel/type; health и polling не увеличивают DAU. Период и запросы ограничены, timezone явная. Рекомендованы24ч/7дней/30дней/всё время; последний режим требует bounded агрегатов/пагинации, а не неограниченного чтения истории. Registered, consented, active и paying различаются, manual/test не считаются реальным пополнением. Исторические неизвестные события не выдумываются.
 
 Сегменты всегда применяют current consent, admission и reachability/chat-started. ANY/ALL относится к дополнительным фильтрам аудитории, подтверждённым пополнениям и ответам старых опросов. Снимок получателей дедуплицируется; исключения повторно проверяются перед отправкой. Preview count и revision фиксируются; изменения требуют повторного подтверждения либо заранее согласованной snapshot policy.
 
@@ -136,7 +140,7 @@ Manual credit: username разрешается через текущую БД в
 
 Legal entity: draft/published version/hash/effective date/actor/audit, безопасный Markdown preview, первоначальный импорт MD и одна authority опубликованных версий (предложение DB в R1-D08). Rollback — новая версия. Consent ссылается на exact published hash; новая версия требует reconsent до защищённых действий, история остаётся. Юридическое утверждение текста отдельно от технического publish.
 
-Существующий support расширяется общим атомарным cooldown и report-only ban. Default5 минут, диапазон и 0/off — предложения. Cooldown ограничивает создание нового обращения, не чтение/ответы; сервер возвращает оставшееся время. Ban не блокирует средства или весь сервис, старые tickets сохранены. Для вложений явно определить поддержанные и отвергаемые типы.
+Существующий support расширяется общим атомарным cooldown и report-only ban. Default5 минут, диапазон и 0/off — предложения. Cooldown ограничивает создание нового обращения, не чтение/ответы; сервер возвращает оставшееся время. Ban не блокирует средства или весь сервис, старые tickets сохранены. Начальные рекомендованные форматы — текст и изображения, пока RECOMMENDED_PENDING_OWNER_APPROVAL. При реализации определить MIME/size/count, owned storage и safe rendering; текущий текстовый backend не становится поддерживающим изображения от этого плана.
 
 Notification route: event type → default group + optional override/topic/disable. Group ID отрицательный, thread ID положительный. Test target подтверждён владельцем. Outbox создаётся из durable payment/generation/ticket event с уникальным delivery key, bounded retry и last status/error. Ошибка доставки не откатывает деньги/обращение. Ни секретов, ни launch URL, ни private work links в группе; БД остаётся источником ticket queue.
 

@@ -99,3 +99,7 @@ HTTP quote/job команды дополнительно подключаютс�
 ## Документационная согласованность и история
 
 Все изменения actual contracts, data/event schemas, auth/config, legal source, API, UX и operations должны входить в ту же R1-задачу, которая меняет поведение. Общие writers и очередность — [TASKLIST](TASKLIST.md). До реализации только этот reviewable пакет и ссылки навигации; не менять активные C-011/D-04 правила текстом так, будто миграция уже произошла. Исторические планы и `completion-level-register.json` сохраняют прежнюю приёмку. Новый R1 прогресс и evidence регистрируются отдельно; при финальной интеграции append существующего приватного GLOBAL_PR_REGISTER, без нового конкурирующего реестра на старой ветке.
+
+## PLAN-CLOSURE-01: уточнение контуров
+
+[Первый batch](FIRST_IMPLEMENTATION_BATCH.md) детализирует только R1-02/03/04/05/07 и порядок schema/cutover. [Launch experiment](LAUNCH_EXPERIMENT.md) — подготовленный протокол, не выполненная операция. Девять рекомендаций DECISIONS ожидают владельца; финансовый cutoff с funding lineage остаётся будущим R1-18, не частью foundation batch. Для рекомендованных изображений обращений R1-22 дополнит MIME/size/count, owner-scoped storage/media retrieval, безопасный preview и migration contract; существующее отклонение attachments не выдаётся за реализованную поддержку.
