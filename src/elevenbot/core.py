@@ -27,11 +27,12 @@ class Service:
             "UPDATE identities SET welcome_message_id=$2 WHERE platform='telegram' AND external_id=$1",chat,message_id,
         )
 
-    async def identity(self,external,platform='telegram',*,referral_code=None):
-        from .admission import admitted
-        if not admitted(self.cfg,external,platform):
-            raise Rejected('Доступ к закрытому пилоту ограничен.')
-        async with self.pool.acquire() as c,c.transaction():
+    async def identity(self,external,platform='telegram',*,referral_code=None,connection=None):
+        from .admission import is_admitted
+        async def materialize(c):
+            await c.execute('SELECT r1_lock_identity()')
+            if not await is_admitted(c,self.cfg,external,platform):
+                raise Rejected('Доступ к закрытому пилоту ограничен.')
             await c.execute('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',f'{platform}:{external}')
             u=await c.fetchval('SELECT user_id FROM identities WHERE platform=$1 AND external_id=$2',platform,external)
             if not u:
@@ -42,13 +43,26 @@ class Service:
                 await c.execute('INSERT INTO conversations(user_id) VALUES($1)',u)
                 from .referrals import attribute_new_user
                 await attribute_new_user(c,u,referral_code)
+            if platform=='telegram':
+                await c.execute('SELECT r1_materialize_admin($1,$2)',external,u)
             return u
+
+        if connection is not None:
+            if not connection.is_in_transaction():
+                raise ValueError('identity transaction required')
+            return await materialize(connection)
+        async with self.pool.acquire() as c,c.transaction():
+            return await materialize(c)
 
     async def referral_info(self,u):
         from .referrals import own_info
         return await own_info(self,u)
 
     async def authorize(self,c,u,terms=True):
+        from .admission import is_admitted
+        external = await c.fetchval("SELECT external_id FROM identities WHERE user_id=$1 AND platform='telegram'", u)
+        if not await is_admitted(c,self.cfg,external):
+            raise Rejected('Доступ к закрытому пилоту ограничен.')
         r=await c.fetchrow('SELECT * FROM users WHERE id=$1',u)
         if not r or r['blocked']: raise Rejected('Доступ временно ограничен. Обратитесь в поддержку.')
         if terms and not await self.has_current_consent(c,u):
@@ -136,12 +150,15 @@ class Service:
         if (
             not self.cfg.speech_pilot or self.cfg.mode!='clodex'
             or not self.cfg.generation_enabled or self.cfg.access_mode!='private'
-            or self.cfg.payments_enabled or external not in self.cfg.admin_ids
+            or self.cfg.payments_enabled
             or not 1<=amount<=3000
         ):
             raise Rejected('Пилотные кредиты доступны только администратору в закрытом режиме без платежей.')
         user=await self.identity(external)
         async with self.pool.acquire() as c,c.transaction():
+            from .admin_authority import current_capabilities
+            if await current_capabilities(c,user) is None:
+                raise Rejected('Действие доступно только администратору.')
             await self.authorize(c,user)
             return bool(await self.movement(c,user,'live',f'speech-pilot:{user}','pilot_grant',amount,0))
 

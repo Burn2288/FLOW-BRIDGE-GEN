@@ -70,7 +70,7 @@ class Topups:
         return await self.pool.fetchrow('SELECT * FROM topup_settings WHERE id=1')
 
     async def quote(self,user,chat,minor,key,*,test_session=False):
-        if self.cfg.topup_mode=='test' and (chat not in self.cfg.admin_ids or not test_session):
+        if self.cfg.topup_mode=='test' and not test_session:
             raise Rejected('Тестовое пополнение доступно администратору.')
         if not isinstance(key,str) or not re.fullmatch('[a-f0-9]{12}',key):
             raise Rejected('Откройте панель пополнения заново.')
@@ -80,6 +80,10 @@ class Topups:
         merchant=uid(self.client.cfg.merchant) if self.client.cfg.merchant else UUID(int=0)
         async with self.pool.acquire() as conn,conn.transaction():
             await self.svc.authorize(conn,user)
+            if self.cfg.topup_mode=='test':
+                from .admin_authority import current_capabilities
+                if await current_capabilities(conn,user) is None:
+                    raise Rejected('Тестовое пополнение доступно администратору.')
             identity=await conn.fetchval("SELECT user_id FROM identities WHERE platform='telegram' AND external_id=$1",chat)
             if chat<=0 or identity!=user:
                 raise Rejected('Владелец платежа не совпадает.')
@@ -114,8 +118,12 @@ class Topups:
     async def create(self,user,order,*,test_session=False):
         row=await self.owned(user,order)
         if row['mode']=='demo':
+            from .admin_authority import current_capabilities
+            async with self.pool.acquire() as conn:
+                if await current_capabilities(conn,user) is None:
+                    raise Rejected('Тестовый запуск недоступен.')
             if not (self.cfg.topup_mode=='test' and user==row['user_id']
-                    and row['chat_id'] in self.cfg.admin_ids and test_session):
+                    and test_session):
                 raise Rejected('Тестовый запуск недоступен.')
             if not self.client.cfg.enabled:
                 raise Rejected('Тестовый платёжный транспорт не подключён.')

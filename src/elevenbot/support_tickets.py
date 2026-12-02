@@ -115,7 +115,7 @@ async def operator_reply(conn, actor, ticket, request_id, text):
     if not conn.is_in_transaction():
         raise RuntimeError('support reply requires a transaction')
     from .admin_authority import current_capabilities, has_capability
-    await conn.execute('LOCK TABLE http_admin_role_events IN SHARE MODE')
+    await conn.execute('SELECT r1_lock_authority()')
     if not has_capability(await current_capabilities(conn, actor), 'support.operate'):
         raise Rejected('Ответ оператора недоступен.')
     body = SupportTickets._text(text,None)

@@ -285,8 +285,7 @@ class FalMusicPilot(MusicPilot):
 
     def owner(self,chat):
         return (self.cfg.access_mode=='private' and not self.cfg.payments_enabled
-                and bool(self.cfg.fal_key) and chat>0 and chat==self.cfg.fal_music_owner
-                and chat in self.cfg.admin_ids)
+                and bool(self.cfg.fal_key) and chat>0 and chat==self.cfg.fal_music_owner)
 
     def enabled(self):
         return self.cfg.fal_music_live

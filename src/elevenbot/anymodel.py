@@ -101,7 +101,8 @@ def available(cfg):
 
 
 def can_view(cfg, external_id):
-    return available(cfg) and external_id in cfg.admin_ids
+    # Feature readiness only. Callers must check current DB ADMIN separately.
+    return available(cfg) and type(external_id) is int and external_id > 0
 
 
 def can_chat(model, data):

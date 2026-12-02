@@ -414,7 +414,8 @@ class Pricing:
                 """, quote_id,user,music,provider)
 
     async def admin(self, conn, user, external):
-        if external not in self.config.admin_ids:
+        from .admin_authority import current_capabilities
+        if await current_capabilities(conn,user) is None:
             raise Rejected('Действие доступно только администратору.')
         await self.service.authorize(conn, user)
         if not await conn.fetchval("""

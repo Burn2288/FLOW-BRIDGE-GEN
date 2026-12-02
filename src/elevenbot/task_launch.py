@@ -29,7 +29,7 @@ class TaskLaunch:
     async def authorize_pilot(self,conn,user,external):
         # Paid pilot eligibility is independent of the Admin Edition session.
         cfg = self.pricing.config
-        if cfg.access_mode!='private' or cfg.payments_enabled or external not in cfg.admin_ids:
+        if cfg.access_mode!='private' or cfg.payments_enabled:
             raise Rejected('Тестовый запуск для этого аккаунта недоступен.')
         await self.pricing.admin(conn,user,external)
 

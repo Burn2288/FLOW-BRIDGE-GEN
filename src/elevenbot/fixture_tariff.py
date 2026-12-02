@@ -136,7 +136,7 @@ async def confirm(conn, actor, amount, expected_version, request_id, rollback_of
     _typed(amount, rollback_of)
     if type(expected_version) is not int or not 0 < expected_version < 2**63 or not isinstance(request_id, UUID):
         raise ValueError('Invalid fixture tariff confirmation')
-    await conn.execute('LOCK TABLE http_admin_role_events IN SHARE MODE')
+    await conn.execute('SELECT r1_lock_authority()')
     await conn.fetchval('SELECT 1 FROM users WHERE id=$1 FOR SHARE', actor)
     await authorize(conn, actor)
     await conn.execute('SELECT pg_advisory_xact_lock($1::bigint)', POLICY_LOCK)

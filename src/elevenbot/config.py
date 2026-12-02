@@ -30,6 +30,7 @@ class Config:
     support: str = 'Поддержка пока не настроена.'
     terms: str = 'Условия коммерческого сервиса пока не опубликованы.'
     privacy: str = 'Политика обработки данных пока не опубликована.'
+    Global_admin: int = 0  # Exact bootstrap configuration key; never runtime authority.
     admin_ids: tuple[int, ...] = ()
     pilot_user_ids: tuple[int, ...] = ()
     admin_password: str = field(default='', repr=False)
@@ -110,6 +111,7 @@ class Config:
               storage=Path(local(os.getenv('AUDIO_STORAGE_DIR','data/audio'))),
               support=os.getenv('SUPPORT_CONTACT',cls.support),terms=os.getenv('TERMS_TEXT',cls.terms),
               privacy=os.getenv('PRIVACY_TEXT',cls.privacy),
+              Global_admin=int(os.getenv('Global_admin','0')),
               admin_ids=tuple(int(x) for x in os.getenv('ADMIN_TELEGRAM_IDS','').split(',') if x.strip()),
               pilot_user_ids=tuple(int(x.strip()) for x in os.getenv('PILOT_TELEGRAM_USER_IDS','').split(',') if x.strip()),
               admin_password=os.getenv('ADMIN_PASSWORD',''),
@@ -148,7 +150,8 @@ class Config:
                     or url.password is not None or url.fragment
                     or any(char.isspace() for char in c.miniapp_url)):
                 raise ValueError('MINIAPP_URL must be an HTTPS URL')
-        if c.access_mode not in ('private','public') or (c.access_mode=='private' and not c.admin_ids):raise ValueError('Private access requires ADMIN_TELEGRAM_IDS')
+        if c.access_mode not in ('private','public'):raise ValueError('Invalid access mode')
+        if c.Global_admin and not 0 < c.Global_admin < 2**52:raise ValueError('Invalid Global_admin')
         if any(x <= 0 or x >= 2**52 for x in c.pilot_user_ids):raise ValueError('Invalid PILOT_TELEGRAM_USER_IDS')
         if c.clodex_music_owner and (c.access_mode!='private' or c.clodex_music_owner not in c.admin_ids
                                     or not c.admin_password or c.payments_enabled or not c.clodex_key):
