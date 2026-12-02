@@ -34,7 +34,7 @@ jobs:
         run: >-
           python -m pytest -q -ra -p no:cacheprovider
           tests/test_r1_authority.py tests/test_r1_trigger_security.py tests/test_r1_http_access.py
-          tests/test_r1_api139.py tests/test_r1_correction_telegram.py tests/test_openapi_viewer.py tests/test_test_vds_tools.py
+          tests/test_r1_api139.py tests/test_r1_correction_telegram.py tests/test_openapi_viewer.py tests/test_test_vds_tools.py tests/test_native_launch_probe.py
           tests/test_r1_financial_regression.py tests/test_r1_telegram_navigation.py
           miniapp/tests/test_session_security.py tests/test_admin_access.py
           tests/test_navigation.py tests/test_ui.py miniapp/tests/test_miniapp.py

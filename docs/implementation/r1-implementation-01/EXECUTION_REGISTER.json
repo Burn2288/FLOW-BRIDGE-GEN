@@ -1,10 +1,10 @@
 {
   "batch_id": "R1-IMPLEMENTATION-01",
-  "phase": "VDS_QUALIFICATION",
+  "phase": "NATIVE_CLOSURE",
   "status": "VDS_READY_WITH_NATIVE_GATE",
   "active_completion_level": "FUNCTIONAL_TEST",
   "implementation_authorized": true,
-  "launch_experiment_authorized": false,
+  "launch_experiment_authorized": true,
   "merge_authorized": false,
   "vds_modification_authorized": true,
   "product_baseline": {
@@ -625,5 +625,12 @@
     "owner_runtime_evidence": "vds/evidence/windows-local/owner-bootstrap-runtime.json",
     "private_test_bot_binding": "PASS_GETME_CONFIG_MATCH_NO_WEBHOOK_NO_PENDING_UPDATES",
     "native_launch_code": "KNOWN_FAIL_CLOSED_GATE_NOT_IMPLEMENTED; NATIVE_SCOPE_NOT_AUTHORIZED"
+  },
+  "native_closure": {
+    "authorization": "sources/OWNER_NATIVE_CLOSURE_ORDER.md",
+    "organization": "single executor, S1-S5, no subagents",
+    "status": "INVESTIGATION_IN_PROGRESS",
+    "report": "vds/NATIVE_CLOSURE_REPORT.md",
+    "native_acceptance_promoted": false
   }
 }

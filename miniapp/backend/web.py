@@ -166,6 +166,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                     await service.accept(user, body['terms_version'], connection=conn)
                 except Rejected:
                     raise web.HTTPForbidden() from None
+        observe_owner_session(external, scope, authority)
         if r1:
             return web.json_response({'data': {
                 'token': token, 'scope': scope,
@@ -608,6 +609,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
 
     app.router.add_get('/', asset)
     app.router.add_get('/healthz', health)
+    from .native_probe import register_native_probe
+    observe_owner_session = register_native_probe(app, pool, cfg, verified_identity)
     app.router.add_get('/assets/{asset}', asset)
     app.router.add_get('/api/v1/session', read_session)
     app.router.add_post('/api/v1/session', login)
