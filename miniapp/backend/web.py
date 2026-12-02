@@ -9,7 +9,9 @@ import secrets
 import time
 from pathlib import Path
 from urllib.parse import parse_qsl
-from uuid import UUID
+from uuid import UUID, uuid4
+
+from .session_security import ORIGINS, bearer, request_scope, scoped_hash
 
 from aiohttp import web
 
@@ -18,7 +20,6 @@ from elevenbot.providers import catalog
 from elevenbot.core import Rejected, Service
 from elevenbot.library import LibraryItem
 from elevenbot.job_timeline import get_timeline
-from elevenbot.admission import admitted
 
 INIT_MAX_AGE = 300
 SESSION_SECONDS = 600
@@ -84,16 +85,42 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             healthy = False
         return web.json_response({'status': 'ok' if healthy else 'unavailable'}, status=200 if healthy else 503)
 
+    @web.middleware
+    async def origin_guard(request, handler):
+        if request.path.startswith('/api/'):
+            request['session_scope'] = request_scope(request)
+        try:
+            return await handler(request)
+        except (OSError, TimeoutError):
+            raise web.HTTPServiceUnavailable() from None
+        except Exception as error:
+            import asyncpg
+            if isinstance(error, asyncpg.PostgresError):
+                raise web.HTTPServiceUnavailable() from None
+            raise
+
+    app.middlewares.append(origin_guard)
+
     async def login(request):
         from elevenbot.consent import CURRENT_VERSION
 
         try:
             body = await request.json()
-            external, signed = verified_identity(body.get('initData'), cfg.token, now=time.time())
+            r1 = request.headers.get('X-Contract-Version') == 'r1'
+            proof_key = 'launch_proof' if r1 else 'initData'
+            allowed = {proof_key, 'terms_version', 'requested_scope', 'origin'}
+            if not isinstance(body, dict) or set(body) - allowed:
+                raise ValueError('Invalid session fields')
+            scope = request['session_scope']
+            if body.get('requested_scope', scope) != scope:
+                raise web.HTTPForbidden(text='SCOPE_DENIED')
+            if body.get('origin', ORIGINS[scope]) != ORIGINS[scope]:
+                raise web.HTTPForbidden(text='ORIGIN_DENIED')
+            if r1 and not {'launch_proof', 'requested_scope', 'origin'} <= body.keys():
+                raise ValueError('Missing session fields')
+            external, signed = verified_identity(body.get(proof_key), cfg.token, now=time.time())
         except (AttributeError, ValueError):
             raise web.HTTPUnauthorized(text='Откройте приложение заново из Telegram.') from None
-        if not admitted(cfg,external):
-            raise web.HTTPForbidden(text='Доступ к закрытому пилоту ограничен.')
         token = secrets.token_urlsafe(32)
         async with pool.acquire() as conn, conn.transaction():
             user = await conn.fetchval(
@@ -103,6 +130,13 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                 await service.authorize(conn, user, terms=False)
             except Rejected:
                 raise web.HTTPForbidden(text='Сначала откройте бот через /start.') from None
+            from elevenbot.admission import is_admitted
+            from elevenbot.admin_authority import current_capabilities
+            if not await is_admitted(conn, cfg, external):
+                raise web.HTTPForbidden(text='Доступ к закрытому пилоту ограничен.')
+            authority = await current_capabilities(conn, user)
+            if scope == 'admin' and authority is None:
+                raise web.HTTPForbidden(text='SCOPE_DENIED')
             needs_consent = not await service.has_current_consent(conn, user)
             if needs_consent and 'terms_version' not in body:
                 raise web.HTTPForbidden(text='Сначала откройте бот и примите условия.')
@@ -111,23 +145,34 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             await conn.execute('DELETE FROM miniapp_sessions WHERE expires_at<=now()')
             created = await conn.fetchval(
                 """INSERT INTO miniapp_sessions(token_hash,init_hash,user_id,expires_at) VALUES($1,$2,$3,now()+$4*interval '1 second')
-                   ON CONFLICT(init_hash) DO NOTHING RETURNING true""",
-                token_hash(token), signed, user, SESSION_SECONDS
+                   ON CONFLICT(init_hash) DO NOTHING RETURNING expires_at""",
+                scoped_hash(token, scope), signed, user, SESSION_SECONDS
             )
             if not created:
+                if r1:
+                    raise web.HTTPConflict(text='SESSION_REPLAY')
                 raise web.HTTPUnauthorized(text='Откройте приложение заново из Telegram.')
             if needs_consent:
                 try:
                     await service.accept(user, body['terms_version'], connection=conn)
                 except Rejected:
                     raise web.HTTPForbidden() from None
+        if r1:
+            return web.json_response({'data': {
+                'session_token': token, 'scope': scope,
+                'expires_at': created.isoformat(),
+                'actor': actor_dto(user, external, authority),
+            }, 'request_id': str(uuid4())}, status=201)
         return web.json_response({'token': token, 'expires_in': SESSION_SECONDS})
 
     def session_token(request):
-        scheme, _, token = request.headers.get('Authorization', '').partition(' ')
-        if scheme != 'Bearer' or len(token) != 43:
-            raise web.HTTPUnauthorized()
-        return token
+        return bearer(request)
+
+    def actor_dto(user, external, authority):
+        return {'user_id': str(user), 'telegram_id': str(external),
+                'admin': authority is not None,
+                'protected_owner': bool(authority and authority.get('protected_owner', False)),
+                'admitted': True, 'consent_state': 'accepted'}
 
     async def account(request, connection=None):
         token = session_token(request)
@@ -137,13 +182,17 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         conn = connection
         user = await conn.fetchval(
             'SELECT user_id FROM miniapp_sessions WHERE token_hash=$1 AND expires_at>now() AND NOT revoked FOR SHARE',
-            token_hash(token)
+            scoped_hash(token, request['session_scope'])
         )
         if user is None:
             raise web.HTTPUnauthorized()
         external = await conn.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1",user)
-        if not admitted(cfg,external):
+        from elevenbot.admission import is_admitted
+        from elevenbot.admin_authority import current_capabilities
+        if not await is_admitted(conn, cfg, external):
             raise web.HTTPForbidden()
+        if request['session_scope'] == 'admin' and await current_capabilities(conn, user) is None:
+            raise web.HTTPForbidden(text='SCOPE_DENIED')
         try:
             await service.authorize(conn, user)
         except Rejected:
@@ -499,10 +548,20 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         return web.Response(body=data, content_type='application/octet-stream',
                             headers={'Content-Disposition': f'attachment; filename="darkflow.{suffix}"'})
 
+    async def read_session(request):
+        from elevenbot.admin_authority import current_capabilities
+        async with pool.acquire() as conn, conn.transaction():
+            user = await account(request, conn)
+            external = await conn.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1", user)
+            authority = await current_capabilities(conn, user)
+        return web.json_response({'data': {'scope': request['session_scope'],
+            'actor': actor_dto(user, external, authority)}, 'request_id': str(uuid4())})
+
     async def logout(request):
-        await account(request)
+        # Revocation is idempotent and remains available after admission/role loss.
+        token = session_token(request)
         await pool.execute('UPDATE miniapp_sessions SET revoked=true WHERE token_hash=$1',
-                           token_hash(request.headers['Authorization'][7:]))
+                           scoped_hash(token, request['session_scope']))
         return web.Response(status=204)
 
     async def settings(request):
@@ -525,8 +584,12 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         return web.json_response({'theme': theme})
 
     async def asset(request):
-        name = request.match_info.get('asset', 'index.html')
-        mime = {'index.html': ('index.html', 'text/html'), 'app.js': ('app.js', 'text/javascript'),
+        scope = request_scope(request)
+        name = request.match_info.get('asset', 'admin.html' if scope == 'admin' else 'index.html')
+        if name in ('admin.html', 'admin.js') and scope != 'admin':
+            raise web.HTTPNotFound()
+        mime = {'index.html': ('index.html', 'text/html'), 'admin.html': ('admin.html', 'text/html'),
+                'admin.js': ('admin.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
                 'style.css': ('style.css', 'text/css'),
                 'darkflow-banner.png': ('assets/darkflow-banner.png', 'image/png')}
         if name not in mime:
@@ -538,6 +601,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     app.router.add_get('/', asset)
     app.router.add_get('/healthz', health)
     app.router.add_get('/assets/{asset}', asset)
+    app.router.add_get('/api/v1/session', read_session)
     app.router.add_post('/api/v1/session', login)
     app.router.add_delete('/api/v1/session', logout)
     app.router.add_get('/api/v1/catalogue', catalogue)
