@@ -102,9 +102,12 @@ def register_native_probe(app, pool, cfg, verify_identity):
         print(json.dumps(report, ensure_ascii=True), flush=True)
         return web.json_response(report, status=status)
 
-    app.router.add_get('/_native/launch', page)
-    app.router.add_get('/_native/launch.js', script)
-    app.router.add_post('/api/v1/native/launch-probe', observe)
+    # A default deployment retains the exact contracted route inventory.
+    # An enabled observer still checks its expiry on every request.
+    if active():
+        app.router.add_get('/_native/launch', page)
+        app.router.add_get('/_native/launch.js', script)
+        app.router.add_post('/api/v1/native/launch-probe', observe)
 
     def record_owner_session(external, scope, authority):
         # Called only after the standard signed-proof/replay transaction commits.

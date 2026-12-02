@@ -59,6 +59,7 @@ def payload(proof=''):
 @pytest.mark.parametrize('config', [dict(enabled=False), dict(until=1), dict(generation_enabled=True), dict(payments_enabled=True)])
 async def test_observer_fails_closed_outside_approved_unpaid_window(monkeypatch, config):
     app, spy = observer(monkeypatch, **config)
+    assert not list(app.router.routes()), 'disabled diagnostics must not extend the product API inventory'
     async with TestClient(TestServer(app)) as client:
         assert (await client.get('/_native/launch', headers=HEADERS)).status == 404
         assert (await client.post('/api/v1/native/launch-probe', headers=HEADERS, json=payload())).status == 404
