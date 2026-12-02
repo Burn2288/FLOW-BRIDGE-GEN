@@ -197,6 +197,7 @@ element('confirm-submit').onclick = async () => {
     revision = undefined;
     element('access-review').disabled = true;
     element('policy-review').disabled = true;
+    element('roster-status').textContent = 'Изменение не подтверждено. Обновите список для сверки.';
     element('confirm-status').textContent = error.message+' Закройте окно и обновите список перед новым изменением.';
   } finally {
     mutationPending = false;
