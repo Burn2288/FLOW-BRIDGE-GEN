@@ -221,7 +221,7 @@ async function startAdmin() {
     }
     const identity = await adminRequest('/api/v1/session');
     if (identity.scope !== 'admin') throw Error('Неверная область сессии. Войдите заново.');
-    adminActor = identity.actor;
+    adminActor = identity;
     sessionStatus.textContent = 'Подключено · административная сессия';
     sessionStatus.dataset.error = 'false';
   } catch(error) {

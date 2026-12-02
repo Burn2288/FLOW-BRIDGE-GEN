@@ -20,7 +20,7 @@ const sdk = `window.fixtureBack={visible:false,callback:null};window.Telegram={W
    if(u.hostname==='telegram.org')return r.fulfill({contentType:'application/javascript',body:sdk});
    if(u.pathname.startsWith('/api/')){
     let data;
-    if(u.pathname==='/api/v1/session')data=admin?{data:r.request().method()==='POST'?{scope:'admin',token:'synthetic-admin'}:{scope:'admin',actor:{telegram_id:'123'}}}:{token:'synthetic-user',expires_in:3600};
+    if(u.pathname==='/api/v1/session')data=admin?{data:r.request().method()==='POST'?{scope:'admin',token:'synthetic-admin'}:{scope:'admin',telegram_id:'123',user_id:'00000000-0000-4000-8000-000000000123'}}:{token:'synthetic-user',expires_in:3600};
     else if(u.pathname==='/api/v1/wallet')data={available:0,reserved:0};
     else if(u.pathname==='/api/v1/catalogue')data={models:[],availability:{}};
     else if(u.pathname==='/api/v1/settings')data={theme:'dark'};
