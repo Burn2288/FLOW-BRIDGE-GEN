@@ -159,20 +159,20 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                     raise web.HTTPForbidden() from None
         if r1:
             return web.json_response({'data': {
-                'session_token': token, 'scope': scope,
+                'token': token, 'scope': scope,
                 'expires_at': created.isoformat(),
-                'actor': actor_dto(user, external, authority),
+                'actor': actor_dto(user, external, authority, scope),
             }, 'request_id': str(uuid4())}, status=201)
         return web.json_response({'token': token, 'expires_in': SESSION_SECONDS})
 
     def session_token(request):
         return bearer(request)
 
-    def actor_dto(user, external, authority):
+    def actor_dto(user, external, authority, scope):
         return {'user_id': str(user), 'telegram_id': str(external),
                 'admin': authority is not None,
                 'protected_owner': bool(authority and authority.get('protected_owner', False)),
-                'admitted': True, 'consent_state': 'accepted'}
+                'admitted': True, 'consent_current': True, 'scope': scope}
 
     async def account(request, connection=None):
         token = session_token(request)
@@ -555,7 +555,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             external = await conn.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1", user)
             authority = await current_capabilities(conn, user)
         return web.json_response({'data': {'scope': request['session_scope'],
-            'actor': actor_dto(user, external, authority)}, 'request_id': str(uuid4())})
+            'actor': actor_dto(user, external, authority, request['session_scope'])}, 'request_id': str(uuid4())})
 
     async def logout(request):
         # Revocation is idempotent and remains available after admission/role loss.

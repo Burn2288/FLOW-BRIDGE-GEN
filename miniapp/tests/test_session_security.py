@@ -170,7 +170,7 @@ async def test_real_session_routes_scope_replay_logout_revoke_and_failure(monkey
         response = await client.post('/api/v1/session', headers=headers('admin',r1=True), json={**r1body,'launch_proof':fresh})
         assert response.status == 201
         data = (await response.json())['data']
-        admin_token = data['session_token']
+        admin_token = data['token']
         assert data['scope'] == 'admin' and data['actor']['protected_owner'] is True
         state['admin'] = False
         assert (await client.get('/api/v1/session', headers=headers('admin',admin_token))).status == 403
