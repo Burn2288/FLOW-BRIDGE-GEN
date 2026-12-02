@@ -196,3 +196,47 @@ async def test_legacy_roles_not_promoted_and_revoke_keeps_user_history(env):
         await mutate_pilot(c,actor=a,telegram_id=910003,enabled=False,expected_revision=0,operation_id=uuid.uuid4(),reason='remove tester only')
         assert await snapshot()==before
         assert not await is_admitted(c,cfg,910003)
+
+
+@pytest.mark.asyncio
+async def test_upgrade_from_064_preserves_history_and_never_auto_promotes():
+    import os
+    import hashlib
+    from pathlib import Path
+    from elevenbot.db import migrate
+    from scripts.disposable_test_db import require_disposable_dsn
+    dsn=require_disposable_dsn(os.environ)
+    admin=await asyncpg.connect(dsn)
+    schema='r1_upgrade_'+uuid.uuid4().hex
+    pool=None
+    try:
+        await admin.execute(f'CREATE SCHEMA {schema}')
+        pool=await asyncpg.create_pool(dsn,min_size=1,max_size=3,server_settings={'search_path':schema})
+        async with pool.acquire() as c,c.transaction():
+            await c.execute('CREATE TABLE schema_migrations(version text PRIMARY KEY,sha256 text NOT NULL)')
+            for path in sorted((Path(__file__).resolve().parents[1]/'migrations').glob('*.sql')):
+                if path.name.startswith(('065_','066_')):
+                    continue
+                sql=path.read_text(encoding='utf-8')
+                await c.execute(sql)
+                await c.execute('INSERT INTO schema_migrations VALUES($1,$2)',path.name,hashlib.sha256(sql.encode()).hexdigest())
+            owner,limited=uuid.uuid4(),uuid.uuid4()
+            for user,external,role in [(owner,920001,'OWNER_ADMIN'),(limited,920002,'READ_ONLY_ADMIN')]:
+                await c.execute('INSERT INTO users(id) VALUES($1)',user)
+                await c.execute("INSERT INTO identities(platform,external_id,user_id) VALUES('telegram',$1,$2)",external,user)
+                await c.execute("INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason) VALUES($1,$1,$2,'historical fixture')",user,role)
+            historical=await c.fetchval('SELECT md5(jsonb_agg(to_jsonb(e) ORDER BY revision)::text) FROM http_admin_role_events e')
+        await migrate(pool)
+        await migrate(pool)  # Upgrade restart verifies all original checksums.
+        async with pool.acquire() as c:
+            assert await current_capabilities(c,owner) is None
+            assert await current_capabilities(c,limited) is None
+            assert await c.fetchval('SELECT md5(jsonb_agg(to_jsonb(e) ORDER BY revision)::text) FROM http_admin_role_events e')==historical
+            await bootstrap_authority(c,920001,[], 'synthetic explicit roster')
+            assert (await current_capabilities(c,owner))['role']=='ADMIN'
+            assert await current_capabilities(c,limited) is None
+    finally:
+        if pool:
+            await pool.close()
+        await admin.execute(f'DROP SCHEMA IF EXISTS {schema} CASCADE')
+        await admin.close()
