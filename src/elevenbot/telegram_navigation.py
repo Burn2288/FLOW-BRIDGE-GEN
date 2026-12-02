@@ -1,0 +1,75 @@
+"""R1 read-only menu tree. Handles carry no identity or launch credentials."""
+from dataclasses import dataclass
+import secrets
+import time
+
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+STALE = 'Экран недоступен. Откройте меню заново.'
+UNAVAILABLE = 'Раздел временно недоступен.'
+LAUNCH_GATE = 'Безопасный вход в приложение пока недоступен. Проверка запуска Telegram ещё не завершена.'
+
+# Labels include the approved library pictograms; styles never alter text.
+SCREENS = {
+    'home': ('Добро пожаловать!\nВыберите раздел.', None, [
+        [('Открыть студию','studio','success'), ('Личный кабинет','account','primary')],
+        [('Реферальная система','referral',None)], [('Тех. поддержка','support',None)],
+        [('Информация','information',None)]]),
+    'studio': ('Студия\nВыберите действие.', 'home', [
+        [('Моя библиотека','library','success')], [('Фото студия','photo',None)],
+        [('Видео студия','video',None)], [('Озвучка текста','speech',None)],
+        [('Создание песен','music',None)]]),
+    'library': ('Моя библиотека\nВыберите тип работ.', 'studio', [
+        [('🖼 Фото','library-photo',None),('📹 Видео','library-video',None)],
+        [('🗣 Озвучка текста','library-speech',None)], [('🎧 Музыка','library-music',None)]]),
+    'account': ('Личный кабинет\nДоступный баланс: Нет подтверждённых данных.\nВ резерве: Нет подтверждённых данных.', 'home', [
+        [('Пополнить баланс','topup','success')], [('История операций','ledger',None)], [('Профиль / настройки','profile',None)]]),
+    'referral': ('Реферальная система\nВыберите раздел.', 'home', [
+        [('Моя ссылка','referral-link',None)], [('Статистика / начисления','referral-stats',None)], [('Условия программы','referral-terms',None)]]),
+    'support': ('Тех. поддержка\nВыберите действие.', 'home', [
+        [('Создать обращение','ticket-new',None)], [('Мои обращения','tickets',None)]]),
+    'information': ('Информация\nВыберите раздел.', 'home', [
+        [('Пользовательское соглашение','terms',None)], [('Политика конфиденциальности','privacy',None)], [('Помощь / правила теста','help',None)]]),
+}
+for parent, children in [('studio',('photo','video','speech','music')), ('library',('library-photo','library-video','library-speech','library-music')), ('account',('topup','ledger','profile')), ('referral',('referral-link','referral-stats','referral-terms')), ('support',('ticket-new','tickets')), ('information',('terms','privacy','help'))]:
+    for child in children:
+        SCREENS[child] = (UNAVAILABLE, parent, [])
+
+@dataclass(frozen=True)
+class Page:
+    screen: str
+    page: int = 0
+    cursor: str | None = None
+
+class ReadNavigation:
+    """Process-local handles fail closed after restart; bounded per chat, 24h TTL.
+
+    Replay of a live handle repeats a read only. Every transport request must
+    independently authorize the current Telegram identity before resolving it.
+    """
+    def __init__(self, *, clock=time.monotonic):
+        self.clock = clock
+        self.handles = {}
+
+    def resolve(self, token, owner):
+        value = self.handles.get(owner, {}).get(token)
+        if value is None or value[0] <= self.clock():
+            return None
+        return value[1]
+
+    def render(self, owner, page, *, styles=True):
+        text, parent, rows = SCREENS[page.screen]
+        entries = self.handles.setdefault(owner, {})
+        # Retire the previous screen atomically: old callbacks cannot regain it.
+        entries.clear()
+        def button(label, target, style):
+            token = 'r1:' + secrets.token_urlsafe(24)
+            entries[token] = (self.clock()+86400, Page(target))
+            fields = dict(text=label, callback_data=token)
+            if styles and style:
+                fields['style'] = style
+            return InlineKeyboardButton(**fields)
+        keyboard = [[button(*item) for item in row] for row in rows]
+        if parent:
+            keyboard.append([button('Назад', parent, 'danger')])
+        return text, InlineKeyboardMarkup(inline_keyboard=keyboard)

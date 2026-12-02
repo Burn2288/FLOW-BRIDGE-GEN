@@ -333,5 +333,5 @@ async def test_image_delivery_survives_menu_failure(monkeypatch, failed_screen):
     assert bot.send_photo.await_args.args[1].data == MOCK_IMAGE
 
 def test_menu_core_and_discovery():
-    assert len(menu().keyboard)==5
-    assert [r[0].text for r in menu().keyboard]==MENU[:3]+[telegram.TOPUP_MENU]+MENU[3:]
+    assert [[b.text for b in row] for row in menu().keyboard] == [['Приложение']]
+    assert [[b.text for b in row] for row in menu(admin_rates=True).keyboard] == [['Приложение','Админ панель']]

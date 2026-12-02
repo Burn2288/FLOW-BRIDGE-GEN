@@ -25,6 +25,7 @@ from .anymodel_speech import FISH,FISH_TITLE,SpeechPilot,voice_key
 from .anymodel_image_jobs import AnyModelImageJobs
 from .anymodel_pricing import AnyModelPricing
 from .navigation import Navigation
+from .telegram_navigation import ReadNavigation, Page, STALE, LAUNCH_GATE
 from .support_tickets import SupportTickets
 from .model_capabilities import FLUX_MODEL, flux_card
 from .model_policy import ModelPolicy,ROUTES as MODEL_POLICY_ROUTES
@@ -105,17 +106,14 @@ def store_rows():
     return rows
 
 # Re-send the keyboard once when its options change for existing chats.
-KEYBOARD_REVISION = 1
+KEYBOARD_REVISION = 2
 CHOOSER_HINT = 'Выберите агрегатор ниже.'
 
 
 def menu(*,admin_rates=False,balance=None,miniapp_url=""):
-    labels=[MENU[0],MENU[1],balance or MENU[2],MENU[3]]
-    labels.insert(3,TOPUP_MENU)
-    if admin_rates:labels.insert(4,RUBLE_MENU)
-    rows = [[KeyboardButton(text=label)] for label in labels]
-    if miniapp_url:
-        rows.insert(0, [KeyboardButton(text='Приложение', web_app=WebAppInfo(url=miniapp_url))])
+    rows = [[KeyboardButton(text='Приложение')]]
+    if admin_rates:
+        rows[0].append(KeyboardButton(text='Админ панель'))
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=False,
                                one_time_keyboard=False)
 
@@ -137,6 +135,7 @@ class TelegramApp:
         self.operation_object_choices = {}
         self.admin_access=AdminAccess()
         self.navigation = Navigation(pool,bot)
+        self.read_navigation = ReadNavigation()
         self.pending_speech = {}
         self.running_tasks = set()
         self.progress = TaskProgress(bot,pool)
@@ -191,21 +190,19 @@ class TelegramApp:
         return label
 
     async def reply_menu(self,chat):
-        row=None
+        admin = False
         if self.pool is not None:
-            row=await self.pool.fetchrow("""
-                SELECT w.available,r.bot_amount,r.rubles
-                FROM identities i JOIN users u ON u.id=i.user_id JOIN wallets w ON w.user_id=u.id
-                LEFT JOIN task_ruble_equivalent r ON r.id=1
-                WHERE i.platform='telegram' AND i.external_id=$1 AND w.mode=$2
-                    AND i.terms_version='1' AND i.accepted_at IS NOT NULL AND NOT u.blocked
-                """,chat,self.cfg.balance_wallet_mode)
-        return self.role_keyboard(chat,self.balance_label(row) if row else None)
+            try:
+                from .admin_authority import is_admin_telegram
+                admin = await is_admin_telegram(self.pool, chat)
+            except Exception:
+                # Unknown authority never exposes an administrative entry.
+                admin = False
+        return menu(admin_rates=admin)
 
     def role_keyboard(self,chat,balance=None):
-        return menu(admin_rates=self.has_admin_session(chat) and self.pool is not None
-                    and self.cfg.access_mode=='private',balance=balance,
-                    miniapp_url=self.cfg.miniapp_url if chat is not None and chat>0 else '')
+        # Synchronous legacy callers cannot establish current database authority.
+        return menu()
 
     async def navigation_keyboard(self,chat,text,markup,*,force=False):
         async with self.navigation.serial(chat):
@@ -531,9 +528,12 @@ class TelegramApp:
                 return
         else:
             chat_event=None
-        from .admission import admitted
+        from .admission import is_admitted
         payment_event = bool(update.message and (update.message.successful_payment or update.message.refunded_payment))
-        allowed = admitted(self.cfg,ext)
+        try:
+            allowed = await is_admitted(self.pool,self.cfg,ext)
+        except Exception:
+            allowed = False
         if not allowed and not payment_event:
             if update.pre_checkout_query:
                 await self.bot.answer_pre_checkout_query(update.pre_checkout_query.id,ok=False,error_message='Доступ закрыт.')
@@ -599,15 +599,22 @@ class TelegramApp:
             navigation=(data in ('providers','home') or data.partition(':')[0] in CATALOGUE_CALLBACKS
                         or data.startswith(('voices:','history:','section:','get:','image:','mget:','mimage:','video:','prompt:','chatwork:'))
                         or aggregator_menu or text==TOPUP_MENU or text in CATALOGUE_COMMANDS or text in MENU or text in ('/cancel',RUBLE_MENU)
+                        or data.startswith('r1:')
                         or data.partition(':')[0] in SUPPORT_ROUTES|VISIBILITY_ROUTES|OPERATIONS_ROUTES|FIXTURE_TARIFF_ROUTES
                         or command in RATE_COMMANDS or command in ('/miniapp','/referral'))
             if update.callback_query:
                 e=update.callback_query
                 try:
-                    await self.bot.answer_callback_query(e.id)
+                    await self.bot.answer_callback_query(e.id, text=STALE if
+                        data.startswith('r1:') and self.read_navigation.resolve(data, ext) is None else None)
                 except TelegramBadRequest as error:
                     if not any(reason in str(error).lower() for reason in ('query is too old', 'query id is invalid')):
                         raise
+                active = (await self.navigation.read(ext)).active_id if data.startswith('r1:') else None
+                if data.startswith('r1:') and (not e.message or e.message.message_id != active or
+                        self.read_navigation.resolve(data, ext) is None):
+                    await self.r1_screen(ext, Page('home'))
+                    return
                 if e.message and not await self.navigation.allows(ext,e.message.message_id,data):
                     return
                 await self.svc.rate(u,navigation=navigation)
@@ -654,15 +661,16 @@ class TelegramApp:
                     lines.append(f'Следующая страница: /referral {page+2}')
                 await self.say(ext,'\n'.join(lines))
                 return
+            if text in ('Приложение', 'Админ панель'):
+                await self.refresh_balance_keyboard(ext)
+                await self.say(ext, LAUNCH_GATE)
+                return
+            if command=='/menu':
+                await self.svc.conversation(u,'home')
+                await self.show_home(ext)
+                return
             if command=='/miniapp':
-                if not self.cfg.miniapp_url:
-                    await self.say(ext,'Приложение временно недоступно.')
-                else:
-                    await self.say(ext,'Откройте каталог, чтобы войти в аккаунт.',
-                                   InlineKeyboardMarkup(inline_keyboard=[[
-                                       InlineKeyboardButton(text='Открыть каталог',
-                                                            web_app=WebAppInfo(url=self.cfg.miniapp_url))
-                                   ]]))
+                await self.say(ext, LAUNCH_GATE)
                 return
             if text==OPEN_CATALOGUE:
                 await self.svc.conversation(u,'home')
@@ -1140,6 +1148,11 @@ class TelegramApp:
 
     async def callback(self,u,ext,data,*,request_id=None,defer_tasks=False):
         route=data.partition(':')[0]
+        if route == 'r1':
+            await self.svc.conversation(u)  # current consent/ban/identity, no mutation
+            page = self.read_navigation.resolve(data, ext)
+            await self.r1_screen(ext, page or Page('home'))
+            return
         if admin_callback(data) and not self.has_admin_session(ext):
             raise Rejected('Действие доступно только администратору.')
         if route in SUPPORT_ROUTES:
@@ -1440,8 +1453,11 @@ class TelegramApp:
                     pass
         else:
             await self.refresh_balance_keyboard(ext)
-        if open_panel or replace_welcome and state.active_id is not None:
-            await self.show_providers(ext)
+        await self.r1_screen(ext, Page('home'))
+
+    async def r1_screen(self, ext, page):
+        text, markup = self.read_navigation.render(ext, page)
+        await self.catalogue_screen(ext, text, markup)
 
     def provider_title(self,ext,key):
         titles={'clodex':'Clodex' if self.pool is None else 'CLODEX','anymodel':'AnyModel',**self.providers.interactive}
