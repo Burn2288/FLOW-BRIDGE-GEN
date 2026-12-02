@@ -356,10 +356,7 @@ document.querySelector('#reload-profile').onclick = () => { if (token) void show
 async function start(termsVersion) {
   telegram?.ready();
   if (!telegram?.initData) {
-    const hint = telegram?.sendData
-      ? 'Для входа закройте окно, отправьте /miniapp и нажмите «Открыть каталог».'
-      : 'Для входа отправьте /miniapp в личном чате с ботом и нажмите «Открыть каталог».';
-    status.textContent = hint;
+    status.textContent = 'Безопасный вход через Telegram пока недоступен. Проверка запуска ещё не завершена.';
     return;
   }
   // initData is single-use. Resume only the session for this launch in this tab.
