@@ -612,7 +612,14 @@
     "owner_bootstrap": "PENDING_PRIVATE_JSON_NOT_READY",
     "additional_admins_pilots_required_for_bootstrap": false,
     "bot_worker_state": "STOPPED_PENDING_APPROVED_OWNER_INPUT",
-    "deployed_sha_ci": "ZERO_CHECK_RUNS_OBSERVED_ACTIONS_ENABLED",
-    "runtime_evidence": "vds/evidence/windows-local/runtime-checks.json"
+    "deployed_sha_ci": "FAIL_FT031_DOM_AND_R1_SYNTHETIC_TIMING; TEST_ONLY_FIX_LOCAL_4_DOM_153_BROWSER_PASS; NEW_HEAD_CI_PENDING",
+    "runtime_evidence": "vds/evidence/windows-local/runtime-checks.json",
+    "autonomous_engineering": {
+      "native_scope_automatically_authorized": false,
+      "routine_owner_confirmation_required": false,
+      "order_source": "sources/OWNER_AUTONOMOUS_ENGINEERING_ORDER.md",
+      "frozen_contracts_unchanged": true,
+      "authorized": true
+    }
   }
 }

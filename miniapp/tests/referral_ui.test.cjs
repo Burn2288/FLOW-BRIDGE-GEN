@@ -16,9 +16,10 @@ function response(data, status = 200) {
 }
 
 async function until(predicate) {
-  for (let i = 0; i < 100; i++) {
+  const deadline = performance.now() + 5000;
+  while (performance.now() < deadline) {
     if (predicate()) return;
-    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setTimeout(resolve, 10));
   }
   assert.fail('condition was not reached');
 }

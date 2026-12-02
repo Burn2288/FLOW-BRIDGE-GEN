@@ -74,7 +74,7 @@
   "owner_bootstrap": "PENDING_PRIVATE_JSON_NOT_READY",
   "additional_admins_or_pilots_required_for_initial_bootstrap": false,
   "native_lx01_lx12": "NOT_RUN_NOT_AUTHORIZED",
-  "deployed_sha_ci_checks": "ABSENT_ZERO_CHECK_RUNS_OBSERVED; ACTIONS_ENABLED",
+  "deployed_sha_ci_checks": "LATER_OBSERVED_FAIL_FT031_DOM_AND_R1_BROWSER_TIMING; ORIGINAL_ZERO_RUN_OBSERVATION_SUPERSEDED; LOCAL_TEST_ONLY_FIX_4_DOM_153_BROWSER_PASS",
   "qualification": "PARTIAL_WITH_EXPLICIT_BLOCKER",
   "financial_readonly_diagnostics": {
     "referral_payment_reviews": 0,

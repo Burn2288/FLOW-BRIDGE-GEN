@@ -123,11 +123,14 @@ check(body.telegram_id==='456' || u.pathname.endsWith('/revoke'),'ID preserved a
  for(const count of [0,1,5,6,10,11]){
   const f=await setup(false,{works:count});const p=f.page;
   await p.getByRole('button',{name:'Открыть студию'}).click();await p.getByRole('button',{name:'Мои работы',exact:true}).click();
-  await p.waitForTimeout(50);let seen=0;
+  let seen=0;
   for(let displayPage=0;displayPage<3;displayPage++){
+   const firstId=displayPage*5+1;
+   if(firstId<=count)await p.locator('#work-'+firstId).waitFor();
+   else await p.locator('#works').getByText('Работ пока нет.',{exact:true}).waitFor();
    const items=await p.locator('#works > li[id^=work-]').count();check(items<=5,'library max5 count '+count);seen+=items;
    if(await p.locator('#next').isDisabled())break;
-   await p.locator('#next').click();await p.waitForTimeout(50);
+   await p.locator('#next').click();
   }
   check(seen===count,'all works reachable '+count);await f.context.close();
  }
