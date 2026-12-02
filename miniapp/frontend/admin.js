@@ -109,15 +109,18 @@ async function loadRoster() {
       li.append(id,label);
       if (item.active) {
         const revoke = document.createElement('button'); revoke.textContent = 'Отозвать доступ';
-        const blocked = item.protected_owner || (kind === 'administrators' && !item.user_id);
+        const blocked = item.protected_owner;
         revoke.disabled = !!blocked;
-        if (blocked) { const reason = document.createElement('p'); reason.className = 'muted'; reason.textContent = item.protected_owner ? 'Global_admin защищён от отзыва.' : 'Отзыв ожидающего администратора недоступен до регистрации: API требует UUID пользователя.'; li.append(reason); }
+        if (blocked) { const reason = document.createElement('p'); reason.className = 'muted'; reason.textContent = 'Global_admin защищён от отзыва.'; li.append(reason); }
         revoke.onclick = () => {
           element('access-id').value = String(item.telegram_id);
           element('access-id').readOnly = true;
           element('access-reason').focus();
           element('access-review').textContent = 'Проверить отзыв';
-          element('access-form').dataset.revokeTarget = kind === 'administrators' ? item.user_id : String(item.telegram_id);
+          // API06 keeps materialized UUID targets; API139 revokes pending
+          // assignments by canonical Telegram ID without inventing a user.
+          element('access-form').dataset.revokeByTelegram = String(kind === 'administrators' && !item.user_id);
+          element('access-form').dataset.revokeTarget = kind === 'administrators' && item.user_id ? item.user_id : String(item.telegram_id);
           element('access-form').dataset.revokeRevision = item.revision;
           element('access-form').scrollIntoView({block:'center'});
         }; li.append(revoke);
@@ -149,10 +152,11 @@ element('access-form').onsubmit = event => {
   const revokeTarget = element('access-form').dataset.revokeTarget;
   const expected = revokeTarget ? element('access-form').dataset.revokeRevision : revision;
   const body = {expected_revision:expected,reason,...(revokeTarget ? {} : {telegram_id:id})};
-  const path = '/api/v1/admin/'+resource()+(revokeTarget ? '/'+encodeURIComponent(revokeTarget)+'/revoke' : '');
+  const telegramTarget = element('access-form').dataset.revokeByTelegram === 'true';
+  const path = '/api/v1/admin/'+resource()+(revokeTarget ? (telegramTarget ? '/by-telegram-id/' : '/')+encodeURIComponent(revokeTarget)+'/revoke' : '');
   const fingerprint = JSON.stringify({path,body});
   pendingChange = {path,body,enabled:!revokeTarget,telegram_id:id,expected_revision:expected,reason,operation_id:unknownChange?.fingerprint === fingerprint ? unknownChange.operation_id : crypto.randomUUID(),fingerprint};
-  element('confirm-summary').textContent = (pendingChange.enabled ? 'Предоставить' : 'Отозвать')+' доступ: '+id+' · '+(rosterKind === 'administrators' ? 'Администратор' : 'Участник пилота')+' · версия '+revision+'. Причина: '+reason;
+  element('confirm-summary').textContent = (pendingChange.enabled ? 'Предоставить' : 'Отозвать')+' доступ: '+id+' · '+(rosterKind === 'administrators' ? 'Администратор' : 'Участник пилота')+' · версия '+pendingChange.expected_revision+'. Причина: '+reason;
   element('confirm-status').textContent = '';
   element('confirm-submit').disabled = false;
   confirmOpener = element('access-review');
@@ -166,7 +170,7 @@ element('policy-form').onsubmit = event => {
   element('confirm-summary').textContent = 'Изменить режим допуска: '+(pendingChange.body.mode === 'private' ? 'Закрытый пилот — допуск по списку' : 'Публичный доступ — изменение допуска всех пользователей')+'. Версия '+revision+'. Причина: '+reason;
   element('confirm-status').textContent = ''; element('confirm-submit').disabled = false; confirmOpener = element('policy-review'); dialog.showModal(); element('confirm-cancel').focus();
 };
-function resetAccessForm() { element('access-form').reset(); element('access-id').readOnly = false; delete element('access-form').dataset.revokeTarget; delete element('access-form').dataset.revokeRevision; element('access-review').textContent = 'Проверить предоставление'; }
+function resetAccessForm() { element('access-form').reset(); element('access-id').readOnly = false; delete element('access-form').dataset.revokeTarget; delete element('access-form').dataset.revokeByTelegram; delete element('access-form').dataset.revokeRevision; element('access-review').textContent = 'Проверить предоставление'; }
 element('access-reset').onclick = resetAccessForm;
 for (const id of ['access-id','access-reason']) element(id).oninput = () => element(id).setCustomValidity('');
 dialog.addEventListener('cancel',event => { if (mutationPending) event.preventDefault(); });

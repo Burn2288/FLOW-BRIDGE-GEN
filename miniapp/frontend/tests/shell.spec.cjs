@@ -14,7 +14,9 @@ const sdk = `window.fixtureBack={visible:false,callback:null};window.Telegram={W
  async function setup(admin=false,behavior={}) {
   const context=await browser.newContext({viewport:{width:390,height:844}});const page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  let mutationCount=0;let rev='1';let added=false;
+  let mutationCount=0;let rev='1';let added=false;let pendingRevoked=false;let activeRevoked=false;
+  const requests=[];let releaseMutation;
+  const mutationGate=behavior.delayed ? new Promise(resolve=>{releaseMutation=resolve}) : Promise.resolve();
   await context.route('**/*',async r=>{
    const u=new URL(r.request().url());
    if(u.hostname==='telegram.org')return r.fulfill({contentType:'application/javascript',body:sdk});
@@ -31,11 +33,18 @@ const sdk = `window.fixtureBack={visible:false,callback:null};window.Telegram={W
     if(u.pathname==='/api/v1/admin/admission-policy' && r.request().method()==='GET')return r.fulfill({json:{data:{mode:'private',revision:rev}}});
     if(behavior.error)return r.fulfill({status:503,json:{error:'synthetic outage'}});
      if(r.request().method()==='POST'){
-      mutationCount++;const body=r.request().postDataJSON();check(body.telegram_id==='456' || u.pathname.endsWith('/revoke'),'ID preserved as string');check(body.expected_revision==='1','review binds revision');check(!!r.request().headers()['idempotency-key'],'operation ID');check(body.reason==='Synthetic fixture test','reason snapshot');
+      mutationCount++;const body=r.request().postDataJSON();
+      requests.push({path:u.pathname,body,key:r.request().headers()['idempotency-key'],requestId:r.request().headers()['x-request-id']});
+      await mutationGate;
+check(body.telegram_id==='456' || u.pathname.endsWith('/revoke'),'ID preserved as string');check(body.expected_revision===rev,'review binds revision');check(!!r.request().headers()['idempotency-key'],'operation ID');check(body.reason==='Synthetic fixture test','reason snapshot');
       if(behavior.conflict)return r.fulfill({status:409,json:{error:'revision conflict'}});
       if(behavior.unknown)return r.abort();
-      added=true;data={revision:String(Number(rev)+1)};rev=data.revision;
-     }else data={next_cursor:null,as_of:'2026-12-02T00:00:00Z',items:behavior.empty && u.searchParams.get('limit')!=='1'?[]:[{telegram_id:'123',user_id:'00000000-0000-4000-8000-000000000123',state:'active',active:true,revision:rev,protected_owner:true}, ...(behavior.pending?[{telegram_id:'789',user_id:null,state:'pending',active:true,revision:rev,protected_owner:false}]:[]),...(added?[{telegram_id:'456',user_id:'00000000-0000-4000-8000-000000000456',state:'active',active:true,revision:rev,protected_owner:false}]:[])]};
+      if(u.pathname==='/api/v1/admin/admins/by-telegram-id/789/revoke'){
+       pendingRevoked=true;data={telegram_id:'789',user_id:null,state:'revoked',active:false,protected_owner:false,revision:String(Number(rev)+1),updated_at:'2026-12-02T00:00:00Z'};
+      }else if(u.pathname==='/api/v1/admin/admins/00000000-0000-4000-8000-000000000456/revoke'){
+       activeRevoked=true;data={telegram_id:'456',user_id:'00000000-0000-4000-8000-000000000456',state:'revoked',active:false,protected_owner:false,revision:String(Number(rev)+1)};
+      }else {added=true;data={revision:String(Number(rev)+1)};}rev=data.revision;
+     }else data={next_cursor:null,as_of:'2026-12-02T00:00:00Z',items:behavior.empty && u.searchParams.get('limit')!=='1'?[]:[{telegram_id:'123',user_id:'00000000-0000-4000-8000-000000000123',state:'active',active:true,revision:rev,protected_owner:true}, ...(behavior.pending?[{telegram_id:'789',user_id:null,state:pendingRevoked?'revoked':'pending',active:!pendingRevoked,revision:rev,protected_owner:false}]:[]),...(added?[{telegram_id:'456',user_id:'00000000-0000-4000-8000-000000000456',state:activeRevoked?'revoked':'active',active:!activeRevoked,revision:rev,protected_owner:false}]:[])]};
     }else return r.fulfill({status:404,json:{error:'unimplemented synthetic endpoint'}});
     return r.fulfill({json:data});
    }
@@ -46,7 +55,7 @@ const sdk = `window.fixtureBack={visible:false,callback:null};window.Telegram={W
   });
   await page.goto(admin?'https://admin.flowgen.jcmir.ru':'https://flowgen.jcmir.ru');
   await page.waitForFunction(()=>document.querySelector('.notice').textContent.includes('Подключено'));
-  return {page,context,errors,mutations:()=>mutationCount};
+  return {page,context,errors,requests,releaseMutation,mutations:()=>mutationCount};
  }
  async function screenshot(page,name){await page.screenshot({path:path.join(artifacts,name+'.png'),fullPage:true});}
  for(const admin of [false,true]){
@@ -87,6 +96,11 @@ const sdk = `window.fixtureBack={visible:false,callback:null};window.Telegram={W
    await p.getByRole('button',{name:'Проверить предоставление'}).click();await screenshot(p,'admin-synthetic-review');
    await p.getByRole('button',{name:'Подтвердить',exact:true}).click();await p.getByText('Изменение подтверждено сервером',{exact:false}).waitFor();check(f.mutations()===1,'single durable mutation');
    await screenshot(p,'admin-synthetic-success');
+   const active=p.locator('#roster-list li').filter({has:p.locator('code',{hasText:/^456$/})});
+   await active.getByRole('button',{name:'Отозвать доступ',exact:true}).click();await p.locator('#access-reason').fill('Synthetic fixture test');await p.locator('#access-review').click();await p.locator('#confirm-submit').click();
+   await p.getByText('Изменение подтверждено сервером',{exact:false}).waitFor();
+   check(f.requests.at(-1).path==='/api/v1/admin/admins/00000000-0000-4000-8000-000000000456/revoke','materialized admin preserves API06 UUID transport');
+   check((await active.textContent()).includes('Доступ отозван'),'active revoke rendered from confirmed server state');
   }
   await f.context.close();
  }
@@ -113,13 +127,48 @@ const sdk = `window.fixtureBack={visible:false,callback:null};window.Telegram={W
   }
   check(seen===count,'all works reachable '+count);await f.context.close();
  }
- {
-  const f=await setup(true,{pending:true});const p=f.page;
+ for(const outcome of ['success','conflict','unknown']){
+  const f=await setup(true,{pending:true,delayed:outcome==='success',[outcome]:outcome!=='success'});const p=f.page;
   await p.getByRole('button',{name:'Администраторы Администраторы и допуск пилота'}).click();await p.getByRole('button',{name:'Администраторы',exact:true}).click();await p.getByText('Список загружен',{exact:false}).waitFor();
-  check(await p.getByText('Отзыв ожидающего администратора недоступен до регистрации: API требует UUID пользователя.').isVisible(),'pending admin honest disabled');
+  const pending=p.locator('#roster-list li').filter({has:p.locator('code',{hasText:/^789$/})});
+  check((await pending.textContent()).includes('Ожидает регистрации'),'pending state distinct before registration');
+  check(await pending.getByRole('button',{name:'Отозвать доступ',exact:true}).isEnabled(),'pending assignment can be revoked before registration');
   check(await p.getByRole('button',{name:'Отозвать доступ',exact:true}).first().isDisabled(),'owner protected in UI');
+  await pending.getByRole('button',{name:'Отозвать доступ',exact:true}).click();
+  check(await p.locator('#access-id').inputValue()==='789','pending numeric target shown');check(await p.locator('#access-id').evaluate(e=>e.readOnly),'pending target locked during review');
+  await p.locator('#access-reason').fill('Synthetic fixture test');await p.locator('#access-review').click();
+  check((await p.locator('#confirm-summary').textContent()).includes('Отозвать доступ: 789'),'pending review describes revoke');
+  check(f.mutations()===0,'pending review does not mutate');
+  if(outcome==='success')await screenshot(p,'admin-synthetic-pending-revoke-review');
+  await p.locator('#confirm-submit').click();
+  if(outcome==='success'){
+   await p.getByText('Сохранение…',{exact:true}).waitFor();
+   check(!(await p.locator('#roster-status').textContent()).includes('подтверждено'),'pending revoke never succeeds before backend response');
+   check(await p.locator('#confirm-submit').isDisabled(),'pending command cannot double confirm');
+   f.releaseMutation();await p.getByText('Изменение подтверждено сервером',{exact:false}).waitFor();
+   check((await pending.textContent()).includes('Доступ отозван'),'revoked pending assignment shown from server read');
+   check(await pending.getByRole('button',{name:'Отозвать доступ',exact:true}).count()===0,'revoked assignment has no revoke action');
+   await screenshot(p,'admin-synthetic-pending-revoked');
+  }else{
+   await p.getByText('Закройте окно и обновите список перед новым изменением.',{exact:false}).waitFor();
+   check(await p.locator('#confirm-submit').isDisabled(),'pending stale or unknown confirmation disabled');
+   check(!(await p.locator('#roster-status').textContent()).includes('Изменение подтверждено сервером'),'pending error never fake success');
+   check((await pending.textContent()).includes('Ожидает регистрации'),'unconfirmed pending assignment not optimistically revoked');
+   if(outcome==='unknown'){
+    await p.locator('#confirm-cancel').click();await p.locator('#roster-reload').click();await p.getByText('Список загружен',{exact:false}).waitFor();
+    check(f.mutations()===1,'unknown pending outcome reconciled by read without replay');
+    await pending.getByRole('button',{name:'Отозвать доступ',exact:true}).click();await p.locator('#access-review').click();await p.locator('#confirm-submit').click();
+    await p.getByText('Закройте окно и обновите список перед новым изменением.',{exact:false}).waitFor();
+    check(f.requests.length===2&&f.requests[0].key===f.requests[1].key,'explicit same-payload retry keeps pending operation key');
+   }
+  }
+  const request=f.requests[0];
+  check(request.path==='/api/v1/admin/admins/by-telegram-id/789/revoke','pending uses approved API139 numeric route');
+  check(JSON.stringify(Object.keys(request.body).sort())===JSON.stringify(['expected_revision','reason']),'pending revoke only ReasonRevision body');
+  check(!!request.key&&!!request.requestId,'pending revoke includes operation and request IDs');
   await f.context.close();
  }
+
  {
   const f=await setup(true);const p=f.page;
   await p.getByRole('button',{name:'Администраторы Администраторы и допуск пилота'}).click();await p.getByRole('button',{name:'Участники пилота',exact:true}).click();await p.getByText('Закрытый пилот',{exact:true}).first().waitFor();
