@@ -22,3 +22,7 @@
 Импорт сохранил рабочие точки запуска, имя пакета и пути миграций. Разделение кода по модулям оформляется после аудита правилами зависимостей и отдельными вертикальными срезами.
 
 Связанные документы добавляйте, когда есть фактический материал. Для архитектуры запланированы `MODULE_BOUNDARIES.md`, `DATA_FLOW.md`, `FAILURE_MODEL.md` и `ADR/`. Для эксплуатации — `BACKUP_RESTORE.md`, `INCIDENT_RESPONSE.md`, `RUNBOOK.md`, `MONITORING.md`. Для продукта — `MINI_APP.md`, `ADMIN_PANEL.md`, `REPORTING.md`.
+
+## Ручная корректировка FUNCTIONAL_TEST — R1,02.12.2026
+
+[FTL1-MANUAL-ACCEPTANCE-R1](planning/ftl1-manual-acceptance-r1/README.md) — отдельный документационный план после наблюдений владельца на тестовом VDS. Реализация и merge ожидают отдельного решения; историческая приёмка81/81 и уровни STANDARD/HIGH_PRODUCTION не изменяются.
