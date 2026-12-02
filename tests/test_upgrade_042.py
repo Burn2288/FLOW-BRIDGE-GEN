@@ -8,10 +8,30 @@ from uuid import uuid4
 import asyncpg
 
 from elevenbot import db
-from elevenbot.config import Config
-from elevenbot.core import Service
 from scripts.disposable_test_db import require_disposable_dsn
-from test_topups import fixture, quote
+
+
+async def historical_identity(conn,external,*,reserve=False):
+    """Seed only schema available at the historical boundary, no current service."""
+    user=uuid4()
+    await conn.execute('INSERT INTO users(id) VALUES($1)',user)
+    await conn.execute("INSERT INTO identities(platform,external_id,user_id) VALUES('telegram',$1,$2)",external,user)
+    await conn.executemany('INSERT INTO wallets(user_id,mode) VALUES($1,$2)',[(user,'demo'),(user,'live')])
+    await conn.execute("INSERT INTO ledger(id,user_id,mode,event_key,kind,da,dr) VALUES($1,$2,'demo',$3,'demo_grant',10000,0)",uuid4(),user,f'upgrade-demo:{user}')
+    if reserve:
+        quote,job=uuid4(),uuid4()
+        await conn.execute('INSERT INTO budgets(day,used) VALUES(current_date,0) ON CONFLICT DO NOTHING')
+        await conn.execute("INSERT INTO quotes(id,user_id,mode,text_content,voice,speed,price,cost_bound,tariff) VALUES($1,$2,'demo','historical work','fixture',1.0,12,1,'fixture')",quote,user)
+        await conn.execute("INSERT INTO jobs(id,user_id,quote_id,mode,price,cost_bound,budget_day,status) VALUES($1,$2,$3,'demo',12,1,current_date,'queued')",job,user,quote)
+        await conn.execute("INSERT INTO ledger(id,user_id,mode,event_key,kind,da,dr,job_id) VALUES($1,$2,'demo',$3,'reserve',-12,12,$4)",uuid4(),user,f'upgrade-reserve:{job}',job)
+    return user
+
+
+async def historical_topup(conn,user):
+    order=uuid4()
+    await conn.execute("INSERT INTO payments(id,user_id,amount,credits,currency,tariff,status,provider) VALUES($1,$2,10000,1000,'RUB','topup-v1','succeeded','platega')",order,user)
+    await conn.execute("INSERT INTO topup_orders(payment_id,user_id,chat_id,request_key,mode,merchant_id,rate_tokens,rate_rubles,state) VALUES($1,$2,100,'historical-topup','demo',$3,100,10,'paid')",order,user,uuid4())
+    await conn.execute("INSERT INTO ledger(id,user_id,mode,event_key,kind,da,dr,payment_id) VALUES($1,$2,'demo',$3,'topup',1000,0,$4)",uuid4(),user,f'upgrade-topup:{order}',order)
 
 
 async def test_existing_topup_survives_042(tmp_path, monkeypatch):
@@ -30,17 +50,9 @@ async def test_existing_topup_survives_042(tmp_path, monkeypatch):
             with monkeypatch.context() as patch:
                 patch.setattr(db, '__file__', str(tmp_path / 'src/elevenbot/db.py'))
                 await db.migrate(pool)
-            cfg = Config(storage=tmp_path/'media')
-            svc = Service(pool, cfg)
-            user = await svc.identity(100)
-            await svc.accept(user)
-            _, _, _, payments, _ = await fixture((pool, cfg, svc, user))
-            try:
-                order = await quote(payments, user)
-                await payments.create(user, order['id'], test_session=True)
-                await payments.check(user, order['id'])
-            finally:
-                await payments.client.close()
+            async with pool.acquire() as conn,conn.transaction():
+                user=await historical_identity(conn,100)
+                await historical_topup(conn,user)
 
             async def kinds():
                 definition = await pool.fetchval("""
@@ -81,33 +93,23 @@ async def test_funding_upgrade_from_047_preserves_wallets(tmp_path, monkeypatch)
             with monkeypatch.context() as patch:
                 patch.setattr(db, '__file__', str(tmp_path / 'src/elevenbot/db.py'))
                 await db.migrate(pool)
-            cfg = Config(generation_enabled=True, storage=tmp_path/'media')
-            svc = Service(pool, cfg)
-            for external in (100, 101):
-                user = await svc.identity(external)
-                await svc.accept(user)
-                order, _ = await svc.quote(user, 'hello', 'demo')
-                await svc.confirm(user, order)
-            user = await svc.identity(100)
-            _, _, _, payments, _ = await fixture((pool, cfg, svc, user))
-            try:
-                order = await quote(payments, user)
-                await payments.create(user, order['id'], test_session=True)
-                await payments.check(user, order['id'])
-                before_wallets = await pool.fetch('SELECT * FROM wallets ORDER BY user_id,mode')
-                before_ledger = await pool.fetch('SELECT * FROM ledger ORDER BY id')
-                assert any(row['reserved'] > 0 for row in before_wallets)
-                for _ in range(2):
-                    await db.migrate(pool)
-                    assert await pool.fetch('SELECT * FROM wallets ORDER BY user_id,mode') == before_wallets
-                    assert await pool.fetch('SELECT * FROM ledger ORDER BY id') == before_ledger
-                    lots = await pool.fetch('SELECT user_id,mode,origin,available FROM wallet_funding_lots')
-                    assert {tuple(row) for row in lots} == {
-                        (row['user_id'], row['mode'], 'UNKNOWN_LEGACY', row['available'])
-                        for row in before_wallets if row['available'] > 0
-                    }
-            finally:
-                await payments.client.close()
+            async with pool.acquire() as conn,conn.transaction():
+                user=await historical_identity(conn,100,reserve=True)
+                await historical_identity(conn,101,reserve=True)
+                await historical_topup(conn,user)
+            before_wallets = await pool.fetch('SELECT * FROM wallets ORDER BY user_id,mode')
+            before_ledger = await pool.fetch('SELECT * FROM ledger ORDER BY id')
+            assert any(row['reserved'] > 0 for row in before_wallets)
+            for _ in range(2):
+                await db.migrate(pool)
+                assert await pool.fetch('SELECT * FROM wallets ORDER BY user_id,mode') == before_wallets
+                assert await pool.fetch('SELECT * FROM ledger ORDER BY id') == before_ledger
+                lots = await pool.fetch('SELECT user_id,mode,origin,available FROM wallet_funding_lots')
+                assert {tuple(row) for row in lots} == {
+                    (row['user_id'], row['mode'], 'UNKNOWN_LEGACY', row['available'])
+                    for row in before_wallets if row['available'] > 0
+                }
+
     finally:
         await admin.execute(f'DROP SCHEMA IF EXISTS {schema} CASCADE')
         await admin.close()
