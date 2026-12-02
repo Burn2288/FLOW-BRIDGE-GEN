@@ -1,0 +1,92 @@
+/* Synthetic Telegram identities; real local HTTP + disposable PostgreSQL.
+ * Never native Telegram evidence. Every network request is intercepted.
+ */
+const {chromium}=require('playwright');
+const http=require('node:http');
+const crypto=require('node:crypto');
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const protocol=process.env.R1_HTTP_PROTOCOL ? JSON.parse(fs.readFileSync(process.env.R1_HTTP_PROTOCOL,'utf8')) : {};
+const port=Number(protocol.port ?? process.env.R1_HTTP_PORT ?? 39119);
+assert.ok(Number.isInteger(port)&&port>0&&port<65536,'local test port');
+const botToken=protocol.bot_token ?? 'fixture';
+assert.equal(botToken,'fixture','only disposable fixture bot token is permitted');
+const origin='https://admin.flowgen.jcmir.ru';
+const output=process.env.R1_HTTP_SCREENSHOTS ?? '/tmp/r1-frontend-http-pg-screenshots';
+fs.mkdirSync(output,{recursive:true});
+const diagnosticTraffic=[];
+let checks=0;const check=(v,m)=>{assert.ok(v,m);checks++};
+function initData(id){
+ const fields={auth_date:String(Math.floor(Date.now()/1000)),query_id:'http-pg-'+crypto.randomUUID(),user:JSON.stringify({id})};
+ const data=Object.keys(fields).sort().map(k=>k+'='+fields[k]).join('\n');
+ const secret=crypto.createHmac('sha256','WebAppData').update(botToken).digest();
+ const hash=crypto.createHmac('sha256',secret).update(data).digest('hex');
+ return new URLSearchParams({...fields,hash}).toString();
+}
+function localRequest(url,request){
+ const headers={...request.headers(),host:new URL(url).host};
+ delete headers['content-length'];delete headers['accept-encoding'];
+ // A canonical browser URL is carried to the exclusively loopback HTTP transport.
+ return new Promise((resolve,reject)=>{
+  const req=http.request({hostname:'127.0.0.1',port,path:new URL(url).pathname+new URL(url).search,method:request.method(),headers},res=>{
+   const chunks=[];res.on('data',chunk=>chunks.push(chunk));res.on('end',()=>{
+    const responseHeaders={};for(const [key,value] of Object.entries(res.headers))if(value!==undefined&&!['transfer-encoding','content-length','content-encoding'].includes(key))responseHeaders[key]=Array.isArray(value)?value.join(', '):value;
+    resolve({status:res.statusCode,headers:responseHeaders,body:Buffer.concat(chunks)});
+   });
+  });req.on('error',reject);req.setTimeout(15000,()=>req.destroy(Error('Local backend timeout')));const body=request.postDataBuffer();if(body)req.write(body);req.end();
+ });
+}
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+ try{
+  const context=await browser.newContext({viewport:{width:390,height:844}});
+  const page=await context.newPage();const pageErrors=[];const traffic=diagnosticTraffic;
+  page.on('pageerror',error=>pageErrors.push(error.message));
+  await context.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.hostname==='telegram.org'&&url.pathname==='/js/telegram-web-app.js')return route.fulfill({contentType:'application/javascript',body:`window.Telegram={WebApp:{initData:${JSON.stringify(initData(protocol.admin_telegram_id??100))},ready(){},onEvent(){},BackButton:{show(){},hide(){},onClick(){}}}};`});
+   assert.equal(url.origin,origin,'only canonical fixture admin origin');
+   const response=await localRequest(url.href,route.request());
+   if(url.pathname.startsWith('/api/'))traffic.push({method:route.request().method(),path:url.pathname,status:response.status});
+   return route.fulfill(response);
+  });
+  await page.goto(origin);
+  await page.getByText('Подключено · административная сессия',{exact:true}).waitFor();
+  check(pageErrors.length===0,'real assets executed');
+  await page.getByRole('button',{name:'Администраторы Администраторы и допуск пилота'}).click();
+  await page.getByRole('button',{name:'Администраторы',exact:true}).click();
+  await page.getByText('Список загружен',{exact:false}).waitFor();
+  check(await page.locator('#roster-list code').filter({hasText:/^100$/}).count()===1,'protected owner100 from PostgreSQL');
+  check(await page.locator('#roster-list code').filter({hasText:/^101$/}).count()===1,'active admin101 from PostgreSQL');
+  await page.locator('#access-id').fill('103');await page.locator('#access-reason').fill('Disposable browser integration pending assignment');
+  const beforeAdds=traffic.filter(x=>x.method==='POST'&&x.path==='/api/v1/admin/admins').length;
+  await page.locator('#access-review').click();check(traffic.filter(x=>x.method==='POST'&&x.path==='/api/v1/admin/admins').length===beforeAdds,'review does not mutate');
+  await page.locator('#confirm-submit').click();await page.getByText('Изменение подтверждено сервером',{exact:false}).waitFor();
+  const pending=page.locator('#roster-list li').filter({has:page.locator('code',{hasText:/^103$/})});
+  await pending.waitFor();check((await pending.textContent()).includes('Ожидает регистрации'),'103 added pending without materialization');check(await pending.getByRole('button',{name:'Отозвать доступ'}).isDisabled(),'pending UUID revoke honestly unavailable');
+  await page.screenshot({path:path.join(output,'synthetic-real-http-pg-admin-pending.png'),fullPage:true});
+  const admin101=page.locator('#roster-list li').filter({has:page.locator('code',{hasText:/^101$/})});
+  await admin101.getByRole('button',{name:'Отозвать доступ'}).click();
+  check(await page.locator('#access-id').inputValue()==='101','revoke target selected');check(await page.locator('#access-id').evaluate(e=>e.readOnly),'target cannot be changed after row selection');
+  await page.locator('#access-reason').fill('Disposable integration revoke admin101');await page.locator('#access-review').click();await page.locator('#confirm-submit').click();await page.getByText('Изменение подтверждено сервером',{exact:false}).waitFor();
+  check((await admin101.textContent()).includes('Доступ отозван'),'101 revoke persisted and rendered');
+  await page.locator('#admin-back').click();await page.getByRole('button',{name:'Участники пилота',exact:true}).click();
+  await page.getByText('Список загружен',{exact:false}).waitFor();check(await page.locator('#policy-current').textContent()==='Закрытый пилот','private policy read');
+  await page.locator('#policy-mode').selectOption('public');await page.locator('#policy-reason').fill('Disposable integration policy CAS');await page.locator('#policy-review').click();await page.locator('#confirm-submit').click();await page.getByText('Изменение подтверждено сервером',{exact:false}).waitFor();
+  check(await page.locator('#policy-current').textContent()==='Публичный доступ','policy CAS persisted and rendered');
+  await page.screenshot({path:path.join(output,'synthetic-real-http-pg-policy-success.png'),fullPage:true});
+  // Exercise a real server stale-revision error through the UI's reviewed command.
+  await page.locator('#access-id').fill('104');await page.locator('#access-reason').fill('Disposable integration stale CAS');await page.locator('#access-review').click();
+  const stored=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('miniapp.admin.session')).token);
+  const policy=await page.evaluate(async token=>{const r=await fetch('/api/v1/admin/admission-policy',{headers:{Authorization:'Bearer '+token,'X-Contract-Version':'r1'}});return (await r.json()).data},stored);
+  const changed=await page.evaluate(async ({token,revision})=>{const r=await fetch('/api/v1/admin/admission-policy',{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Contract-Version':'r1','X-Request-ID':crypto.randomUUID(),'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({mode:'private',expected_revision:revision,reason:'Disposable concurrent policy update'})});return r.status},{token:stored,revision:policy.revision});
+  check(changed===200,'concurrent update accepted by real backend');
+  await page.locator('#confirm-submit').click();await page.getByText('Данные изменились или запись защищена.',{exact:false}).waitFor();check(await page.locator('#confirm-submit').isDisabled(),'stale CAS blocks repeat');
+  await page.screenshot({path:path.join(output,'synthetic-real-http-pg-stale-error.png'),fullPage:true});
+  check(pageErrors.length===0,'no page errors');check(traffic.some(x=>x.status===409),'real HTTP409 recorded');
+  fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({status:'PASS',assertions:checks,traffic,evidence:'SYNTHETIC_IDENTITIES_REAL_LOOPBACK_HTTP_DISPOSABLE_PG_NATIVE_NOT_RUN'},null,2));
+  console.log(JSON.stringify({status:'PASS',assertions:checks,output,evidence:'SYNTHETIC_IDENTITIES_REAL_LOOPBACK_HTTP_DISPOSABLE_PG_NATIVE_NOT_RUN'}));
+  await context.close();
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);console.error(JSON.stringify({status:'FAIL',traffic:diagnosticTraffic,evidence:'SYNTHETIC_IDENTITIES_REAL_LOOPBACK_HTTP_DISPOSABLE_PG_NATIVE_NOT_RUN'}));process.exitCode=1});
