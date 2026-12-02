@@ -1,5 +1,7 @@
 # R1-IMPLEMENTATION-01 — единый инженерный отчёт
 
+Текущий этап: [VDS qualification](vds/VDS_QUALIFICATION_REPORT.md),статус PARTIAL_WITH_EXPLICIT_BLOCKER — требуется Windows-local execution. Принятая коррекция и22/25 code,10/25 isolated сохранены.
+
 Актуальная точечная коррекция: [R1-IMPLEMENTATION-01-CORRECTION-R1](corrections/CORRECTION_R1_REPORT.md). Ниже сохранён исходный инженерный отчёт кандидата87a4054; его3/25 и21/25 относятся к baseline. Текущие состояния25подзадач — в [execution register](EXECUTION_REGISTER.json); exact HEAD/TREE/CI — вPR119.
 
 

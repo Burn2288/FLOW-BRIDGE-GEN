@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DarkFlow | Gen</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="brand"><img src="/assets/darkflow-banner.png" alt="DarkFlow | Gen"></header>
+  <p id="status" class="notice" role="status">Подключение…</p>
+  <button id="retry-startup" hidden>Повторить загрузку</button>
+  <section id="consent" aria-labelledby="consent-title" hidden>
+    <h1 id="consent-title">Условия доступа</h1>
+    <div id="consent-documents"></div>
+    <button id="accept-consent" type="button">Принять условия и продолжить</button>
+  </section>
+  <section id="catalogue" aria-labelledby="catalogue-title">
+    <h1 id="catalogue-title">Каталог</h1>
+    <label for="studio-select">Студия</label>
+    <select id="studio-select" disabled>
+      <option value="">Все студии</option>
+      <option value="images.generate">Изображения</option>
+      <option value="video">Видео</option>
+      <option value="audio.speech">Озвучка</option>
+      <option value="audio.generate">Музыка</option>
+    </select>
+    <p id="catalogue-empty" role="status" hidden>В этой студии пока нет доступных моделей.</p>
+    <template id="image-form">
+      <form class="image-form">
+        <label><span>Описание изображения</span>
+          <textarea name="prompt" rows="3" maxlength="3000" required></textarea>
+        </label>
+        <button type="submit" disabled>Рассчитать стоимость</button>
+        <p role="status" aria-live="polite"></p>
+        <button type="button" hidden></button>
+      </form>
+    </template>
+    <ul id="models" class="cards"></ul>
+  </section>
+  <section id="library" aria-labelledby="works-title" hidden>
+    <h1 id="works-title">Мои работы</h1>
+    <div id="library-overview">
+      <h2 id="jobs-title" hidden>Задания</h2>
+      <ul id="jobs" class="cards"></ul>
+      <ul id="works" class="cards"></ul>
+      <div class="paging"><button id="previous" disabled>Назад</button><button id="next" disabled>Далее</button></div>
+    </div>
+    <article id="job-card" class="card" hidden>
+      <h2>Карточка задания</h2>
+      <p id="job-id"></p>
+      <p id="job-status" role="status"></p>
+      <button id="cancel-job" hidden>Отменить</button>
+      <button id="reload-job">Обновить статус</button>
+      <button id="job-result" hidden>Показать результат</button>
+      <button id="back-to-works">К списку</button>
+    </article>
+  </section>
+  <section id="balance" aria-labelledby="balance-title" hidden>
+    <h1 id="balance-title">Баланс</h1>
+    <dl class="wallet card"><div><dt>Доступно</dt><dd id="available">—</dd></div><div><dt>В резерве</dt><dd id="reserved">—</dd></div></dl>
+    <button id="buy-stars" hidden>Пополнить Stars</button>
+    <span id="stars-pack" hidden>100 XTR · 10 000 кредитов</span>
+    <h2>История платежей Stars</h2>
+    <p id="invoice-notice" role="status"></p>
+    <ul id="stars-history"></ul>
+    <button id="stars-prev" hidden>Новее</button>
+    <button id="stars-next" hidden>Старее</button>
+    <button id="stars-refresh">Обновить баланс и платежи</button>
+    <p>По вопросам оплаты отправьте <code>/paysupport</code> в чат с ботом.</p>
+  </section>
+  <section id="settings" aria-labelledby="settings-title" hidden>
+    <h1 id="settings-title">Настройки</h1>
+    <fieldset class="card"><legend>Тема оформления</legend>
+      <label><input type="radio" name="theme" value="dark" checked disabled> Тёмная</label>
+      <label><input type="radio" name="theme" value="light" disabled> Светлая</label>
+      <p id="theme-status" role="status"></p>
+      <button id="retry-theme" hidden>Повторить сохранение</button>
+    </fieldset>
+  </section>
+  <section id="profile" aria-labelledby="profile-title" hidden>
+    <h1 id="profile-title">Профиль</h1>
+    <p id="profile-status" role="status"></p>
+    <div id="profile-documents"></div>
+    <button id="reload-profile" type="button">Обновить профиль</button>
+  </section>
+  <section id="support" aria-labelledby="support-title" hidden>
+    <h1 id="support-title">Поддержка</h1>
+    <label for="owner-support-text">Текст обращения</label>
+    <textarea id="owner-support-text" rows="4" maxlength="2000"></textarea>
+    <button id="owner-support-create">Отправить</button>
+    <button id="owner-support-refresh">Обновить обращения</button>
+    <p id="support-status" role="status"></p>
+    <ul id="owner-support-list"></ul>
+    <ul id="owner-support-history" aria-label="Переписка"></ul>
+  </section>
+  <section id="referral" aria-labelledby="referral-title" hidden>
+    <h1 id="referral-title">Приглашения</h1>
+    <article class="card">
+      <p>Ваш код приглашения</p>
+      <p id="referral-code" aria-live="polite">Загрузка…</p>
+      <p id="referral-link" hidden></p>
+      <button id="copy-referral" disabled>Скопировать код</button>
+      <p id="referral-copy-status" role="status"></p>
+      <p id="referral-status" role="status"></p>
+      <button id="retry-referral" hidden>Повторить загрузку</button>
+      <p id="referrer-status"></p>
+      <small>Код фиксирует приглашение при первой регистрации.</small>
+      <button id="load-referral-finances">Реферальные начисления</button>
+      <p id="referral-finances-status" role="status"></p>
+      <p id="referral-finances-summary"></p>
+      <ul id="referral-finances-history"></ul>
+      <button id="referral-finances-prev" hidden>Назад</button>
+      <button id="referral-finances-next" hidden>Далее</button>
+    </article>
+  </section>
+  <section id="administration" hidden aria-labelledby="administration-title">
+    <h1 id="administration-title">Администрирование</h1>
+    <p id="admin-status" role="status"></p>
+    <button id="admin-reload" type="button">Обновить</button>
+    <div id="admin-report"></div>
+  </section>
+</main>
+<nav aria-label="Разделы приложения">
+  <button data-panel="catalogue" aria-current="page">Каталог</button>
+  <button data-panel="library">Мои работы</button>
+  <button data-panel="balance">Баланс</button>
+  <button data-panel="settings">Настройки</button>
+  <button data-panel="profile">Профиль</button>
+  <button data-panel="support">Поддержка</button>
+  <button data-panel="referral">Приглашения</button>
+  <button data-panel="administration">Администрирование</button>
+</nav>
+</body>
+</html>

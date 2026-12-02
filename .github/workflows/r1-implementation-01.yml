@@ -34,10 +34,18 @@ jobs:
         run: >-
           python -m pytest -q -ra -p no:cacheprovider
           tests/test_r1_authority.py tests/test_r1_trigger_security.py tests/test_r1_http_access.py
-          tests/test_r1_api139.py tests/test_r1_correction_telegram.py tests/test_openapi_viewer.py
+          tests/test_r1_api139.py tests/test_r1_correction_telegram.py tests/test_openapi_viewer.py tests/test_test_vds_tools.py
           tests/test_r1_financial_regression.py tests/test_r1_telegram_navigation.py
           miniapp/tests/test_session_security.py tests/test_admin_access.py
           tests/test_navigation.py tests/test_ui.py miniapp/tests/test_miniapp.py
+      - name: Parse Windows-local SSH handoff without executing SSH
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/test-vds/Connect-Qualification.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count -gt 0) { $parseErrors | ForEach-Object { Write-Error $_.Message }; exit 1 }
+          Write-Output 'POWERSHELL_SYNTAX=PASS; WINDOWS_EXECUTION=NOT_RUN; SSH=NOT_RUN'
       - name: Frozen documentation and historical bytes
         run: |
           python - <<'PY'

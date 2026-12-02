@@ -1,0 +1,9 @@
+{
+  "source_head": "c04968956aa3e42665e9ed957be6b53bc53b91ba",
+  "source_tree": "71fefacd9bd0f4c47ef1194c0465c69239ee868a",
+  "archive": "flowbridge-c04968956aa3e42665e9ed957be6b53bc53b91ba.tar.gz",
+  "archive_sha256": "bcd6f50d98cc981aa507e3c23162f9c907fc8342f14ed4516ae1e14a6bd37114",
+  "classification": "LOCAL_FIXTURE",
+  "deployed": false,
+  "private_key_transferred": false
+}
