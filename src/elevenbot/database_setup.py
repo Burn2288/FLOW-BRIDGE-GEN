@@ -56,7 +56,11 @@ async def provision(host,port,admin_user,admin_password,database,folder):
                 await c.execute(f'GRANT USAGE ON SCHEMA public TO {identifier(runtime)}')
                 await c.execute(f'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO {identifier(runtime)}')
                 await c.execute(f'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE,SELECT ON SEQUENCES TO {identifier(runtime)}')
-            await migrate(owner_pool);state['migration_status']='APPLIED'
+            await migrate(owner_pool)
+            from .r1_runtime_acl import apply_runtime_acl
+            async with owner_pool.acquire() as c:
+                await apply_runtime_acl(c,runtime)
+            state['migration_status']='APPLIED'
         finally:await owner_pool.close()
         connection=await asyncpg.connect(runtime_dsn)
         try:

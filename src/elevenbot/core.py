@@ -30,6 +30,11 @@ class Service:
     async def identity(self,external,platform='telegram',*,referral_code=None,connection=None):
         from .admission import is_admitted
         async def materialize(c):
+            existing=await c.fetchval('SELECT user_id FROM identities WHERE platform=$1 AND external_id=$2',platform,external)
+            if existing is not None:
+                if not await is_admitted(c,self.cfg,external,platform):
+                    raise Rejected('Доступ к закрытому пилоту ограничен.')
+                return existing
             await c.execute('SELECT r1_lock_identity()')
             if not await is_admitted(c,self.cfg,external,platform):
                 raise Rejected('Доступ к закрытому пилоту ограничен.')

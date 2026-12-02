@@ -126,6 +126,11 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         async with pool.acquire() as conn, conn.transaction():
             from elevenbot.admission import is_admitted
             from elevenbot.admin_authority import current_capabilities
+            # No shared admission lock may precede a new-identity writer lock:
+            # two concurrent signed first logins would otherwise upgrade-deadlock.
+            known=await conn.fetchval("SELECT user_id FROM identities WHERE platform='telegram' AND external_id=$1",external)
+            if known is None and body.get('terms_version') == CURRENT_VERSION:
+                await conn.execute('SELECT r1_lock_identity()')
             if not await is_admitted(conn, cfg, external):
                 raise web.HTTPForbidden(text='Доступ к закрытому пилоту ограничен.')
             user = await conn.fetchval(

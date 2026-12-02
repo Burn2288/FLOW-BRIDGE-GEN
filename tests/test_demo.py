@@ -1,3 +1,4 @@
+from test_aggregate import explicit_demo_identity
 import asyncio,uuid
 from types import SimpleNamespace
 import pytest

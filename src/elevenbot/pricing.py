@@ -351,6 +351,8 @@ class Pricing:
     async def confirm_once(self, user, quote_id, update_id, prepare, *, live_wallet, validate, track_interaction):
         async with self.pool.acquire() as conn:
             await self.service.authorize(conn, user)
+            if await conn.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'):
+                raise Rejected('Запуск временно остановлен.')
             raw = await conn.fetchval("""
                 SELECT request::text FROM task_price_quotes WHERE id=$1 AND user_id=$2 AND state='pending'
                 """, quote_id, user)
@@ -362,6 +364,8 @@ class Pricing:
         cost = await self.cost(request)
         async with self.pool.acquire() as conn, conn.transaction():
             await self.service.authorize(conn, user)
+            if await conn.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'):
+                raise Rejected('Запуск временно остановлен.')
             await conn.execute('SELECT pg_advisory_xact_lock($1::bigint)', POLICY_LOCK)
             row = await conn.fetchrow("""
                 SELECT price::text,expires_at<=clock_timestamp() AS expired

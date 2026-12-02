@@ -6,6 +6,7 @@ from uuid import uuid4
 from aiohttp.test_utils import TestClient, TestServer
 
 from elevenbot.support_tickets import SupportTickets
+from elevenbot.admin_authority import mutate_admin, current_capabilities
 from elevenbot.telegram import TelegramApp
 from miniapp.backend.web import create_app
 from test_admin_access import event
@@ -13,15 +14,18 @@ from test_ft022_referrals import signed_start
 from test_ui import Bot
 
 
-async def _role(pool, actor, role):
-    await pool.execute("""
-        INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-        VALUES($1,$1,$2,'synthetic operator fixture')
-    """, actor, role)
+USER = {'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}
+ADMIN = {'Host':'admin.flowgen.jcmir.ru','Origin':'https://admin.flowgen.jcmir.ru'}
+
+
+async def _approved(pool, owner, enabled, revision):
+    async with pool.acquire() as conn:
+        return await mutate_admin(conn,actor=owner,telegram_id=102,enabled=enabled,
+            expected_revision=revision,operation_id=uuid4(),reason='synthetic operator approval')
 
 
 async def test_operator_lists_details_and_financial_findings(env, confirmed_credit):
-    pool, cfg, service, actor = env
+    pool, cfg, service, owner = env
     cfg = replace(cfg, token='fixture', access_mode='private', admin_ids=(100,), pilot_user_ids=(101,))
     user = await service.identity(101)
     await service.accept(user)
@@ -34,16 +38,24 @@ async def test_operator_lists_details_and_financial_findings(env, confirmed_cred
         await conn.execute('ALTER TABLE wallets DISABLE TRIGGER wallet_consistent')
         await conn.execute("UPDATE wallets SET available=available+1 WHERE user_id=$1 AND mode='live'", user)
         await conn.execute('ALTER TABLE wallets ENABLE TRIGGER wallet_consistent')
-    await _role(pool,actor,'READ_ONLY_ADMIN')
+    actor = await service.identity(102)
+    await service.accept(actor)
+    await pool.execute("""INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
+        VALUES($1,$2,'READ_ONLY_ADMIN','legacy cannot promote')""",actor,owner)
+    async with pool.acquire() as conn:
+        assert await current_capabilities(conn,actor) is None
+    await _approved(pool,owner,True,0)
 
-    async with TestClient(TestServer(create_app(pool,cfg))) as client:
-        async def login(external):
-            response = await client.post('/api/v1/session', json={
-                'initData': signed_start(cfg.token,external,'operator-object-fixture')})
+    async with TestClient(TestServer(create_app(pool,cfg)), headers=ADMIN) as client:
+        async def login(external, *, admin=False):
+            origin = ADMIN if admin else USER
+            response = await client.post('/api/v1/session',headers=origin,json={
+                'initData': signed_start(cfg.token,external,'operator-object-fixture-'+str(admin))})
             assert response.status == 200
-            return {'Authorization':'Bearer '+(await response.json())['token']}
+            return {**origin,'Authorization':'Bearer '+(await response.json())['token']}
 
-        owner_headers = await login(100)
+        owner_headers = await login(102,admin=True)
+        operator_user = await login(102)
         outsider_headers = await login(101)
         base = '/api/v1/admin/objects/'
         assert (await client.get(base+'users')).status == 401
@@ -75,13 +87,13 @@ async def test_operator_lists_details_and_financial_findings(env, confirmed_cred
         assert payment_row['amount']=='100' and payment_row['credits']=='250'
         incident = await (await client.get(base+'incidents',params={'id':'legacy:'+str(job)},headers=owner_headers)).json()
         assert incident['kind']=='overdue_job'
-        await _role(pool,actor,None)
+        await _approved(pool,owner,False,1)
         assert (await client.get(base+'users', headers=owner_headers)).status == 403
-        assert (await client.get('/api/v1/wallet', headers=owner_headers)).status == 200
+        assert (await client.get('/api/v1/wallet', headers=operator_user)).status == 200
 
 
 async def test_telegram_operator_picks_object_and_replies_using_current_role(env):
-    pool, cfg, service, actor = env
+    pool, cfg, service, owner = env
     cfg = replace(cfg, access_mode='private', admin_ids=(100,), pilot_user_ids=(101,))
     user = await service.identity(101)
     await service.accept(user)
@@ -91,26 +103,28 @@ async def test_telegram_operator_picks_object_and_replies_using_current_role(env
     app = TelegramApp(pool,cfg,bot)
 
     async def click(number, callback):
-        source = (await app.navigation.read(100)).active_id
-        await app.handle(event(number,callback=callback,source_message_id=source))
+        source = (await app.navigation.read(102)).active_id
+        await app.handle(event(number,callback=callback,source_message_id=source,chat=102))
 
-    await _role(pool,actor,'OWNER_ADMIN')
-    await app.handle(event(1010,'/operations'))
+    actor = await service.identity(102)
+    await service.accept(actor)
+    await _approved(pool,owner,True,0)
+    await app.handle(event(1010,'/operations',chat=102))
     assert 'Обзор операций' in bot.sent[-1][0]
     await click(1011,'opobjects:users:0')
     assert bot.sent[-1][0]=='Пользователи'
     callback=bot.sent[-1][1].inline_keyboard[0][0].callback_data
     await click(1012,callback)
     assert 'Заблокирован: нет' in bot.sent[-1][0]
-    await app.handle(event(1013,'/operator_support'))
+    await app.handle(event(1013,'/operator_support',chat=102))
     callback=bot.sent[-1][1].inline_keyboard[0][0].callback_data
     await click(1014,callback)
     assert 'Synthetic owner request' in bot.sent[-1][0]
-    await app.handle(event(1015,'/operator_reply '+str(ticket['id'])+' Synthetic reply'))
+    await app.handle(event(1015,'/operator_reply '+str(ticket['id'])+' Synthetic reply',chat=102))
     assert 'Synthetic reply' in bot.sent[-1][0]
     assert (await support.read(101,ticket['id']))['status']=='answered'
-    await _role(pool,actor,None)
-    await app.handle(event(1016,'/operator_reply '+str(ticket['id'])+' Another reply'))
+    await _approved(pool,owner,False,1)
+    await app.handle(event(1016,'/operator_reply '+str(ticket['id'])+' Another reply',chat=102))
     assert 'Ответ оператора недоступен' in bot.sent[-1][0]
     assert await pool.fetchval('SELECT count(*) FROM support_operator_replies') == 1
 

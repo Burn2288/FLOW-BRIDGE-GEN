@@ -122,8 +122,13 @@ async def test_funded_regular_user_with_one_config(env, monkeypatch, tmp_path, d
         await press(callback='history:0',target=restarted)
         assert '600 кредитов' in bot.sent[-1][0]
         await press(callback=route('image:'),target=restarted)
-        assert bot.send_photo.await_count==2
-        assert all(call.args[1].data == MOCK_IMAGE for call in bot.send_photo.await_args_list)
+        # The approved home menu now includes the preserved welcome banner.
+        banner_calls = [call for call in bot.send_photo.await_args_list
+                        if call.args[1].filename == 'welcome.png']
+        image_calls = [call for call in bot.send_photo.await_args_list
+                       if call.args[1].filename != 'welcome.png']
+        assert len(banner_calls) == 1 and len(image_calls) == 2
+        assert all(call.args[1].data == MOCK_IMAGE for call in image_calls)
         stored = await pool.fetchval("SELECT image FROM image_works WHERE user_id=$1", user)
         expected = hashlib.sha256(MOCK_IMAGE).digest()
         assert hashlib.sha256(stored).digest() == expected

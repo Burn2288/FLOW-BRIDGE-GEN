@@ -187,3 +187,35 @@ async def test_key_inventory_reaches_telegram_when_public_endpoints_fail(tmp_pat
     button = bot.sent[-1][1].inline_keyboard[0][0]
     await app.handle(event(callback=button.callback_data))
     assert bot.sent[-1][1].inline_keyboard[0][0].text == 'private-fixture-model'
+
+
+async def telegram_context(app, external, operation):
+    """Direct transport unit calls establish the same fresh DB UI context as handle.
+
+    Domain services retain their own authority/identity locks. This helper never
+    grants roles from config or caches a prior decision.
+    """
+    from elevenbot.admin_authority import is_admin_telegram
+    enabled = await is_admin_telegram(app.pool, external) if app.pool is not None else False
+    token = app.request_admin.set((external, enabled))
+    try:
+        return await operation
+    finally:
+        app.request_admin.reset(token)
+
+
+async def callback(app, user, external, data, **kwargs):
+    return await telegram_context(app, external, app.callback(user, external, data, **kwargs))
+
+
+@pytest.fixture(autouse=True)
+def explicit_demo_identity(monkeypatch):
+    # Pure protocol mocks have no PostgreSQL; this is no production/native proof.
+    from elevenbot import admission
+    original=admission.is_admitted
+    async def decision(conn,cfg,external,platform='telegram'):
+        if conn is None:
+            return True
+        return await original(conn,cfg,external,platform)
+    monkeypatch.setattr(admission,'is_admitted',decision)
+    monkeypatch.setattr(DemoApp,'has_admin_session',lambda self,ext: ext==100)

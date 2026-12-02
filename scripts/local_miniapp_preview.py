@@ -9,13 +9,7 @@ import subprocess
 import tempfile
 
 from aiohttp import web
-from elevenbot.config import Config
-from miniapp.backend.web import create_app
-
-
-class NoDatabase:
-    async def fetchval(self, *_args):
-        raise RuntimeError('Preview has no database')
+from miniapp.backend.web import headers, WEB_ROOT
 
 
 @web.middleware
@@ -28,9 +22,26 @@ async def preview_guard(request, handler):
 
 
 def preview_app():
-    app = create_app(NoDatabase(), Config(token='local-preview-only', mode='mock',
-                                           payments_enabled=False, generation_enabled=False))
-    app.middlewares.insert(0, preview_guard)
+    # Deliberately static and database-free; production origin/session handling
+    # is not weakened to make an advertised localhost preview work.
+    app = web.Application(middlewares=[headers,preview_guard])
+    allowed={'index.html':('index.html','text/html'),
+             'app.js':('app.js','text/javascript'),
+             'shell.js':('shell.js','text/javascript'),
+             'style.css':('style.css','text/css'),
+             'darkflow-banner.png':('assets/darkflow-banner.png','image/png')}
+    async def asset(request):
+        name=request.match_info.get('asset','index.html')
+        if name not in allowed:raise web.HTTPNotFound()
+        path,mime=allowed[name]
+        return web.Response(body=await asyncio.to_thread((WEB_ROOT/path).read_bytes),content_type=mime)
+    async def health(request):
+        return web.json_response({'status':'unavailable','preview_only':True},status=503)
+    app.router.add_get('/',asset)
+    app.router.add_get('/assets/{asset}',asset)
+    app.router.add_get('/healthz',health)
+    # API routes do not exist: preview_guard always returns503 before routing.
+    app.router.add_route('*','/api/{path:.*}',health)
     return app
 
 

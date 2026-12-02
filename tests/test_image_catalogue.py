@@ -1,3 +1,4 @@
+from test_aggregate import callback, telegram_context
 """Check quality selection through the Telegram backend and HTTP request body."""
 
 from base64 import b64encode
@@ -47,14 +48,14 @@ async def test_gpt_image_quality_reaches_provider(funded_env, tmp_path, monkeypa
     params={'n':1} if quality is None else {'n':1,'quality':quality}
     await manual_tariff(app,user,model_id,operation,params)
     await app.pricing.set_rule(user,100,'clodex',model_id,'percent','25')
-    await app.show_store_model(100, catalogue, "image", 0, 0)
+    await telegram_context(app,100,app.show_store_model(100, catalogue, "image", 0, 0))
     _, markup = bot.sent[-1]
     prefix = f"srun:{catalogue['version']}:image:0:0"
     route = prefix if quality is None else f"{prefix}:high"
     actions = {button.callback_data: button for row in markup.inline_keyboard for button in row}
     assert (f"{prefix}:high" in actions) == (model_id == "gpt-image-2.5-sunburst")
     action = actions[route]
-    await app.callback(user, 100, action.callback_data)
+    await callback(app,user, 100, action.callback_data)
     context = await app.svc.aggregate_context(user)
     assert context.get("quality") == quality
     if quality is not None:
@@ -75,15 +76,15 @@ async def test_gpt_image_quality_reaches_provider(funded_env, tmp_path, monkeypa
             return await execute(*args, **kwargs, client=client)
 
         monkeypatch.setattr(interaction, "execute", execute_against_stub)
-        await app.interaction_input(user, 100, event("Баннер"), context)
+        await telegram_context(app,100,app.interaction_input(user, 100, event("Баннер"), context))
         assert not requests
         assert 'Ручная себестоимость: 100 токенов DarkFlow | Gen' in bot.sent[-1][0]
         assert "Наценка: 25" in bot.sent[-1][0]
         assert "Оценка: 125" in bot.sent[-1][0]
         confirm=bot.sent[-1][1].inline_keyboard[0][0].callback_data
-        await app.callback(user,100,confirm,request_id=2)
+        await callback(app,user,100,confirm,request_id=2)
         with pytest.raises(Rejected):
-            await app.callback(user,100,confirm,request_id=3)
+            await callback(app,user,100,confirm,request_id=3)
 
     expected = {"model": model_id, "prompt": "Баннер", "n": 1, "response_format": "b64_json"}
     if quality is not None:
@@ -91,8 +92,8 @@ async def test_gpt_image_quality_reaches_provider(funded_env, tmp_path, monkeypa
     assert requests == [expected]
     bot.send_photo.assert_awaited_once()
     assert bot.send_photo.await_args.args[1].data==png
-    await app.callback(user,100,'history:0')
-    await app.callback(user,100,bot.sent[-1][1].inline_keyboard[0][0].callback_data)
+    await callback(app,user,100,'history:0')
+    await callback(app,user,100,bot.sent[-1][1].inline_keyboard[0][0].callback_data)
     assert bot.send_photo.await_count==2 and bot.send_photo.await_args.args[1].data==png
 
 async def test_image_menu_blocks_old_launches_and_keeps_saved_work(env, tmp_path, monkeypatch):
@@ -124,10 +125,10 @@ async def test_image_menu_blocks_old_launches_and_keeps_saved_work(env, tmp_path
     bot = Bot()
     bot.send_photo = AsyncMock(return_value=SimpleNamespace(message_id=20))
     app = TelegramApp(pool, config, bot)
-    await app.callback(user, 100, "store")
+    await callback(app,user, 100, "store")
     _, menu = bot.sent[-1]
     image_section, = [b for row in menu.inline_keyboard for b in row if b.callback_data == "slist:current:image:0"]
-    await app.callback(user, 100, image_section.callback_data)
+    await callback(app,user, 100, image_section.callback_data)
     _, menu = bot.sent[-1]
     assert [b.text for row in menu.inline_keyboard for b in row if b.callback_data.startswith("smodel:")] == [
         "FLUX Schnell", "Sunburst",
@@ -138,11 +139,11 @@ async def test_image_menu_blocks_old_launches_and_keeps_saved_work(env, tmp_path
             continue
         for route in (f"srun:{version}:image:0:{index}", f"runmodel:{version}:{index}:{operation}"):
             with pytest.raises(Rejected):
-                await app.callback(user, 100, route)
+                await callback(app,user, 100, route)
         with pytest.raises(Rejected):
-            await app.interaction_input(user, 100, event("Old prompt"), {
+            await telegram_context(app,100,app.interaction_input(user, 100, event("Old prompt"), {
                 "interaction": operation, "model_id": model["id"], "history": [],
-            })
+            }))
     execute.assert_not_awaited()
     assert await pool.fetchval("SELECT count(*) FROM interaction_attempts") == 0
 
@@ -150,10 +151,10 @@ async def test_image_menu_blocks_old_launches_and_keeps_saved_work(env, tmp_path
     work_id = await service.save_image_work(
         user, 1001, "nano-banana-2", "Previous work", interaction.image_result(png),
     )
-    await app.callback(user, 100, "history:0")
+    await callback(app,user, 100, "history:0")
     _, menu = bot.sent[-1]
     open_button, = [b for row in menu.inline_keyboard for b in row if b.callback_data == f"image:{work_id}"]
-    await app.callback(user, 100, open_button.callback_data)
+    await callback(app,user, 100, open_button.callback_data)
     bot.send_photo.assert_awaited_once()
     assert bot.send_photo.await_args.args[1].data == png
     execute.assert_not_awaited()

@@ -1,5 +1,6 @@
 """Exercise Veo from Telegram through the documented HTTP routes and PostgreSQL."""
 
+from test_aggregate import callback as telegram_callback
 import asyncio
 from dataclasses import replace
 from decimal import Decimal
@@ -100,9 +101,9 @@ async def test_video_quote_confirmation_recovery_and_library(env, confirmed_cred
     assert requests == [('POST', '/v1/videos/estimate', expected)]
     assert await balance() == (1000,0)
     if mode=='cancel':
-        await app.callback(user,100,cancel)
+        await telegram_callback(app,user,100,cancel)
         with pytest.raises(Rejected):
-            await app.callback(user,100,confirmation,request_id=2)
+            await telegram_callback(app,user,100,confirmation,request_id=2)
         assert await balance() == (1000,0)
         assert not any(path=='/v1/videos' for _,path,_ in requests)
         assert not await pool.fetchval("SELECT count(*) FROM ledger WHERE kind='task_reserve'")
@@ -116,7 +117,7 @@ async def test_video_quote_confirmation_recovery_and_library(env, confirmed_cred
     assert (row['provider_id'], row['status']) == (task, 'polling')
     assert await balance() == (500,500)
     with pytest.raises(Rejected):
-        await app.callback(user,100,cancel)
+        await telegram_callback(app,user,100,cancel)
     assert await balance() == (500,500)
     assert await app.video.poll_one(bot)
     await app.progress.refresh()
@@ -149,7 +150,7 @@ async def test_video_quote_confirmation_recovery_and_library(env, confirmed_cred
     stranger = await service.identity(101)
     await service.accept(stranger)
     with pytest.raises(Rejected):
-        await restarted.callback(stranger, 101, work)
+        await telegram_callback(restarted,stranger, 101, work)
 
 
 @pytest.mark.parametrize('available', ['standard', 'fast'])
@@ -159,8 +160,8 @@ async def test_veo_shows_only_available_mode(env, tmp_path, available):
     catalogue(path, [available])
     bot = Bot()
     app = TelegramApp(pool, settings(cfg, path), bot)
-    await app.callback(user, 100, 'slist:current:video:0')
-    await app.callback(user, 100, button(bot, 'Veo 3.1'))
+    await telegram_callback(app,user, 100, 'slist:current:video:0')
+    await telegram_callback(app,user, 100, button(bot, 'Veo 3.1'))
     labels = [key.text for row in bot.sent[-1][1].inline_keyboard for key in row]
     assert labels == [MODES[available][2], '← К списку моделей']
 
@@ -218,7 +219,7 @@ async def test_non_veo_video_admission_launch_and_revoke(funded_env, tmp_path, v
     await app.pricing.set_rate(user,100,'USD','1000')
     args=['clodex',supported,'video']
 
-    await app.callback(user,100,'slist:current:video:0')
+    await telegram_callback(app,user,100,'slist:current:video:0')
     assert titles[supported] not in routes(bot)
     with pytest.raises(Rejected,match='не подключён маршрут запуска'):
         await app.models.command(user,100,'/admit',['clodex',unsupported,'video'])
@@ -227,34 +228,34 @@ async def test_non_veo_video_admission_launch_and_revoke(funded_env, tmp_path, v
     await app.models.command(user,100,'/admit',args)
     assert titles[supported] in bot.sent[-1][0] and '400' in bot.sent[-1][0]
     assert titles[unsupported] not in bot.sent[-1][0]
-    await app.callback(user,100,'slist:current:video:0')
+    await telegram_callback(app,user,100,'slist:current:video:0')
     card=routes(bot)[titles[supported]]
-    await app.callback(user,100,card)
+    await telegram_callback(app,user,100,card)
     start=routes(bot)['🎬 Генерировать видео']
-    await app.callback(user,100,start)
+    await telegram_callback(app,user,100,start)
     await app.handle(event('Fixture prompt'))
     confirm=routes(bot)['Генерировать']
     assert not any(path=='/v1/videos' for _,path,_ in requests)
-    await app.callback(user,100,confirm,request_id=2)
+    await telegram_callback(app,user,100,confirm,request_id=2)
     with pytest.raises(Rejected):
-        await app.callback(user,100,confirm,request_id=3)
+        await telegram_callback(app,user,100,confirm,request_id=3)
     expected={'model':supported,'prompt':'Fixture prompt','duration':4,'resolution':'720p','aspect_ratio':'16:9'}
     assert [r for r in requests if r[1]=='/v1/videos']==[('POST','/v1/videos',expected)]
     assert await app.video.poll_one(bot)
     assert bot.send_video.await_args.args[1].data==video
 
-    await app.callback(user,100,start)
+    await telegram_callback(app,user,100,start)
     await app.handle(event('Second prompt'))
     stale_confirm=routes(bot)['Генерировать']
     await app.models.command(user,100,'/revoke',args)
     assert titles[supported] not in bot.sent[-1][0]
     assert not await pool.fetchval('SELECT 1 FROM approved_models WHERE model_id=$1',supported)
-    await app.callback(user,100,'slist:current:video:0')
+    await telegram_callback(app,user,100,'slist:current:video:0')
     assert titles[supported] not in routes(bot)
     for stale in (card,start,stale_confirm):
         with pytest.raises(Rejected):
-            await app.callback(user,100,stale,request_id=4)
+            await telegram_callback(app,user,100,stale,request_id=4)
     assert [r for r in requests if r[1]=='/v1/videos']==[('POST','/v1/videos',expected)]
-    await app.callback(user,100,'history:0')
-    await app.callback(user,100,routes(bot)['Открыть работу №1'])
+    await telegram_callback(app,user,100,'history:0')
+    await telegram_callback(app,user,100,routes(bot)['Открыть работу №1'])
     assert bot.send_video.await_count==2 and bot.send_video.await_args.args[1].data==video

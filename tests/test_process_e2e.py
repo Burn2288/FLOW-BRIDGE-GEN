@@ -24,6 +24,8 @@ async def test_bot_worker_process_mock_e2e(env,runtime_role):
         role='process_runtime_'+uuid.uuid4().hex
         secret='isolated-test-only'
         await pool.execute(f"CREATE ROLE {role} LOGIN PASSWORD '{secret}' NOSUPERUSER NOCREATEDB NOCREATEROLE")
+        # R1 security-definer entry points are granted only to the application role.
+        await pool.execute(f'GRANT elevenbot_app TO {role}')
         await pool.execute(f'GRANT USAGE ON SCHEMA {schema} TO {role}')
         await pool.execute(f'GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA {schema} TO {role}')
         await pool.execute(f'GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA {schema} TO {role}')
@@ -78,12 +80,22 @@ async def test_bot_worker_process_mock_e2e(env,runtime_role):
     async def wait_for(check, message):
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline:
-            assert all(p.returncode is None for p in processes), 'Executable process stopped'
+            stopped = [p for p in processes if p.returncode is not None]
+            if stopped:
+                diagnostics = [(await p.stderr.read()).decode(errors='replace')[-4000:] for p in stopped]
+                raise AssertionError('Synthetic executable process stopped: '+repr(diagnostics))
             result = await check()
             if result:
                 return result
             await asyncio.sleep(.1)
-        raise AssertionError(message)
+        # Surface synthetic subprocess diagnostics instead of a silent timeout.
+        diagnostics=[]
+        for process in processes:
+            if process.returncode is None:
+                process.terminate()
+            stdout,stderr=await asyncio.wait_for(process.communicate(),5)
+            diagnostics.append((stdout+stderr).decode(errors='replace')[-6000:].replace(config['TELEGRAM_BOT_TOKEN'],'<fixture-bot-token>'))
+        raise AssertionError(message+': '+repr(diagnostics))
 
     try:
         gateway = await start('bot')
@@ -112,7 +124,7 @@ async def test_bot_worker_process_mock_e2e(env,runtime_role):
         artifact = Path(cfg.storage / row['storage_key']).read_bytes()
         stranger = await s.identity(101)
         await s.accept(stranger)
-        async with TestClient(TestServer(create_app(pool, replace(cfg, token='fixture')))) as client:
+        async with TestClient(TestServer(create_app(pool, replace(cfg, token='fixture'))), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
             async def headers(external):
                 session = await client.post('/api/v1/session', json={'initData': signed('fixture', external)})
                 assert session.status == 200

@@ -105,3 +105,73 @@ async def test_pending_admin_first_signed_login_materializes_only_after_consent(
         data=(await accepted.json())['data'];assert data['actor']['admin'] and not data['actor']['protected_owner']
         assert await pool.fetchval("SELECT count(*) FROM identities WHERE external_id=103")==1
         assert (await client.post('/api/v1/session',headers=ADMIN,json=body|{'terms_version':'1'})).status==409
+
+async def test_concurrent_first_signed_logins_do_not_upgrade_deadlock(uninitialized_env):
+    pool,cfg,a,b,c=await prepare(uninitialized_env)
+    from elevenbot.admission_store import mutate_pilot
+    async with pool.acquire() as conn:
+        await mutate_pilot(conn,actor=a,telegram_id=103,enabled=True,expected_revision=0,operation_id=uuid4(),reason='synthetic first login')
+        await mutate_pilot(conn,actor=a,telegram_id=104,enabled=True,expected_revision=1,operation_id=uuid4(),reason='synthetic first login')
+    async with TestClient(TestServer(create_app(pool,cfg))) as one,TestClient(TestServer(create_app(pool,cfg))) as two:
+        async def exchange(client,external):
+            return await client.post('/api/v1/session',headers=USER,json={'launch_proof':signed_start(cfg.token,external,str(uuid4())),
+                'requested_scope':'user','origin':USER['Origin'],'terms_version':'1'})
+        responses=await asyncio.wait_for(asyncio.gather(exchange(one,103),exchange(two,104)),5)
+        assert [r.status for r in responses]==[201,201]
+        assert await pool.fetchval('SELECT count(*) FROM identities WHERE external_id IN (103,104)')==2
+
+async def test_owner_financial_review_keeps_admin_but_halts_new_economic_actions(env):
+    from types import SimpleNamespace
+    from elevenbot.core import Rejected
+    from elevenbot.admin_authority import current_capabilities
+    from elevenbot.task_launch import TaskLaunch
+    from elevenbot.pricing import Request
+    from test_platega_db import setup,REMOTE
+    payments,remote,payment,owner=await setup(env)
+    await payments.sync(REMOTE)
+    remote.state='DISPUTED'
+    await payments.sync(REMOTE)
+    pool,cfg,svc,_=env
+    async with pool.acquire() as conn,conn.transaction():
+        assert not await conn.fetchval('SELECT blocked FROM users WHERE id=$1',owner)
+        assert (await current_capabilities(conn,owner))['protected_owner']
+        assert await conn.fetchval('SELECT halted FROM settings WHERE id=1')
+        assert await conn.fetchval('SELECT status FROM payments WHERE id=$1',payment)=='review'
+        assert await conn.fetchval("SELECT count(*) FROM audit_events WHERE target=$1 AND action='financial_review_protected_admin_retained'",payment)==1
+        with pytest.raises(Rejected):
+            await svc.reserve_interaction_on(conn,owner,991234,unlimited=True)
+        assert await conn.fetchval('SELECT count(*) FROM interaction_attempts WHERE update_id=991234')==0
+    assert not await svc.precheckout(owner,str(payment),100,'RUB')
+
+async def test_halt_blocks_no_interaction_confirmation_and_new_topup(env):
+    from dataclasses import replace
+    from elevenbot.core import Rejected
+    from elevenbot.pricing import Pricing,Request
+    from test_task_refusal import Price
+    from elevenbot.topups import Topups
+    pool,cfg,svc,owner=env
+    pricing=Pricing(pool,replace(cfg,access_mode='private'),adapters={'fixture':Price()})
+    await pool.execute('UPDATE settings SET halted=true WHERE id=1')
+    with pytest.raises(Rejected,match='остановлен'):
+        await pricing.confirm(owner,uuid4(),991245,lambda *args:None,track_interaction=False)
+    topups=Topups(pool,replace(cfg,topup_mode='test',access_mode='private'))
+    with pytest.raises(Rejected,match='остановлено'):
+        await topups.quote(owner,100,100,'abcdef123456',test_session=True)
+    assert await pool.fetchval('SELECT count(*) FROM payments')==0
+
+async def test_revoked_admin_cannot_mutate_legacy_broadcast_draft(uninitialized_env):
+    from elevenbot.broadcasts import Broadcasts
+    from elevenbot.admin_authority import mutate_admin
+    from elevenbot.core import Rejected
+    pool,cfg,a,b,c=await prepare(uninitialized_env)
+    queue=Broadcasts(pool)
+    draft=await queue.draft(101)
+    before=dict(await pool.fetchrow('SELECT * FROM telegram_broadcasts WHERE id=$1',draft['id']))
+    async with pool.acquire() as conn:
+        await mutate_admin(conn,actor=a,telegram_id=101,enabled=False,expected_revision=0,operation_id=uuid4(),reason='synthetic revoke')
+    with pytest.raises(Rejected):
+        await queue.replace(101,draft['id'],draft['revision'])
+    with pytest.raises(Rejected):
+        await queue.confirm(101,draft['id'],draft['revision'])
+    assert dict(await pool.fetchrow('SELECT * FROM telegram_broadcasts WHERE id=$1',draft['id']))==before
+    assert await pool.fetchval('SELECT count(*) FROM telegram_broadcast_deliveries')==0

@@ -42,10 +42,12 @@ async def test_http_lists_all_types_from_existing_history(monkeypatch):
     rows = [{'id': UUID(int=i), 'kind': kind, 'model_id': 'mock', 'status': 'succeeded',
              'file_available': True, 'price': None, 'created_at': datetime(2026, 1, 1, tzinfo=timezone.utc)}
             for i, kind in enumerate(('image', 'audio', 'video', 'chat'), 1)]
+    # Projection-only fake explicitly supplies the already-authorized admission seam.
+    monkeypatch.setattr('elevenbot.admission.is_admitted', AsyncMock(return_value=True))
     monkeypatch.setattr(Service, 'authorize', AsyncMock())
     history = AsyncMock(return_value=rows)
     monkeypatch.setattr(Service, 'history', history)
-    async with TestClient(TestServer(create_app(Pool(), Config(token='fixture')))) as client:
+    async with TestClient(TestServer(create_app(Pool(), Config(token='fixture'))), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         response = await client.get('/api/v1/works', headers={'Authorization': 'Bearer ' + 'x' * 43})
         assert response.status == 200
         result = (await response.json())['works']

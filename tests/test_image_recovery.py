@@ -64,6 +64,9 @@ async def test_saved_image_reopens_after_send_photo_failure_and_restart(env, tmp
     async def telegram(request):
         method = request.match_info["method"].lower()
         form = await request.post()
+        if method == "setchatmenubutton":
+            assert json.loads(form["menu_button"])["type"]=="commands"
+            return web.json_response({"ok": True, "result": True})
         if method == "getupdates":
             offset = int(form.get("offset", "0"))
             pending = [update for update in updates if update["update_id"] >= offset]
@@ -171,8 +174,8 @@ async def test_saved_image_reopens_after_send_photo_failure_and_restart(env, tmp
 
     async def generate(process, prompt, *, return_to_menu=False):
         if return_to_menu:
-            await send_update(process, text="/menu")
-        await send_update(process, button="Агрегатор 1")
+            await send_update(process, text="/aggregators")
+        await send_update(process, button="CLODEX")
         await send_update(process, button="🎆 Генерировать изображение")
         await send_update(process, button="Image fixture")
         await send_update(process, button=STORE_SECTIONS["image"][0])
@@ -188,7 +191,7 @@ async def test_saved_image_reopens_after_send_photo_failure_and_restart(env, tmp
         )]
         async with gateway("before-restart") as first:
             await send_update(first, text="/start")
-            await send_update(first, text="/menu")
+            await send_update(first, text="/aggregators")
             generated = []
             for index in range(3):
                 image = await generate(first, f"Draw fixture {index + 1}", return_to_menu=index > 0)
@@ -208,7 +211,7 @@ async def test_saved_image_reopens_after_send_photo_failure_and_restart(env, tmp
 
         async with gateway("after-restart") as second:
             assert second.pid != first.pid
-            await send_update(second, text="/menu")
+            await send_update(second, text="/aggregators")
             await send_update(second, button="📁 Мои работы")
             await send_update(second, button="Открыть работу №1")
             assert len(uploads) == 4

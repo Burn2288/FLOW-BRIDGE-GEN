@@ -179,7 +179,8 @@ class PlategaPayments:
                         await c.execute("UPDATE payments SET status='refunded' WHERE id=$1",p)
                     elif status in ('DISPUTED','PARTIALLY_REFUNDED','CHARGEBACKED') or (status=='CANCELED' and credited):
                         await c.execute("UPDATE payments SET status='review' WHERE id=$1 AND status NOT IN ('refunded','refunding')",p)
-                        await c.execute('UPDATE users SET blocked=true WHERE id=$1',row['user_id'])
+                        from .financial_review import block_review_subject
+                        await block_review_subject(c,row['user_id'],p)
                         await c.execute('UPDATE settings SET halted=true WHERE id=1')
                         await c.execute("INSERT INTO audit_events(action,target) VALUES('platega_review',$1)",p)
                     # PENDING/CANCELED never mint credits, and do not undo prior confirmed funds.

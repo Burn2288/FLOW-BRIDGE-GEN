@@ -591,7 +591,8 @@ class TelegramApp:
                 if p and p['status']=='refunding':await self.svc.complete_refund(p['id'])
                 elif p and p['status']!='refunded':
                     async with self.pool.acquire() as c,c.transaction():
-                        await c.execute('UPDATE users SET blocked=true WHERE id=$1',u)
+                        from .financial_review import block_review_subject
+                        await block_review_subject(c,u,p['id'])
                         await c.execute("UPDATE payments SET status='review' WHERE id=$1",p['id'])
                         await c.execute('UPDATE settings SET halted=true WHERE id=1')
                 return

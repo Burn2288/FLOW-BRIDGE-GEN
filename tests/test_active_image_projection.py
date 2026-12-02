@@ -26,7 +26,8 @@ async def test_active_image_is_owned_and_transitions_to_saved_work(env):
     assert (await get_timeline(pool, service, owner, 'image', 'image-job:93311'))['status'] == 'queued'
     with pytest.raises(Rejected):
         await get_timeline(pool, service, other, 'image', 'image-job:93311')
-    async with TestClient(TestServer(create_app(pool, replace(cfg, token='fixture')))) as client:
+    async with TestClient(TestServer(create_app(pool, replace(cfg, token='fixture'))), headers={
+        'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         login = await client.post('/api/v1/session', json={'initData': signed('fixture', 100)})
         foreign = await client.post('/api/v1/session', json={'initData': signed('fixture', 101)})
         assert login.status == foreign.status == 200

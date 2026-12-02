@@ -57,6 +57,11 @@ class Broadcasts:
     def __init__(self, pool):
         self.pool = pool
 
+    async def require_actor(self,conn,chat):
+        from .admin_authority import is_admin_telegram
+        if not await is_admin_telegram(conn,chat):
+            raise Rejected('Действие доступно только администратору.')
+
     async def observe_private(self, chat):
         await self.pool.execute("""
             UPDATE identities SET telegram_private=true
@@ -71,6 +76,7 @@ class Broadcasts:
 
     async def draft(self, chat):
         async with self.pool.acquire() as conn, conn.transaction():
+            await self.require_actor(conn,chat)
             await conn.execute("""
                 INSERT INTO telegram_broadcasts(id,owner_chat) VALUES($1,$2)
                 ON CONFLICT(owner_chat) WHERE state='draft' DO NOTHING
@@ -88,56 +94,63 @@ class Broadcasts:
         return row
 
     async def replace(self, chat, id, revision):
-        row = await self.pool.fetchrow("""
-            UPDATE telegram_broadcasts SET awaiting_post=true,revision=revision+1,
-                audience=NULL,expected_count=NULL
-            WHERE id=$1 AND owner_chat=$2 AND revision=$3 AND state='draft' RETURNING *
-            """, id, chat, revision)
-        if not row:
-            raise Rejected(STALE)
-        return row
+        async with self.pool.acquire() as conn,conn.transaction():
+            await self.require_actor(conn,chat)
+            row = await conn.fetchrow("""
+                UPDATE telegram_broadcasts SET awaiting_post=true,revision=revision+1,
+                    audience=NULL,expected_count=NULL
+                WHERE id=$1 AND owner_chat=$2 AND revision=$3 AND state='draft' RETURNING *
+                """, id, chat, revision)
+            if not row:
+                raise Rejected(STALE)
+            return row
 
     async def save_post(self, chat, id, revision, message):
-        if not message:
-            raise Rejected('Пришлите сообщение с текстом или вложением.')
-        if message.media_group_id:
-            raise Rejected('Пришлите один файл отдельным сообщением. Альбомы пока не поддерживаются.')
-        # Telegram also exposes an animation as a document for older clients.
-        kind = next((kind for kind in MEDIA if getattr(message, kind)), None)
-        file_id = None
-        if kind:
-            media = message.photo[-1] if kind == 'photo' else getattr(message, kind)
-            file_id = media.file_id
-            body, entities = message.caption, message.caption_entities
-        else:
-            body, entities = message.text, message.entities
-            if not body or not body.strip():
-                raise Rejected('Пришлите текст, фото, видео, GIF, аудио, голосовое, файл, стикер или кружок.')
-        row = await self.pool.fetchrow("""
-            UPDATE telegram_broadcasts SET body=$4,media_file_id=$5,entities=$6::jsonb,awaiting_post=false,
-                media_kind=$7,media_spoiler=$8,caption_above_media=$9,
-                revision=revision+1,audience=NULL,expected_count=NULL
-            WHERE id=$1 AND owner_chat=$2 AND revision=$3 AND state='draft' AND awaiting_post RETURNING *
-            """, id, chat, revision, body, file_id,
-            json.dumps([entity.model_dump(mode='json', exclude_none=True) for entity in (entities or ())]),
-            kind, bool(message.has_media_spoiler), bool(message.show_caption_above_media))
-        if not row:
-            raise Rejected(STALE)
-        return row
+        async with self.pool.acquire() as conn,conn.transaction():
+            await self.require_actor(conn,chat)
+            if not message:
+                raise Rejected('Пришлите сообщение с текстом или вложением.')
+            if message.media_group_id:
+                raise Rejected('Пришлите один файл отдельным сообщением. Альбомы пока не поддерживаются.')
+            # Telegram also exposes an animation as a document for older clients.
+            kind = next((kind for kind in MEDIA if getattr(message, kind)), None)
+            file_id = None
+            if kind:
+                media = message.photo[-1] if kind == 'photo' else getattr(message, kind)
+                file_id = media.file_id
+                body, entities = message.caption, message.caption_entities
+            else:
+                body, entities = message.text, message.entities
+                if not body or not body.strip():
+                    raise Rejected('Пришлите текст, фото, видео, GIF, аудио, голосовое, файл, стикер или кружок.')
+            row = await conn.fetchrow("""
+                UPDATE telegram_broadcasts SET body=$4,media_file_id=$5,entities=$6::jsonb,awaiting_post=false,
+                    media_kind=$7,media_spoiler=$8,caption_above_media=$9,
+                    revision=revision+1,audience=NULL,expected_count=NULL
+                WHERE id=$1 AND owner_chat=$2 AND revision=$3 AND state='draft' AND awaiting_post RETURNING *
+                """, id, chat, revision, body, file_id,
+                json.dumps([entity.model_dump(mode='json', exclude_none=True) for entity in (entities or ())]),
+                kind, bool(message.has_media_spoiler), bool(message.show_caption_above_media))
+            if not row:
+                raise Rejected(STALE)
+            return row
 
     async def select_audience(self, chat, id, revision, audience):
-        row = await self.pool.fetchrow(f"""
-            UPDATE telegram_broadcasts SET audience=$1,revision=revision+1,
-                expected_count=(SELECT count(*) FROM ({RECIPIENTS}) recipients)
-            WHERE id=$3 AND owner_chat=$2 AND revision=$4 AND state='draft' AND NOT awaiting_post
-            RETURNING *
-            """, audience, chat, id, revision)
-        if not row:
-            raise Rejected(STALE)
-        return row
+        async with self.pool.acquire() as conn,conn.transaction():
+            await self.require_actor(conn,chat)
+            row = await conn.fetchrow(f"""
+                UPDATE telegram_broadcasts SET audience=$1,revision=revision+1,
+                    expected_count=(SELECT count(*) FROM ({RECIPIENTS}) recipients)
+                WHERE id=$3 AND owner_chat=$2 AND revision=$4 AND state='draft' AND NOT awaiting_post
+                RETURNING *
+                """, audience, chat, id, revision)
+            if not row:
+                raise Rejected(STALE)
+            return row
 
     async def confirm(self, chat, id, revision):
         async with self.pool.acquire() as conn, conn.transaction():
+            await self.require_actor(conn,chat)
             row = await conn.fetchrow("""
                 SELECT * FROM telegram_broadcasts WHERE id=$1 AND owner_chat=$2 FOR UPDATE
                 """, id, chat)
@@ -163,15 +176,18 @@ class Broadcasts:
                 """, id)
 
     async def cancel(self, chat, id, revision):
-        cancelled = await self.pool.fetchval("""
-            UPDATE telegram_broadcasts SET state='cancelled'
-            WHERE id=$1 AND owner_chat=$2 AND revision=$3 AND state='draft' RETURNING true
-            """, id, chat, revision)
-        if not cancelled:
-            raise Rejected(STALE)
+        async with self.pool.acquire() as conn,conn.transaction():
+            await self.require_actor(conn,chat)
+            cancelled = await conn.fetchval("""
+                UPDATE telegram_broadcasts SET state='cancelled'
+                WHERE id=$1 AND owner_chat=$2 AND revision=$3 AND state='draft' RETURNING true
+                """, id, chat, revision)
+            if not cancelled:
+                raise Rejected(STALE)
 
     async def stop(self, chat, id):
         async with self.pool.acquire() as conn, conn.transaction():
+            await self.require_actor(conn,chat)
             row = await conn.fetchrow("""
                 SELECT state FROM telegram_broadcasts WHERE id=$1 AND owner_chat=$2 FOR UPDATE
                 """, id, chat)

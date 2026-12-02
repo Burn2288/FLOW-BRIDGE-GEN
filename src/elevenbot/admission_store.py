@@ -108,7 +108,10 @@ async def require_on(conn, telegram_id):
 
 async def shadow_compare(pool, config, telegram_id):
     """Return legacy decision and mismatch category; never enables DB policy."""
-    legacy = admitted(config, telegram_id)
+    # Historical comparison only, never consulted by live admission. Preserve
+    # the old env snapshot so the inert diagnostic remains reproducible.
+    legacy = (config.access_mode=='public' or telegram_id in config.admin_ids
+              or telegram_id in config.pilot_user_ids)
     try:
         async with pool.acquire() as conn, conn.transaction():
             shadow = await decide_on(conn, telegram_id)

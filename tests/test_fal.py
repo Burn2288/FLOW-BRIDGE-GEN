@@ -1,3 +1,4 @@
+from test_aggregate import callback as telegram_callback, telegram_context
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -111,11 +112,11 @@ async def test_fal_registered_pilot(env, outcome):
     async def screen():
         return bot.messages[(await app.navigation.read(100)).active_id]
 
-    await send(text='/menu')
-    assert routes(await screen())['Агрегатор 3']=='pentry:fal:0'
+    await send(text='/aggregators')
+    assert routes(await screen())['fal']=='pentry:fal:0'
     await send(callback='pentry:fal:0')
-    assert list(routes(await screen()))==['📁 Мои работы','← Агрегаторы']
-    assert not pages
+    assert list(routes(await screen()))==['📁 Мои работы','⚙️ Управление агрегатором','← Агрегаторы']
+    assert pages==[None,'second']  # current DB owner may inspect the provider immediately
     await send(text='/admin')
     await send(text=cfg.admin_password)
     assert 'fal' in routes(await screen())
@@ -143,6 +144,8 @@ async def test_fal_registered_pilot(env, outcome):
     await send(text='/admin')
     await send(text=cfg.admin_password)
     price=0.08
+    assert tuple(await pilot.balance(owner))==(100,0)
+    await pool.execute('UPDATE settings SET halted=false WHERE id=1')
     await send(callback=old)
     current=routes(await screen())['Генерировать']
     assert old!=current and '80 токенов' in (await screen())[1]
@@ -150,6 +153,8 @@ async def test_fal_registered_pilot(env, outcome):
     await send(callback=current)
     create=('POST','queue.fal.run',f'/{LYRIA}')
     assert requests.count(create)==0
+    # Re-enable the global halt after acceptance: settlement/recovery must finish.
+    await pool.execute('UPDATE settings SET halted=true WHERE id=1')
     job=await pool.fetchrow("SELECT id FROM clodex_music_jobs WHERE provider='fal'")
     row=(await app.svc.history(owner,music_providers=['fal']))[0]
     assert (row['id'],row['kind'],row['model_id'],row['status'])==(job['id'],'music:fal',LYRIA,'queued')
@@ -191,7 +196,10 @@ async def test_fal_registered_pilot(env, outcome):
         assert bot.audio[-1][0][1].data==mp3
         await send(text='/admin_logout')
         await send(text=MENU[1])
-        assert 'Работ пока нет' in (await screen())[1]
+        assert 'Результат сохранён' in (await screen())[1]
+        guest=await app.svc.identity(101)
+        await app.svc.accept(guest)
+        assert not await app.svc.history(guest,music_providers=['fal'])
     ledger=await pool.fetch('SELECT * FROM clodex_music_ledger ORDER BY kind')
     await app.svc.history(owner,music_providers=['fal'])
     assert await pool.fetch('SELECT * FROM clodex_music_ledger ORDER BY kind')==ledger

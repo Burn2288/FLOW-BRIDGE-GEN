@@ -80,7 +80,7 @@ async def test_first_entry(env, monkeypatch, scenario):
     await send(callback=offer)
     accept.assert_awaited_with(user, consent.CURRENT_VERSION)
     assert await agreed() == consent.CURRENT_VERSION
-    assert 'Выберите агрегатор.' in bot.sent[-1][0]
+    assert bot.sent[-1][0] == 'Добро пожаловать!\nВыберите раздел.'
     await send('/terms')
     await send('/privacy')
     assert [f.data for f in bot.documents[-2:]] == [docs[k].encode() for k in ('terms','privacy')]

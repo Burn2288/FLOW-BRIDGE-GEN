@@ -1,3 +1,4 @@
+from test_aggregate import callback as telegram_callback
 import asyncio
 from base64 import b64encode
 from dataclasses import replace
@@ -112,11 +113,11 @@ async def test_anymodel_video_confirmation_and_restart(funded_env,video,lose_res
         app=telegram.TelegramApp(pool,cfg,bot)
         app.anymodel_video=AnyModelVideoPilot(pool,cfg,api=api)
         app.pricing.adapters['anymodel']=AnyModelPricing(cfg.anymodel_key,api=api)
-        await app.callback(user,100,'am')
-        await app.callback(user,100,routes(bot)['🎬 Генерировать видео'])
-        await app.callback(user,100,routes(bot)[TITLE])
+        await telegram_callback(app,user,100,'am')
+        await telegram_callback(app,user,100,routes(bot)['🎬 Генерировать видео'])
+        await telegram_callback(app,user,100,routes(bot)[TITLE])
         assert not calls
-        await app.callback(user,100,routes(bot)['🎬 Генерировать видео'])
+        await telegram_callback(app,user,100,routes(bot)['🎬 Генерировать видео'])
         await app.handle(event('Blue square'))
         assert '4 с · 480p · 16:9' in bot.sent[-1][0] and '3\u202f200\u202f000' in bot.sent[-1][0]
         assert not calls
@@ -130,7 +131,7 @@ async def test_anymodel_video_confirmation_and_restart(funded_env,video,lose_res
         assert await pool.fetchval('SELECT count(*) FROM interaction_attempts')==1
         status_message=await pool.fetchval('SELECT message_id FROM task_progress')
         assert status_message and '⏳ Grok Imagine Video 1.5' in bot.sent[-1][0]
-        await app.callback(user,100,'home')
+        await telegram_callback(app,user,100,'home')
         assert status_message not in bot.deleted
         if lose_response:
             assert all(isinstance(r,Rejected) for r in results)
@@ -165,8 +166,8 @@ async def test_anymodel_video_confirmation_and_restart(funded_env,video,lose_res
     bot=Bot()
     bot.send_video=AsyncMock(return_value=SimpleNamespace(message_id=15))
     restarted=telegram.TelegramApp(pool,cfg,bot)
-    await restarted.callback(user,100,'history:0')
-    await restarted.callback(user,100,routes(bot)['Открыть работу №1'])
+    await telegram_callback(restarted,user,100,'history:0')
+    await telegram_callback(restarted,user,100,routes(bot)['Открыть работу №1'])
     assert bot.send_video.await_args.args[1].data==video
     assert await pool.fetchval('SELECT video FROM video_jobs')==video
 
@@ -182,12 +183,12 @@ async def test_anymodel_video_missing_price_keeps_launch_closed(env):
         app=telegram.TelegramApp(pool,cfg,Bot())
         app.anymodel_video=AnyModelVideoPilot(pool,cfg,api=AnyModelVideoProvider(cfg.anymodel_key,client=http))
         app.pricing.adapters['anymodel']=AnyModelPricing(cfg.anymodel_key,api=app.anymodel_video.api)
-        await app.callback(user,100,'amvideo:run')
+        await telegram_callback(app,user,100,'amvideo:run')
         await app.handle(event('Video'))
         assert 'Цена недоступна' in app.bot.sent[-1][0]
         guest=await app.svc.identity(101)
         await app.svc.accept(guest)
-        await app.callback(guest,101,'amvideo:detail')
+        await telegram_callback(app,guest,101,'amvideo:detail')
         assert 'Агрегатор 2' in app.bot.sent[-1][0]
 
 

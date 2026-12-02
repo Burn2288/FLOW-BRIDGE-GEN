@@ -39,7 +39,7 @@ async def test_ft010_telegram_consent_mock_library_and_owner(env):
     assert saved and saved['image'] == MOCK_IMAGE and adapter.submit_image.await_count == 1
     other = await service.identity(102)
     await service.accept(other, docs['version'])
-    async with TestClient(TestServer(create_app(pool, cfg))) as client:
+    async with TestClient(TestServer(create_app(pool, cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         own_login = await client.post('/api/v1/session', json={'initData': signed('fixture', 101)})
         other_login = await client.post('/api/v1/session', json={'initData': signed('fixture', 102)})
         assert own_login.status == other_login.status == 200

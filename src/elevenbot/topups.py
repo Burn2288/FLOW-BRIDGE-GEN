@@ -80,6 +80,8 @@ class Topups:
         merchant=uid(self.client.cfg.merchant) if self.client.cfg.merchant else UUID(int=0)
         async with self.pool.acquire() as conn,conn.transaction():
             await self.svc.authorize(conn,user)
+            if await conn.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'):
+                raise Rejected('Пополнение временно остановлено.')
             if self.cfg.topup_mode=='test':
                 from .admin_authority import current_capabilities
                 if await current_capabilities(conn,user) is None:
@@ -134,8 +136,14 @@ class Topups:
         if row['state']=='new' and row['expires_at']<=datetime.now(timezone.utc):
             await self.pool.execute("UPDATE topup_orders SET state='expired' WHERE payment_id=$1 AND state='new'",row['id'])
             return await self.owned(user,row['id'])
-        claimed=await self.pool.fetchval("""UPDATE topup_orders SET state='creating',next_check_at=now()+interval '1 minute'
-            WHERE payment_id=$1 AND state='new' AND expires_at>now() RETURNING payment_id""",row['id'])
+        if row['state']!='new':
+            return row  # Already submitted: observation/reconciliation, never redispatch.
+        async with self.pool.acquire() as conn,conn.transaction():
+            await self.svc.authorize(conn,user)
+            if await conn.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'):
+                raise Rejected('Пополнение временно остановлено.')
+            claimed=await conn.fetchval("""UPDATE topup_orders SET state='creating',next_check_at=now()+interval '1 minute'
+                WHERE payment_id=$1 AND state='new' AND expires_at>now() RETURNING payment_id""",row['id'])
         if claimed:
             try:
                 remote,url,expires=await self.client.checkout(row['id'],row['chat_id'],row['amount'])

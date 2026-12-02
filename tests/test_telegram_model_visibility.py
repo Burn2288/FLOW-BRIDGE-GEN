@@ -7,7 +7,9 @@ from test_ui import Bot
 
 
 async def test_telegram_model_visibility_uses_preview_cas_and_current_authority(env):
-    pool, cfg, _, actor = env
+    pool, cfg, svc, owner = env
+    actor=await svc.identity(102)
+    await svc.accept(actor)
     bot = Bot()
     app = TelegramApp(pool, cfg, bot)
     key = ('clodex', 'flux-schnell', 'images.generate')
@@ -18,25 +20,25 @@ async def test_telegram_model_visibility_uses_preview_cas_and_current_authority(
             'SELECT visibility FROM approved_models WHERE (provider,model_id,operation)=($1,$2,$3)', *key)
 
     async def preview(number, action):
-        await app.handle(event(number, f'{command} {action}'))
+        await app.handle(event(number, f'{command} {action}',chat=102))
         text, markup = bot.sent[-1]
         assert text.startswith('Предпросмотр')
         assert markup.inline_keyboard[0][0].text == 'Подтвердить'
-        return markup.inline_keyboard[0][0].callback_data, (await app.navigation.read(100)).active_id
+        return markup.inline_keyboard[0][0].callback_data, (await app.navigation.read(102)).active_id
 
     async def click(number, button):
         route, source = button
-        await app.handle(event(number, callback=route, source_message_id=source))
+        await app.handle(event(number, callback=route, source_message_id=source,chat=102))
 
-    async def role(value):
-        await pool.execute("""
-            INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-            VALUES($1,$1,$2,'synthetic Telegram settings check')
-        """, actor, value)
+    async def role(enabled,revision):
+        from elevenbot.admin_authority import mutate_admin
+        async with pool.acquire() as conn:
+            await mutate_admin(conn,actor=owner,telegram_id=102,enabled=enabled,
+                               expected_revision=revision,operation_id=uuid4(),reason='synthetic Telegram visibility authority')
 
-    await app.handle(event(700, command + ' HIDDEN'))
+    await app.handle(event(700, command + ' HIDDEN',chat=102))
     assert 'Управление видимостью недоступно' in bot.sent[-1][0]
-    await role('SETTINGS_OPERATOR')
+    await role(True,0)
     stale = await preview(701, 'HIDDEN')
     assert await visibility() == 'VISIBLE'
     async with pool.acquire() as conn, conn.transaction():
@@ -53,7 +55,7 @@ async def test_telegram_model_visibility_uses_preview_cas_and_current_authority(
         'SELECT rollback_of FROM model_visibility_events ORDER BY version DESC LIMIT 1') == published['version']
     await click(705, rollback)
     pending = await preview(706, 'HIDDEN')
-    await role(None)
+    await role(False,1)
     await click(707, pending)
     assert 'Управление видимостью недоступно' in bot.sent[-1][0]
     assert await visibility() == 'VISIBLE'

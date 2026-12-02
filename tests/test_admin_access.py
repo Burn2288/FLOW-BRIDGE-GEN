@@ -90,8 +90,11 @@ async def test_admin_inventory_commands_reject_retired_password_session(r1_acces
 
 
 @pytest.mark.parametrize('chat',[100,101])
-async def test_price_commands_denied_without_current_route_authority(r1_access_env,chat):
-    pool,cfg,_,_,_,_=r1_access_env
+async def test_price_commands_denied_without_current_route_authority(uninitialized_env,chat):
+    pool,cfg,svc,_=uninitialized_env
+    subject=await svc.identity(chat)
+    await svc.accept(subject)
+    cfg=replace(cfg,access_mode='private',admin_ids=(100,),pilot_user_ids=(101,),admin_password='fixture-password')
     app=TelegramApp(pool,cfg,Bot())
     before=await snapshot(pool)
     for number,command in enumerate(('/price_rate USD 100','/markup clodex 10','/price_account clodex'),300):

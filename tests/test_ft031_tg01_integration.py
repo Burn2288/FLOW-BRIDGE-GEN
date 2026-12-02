@@ -83,7 +83,7 @@ async def test_tg01_tg03_balance_history_round_trip(env, tmp_path):
         await app.handle(event(sequence, callback=callback, source_message_id=screen[0]))
         return await view()
 
-    await app.handle(event(sequence, '/menu'))
+    await app.handle(event(sequence, '/aggregators'))
     main = await view()
     assert 'Выберите агрегатор' in main[1] and 'section:2' in main[2]
     balance = await press(main, 'section:2')

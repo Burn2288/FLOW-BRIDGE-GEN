@@ -24,7 +24,7 @@ def test_contract_matches_existing_http_routes():
 
 
 async def test_viewer_serves_schema_and_html():
-    async with TestClient(TestServer(app())) as client:
+    async with TestClient(TestServer(app()), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         response = await client.get('/')
         assert response.status == 200 and '/api/v1/wallet' in await response.text()
         response = await client.get('/openapi.json')
@@ -34,7 +34,8 @@ async def test_existing_http_rejects_unauthenticated_access():
     class NoDatabase:
         def acquire(self):
             raise AssertionError('unauthenticated request reached the database')
-    async with TestClient(TestServer(create_app(NoDatabase(), Config(token='fixture')))) as client:
+    async with TestClient(TestServer(create_app(NoDatabase(), Config(token='fixture'))), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         for path in ('/api/v1/catalogue', '/api/v1/wallet', '/api/v1/settings', '/api/v1/works', '/api/v1/referral/finances', '/api/v1/admin/capabilities'):
-            assert (await client.get(path)).status == 401
+            scope_headers = {'Host':'admin.flowgen.jcmir.ru','Origin':'https://admin.flowgen.jcmir.ru'} if '/admin/' in path else {}
+            assert (await client.get(path,headers=scope_headers)).status == 401
         assert (await client.post('/api/v1/session', json={'initData': 'forged'})).status == 401
