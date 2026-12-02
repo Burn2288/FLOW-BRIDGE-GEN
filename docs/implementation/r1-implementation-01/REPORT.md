@@ -75,6 +75,10 @@ Browser:85 assertions на синтетических ответах и15 про
 
 Изолированный профиль кандидата `162627680fdbf766ae7dc7f082adf391eefb2282` / TREE `4945e2a8ac45bd2a5973c4a97d4b0bf9de03a2ad`: **97 PASS**, browser **85 PASS**, real loopback HTTP/PG browser **15 PASS**. Documentation:79 Markdown,81 структурных записей,14 проверок реестра PASS;112 SHA-256 совпадают. Это инженерная самопроверка, не независимое аудиторское заключение. Итоговые проверки опубликованной ревизии и их результаты фиксируются в PR119; промежуточные неуспешные CI сохранены в истории.
 
+Полный локальный pytest на HEAD `6280fea35373529933064c33277f77e741c3d34d`, TREE `b9dedcb61b527bfff4595a9f555b3c235b0e9bdd`: **764 PASS, 6 subtests PASS, 0 FAIL, 0 SKIP** (389.50s). После этого проверяется отдельный OP01 HTTPS harness; итоговый exact-head CI остаётся авторитетным в PR119. Адресная проверка deadlock/runtime ACL —11 PASS; legacy DOM —4 PASS. Исправлена гонка теста deadlock: проверяются оба bounded результата, требуется ровно один DeadlockDetectedError; финансовый/policy snapshot после rollback сохраняется.
+
+CI на том же HEAD6280fea: [Private pilot S2](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46917647543) — **770 случаев,0 FAIL/ERROR/SKIP**; [FT024](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46917647729) —15 PASS и успешный DEV Compose start/restart,69 migrations; [FT031](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46917647758) —PASS,включая4 DOM regression. [R1 isolated/browser profile](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46917647343) —97 PASS+85 browser+15 HTTP/PG assertions; [CI screenshot artifact](https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/46917647343/artifacts/15625592350). OP01 HTTPS harness после адаптации локально3/3 PASS(30.63s), включая финальные reply labels/no-web_app assertions; старый неуспешный CI run сохранён, не считается PASS. Финальные результаты всех exact-head CI —в PR119.
+
 ## Найденные проблемы
 
 | ID | Проблема | Решение / доказательство | Статус |
@@ -95,6 +99,7 @@ Browser:85 assertions на синтетических ответах и15 про
 | I01-D14 | DEV Compose seed использовал private identity до bootstrap и retired OWNER_ADMIN | Явный synthetic DB bootstrap/import в isolated DEV fixture, без production bootstrap/startup/env resurrection | FIXED |
 | I01-D15 | Legacy DOM harness обращался к удалённой admin tab и старым номерам library pages | Обновлён только DOM fixture/вызов legacy renderer, сохранены outage/403/race assertions;4/4 PASS | FIXED |
 | I01-D16 | Background CI shell наследовал ignored SIGINT и зависал при cleanup HTTP fixture | Явные loop signal handlers SIGINT/SIGTERM и finally удаления только своего schema; background shutdown проверен | FIXED |
+| I01-D17 | OP01 fixture использовал env authority/localhostOrigin и старую UI navigation | Explicit synthetic DB bootstrap, actual canonical HTTPS user/admin origins через loopback-only DNS/443, SPKI test CA, строгие runtime guards;3/3 local PASS. Legacy admin finance/ownership/replay теперь проверяются через реальные retained APIs с admin scope, UI —только implemented sections/disabled placeholders | FIXED |
 
 ## Оставшиеся внешние условия и передача
 

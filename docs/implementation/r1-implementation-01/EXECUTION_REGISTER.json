@@ -539,9 +539,9 @@
       "reason": "Frozen route accepts user UUID only; pending assignment has user_id=null. DB domain revoke works; no alternate public route invented."
     },
     {
-      "id": "GLOBAL_REGRESSION",
-      "status": "IMPLEMENTED_PENDING_TEST",
-      "reason": "Final local/CI results must be observed at published HEAD; failed/skipped checks remain in denominator."
+      "id": "GLOBAL_REGRESSION_LOCAL",
+      "status": "PASS",
+      "reason": "Full local pytest HEAD6280fea35373529933064c33277f77e741c3d34d TREEb9dedcb61b527bfff4595a9f555b3c235b0e9bdd:764PASS+6subtests,0FAIL/0SKIP. Live exact-head GitHub CI remains a separate mandatory check recorded in PR119 metadata; this result does not close native/contract gates."
     }
   ],
   "confirmed_acceptance_count": 3,

@@ -1,11 +1,15 @@
-"""MA-01 browser journey on the running OP-01 HTTPS fixture."""
+"""Synthetic SDK browser journey over real canonical HTTPS and disposable PG.
+
+The native launch gate remains NOT_RUN. Missing administrative subject UI is
+verified as disabled; its retained APIs are tested from the separate admin origin.
+"""
 import asyncio
 import base64
 import hashlib
 import json
 import shutil
 import subprocess
-from dataclasses import replace
+from uuid import uuid4
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -19,6 +23,51 @@ from miniapp.tests.test_miniapp import signed
 from test_admin_access import event
 from test_ui import Bot
 from elevenbot.telegram import TelegramApp
+
+
+async def open_panel(page, panel):
+    """Use only actual R1 shell controls; no injected product controls."""
+    await page.locator('nav [data-panel="home"]').click()
+    if panel in ('catalogue', 'library'):
+        await page.locator('#home [data-panel="studio"]').click()
+    elif panel in ('balance', 'settings', 'profile'):
+        await page.locator('#home [data-panel="account"]').click()
+    await page.locator('[data-panel="' + panel + '"]:visible').click()
+
+
+async def browser_api(page, path, *, method='GET', body=None, expected=200):
+    """Real retained API regression on canonical admin origin, not missing UI."""
+    result = await page.evaluate("""async ({path, method, body}) => {
+      const token = JSON.parse(sessionStorage.getItem('miniapp.admin.session')).token;
+      const response = await fetch(path, {method, headers: {Authorization:'Bearer '+token,
+        'Content-Type':'application/json','X-Request-ID':crypto.randomUUID(),
+        ...(method === 'GET' ? {} : {'Idempotency-Key':crypto.randomUUID()})},
+        ...(body === null ? {} : {body:JSON.stringify(body)})});
+      const text = await response.text();
+      let data; try {data=JSON.parse(text)} catch {data=text}
+      return {status:response.status,data};
+    }""", dict(path=path,method=method,body=body))
+    assert result['status'] == expected, (path,result)
+    return result['data']
+
+
+async def admin_browser(browser, telegram, base, subject=104):
+    from playwright.async_api import expect
+    context = await browser.new_context(viewport={'width':360,'height':800})
+    proof = signed(telegram.cfg.token,subject,query_id='op01-admin-'+uuid4().hex)
+    async def sdk(route):
+        await route.fulfill(content_type='application/javascript',body=
+            'window.Telegram={WebApp:{ready(){},initData:'+json.dumps(proof)+'}};')
+    await context.route('https://telegram.org/js/telegram-web-app.js',sdk)
+    page = await context.new_page()
+    await page.goto(base.replace('://flowgen.','://admin.flowgen.'))
+    await expect(page.locator('#admin-session-status')).to_have_text('Подключено · административная сессия')
+    await expect(page.get_by_role('button',name='Настройки ИИ и API Провайдеры и маршрутизация')).to_be_disabled()
+    await page.get_by_role('button',name='Администраторы Администраторы и допуск пилота').click()
+    await page.get_by_role('button',name='Администраторы',exact=True).click()
+    await expect(page.locator('#roster-status')).to_contain_text('Список загружен')
+    assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    return context,page
 
 
 async def check_miniapp_journey(telegram, owner, tester, base, cert, client, pending_jobs):
@@ -54,7 +103,7 @@ async def check_miniapp_journey(telegram, owner, tester, base, cert, client, pen
     chrome = shutil.which('google-chrome') or shutil.which('chromium')
     assert chrome, 'The HTTPS browser profile requires Chrome or Chromium'
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(executable_path=chrome, args=['--ignore-certificate-errors-spki-list=' + pin])
+        browser = await pw.chromium.launch(executable_path=chrome, args=['--ignore-certificate-errors-spki-list=' + pin, '--host-resolver-rules=MAP flowgen.jcmir.ru 127.0.0.1, MAP admin.flowgen.jcmir.ru 127.0.0.1', '--no-proxy-server'])
         try:
             await check_support_journey(browser, telegram, owner, base)
             for external, _, credits, model, content in profiles:
@@ -70,10 +119,14 @@ async def check_miniapp_journey(telegram, owner, tester, base, cert, client, pen
                         'window.Telegram={WebApp:{ready(){},sendData(){},initData:' + json.dumps(launch_data) + '}};')
                 await context.route('https://telegram.org/js/telegram-web-app.js', sdk)
                 keyboard = await telegram.reply_menu(external)
-                keyboard_url = keyboard.keyboard[0][0].web_app.url
+                labels=[button.text for row in keyboard.keyboard for button in row]
+                assert labels == (['Приложение','Админ панель'] if external == 100 else ['Приложение'])
+                assert not any(button.web_app for row in keyboard.keyboard for button in row)
                 await telegram.handle(event(1000 + external, '/miniapp', chat=external))
-                inline_url = telegram.bot.sent[-1][1].inline_keyboard[0][0].web_app.url
-                assert inline_url == keyboard_url == base + '/'
+                from elevenbot.telegram_navigation import LAUNCH_GATE
+                assert telegram.bot.sent[-1][0] == LAUNCH_GATE
+                # Synthetic signed SDK fixture, not a proven native Telegram launch.
+                keyboard_url = inline_url = base + '/'
                 if external == 101:
                     # A keyboard WebView can lack signed initData. Follow its recovery hint.
                     signed_data, launch_data = launch_data, ''
@@ -92,21 +145,27 @@ async def check_miniapp_journey(telegram, owner, tester, base, cert, client, pen
                     tester_headers = {'Authorization': 'Bearer ' + session_token}
                     await expect(page.get_by_role('status').first).to_have_text(
                         'Нет связи с сервером. Проверьте подключение.')
-                    await page.keyboard.press('Tab')
                     retry = page.get_by_role('button', name='Повторить загрузку')
+                    # R1 adds a skip link before the retry control. Reach retry
+                    # through the actual keyboard order rather than assume Tab1.
+                    for _ in range(12):
+                        await page.keyboard.press('Tab')
+                        if await retry.evaluate('el => el === document.activeElement'):
+                            break
                     await expect(retry).to_be_focused()
                     assert await retry.evaluate("el => getComputedStyle(el).outlineStyle !== 'none'")
                     await page.keyboard.press('Enter')
+                await open_panel(page, 'catalogue')
                 await expect(page.locator('#catalogue')).to_be_visible()
                 await expect(page.locator('#models')).to_contain_text('MA-01 Image')
                 await page.get_by_label('Студия').select_option('video')
                 await expect(page.get_by_text('MA-01 Image', exact=False)).to_be_hidden()
                 await page.get_by_label('Студия').select_option('')
                 assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-                await page.get_by_role('button', name='Баланс').click()
+                await open_panel(page, 'balance')
                 await expect(page.locator('#available')).to_have_text(str(credits))
                 await expect(page.locator('#reserved')).to_have_text('0')
-                await page.get_by_role('button', name='Мои работы').click()
+                await open_panel(page, 'library')
                 await expect(page.locator('#works > li')).to_have_count(1)
                 await expect(page.locator('#works > li')).to_contain_text(model)
                 await page.get_by_role('button', name='Просмотр', exact=True).click()
@@ -121,14 +180,14 @@ async def check_miniapp_journey(telegram, owner, tester, base, cert, client, pen
                 file = await download.value
                 assert file.suggested_filename == 'darkflow.png'
                 assert (await file.path()).read_bytes() == content
-                await page.get_by_role('button', name='Настройки').click()
+                await open_panel(page, 'settings')
                 await expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
                 if external == 100:
                     await page.get_by_label('Светлая').check()
                     await expect(page.locator('#theme-status')).to_have_text('Тема сохранена.')
                     await expect(page.locator('html')).to_have_attribute('data-theme', 'light')
                 if external == 100:
-                    await page.get_by_role('button', name='Каталог').click()
+                    await open_panel(page, 'catalogue')
                     await check_flux_confirmation(page, telegram.pool, owner, pending_jobs)
                     video_job = await check_veo_video(page, telegram, owner, pending_jobs)
                     speech_job = await check_speech(page, telegram, owner, pending_jobs)
@@ -144,7 +203,7 @@ async def check_miniapp_journey(telegram, owner, tester, base, cert, client, pen
                     await check_operator_objects(page, telegram, owner)
                 else:
                     await expect(page.get_by_role('button', name='Выбрать Veo', include_hidden=True)).to_have_count(0)
-                    denied = await client.post(base + '/api/v1/quotes', headers=tester_headers,
+                    denied = await client.post(base + '/api/v1/quotes', headers={**tester_headers,'Origin':base},
                                                json={'model': 'clodex-video/veo-3.1', 'prompt': 'fixture'})
                     assert denied.status == 403
                     assert (await client.get(base + '/api/v1/works/video/' + video_job, headers=tester_headers)).status == 404
@@ -163,77 +222,86 @@ async def check_miniapp_journey(telegram, owner, tester, base, cert, client, pen
     assert await foreign.text() == '404: Not Found'
 
 
+async def set_fixture_admin(telegram, actor, subject, enabled):
+    from elevenbot.admin_authority import mutate_admin
+    async with telegram.pool.acquire() as conn, conn.transaction():
+        revision = await conn.fetchval('SELECT revision FROM r1_authority_state WHERE id=1')
+        await mutate_admin(conn,actor=actor,telegram_id=subject,enabled=enabled,
+                           expected_revision=revision,operation_id=uuid4(),reason='OP01 synthetic authority lifecycle')
+
+
 async def check_support_journey(browser, telegram, operator, base):
     from playwright.async_api import expect
+    from datetime import datetime,timedelta,timezone
+    from urllib.parse import urlencode
 
-    async def launch(context, subject):
-        launch_data = signed(telegram.cfg.token, subject, query_id='sl02-browser')
-
+    async def launch(context,subject):
+        proof=signed(telegram.cfg.token,subject,query_id='sl02-browser-'+uuid4().hex)
         async def sdk(route):
-            await route.fulfill(content_type='application/javascript', body=
-                'window.Telegram={WebApp:{ready(){},initData:' + json.dumps(launch_data) + '}};')
-
-        await context.route('https://telegram.org/js/telegram-web-app.js', sdk)
-        page = await context.new_page()
-        await page.goto(base)
-        await expect(page.locator('#catalogue')).to_be_visible()
+            await route.fulfill(content_type='application/javascript',body=
+                'window.Telegram={WebApp:{ready(){},initData:'+json.dumps(proof)+'}};')
+        await context.route('https://telegram.org/js/telegram-web-app.js',sdk)
+        page=await context.new_page();await page.goto(base)
+        await expect(page.locator('#status')).to_have_text('Подключено')
         return page
 
-    owner_context = await browser.new_context(viewport={'width': 320, 'height': 800})
-    operator_context = await browser.new_context()
-    owner_page = await launch(owner_context, 101)
-    operator_page = await launch(operator_context, 100)
+    owner_context=await browser.new_context(viewport={'width':320,'height':800})
+    operator_context,operator_page=await admin_browser(browser,telegram,base)
+    operator_user_context=await browser.new_context()
+    owner_page=await launch(owner_context,101)
+    operator_user_page=await launch(operator_user_context,104)
     try:
-        await owner_page.get_by_role('button', name='Поддержка', exact=True).click()
-        for body in ('Не получается скачать работу', 'Вопрос о настройках'):
+        await open_panel(owner_page,'support')
+        for body in ('Не получается скачать работу','Вопрос о настройках'):
             await owner_page.get_by_label('Текст обращения').fill(body)
-            await owner_page.get_by_role('button', name='Отправить', exact=True).click()
+            await owner_page.get_by_role('button',name='Отправить',exact=True).click()
             await expect(owner_page.get_by_label('Текст обращения')).to_have_value('')
         await expect(owner_page.locator('#owner-support-list button')).to_have_count(2)
         assert await owner_page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-
-        await operator_page.get_by_role('button', name='Поддержка', exact=True).click()
-        await expect(operator_page.locator('#support-status')).to_have_text('Обращений пока нет.')
-        await telegram.pool.execute("""INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-            VALUES($1,$1,'OWNER_ADMIN','synthetic browser grant')""", operator)
-        await operator_page.get_by_role('button', name='Администрирование', exact=True).click()
-        await expect(operator_page.locator('#admin-status')).to_have_text('Обзор за 7 дней · OWNER_ADMIN')
-        await expect(operator_page.get_by_text('Пользователи: 2', exact=True)).to_be_visible()
-        await expect(operator_page.get_by_text('Текущая доступность провайдеров: не проверена')).to_be_visible()
-        await expect(operator_page.get_by_text('Случаев на сверке за период: 0.')).to_be_visible()
-        await operator_page.locator('summary:text-is("Платежи")').click()
-        await expect(operator_page.locator('details[open]')).to_contain_text('Нет данных за период.')
-
-        select = operator_page.get_by_label('Обращение', exact=True)
-        await expect(select.locator('option')).to_have_count(2)
-        await expect(operator_page.get_by_text('Пользователь: Вопрос о настройках', exact=True)).to_be_visible()
-        await select.select_option(index=1)
-        await expect(operator_page.get_by_text('Пользователь: Не получается скачать работу', exact=True)).to_be_visible()
-        await operator_page.get_by_label('Ответ оператора').fill('Уточните название работы.')
-        await operator_page.get_by_role('button', name='Сохранить ответ').click()
-        await expect(operator_page.get_by_text('Оператор: Уточните название работы.', exact=True)).to_be_visible()
-        await expect(select.locator('option:checked')).to_contain_text('Есть ответ')
-
-        await owner_page.get_by_role('button', name='Обновить обращения').click()
-        await owner_page.get_by_role('button', name='Есть ответ').click()
-        history = owner_page.get_by_role('list', name='Переписка')
+        await open_panel(operator_user_page,'support')
+        await expect(operator_user_page.locator('#support-status')).to_have_text('Обращений пока нет.')
+        authority=await browser_api(operator_page,'/api/v1/admin/capabilities')
+        assert authority['role']=='ADMIN'
+        end=datetime.now(timezone.utc)
+        query=urlencode(dict(start=(end-timedelta(days=7)).isoformat(),end=end.isoformat(),limit='30'))
+        report=await browser_api(operator_page,'/api/v1/admin/operations?'+query)
+        assert report['current_state']['registered_users']==await telegram.pool.fetchval('SELECT count(*) FROM users')
+        assert report['current_state']['provider_health']=='NOT_PROVEN'
+        assert report['reconciliation_queue']['groups']==[]
+        assert report['payments']['groups']==[]
+        inbox=await browser_api(operator_page,'/api/v1/admin/support')
+        assert len(inbox['tickets'])==2
+        details=[]
+        for item in inbox['tickets']:
+            detail=await browser_api(operator_page,'/api/v1/admin/support?ticket_id='+item['id'])
+            details.append(detail)
+        first=next(item for item in details if item['messages'][0]['body']=='Не получается скачать работу')
+        second=next(item for item in details if item['messages'][0]['body']=='Вопрос о настройках')
+        assert second['messages'][0]['author']=='owner'
+        await browser_api(operator_page,'/api/v1/admin/support/reply',method='POST',body={
+            'ticket_id':first['id'],'text':'Уточните название работы.','request_id':str(uuid4())})
+        answered=await browser_api(operator_page,'/api/v1/admin/support?ticket_id='+first['id'])
+        assert answered['status']=='answered'
+        assert any(item['author']=='operator' and item['body']=='Уточните название работы.' for item in answered['messages'])
+        await owner_page.get_by_role('button',name='Обновить обращения').click()
+        await owner_page.get_by_role('button',name='Есть ответ').click()
+        history=owner_page.get_by_role('list',name='Переписка')
         await expect(history).to_contain_text('Вы: Не получается скачать работу')
         await expect(history).to_contain_text('Поддержка: Уточните название работы.')
-
-        await telegram.pool.execute("""INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-            VALUES($1,$1,NULL,'synthetic browser revocation')""", operator)
-        await operator_page.get_by_label('Ответ оператора').fill('Этот ответ должен быть отклонён.')
-        async with operator_page.expect_response(lambda r: r.url.endswith('/api/v1/admin/support/reply')) as denied:
-            await operator_page.get_by_role('button', name='Сохранить ответ').click()
-        assert (await denied.value).status == 403
-        await expect(operator_page.get_by_role('button', name='Сохранить ответ')).to_have_count(0)
-        assert await telegram.pool.fetchval('SELECT count(*) FROM support_operator_replies') == 1
-        await operator_page.get_by_role('button', name='Баланс', exact=True).click()
-        await expect(operator_page.locator('#available')).to_have_text('1200')
-        print('MINIAPP_SL02=pass; POSTGRES_RBAC=pass; OWNER_ISOLATION=pass; ADMIN_OPERATIONS=pass')
+        await set_fixture_admin(telegram,operator,104,False)
+        await browser_api(operator_page,'/api/v1/admin/support/reply',method='POST',expected=403,body={
+            'ticket_id':first['id'],'text':'Этот ответ должен быть отклонён.','request_id':str(uuid4())})
+        await operator_page.locator('#roster-reload').click()
+        await expect(operator_page.locator('#admin-session-status')).to_contain_text('отозван')
+        await expect(operator_page.locator('#roster-list')).to_be_empty()
+        assert await telegram.pool.fetchval('SELECT count(*) FROM support_operator_replies')==1
+        # The independent user scope remains usable after administrator revocation.
+        await open_panel(operator_user_page,'balance')
+        await expect(operator_user_page.locator('#available')).to_have_text('0')
+        print('MINIAPP_SL02=pass; POSTGRES_RBAC=pass; OWNER_ISOLATION=pass; ADMIN_RETAINED_API=pass; ADMIN_SUBJECT_UI=NOT_IMPLEMENTED')
     finally:
-        await operator_context.close()
-        await owner_context.close()
+        await set_fixture_admin(telegram,operator,104,True)
+        await operator_context.close();await operator_user_context.close();await owner_context.close()
 
 
 async def check_consent_journey(browser, telegram, base, client):
@@ -246,12 +314,13 @@ async def check_consent_journey(browser, telegram, base, client):
     )
     assert user is not None
     await telegram.handle(event(6001, '/miniapp', chat=subject))
-    launch_url = telegram.bot.sent[-1][1].inline_keyboard[0][0].web_app.url
-    assert launch_url == base + '/'
+    from elevenbot.telegram_navigation import LAUNCH_GATE
+    assert telegram.bot.sent[-1][0] == LAUNCH_GATE
+    launch_url = base + '/'
     session_url = base + '/api/v1/session'
     launch_data = signed(telegram.cfg.token, subject, query_id='sl03-consent')
     docs = telegram.svc.get_consent_documents()
-    stale = await client.post(session_url, json={'initData': launch_data, 'terms_version': 'previous'})
+    stale = await client.post(session_url, headers={'Origin':base}, json={'initData': launch_data, 'terms_version': 'previous'})
     assert stale.status == 428 and await stale.json() == docs
     async with telegram.pool.acquire() as conn:
         assert not await telegram.svc.has_current_consent(conn, user)
@@ -276,8 +345,8 @@ async def check_consent_journey(browser, telegram, base, client):
         async with page.expect_response(session_url) as accepted:
             await page.get_by_role('button', name='Принять условия и продолжить').click()
         assert (await accepted.value).status == 200
-        await expect(page.get_by_role('heading', name='Каталог')).to_be_visible()
-        await page.get_by_role('button', name='Профиль', exact=True).click()
+        await expect(page.get_by_role('heading', name='Ваше пространство идей')).to_be_visible()
+        await open_panel(page, 'profile')
         await expect(page.locator('#profile-status')).to_have_text('Telegram ID: 103 · Условия приняты')
         await expect(page.locator('#profile-documents')).to_contain_text('Версия документов ' + docs['version'])
         assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -339,13 +408,13 @@ async def check_flux_confirmation(page, pool, owner, pending_jobs):
 async def check_job_card(page, pool, tester):
     from playwright.async_api import expect
 
-    await page.get_by_role('button', name='Каталог').click()
+    await open_panel(page, 'catalogue')
     await page.get_by_label('Описание изображения').fill('Ледяной маяк')
     await page.get_by_role('button', name='Рассчитать стоимость').click()
     await page.get_by_role('button', name='Подтвердить за 10 токенов').click()
     await expect(page.locator('.image-form [role=status]')).to_have_text('Задание принято.')
     job = str(await pool.fetchval("SELECT quote_id FROM http_image_commands WHERE user_id=$1", tester))
-    await page.get_by_role('button', name='Мои работы').click()
+    await open_panel(page, 'library')
     await page.get_by_role('button', name='Открыть задание ' + job, exact=True).click()
     cancel = page.get_by_role('button', name='Отменить', exact=True)
     await expect(page.locator('#job-id')).to_have_text(job)
@@ -365,7 +434,7 @@ async def check_job_card(page, pool, tester):
     assert [tuple(row) for row in ledger] == [('task_release', -10), ('task_reserve', 10)]
 
     # An unknown provider outcome must remain visible without offering cancellation.
-    await page.get_by_role('button', name='Каталог').click()
+    await open_panel(page, 'catalogue')
     await page.get_by_label('Описание изображения').fill('Неопределённый результат')
     await page.get_by_role('button', name='Рассчитать стоимость').click()
     await page.get_by_role('button', name='Подтвердить за 10 токенов').click()
@@ -373,7 +442,7 @@ async def check_job_card(page, pool, tester):
     uncertain = str(await pool.fetchval("""SELECT quote_id FROM http_image_commands
         WHERE user_id=$1 AND quote_id<>$2::uuid""", tester, job))
     await pool.execute("UPDATE task_dispatch SET state='uncertain' WHERE quote_id=$1::uuid", uncertain)
-    await page.get_by_role('button', name='Мои работы').click()
+    await open_panel(page, 'library')
     await page.get_by_role('button', name='Открыть задание ' + uncertain, exact=True).click()
     await expect(page.locator('#job-status')).to_have_text('Результат пока неизвестен')
     await expect(cancel).to_have_count(0)
@@ -388,10 +457,9 @@ async def compare_model_cards(page, telegram, owner, tester):
 
     model = 'flux-schnell'
     key = ('clodex', model, 'images.generate')
-    admin = TelegramApp(telegram.pool, replace(telegram.cfg, admin_password='fixture-password'), Bot())
-    await admin.handle(event(2000, '/admin'))
-    await admin.handle(event(2001, admin.cfg.admin_password))
-    assert admin.has_admin_session(100)
+    admin = TelegramApp(telegram.pool, telegram.cfg, Bot())
+    from elevenbot.admin_authority import is_admin_telegram
+    assert await is_admin_telegram(telegram.pool,100)
 
     async def publish(n):
         schema = {'properties': {'n': {'type': 'integer', 'minimum': n, 'maximum': n}}, 'required': ['n']}
@@ -405,10 +473,11 @@ async def compare_model_cards(page, telegram, owner, tester):
     async def catalogue():
         await telegram.callback(tester, 101, 'slist:current:image:0')
         await page.reload()
+        await open_panel(page, 'catalogue')
         await expect(page.locator('#models')).to_contain_text('MA-01 Image')
 
     version = await publish(1)
-    await page.get_by_role('button', name='Каталог').click()
+    await open_panel(page, 'catalogue')
     await catalogue()
     await telegram.callback(tester, 101, buttons()['FLUX Schnell'])
     label = 'Количество изображений: 1'
@@ -529,7 +598,7 @@ async def check_veo_video(page, telegram, owner, pending_jobs):
     await telegram.handle(event(4015, callback=confirm_telegram))
     assert await telegram.video.poll_one(telegram.bot)
     await settle_task_tokens(telegram.pool)
-    await page.get_by_role('button', name='Мои работы').click()
+    await open_panel(page, 'library')
     telegram_work = page.locator('#works > li').filter(has_text='Видео')
     await expect(telegram_work).to_have_count(2)
     async with page.expect_download() as downloaded:
@@ -569,8 +638,9 @@ async def check_speech(page, telegram, owner, pending_jobs):
 
     await telegram_quote(4200)
 
-    await page.get_by_role('button', name='Каталог').click()
+    await open_panel(page, 'catalogue')
     await page.reload()
+    await open_panel(page, 'catalogue')
     card = page.locator('#models > li').filter(has_text='ElevenLabs v4')
     await card.get_by_role('button', name='Выбрать голос').click()
     await card.get_by_label('Голос').select_option(label='Голос стенда')
@@ -618,7 +688,7 @@ async def check_speech(page, telegram, owner, pending_jobs):
     with patch.object(httpx, 'AsyncClient', side_effect=lambda **kw: client_class(transport=httpx.MockTransport(provider), **kw)):
         await telegram.handle(event(4204, callback=telegram_confirm))
     assert posts == [dict(model='eleven_v4', voice=voice, input=prompt)] * 2
-    await page.get_by_role('button', name='Мои работы').click()
+    await open_panel(page, 'library')
     await expect(work).to_have_count(2)
     async with page.expect_download() as downloaded:
         await work.first.get_by_role('button', name='Скачать').click()
@@ -660,13 +730,17 @@ async def check_music(page, view, owner, client, base, token):
         """, owner))
 
     async with bot.music.host_miniapp_session():
-        assert (await client.post(base + '/api/v1/quotes', headers=headers,
+        assert (await client.post(base + '/api/v1/quotes', headers={**headers,'Origin':base},
                                   json={'model': MODEL, 'prompt': prompt})).status == 403
-        await bot.handle(event(4300, '/admin'))
-        await bot.handle(event(4301, bot.cfg.admin_password))
-        assert bot.music_access(100) and not view.music_access(100)
-        await page.get_by_role('button', name='Каталог').click()
+        from elevenbot.admin_authority import is_admin_telegram
+        assert await is_admin_telegram(view.pool,100)
+        # The retired password UI is not authority. Seed only the legacy pilot's
+        # ephemeral process proof under the existing disposable host connection.
+        await bot.music.publish_session(100,3600)
+        assert await view.music.miniapp_access(view.pool,100)
+        await open_panel(page, 'catalogue')
         await page.reload()
+        await open_panel(page, 'catalogue')
         card = page.locator('#models > li').filter(has_text='Leonardo Music')
         for limit in ('Одна попытка', 'Один MP3', 'До 5000 символов', 'Хранение 7 дней', 'Лицензия не указана'):
             await expect(card).to_contain_text(limit)
@@ -689,7 +763,7 @@ async def check_music(page, view, owner, client, base, token):
         for _ in range(3):
             assert await bot.music.tick(bot.bot)
         assert creates == [dict(model=MODEL, prompt=prompt, n=1)]
-        await page.get_by_role('button', name='Мои работы').click()
+        await open_panel(page, 'library')
         await expect(work).to_contain_text('Готово')
         job = quote['quote_id']
         assert await counts() == (1, 1)
@@ -709,7 +783,7 @@ async def check_music(page, view, owner, client, base, token):
             refreshed.set()
         await expect(work).to_be_visible()
         replay = await client.post(base + '/api/v1/jobs', json={'quote_id': job},
-                                   headers={**headers, 'Idempotency-Key': job})
+                                   headers={**headers, 'Origin':base, 'Idempotency-Key': job})
         assert replay.status == 200 and (await replay.json())['id'] == job
         for attempt in range(2):
             async with page.expect_download() as downloaded:
@@ -727,7 +801,7 @@ async def check_music(page, view, owner, client, base, token):
         assert tuple(await bot.music.balance(owner)) == (0, 0)
         assert not await view.pool.fetchval('SELECT count(*) FROM ledger WHERE task_quote_id=$1::uuid', job)
 
-        # Expire both the process-local session and its server-side proof without logout.
+        # Expire the legacy pilot's process-bound proof without changing DB ADMIN.
         before_job = await view.pool.fetchrow('SELECT * FROM clodex_music_jobs WHERE id=$1::uuid', job)
         before_ledger = await view.pool.fetch('SELECT * FROM clodex_music_ledger ORDER BY user_id,kind,provider')
         before_wallet = await view.pool.fetch('SELECT * FROM ledger ORDER BY id')
@@ -736,12 +810,11 @@ async def check_music(page, view, owner, client, base, token):
         visible = await (await client.get(base + '/api/v1/works', headers=headers)).json()
         assert any(item['id'] == job for item in visible['works'])
         await view.pool.execute("UPDATE miniapp_music_sessions SET expires_at=clock_timestamp()-interval '1 second' WHERE chat_id=100")
-        from elevenbot import admin_access
-        bot.admin_access.sessions[100] = (admin_access.monotonic() - 1, bot.admin_access.sessions[100][1])
+        assert await is_admin_telegram(view.pool,100)
         assert not await view.music.miniapp_access(view.pool, 100)
         assert (await client.get(status_url, headers=headers)).status == 404
         assert (await client.get(base + '/api/v1/works/music/' + job, headers=headers)).status == 404
-        assert (await client.post(base + '/api/v1/quotes', headers=headers,
+        assert (await client.post(base + '/api/v1/quotes', headers={**headers,'Origin':base},
                                   json={'model': MODEL, 'prompt': prompt})).status == 403
         catalogue_response = await client.get(base + '/api/v1/catalogue', headers=headers)
         history_response = await client.get(base + '/api/v1/works', headers=headers)
@@ -754,14 +827,13 @@ async def check_music(page, view, owner, client, base, token):
         assert await view.pool.fetch('SELECT * FROM ledger ORDER BY id') == before_wallet
         assert await view.pool.fetch('SELECT * FROM task_price_quotes ORDER BY id') == before_quotes
         assert len(creates) == 1
-        await bot.handle(event(4307, '/admin'))
-        await bot.handle(event(4308, bot.cfg.admin_password))
+        await bot.music.publish_session(100,3600)
         restored = await client.get(base + '/api/v1/works/music/' + job, headers=headers)
         assert restored.status == 200 and await restored.read() == mp3
         assert await view.music.miniapp_access(view.pool, 100)
         visible_again = await (await client.get(base + '/api/v1/works', headers=headers)).json()
         assert any(item['id'] == job for item in visible_again['works'])
-        await bot.handle(event(4309, '/admin_logout'))
+        await view.pool.execute('DELETE FROM miniapp_music_sessions WHERE chat_id=100')
         assert (await client.get(base + '/api/v1/works/music/' + job, headers=headers)).status == 404
         return job
 
@@ -769,71 +841,58 @@ async def check_music(page, view, owner, client, base, token):
 
 async def check_model_visibility(page, telegram, owner):
     from playwright.async_api import expect
-
-    await telegram.pool.execute('''
-        INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-        VALUES($1,$1,'SETTINGS_OPERATOR','OP-01 visibility grant')
-    ''', owner)
-    await page.get_by_role('button', name='Администрирование').click()
-    models = page.get_by_label('Модель', exact=True)
-    await expect(models.locator('option').filter(has_text='Image · clodex')).to_contain_text('Видима')
-    await models.select_option(label='Image · clodex · images.generate · Видима')
-    await page.get_by_role('button', name='Предпросмотр скрытия').click()
-    await expect(page.get_by_text('Image · Видима → Скрыта')).to_be_visible()
-    await page.get_by_role('button', name='Подтвердить видимость').click()
-    await expect(models.locator('option').filter(has_text='Image · clodex')).to_contain_text('Скрыта')
-    # The same PostgreSQL value drives both catalogues, including a live refresh
-    # of the Mini App list after confirmation.
-    snapshot = telegram.catalogue_snapshot()
-    indices = await telegram.store_models(snapshot, 'image', None)
-    assert 'fixture/image' not in {snapshot['models'][i]['id'] for i in indices}
-    await page.get_by_role('button', name='Каталог', exact=True).click()
-    await expect(page.locator('#models')).not_to_contain_text('MA-01 Image')
-    await page.get_by_role('button', name='Администрирование').click()
-    await expect(models.locator('option').filter(has_text='Image · clodex')).to_contain_text('Скрыта')
-    await models.select_option(label='Image · clodex · images.generate · Скрыта')
-    await page.get_by_role('button', name='Предпросмотр отката').click()
-    await expect(page.get_by_text('Image · Скрыта → Видима')).to_be_visible()
-    await page.get_by_role('button', name='Подтвердить видимость').click()
-    await expect(models.locator('option').filter(has_text='Image · clodex')).to_contain_text('Видима')
-    await page.get_by_role('button', name='Каталог', exact=True).click()
-    await expect(page.locator('#models')).to_contain_text('MA-01 Image')
-
-    await telegram.pool.execute('''
-        INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-        VALUES($1,$1,NULL,'OP-01 visibility revoke')
-    ''', owner)
-    await page.get_by_role('button', name='Администрирование').click()
-    await expect(models).to_have_count(0)
-    await page.get_by_role('button', name='Каталог', exact=True).click()
-    await expect(page.locator('#models')).to_contain_text('MA-01 Image')
+    context,admin=await admin_browser(page.context.browser,telegram,page.url.split('/')[0]+'//'+page.url.split('/')[2])
+    try:
+        listing=await browser_api(admin,'/api/v1/admin/model-visibility')
+        model=next(item for item in listing['models'] if item['model_id']=='fixture/image')
+        assert model['visibility']=='VISIBLE'
+        keys={name:model[name] for name in ('provider','model_id','operation')}
+        preview=await browser_api(admin,'/api/v1/admin/model-visibility/preview',method='POST',body={**keys,'visibility':'HIDDEN'})
+        assert preview['visibility']=='VISIBLE' and preview['desired_visibility']=='HIDDEN'
+        changed=await browser_api(admin,'/api/v1/admin/model-visibility/confirm',method='POST',body={**keys,'visibility':'HIDDEN','expected_version':preview['version'],'request_id':str(uuid4())})
+        assert changed['visibility']=='HIDDEN'
+        snapshot=telegram.catalogue_snapshot();indices=await telegram.store_models(snapshot,'image',None)
+        assert 'fixture/image' not in {snapshot['models'][i]['id'] for i in indices}
+        await page.reload();await open_panel(page,'catalogue')
+        await expect(page.locator('#models')).not_to_contain_text('MA-01 Image')
+        listing=await browser_api(admin,'/api/v1/admin/model-visibility')
+        hidden=next(item for item in listing['models'] if item['model_id']=='fixture/image')
+        assert hidden['visibility']=='HIDDEN'
+        rollback={**keys,'visibility':'VISIBLE','rollback_of':hidden['version']}
+        preview=await browser_api(admin,'/api/v1/admin/model-visibility/preview',method='POST',body=rollback)
+        assert preview['visibility']=='HIDDEN' and preview['desired_visibility']=='VISIBLE'
+        changed=await browser_api(admin,'/api/v1/admin/model-visibility/confirm',method='POST',body={**rollback,'expected_version':preview['version'],'request_id':str(uuid4())})
+        assert changed['visibility']=='VISIBLE'
+        await page.reload();await open_panel(page,'catalogue')
+        await expect(page.locator('#models')).to_contain_text('MA-01 Image')
+        await set_fixture_admin(telegram,owner,104,False)
+        await browser_api(admin,'/api/v1/admin/model-visibility',expected=403)
+        await admin.locator('#roster-reload').click()
+        await expect(admin.locator('#roster-list')).to_be_empty()
+        await open_panel(page,'catalogue')
+        await expect(page.locator('#models')).to_contain_text('MA-01 Image')
+    finally:
+        await set_fixture_admin(telegram,owner,104,True);await context.close()
 
 
 async def check_operator_objects(page, telegram, owner):
-    from playwright.async_api import expect
-
-    await page.set_viewport_size({'width':360,'height':800})
-    await telegram.pool.execute("""
-        INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-        VALUES($1,$1,'READ_ONLY_ADMIN','OP-01 operations grant')
-    """, owner)
-    await page.get_by_role('button', name='Администрирование').click()
-    section = page.get_by_label('Операторский раздел')
-    await expect(section).to_be_visible()
-    await section.select_option('models')
-    await page.get_by_role('button', name='FLUX Schnell · VISIBLE', exact=True).click()
-    detail = page.get_by_label('Сведения об объекте')
-    await expect(detail).to_contain_text('Видимость: VISIBLE')
-    await section.select_option('wallets')
-    await page.locator('section').filter(has=section).last.locator('ul.cards button').first.click()
-    await expect(detail).to_contain_text('Доступно:')
-    assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    await telegram.pool.execute("""
-        INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-        VALUES($1,$1,NULL,'OP-01 operations revoke')
-    """, owner)
-    await section.select_option('users')
-    await expect(page.get_by_text('Доступ к операторским разделам закрыт.')).to_be_visible()
-    await expect(detail).to_be_empty()
-    await page.get_by_role('button', name='Каталог', exact=True).click()
-    await expect(page.locator('#models')).to_contain_text('MA-01 Image')
+    context,admin=await admin_browser(page.context.browser,telegram,page.url.split('/')[0]+'//'+page.url.split('/')[2])
+    try:
+        listing=await browser_api(admin,'/api/v1/admin/objects/models?limit=20&offset=0')
+        model=next(item for item in listing['items'] if item['model_id']=='flux-schnell')
+        assert model['visibility']=='VISIBLE'
+        detail=await browser_api(admin,'/api/v1/admin/objects/models?id='+model['id'])
+        assert detail['visibility']=='VISIBLE'
+        wallets=await browser_api(admin,'/api/v1/admin/objects/wallets?limit=20&offset=0')
+        detail=await browser_api(admin,'/api/v1/admin/objects/wallets?id='+wallets['items'][0]['id'])
+        assert 'available' in detail
+        assert await admin.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        await set_fixture_admin(telegram,owner,104,False)
+        await browser_api(admin,'/api/v1/admin/objects/users?limit=20&offset=0',expected=403)
+        await admin.locator('#roster-reload').click()
+        from playwright.async_api import expect
+        await expect(admin.locator('#roster-list')).to_be_empty()
+        await open_panel(page,'catalogue')
+        await expect(page.locator('#models')).to_contain_text('MA-01 Image')
+    finally:
+        await set_fixture_admin(telegram,owner,104,True);await context.close()
