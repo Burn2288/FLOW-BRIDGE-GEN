@@ -552,5 +552,15 @@
   "external_conditions": {
     "source_frozen": "../../planning/ftl1-manual-acceptance-r1/CHANGE_MAP.md",
     "status": "F04-EXT-01–12 preserved; EXT10 partially closed only for this code and isolated tests; all other operations need explicit authorization"
-  }
+  },
+  "current_correction": "R1-IMPLEMENTATION-01-CORRECTION-R1",
+  "correction_order": {
+    "source": "sources/OWNER_CORRECTION_R1_ORDER.txt",
+    "sha256": "50f855cbabc6588a4a81f0ae971c16fdd55b5c6debd28d61a21f6872b42f7311",
+    "base_head": "87a40548ad196b32c74ae7d2f95f523c61d3280a",
+    "base_tree": "6becb569bac8197bb8d88ec06236ccc135feb550",
+    "api06_correction_authorized": true,
+    "api139_contract": "corrections/API139_V1.md"
+  },
+  "correction_status": "IMPLEMENTED_PENDING_TEST"
 }

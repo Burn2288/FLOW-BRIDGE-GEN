@@ -1,5 +1,8 @@
 # R1-IMPLEMENTATION-01 — единый инженерный отчёт
 
+Актуальная точечная коррекция: [R1-IMPLEMENTATION-01-CORRECTION-R1](corrections/CORRECTION_R1_REPORT.md). Ниже сохранён исходный инженерный отчёт кандидата87a4054; его3/25 и21/25 относятся к baseline. Текущие состояния25подзадач — в [execution register](EXECUTION_REGISTER.json); exact HEAD/TREE/CI — вPR119.
+
+
 **PARTIAL_WITH_EXTERNAL_GATES.** Реализована и проверяется доступная независимая часть первого пакета; весь пакет не PASS. Native launch experiment не разрешён и не запускался. Ветка `dev/r1-implementation-01`, [инженерный Draft PR119](https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119). Merge/VDS/DNS/Cloudflare/BotFather/реальные платежи/платные генерации/внешние рассылки не выполнялись. Следующий пакет не начат.
 
 База: продуктовая main2f57ef221f765a61ee13f725582d05451b282b1a/TREE022df97bd738a50597f156d227d815de3ee617fc; frozen documentation71098478c252841f37e304ebec866be21c4eb4df/TREEfeff76b8e7c669d04efc58c74d519af505c9b208. Frozen HEAD — предок инженерной ветки. PR118 и все frozen документы побайтно сохранены. [Оригинальное распоряжение](sources/OWNER_IMPLEMENTATION_ORDER.txt) разрешает именно эту реализацию и изолированные проверки. R1-01.05 закрыт отдельно как документальный предшественник, вне знаменателя25.

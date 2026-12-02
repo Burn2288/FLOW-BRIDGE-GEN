@@ -3,7 +3,7 @@
   "info": {
     "title": "FLOW-BRIDGE-GEN Mini App API",
     "version": "1.0.0",
-    "description": "Сессионный HTTP API изображений, видео Veo, озвучки и музыки. Генерация зависит от конфигурации сервера и допуска пользователя. R1-IMPLEMENTATION-01 implements only the first-batch routes and isolated components. Frozen target138 operations are not claimed as implemented."
+    "description": "Сессионный HTTP API изображений, видео Veo, озвучки и музыки. Генерация зависит от конфигурации сервера и допуска пользователя. R1-IMPLEMENTATION-01 implements only the first-batch routes and isolated components. Frozen target138 operations are not claimed as implemented. API139 is the separately approved pending-admin revoke correction; it does not renumber frozen API01–API138."
   },
   "paths": {
     "/api/v1/stars/payments": {
@@ -2311,7 +2311,7 @@
       },
       "post": {
         "summary": "Add explicitly reviewed admins",
-        "description": "Requires admin.flowgen.jcmir.ru, matching Origin for mutation, admin-scoped bearer and current PostgreSQL ADMIN. No env/password authority. Synthetic implementation evidence does not prove native reply launch.",
+        "description": "Requires admin.flowgen.jcmir.ru, matching Origin for mutation, admin-scoped bearer and current PostgreSQL ADMIN. No env/password authority. Synthetic implementation evidence does not prove native reply launch. Correction067 preserves the original Member/Membership snapshot for a new operation key, including expected_revision in the canonical fingerprint; an exact replay never projects current roster state. Pre-067 keys lacking a provable original response fail closed503 without mutation/history rewrite.",
         "security": [
           {
             "bearerAuth": []
@@ -2522,7 +2522,7 @@
     "/api/v1/admin/admins/{id}/revoke": {
       "post": {
         "summary": "Revoke admins without deleting history",
-        "description": "Requires admin.flowgen.jcmir.ru, matching Origin for mutation, admin-scoped bearer and current PostgreSQL ADMIN. No env/password authority. Synthetic implementation evidence does not prove native reply launch. API06 accepts materialized user UUID only. Pending assignments without UUID cannot be revoked through this frozen route; no alternate transport is invented.",
+        "description": "Requires admin.flowgen.jcmir.ru, matching Origin for mutation, admin-scoped bearer and current PostgreSQL ADMIN. No env/password authority. Synthetic implementation evidence does not prove native reply launch. API06 accepts materialized user UUID only. Pending assignments without UUID use separately authorized API139; this API06 route and UUID binding are unchanged.",
         "security": [
           {
             "bearerAuth": []
@@ -2659,6 +2659,25 @@
           },
           "503": {
             "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "404": {
+            "description": "TARGET_NOT_FOUND: no Telegram identity/administrative assignment",
             "content": {
               "application/json": {
                 "schema": {
@@ -2934,7 +2953,7 @@
       },
       "post": {
         "summary": "Add explicitly reviewed testers",
-        "description": "Requires admin.flowgen.jcmir.ru, matching Origin for mutation, admin-scoped bearer and current PostgreSQL ADMIN. No env/password authority. Synthetic implementation evidence does not prove native reply launch.",
+        "description": "Requires admin.flowgen.jcmir.ru, matching Origin for mutation, admin-scoped bearer and current PostgreSQL ADMIN. No env/password authority. Synthetic implementation evidence does not prove native reply launch. Correction067 preserves the original Member/Membership snapshot for a new operation key, including expected_revision in the canonical fingerprint; an exact replay never projects current roster state. Pre-067 keys lacking a provable original response fail closed503 without mutation/history rewrite.",
         "security": [
           {
             "bearerAuth": []
@@ -3145,7 +3164,7 @@
     "/api/v1/admin/testers/{telegram_id}/revoke": {
       "post": {
         "summary": "Revoke testers without deleting history",
-        "description": "Requires admin.flowgen.jcmir.ru, matching Origin for mutation, admin-scoped bearer and current PostgreSQL ADMIN. No env/password authority. Synthetic implementation evidence does not prove native reply launch.",
+        "description": "Requires admin.flowgen.jcmir.ru, matching Origin for mutation, admin-scoped bearer and current PostgreSQL ADMIN. No env/password authority. Synthetic implementation evidence does not prove native reply launch. Correction067 preserves the original Member/Membership snapshot for a new operation key, including expected_revision in the canonical fingerprint; an exact replay never projects current roster state. Pre-067 keys lacking a provable original response fail closed503 without mutation/history rewrite.",
         "security": [
           {
             "bearerAuth": []
@@ -3282,6 +3301,25 @@
           },
           "503": {
             "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "404": {
+            "description": "TARGET_NOT_FOUND: membership does not exist",
             "content": {
               "application/json": {
                 "schema": {
@@ -3707,6 +3745,244 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/admin/admins/by-telegram-id/{telegram_id}/revoke": {
+      "post": {
+        "summary": "Revoke an administrative assignment by canonical Telegram ID",
+        "description": "R1-IMPLEMENTATION-01-CORRECTION-R1 API139 v1.0; current PostgreSQL ADMIN, separate admin session scope, exact admin.flowgen.jcmir.ru origin. Revoke active or pending assignment without creating a user/wallet. Shares BC02/mutate_admin and semantic operation identity with API06. Exact replay returns immutable original Member, including original user_id=null; request_id is per HTTP request. expected_revision, normalized Telegram target, actor, enabled=false and trimmed reason participate in the fingerprint. Existing pre-067 receipts without an original Member fail closed with503; no historical snapshot is fabricated. See engineering API139_V1.md; frozen API01-138 remain unchanged.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "R1 scoped current-authority response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/R1Member"
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "replay": {
+                      "type": "boolean"
+                    },
+                    "audit_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "event_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "request_id",
+                    "replay",
+                    "audit_id",
+                    "event_ids"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "401": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "403": {
+            "description": "PROTECTED_OWNER or ADMIN_REQUIRED; current actor rechecked before replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_REVISION or IDEMPOTENCY_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "503": {
+            "description": "AUTHORITY_UNAVAILABLE; also pre-067 receipt without provable original response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "404": {
+            "description": "TARGET_NOT_FOUND; no phantom membership or identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "expected_revision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "telegram_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$",
+              "description": "Canonical decimal string; integer0<id<2^52"
+            }
+          }
+        ],
+        "operationId": "r1RevokeAdminByTelegramId",
+        "x-contract-id": "API139",
+        "x-business-contract": "BC02"
       }
     }
   },

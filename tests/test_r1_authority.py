@@ -215,7 +215,7 @@ async def test_upgrade_from_064_preserves_history_and_never_auto_promotes():
         async with pool.acquire() as c,c.transaction():
             await c.execute('CREATE TABLE schema_migrations(version text PRIMARY KEY,sha256 text NOT NULL)')
             for path in sorted((Path(__file__).resolve().parents[1]/'migrations').glob('*.sql')):
-                if path.name.startswith(('065_','066_')):
+                if int(path.name.split('_',1)[0])>64:
                     continue
                 sql=path.read_text(encoding='utf-8')
                 await c.execute(sql)

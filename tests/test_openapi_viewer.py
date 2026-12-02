@@ -39,3 +39,18 @@ async def test_existing_http_rejects_unauthenticated_access():
             scope_headers = {'Host':'admin.flowgen.jcmir.ru','Origin':'https://admin.flowgen.jcmir.ru'} if '/admin/' in path else {}
             assert (await client.get(path,headers=scope_headers)).status == 401
         assert (await client.post('/api/v1/session', json={'initData': 'forged'})).status == 401
+
+
+def test_api139_preserves_uuid_revoke_and_shared_contract():
+    """The approved extension keeps both transports typed and one Member DTO."""
+    spec=json.loads(Path('miniapp/openapi.json').read_text(encoding='utf8'))
+    uuid_route=spec['paths']['/api/v1/admin/admins/{id}/revoke']['post']
+    extension=spec['paths']['/api/v1/admin/admins/by-telegram-id/{telegram_id}/revoke']['post']
+    assert extension['x-contract-id']=='API139' and extension['x-business-contract']=='BC02'
+    assert sum(op.get('x-contract-id')=='API139' for methods in spec['paths'].values() for op in methods.values())==1
+    assert next(p for p in uuid_route['parameters'] if p['in']=='path')['schema']['format']=='uuid'
+    assert next(p for p in extension['parameters'] if p['in']=='path')['name']=='telegram_id'
+    assert extension['requestBody']==uuid_route['requestBody']
+    assert extension['responses']['200']==uuid_route['responses']['200']
+    assert {'403','404','409','422','503'}<=extension['responses'].keys()
+    assert {p['name'] for p in extension['parameters'] if p['in']=='header' and p['required']}=={'X-Request-ID','Idempotency-Key'}
