@@ -9,6 +9,12 @@ CAPABILITIES = {'ADMIN': ('operations.read', 'settings.visibility', 'support.ope
 class AuthorityDenied(Exception):
     pass
 
+class AuthorityUnavailable(AuthorityDenied):
+    pass
+
+class AuthorityTargetNotFound(LookupError):
+    pass
+
 class AuthorityConflict(Exception):
     pass
 
@@ -114,7 +120,8 @@ async def _mutate(conn, domain, actor, external, enabled, expected_revision, ope
     telegram_id(external)
     if type(enabled) is not bool or type(expected_revision) is not int or expected_revision < 0 or not isinstance(operation_id, UUID):
         raise ValueError('invalid mutation metadata')
-    if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 200:
+    if (not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 200
+            or '\x00' in reason or any(0xD800<=ord(char)<=0xDFFF for char in reason)):
         raise ValueError('reason required')
     try:
         return await conn.fetchval(f'SELECT r1_mutate_{domain}($1,$2,$3,$4,$5,$6)', actor, external, enabled, expected_revision, operation_id, reason.strip())
@@ -122,10 +129,23 @@ async def _mutate(conn, domain, actor, external, enabled, expected_revision, ope
         message = str(exc)
         if any(code in message for code in ('REVISION_CONFLICT', 'OPERATION_CONFLICT', 'PROTECTED_OWNER')):
             raise AuthorityConflict(message) from None
-        if 'ADMIN_REQUIRED' in message or '_UNAVAILABLE' in message:
+        if 'TARGET_NOT_FOUND' in message:
+            raise AuthorityTargetNotFound(message) from None
+        if '_UNAVAILABLE' in message:
+            raise AuthorityUnavailable(message) from None
+        if 'ADMIN_REQUIRED' in message:
             raise AuthorityDenied(message) from None
         raise
 
 
-async def mutate_admin(conn, *, actor, telegram_id, enabled, expected_revision, operation_id, reason):
-    return await _mutate(conn, 'authority', actor, telegram_id, enabled, expected_revision, operation_id, reason)
+async def mutate_admin(conn, *, actor, telegram_id, enabled, expected_revision, operation_id, reason,
+                       return_member=False):
+    """One authority command for API05/06/139 and internal callers.
+
+    The default integer revision preserves the domain API. HTTP callers request
+    the immutable original Member, which must never be rebuilt from live roster.
+    """
+    raw = await _mutate(conn, 'authority_member', actor, telegram_id, enabled,
+                        expected_revision, operation_id, reason)
+    member = json.loads(raw) if isinstance(raw,str) else raw
+    return member if return_member else int(member['revision'])

@@ -17,7 +17,7 @@ _PATHS = ('/api/v1/admin/admins', '/api/v1/admin/testers', '/api/v1/admin/admiss
 
 
 def revision(value):
-    if not isinstance(value, str) or _INT.fullmatch(value) is None or int(value) >= 2**63:
+    if not isinstance(value, str) or len(value)>19 or _INT.fullmatch(value) is None or int(value) >= 2**63:
         raise web.HTTPUnprocessableEntity(text='INVALID_INPUT')
     return int(value)
 
@@ -68,7 +68,7 @@ async def r1_errors(request, handler):
 
 
 def register_access_routes(app, pool, cfg, account):
-    """Register frozen API04–11. Session actor always comes from account()."""
+    """Register API04–11 and the authorized correction API139. Session actor always comes from account()."""
     def success(data, request, *, status=200, replay=None):
         result = {'data': data, 'request_id': request['r1_request_id']}
         if replay is not None:
@@ -157,7 +157,8 @@ def register_access_routes(app, pool, cfg, account):
 
     async def mutate(request):
         import asyncpg
-        from elevenbot.admin_authority import mutate_admin,AuthorityConflict,AuthorityDenied
+        from elevenbot.admin_authority import (mutate_admin,AuthorityConflict,AuthorityDenied,
+            AuthorityUnavailable,AuthorityTargetNotFound)
         from elevenbot.admission_store import mutate_pilot
         domain='authority' if '/admins' in request.path else 'pilot'
         rid=request_id(request,required=True)
@@ -167,9 +168,12 @@ def register_access_routes(app, pool, cfg, account):
                 raise ValueError
         except (ValueError,TypeError,AttributeError,KeyError):
             raise web.HTTPUnprocessableEntity(text='INVALID_INPUT') from None
+        numeric_admin_revoke='/admins/by-telegram-id/' in request.path
         try:
             body=await request.json()
         except (ValueError,UnicodeError):
+            if numeric_admin_revoke:
+                raise web.HTTPUnprocessableEntity(text='INVALID_INPUT') from None
             raise web.HTTPBadRequest(text='MALFORMED_REQUEST') from None
         revoke=bool(request.match_info)
         path_id=request.match_info.get('id',request.match_info.get('telegram_id'))
@@ -177,14 +181,17 @@ def register_access_routes(app, pool, cfg, account):
         if not isinstance(body,dict) or set(body)!=fields:
             raise web.HTTPUnprocessableEntity(text='INVALID_INPUT')
         expected=revision(body['expected_revision']);reason=body['reason']
-        if not isinstance(reason,str) or not 1<=len(reason.strip())<=200:
+        if (not isinstance(reason,str) or not 1<=len(reason.strip())<=200
+                or '\x00' in reason or any(0xD800<=ord(char)<=0xDFFF for char in reason)):
             raise web.HTTPUnprocessableEntity(text='INVALID_INPUT')
         for attempt in range(3):
             try:
                 async with pool.acquire() as conn,conn.transaction():
                     await conn.execute('SELECT r1_lock_authority_write()')
+                    if numeric_admin_revoke and not await conn.fetchval('SELECT EXISTS(SELECT 1 FROM r1_authority_state WHERE id=1)'):
+                        raise web.HTTPServiceUnavailable(text='AUTHORITY_UNAVAILABLE')
                     actor=await account(request,conn)
-                    if revoke and domain=='authority':
+                    if revoke and domain=='authority' and not numeric_admin_revoke:
                         try: target=UUID(path_id)
                         except ValueError: raise web.HTTPUnprocessableEntity(text='INVALID_INPUT') from None
                         external=await conn.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1",target)
@@ -192,18 +199,23 @@ def register_access_routes(app, pool, cfg, account):
                     else:
                         external=identity(path_id if revoke else body['telegram_id'])
                     prior=await conn.fetchval('SELECT r1_receipt_exists($1,$2,$3)',domain,op,actor)
-                    function=mutate_admin if domain=='authority' else mutate_pilot
-                    rev=await function(conn,actor=actor,telegram_id=external,enabled=not revoke,
-                        expected_revision=expected,operation_id=op,reason=reason)
-                    rows=await fetch_list(conn,domain,str(external))
-                    if not rows:raise web.HTTPServiceUnavailable(text='AUTHORITY_UNAVAILABLE')
-                    return success(member(dict(rows[0]),domain,rev),request,status=200 if revoke else 201,replay=prior)
+                    if domain=='authority':
+                        result=await mutate_admin(conn,actor=actor,telegram_id=external,enabled=not revoke,
+                            expected_revision=expected,operation_id=op,reason=reason,return_member=True)
+                        return success(result,request,status=200 if revoke else 201,replay=prior)
+                    result=await mutate_pilot(conn,actor=actor,telegram_id=external,enabled=not revoke,
+                        expected_revision=expected,operation_id=op,reason=reason,return_member=True)
+                    return success(result,request,status=200 if revoke else 201,replay=prior)
             except (asyncpg.DeadlockDetectedError,asyncpg.SerializationError):
                 if attempt==2:raise web.HTTPServiceUnavailable(text='AUTHORITY_UNAVAILABLE') from None
             except AuthorityConflict as exc:
                 code='PROTECTED_OWNER' if 'PROTECTED_OWNER' in str(exc) else 'IDEMPOTENCY_CONFLICT' if 'OPERATION_CONFLICT' in str(exc) else 'STALE_REVISION'
                 if code=='PROTECTED_OWNER':raise web.HTTPForbidden(text=code) from None
                 raise web.HTTPConflict(text=code) from None
+            except AuthorityUnavailable:
+                raise web.HTTPServiceUnavailable(text='AUTHORITY_UNAVAILABLE') from None
+            except AuthorityTargetNotFound:
+                raise web.HTTPNotFound(text='TARGET_NOT_FOUND') from None
             except AuthorityDenied:
                 raise web.HTTPForbidden(text='ADMIN_REQUIRED') from None
 
@@ -211,6 +223,8 @@ def register_access_routes(app, pool, cfg, account):
         app.router.add_get(path,listing)
         app.router.add_post(path,mutate)
         app.router.add_post(path+('/{id}/revoke' if path.endswith('/admins') else '/{telegram_id}/revoke'),mutate)
+
+    app.router.add_post('/api/v1/admin/admins/by-telegram-id/{telegram_id}/revoke',mutate)
 
     async def policy(request):
         from elevenbot.admin_authority import require_admin,AuthorityConflict,AuthorityDenied

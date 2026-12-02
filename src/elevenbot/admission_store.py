@@ -173,9 +173,12 @@ async def list_pilots(conn, query='', *, after=0, limit=100):
     return {'revision': state, 'next_cursor': next_cursor, 'items': [dict(telegram_id=r['telegram_id'],active=r['active'],revision=r['revision'],user_id=str(r['user_id']) if r['user_id'] else None) for r in rows]}
 
 
-async def mutate_pilot(conn, *, actor, telegram_id, enabled, expected_revision, operation_id, reason):
+async def mutate_pilot(conn, *, actor, telegram_id, enabled, expected_revision, operation_id, reason,
+                       return_member=False):
     from .admin_authority import _mutate
-    return await _mutate(conn, 'pilot', actor, telegram_id, enabled, expected_revision, operation_id, reason)
+    raw=await _mutate(conn, 'pilot_member', actor, telegram_id, enabled, expected_revision, operation_id, reason)
+    member=json.loads(raw) if isinstance(raw,str) else raw
+    return member if return_member else int(member['revision'])
 
 
 async def read_policy(conn):
