@@ -1,5 +1,9 @@
 name: AU-02 synthetic handoff
-on: [pull_request, workflow_dispatch]
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: ['dev/r1-implementation-01']
 permissions:
   contents: read
 jobs:

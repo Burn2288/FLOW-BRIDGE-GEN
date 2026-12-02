@@ -1,5 +1,8 @@
 name: FT029 reconciliation report
-on: [pull_request]
+on:
+  pull_request:
+  push:
+    branches: ['dev/r1-implementation-01']
 permissions:
   contents: read
 jobs:
@@ -9,7 +12,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Read-only report and legacy financial regression
         run: >-
           docker compose -p ft029-${{ github.run_id }} -f compose.test.yaml run --build --rm tests

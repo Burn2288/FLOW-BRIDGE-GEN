@@ -1,5 +1,8 @@
 name: OB01 generation timeline
-on: [pull_request]
+on:
+  pull_request:
+  push:
+    branches: ['dev/r1-implementation-01']
 permissions:
   contents: read
 jobs:

@@ -47,6 +47,12 @@ Baseline HEAD `87a40548ad196b32c74ae7d2f95f523c61d3280a`, TREE `6becb569bac8197b
 
 Воспроизведение: существующий disposable DSN guard,`python -m pytest` с новым API139/Telegram и сохранёнными регрессиями; `node miniapp/frontend/tests/shell.spec.cjs`; fresh `python verification/r1_http_fixture.py` и `node miniapp/frontend/tests/http-pg.spec.cjs`. CI устанавливает обязательные ffmpeg/PG client без optional recommends; тесты не удалялись и security guards не ослаблялись.
 
+### Надёжный запуск exact-head CI
+
+На первых опубликованных SHA76b0834 и4d8139a наблюдался только push-run Documentation; PR profiles не появились после push,reopen Draft и одного пустого synchronize-коммита. Эти промежуточные коммиты и события сохранены,их неполные checks не объявляются полным PASS. В44 существующих workflow добавлен fallback push только для dev/r1-implementation-01. Прежние pull_request/workflow_dispatch и отдельные branch filters сохранены; jobs,permissions и шаги идентичны,кроме явного SHA fallback `pull_request.head.sha || github.sha` для checkout/artifact names. Это проверено сравнением44 job bodies. Настройки репозитория не менялись.
+
+Для этой main-target ветки применимы45 разных workflow:42 исходных PR-only,AU02,FT006 иDocumentation. Специальный IN19 workflow ограничен другой base-веткой и не изменён; seeded IN19 regression по-прежнему входит вTQ01. Предыдущие46 запусков включали два Documentation (push+PR); push fallback проверяет тот же набор без обязательного дублирования Documentation. Все фактические новые run/check counts приводятся вPR119; отсутствие/FAIL/SKIP не исключаются из принятого набора.25 подзадач и12 native cases сохраняют собственные знаменатели.
+
 ## Приёмка всех25 подзадач
 
 | Подзадача | Код | Строгий статус | Основание / gate |
@@ -93,7 +99,50 @@ MERGE_AUTHORIZED=NO;VDS_MODIFICATION_AUTHORIZED=NO;LAUNCH_EXPERIMENT_AUTHORIZED=
 
 ## Изменённые файлы
 
+- `.github/workflows/admission-postgres-candidate.yml`
+- `.github/workflows/admission-privilege-fixture.yml`
+- `.github/workflows/admission-revocation-model.yml`
+- `.github/workflows/admission-trusted-lock.yml`
+- `.github/workflows/au01-handoff-candidate.yml`
+- `.github/workflows/au02-handoff.yml`
+- `.github/workflows/delivery-ambiguity.yml`
+- `.github/workflows/ft006-integrated-smoke.yml`
+- `.github/workflows/ft009-active-images.yml`
+- `.github/workflows/ft011-combined-smoke.yml`
+- `.github/workflows/ft012-bounded-queue.yml`
+- `.github/workflows/ft012-queue-capacity.yml`
+- `.github/workflows/ft013-worker-process.yml`
+- `.github/workflows/ft014-boundaries.yml`
+- `.github/workflows/ft015-transport.yml`
+- `.github/workflows/ft016-provider-manifest.yml`
+- `.github/workflows/ft017-combined.yml`
+- `.github/workflows/ft018-provider-lifecycle.yml`
+- `.github/workflows/ft019-capabilities.yml`
+- `.github/workflows/ft020-http-image.yml`
+- `.github/workflows/ft021-speech.yml`
+- `.github/workflows/ft022-referrals.yml`
+- `.github/workflows/ft023-combined.yml`
+- `.github/workflows/ft024-backup.yml`
+- `.github/workflows/ft025-music.yml`
+- `.github/workflows/ft028-payment.yml`
+- `.github/workflows/ft029-reconciliation.yml`
+- `.github/workflows/ft030-library-integrity.yml`
+- `.github/workflows/ft031-tg01-integration.yml`
+- `.github/workflows/jo-functional-smoke.yml`
+- `.github/workflows/jo03-projection.yml`
+- `.github/workflows/ml-functional-library.yml`
+- `.github/workflows/ml01-image-recovery.yml`
+- `.github/workflows/ob01-timeline.yml`
+- `.github/workflows/ob02-core-read-model.yml`
+- `.github/workflows/op01-https-preflight.yml`
+- `.github/workflows/owner-im01-ml03.yml`
+- `.github/workflows/pilot-multiprocess.yml`
+- `.github/workflows/private-pilot-s2.yml`
 - `.github/workflows/r1-implementation-01.yml`
+- `.github/workflows/rf02-policy.yml`
+- `.github/workflows/sl01-consent.yml`
+- `.github/workflows/test.yml`
+- `.github/workflows/tq01-composite.yml`
 - `docs/implementation/r1-implementation-01/EXECUTION_REGISTER.json`
 - `docs/implementation/r1-implementation-01/NATIVE_LAUNCH_REQUEST.md`
 - `docs/implementation/r1-implementation-01/REPORT.md`
@@ -103,6 +152,7 @@ MERGE_AUTHORIZED=NO;VDS_MODIFICATION_AUTHORIZED=NO;LAUNCH_EXPERIMENT_AUTHORIZED=
 - `docs/implementation/r1-implementation-01/corrections/evidence/http-browser-result.json`
 - `docs/implementation/r1-implementation-01/corrections/evidence/pending-revoke-review.png`
 - `docs/implementation/r1-implementation-01/corrections/evidence/pending-revoked.png`
+- `docs/implementation/r1-implementation-01/evidence/README.md`
 - `docs/implementation/r1-implementation-01/sources/OWNER_CORRECTION_R1_ORDER.txt`
 - `migrations/067_r1_authority_member_receipts.sql`
 - `miniapp/backend/r1_access.py`
@@ -117,4 +167,3 @@ MERGE_AUTHORIZED=NO;VDS_MODIFICATION_AUTHORIZED=NO;LAUNCH_EXPERIMENT_AUTHORIZED=
 - `tests/test_r1_api139.py`
 - `tests/test_r1_authority.py`
 - `tests/test_r1_correction_telegram.py`
-- `docs/implementation/r1-implementation-01/evidence/README.md` — архивные screenshots сохранены, добавлено явное указание baseline и актуальной коррекции.
