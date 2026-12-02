@@ -168,3 +168,31 @@ async def test_runtime_functions_and_owner_role_sql_guard(env):
                 await mutate_admin(c,actor=uuid.uuid4(),telegram_id=910003,enabled=True,expected_revision=1,operation_id=uuid.uuid4(),reason='forged actor')
         finally:
             await c.execute('RESET ROLE')
+
+
+@pytest.mark.asyncio
+async def test_legacy_roles_not_promoted_and_revoke_keeps_user_history(env):
+    pool,cfg,svc,legacy=env
+    await pool.execute("INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason) VALUES($1,$1,'OWNER_ADMIN','legacy fixture')",legacy)
+    async with pool.acquire() as c:
+        assert await current_capabilities(c,legacy) is None
+    a,b,tester,*_=await seed(pool)
+    async with pool.acquire() as c:
+        assert await current_capabilities(c,legacy) is None
+        await c.executemany('INSERT INTO wallets(user_id,mode) VALUES($1,$2)',[(tester,'demo'),(tester,'live')])
+        await svc.movement(c,tester,'live','synthetic-pilot-credit','pilot_grant',100,0)
+        quote,job=uuid.uuid4(),uuid.uuid4()
+        await c.execute("INSERT INTO budgets(day,used) VALUES(current_date,0) ON CONFLICT DO NOTHING")
+        await c.execute("INSERT INTO quotes(id,user_id,mode,text_content,voice,speed,price,cost_bound,tariff) VALUES($1,$2,'demo','synthetic work','fixture',1.0,1,1,'fixture')",quote,tester)
+        await svc.movement(c,tester,'demo','synthetic-demo-credit','demo_grant',100,0)
+        async with c.transaction():
+            await c.execute("INSERT INTO jobs(id,user_id,quote_id,mode,price,cost_bound,budget_day,status) VALUES($1,$2,$3,'demo',1,1,current_date,'queued')",job,tester,quote)
+            await svc.movement(c,tester,'demo','synthetic-job-reserve','reserve',-1,1,job=job)
+        await c.execute("INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename) VALUES($1,910003,$2,'fixture','synthetic media',$3,'test.png')",uuid.uuid4(),tester,b'synthetic-image-fixture')
+        tables=['users','identities','wallets','ledger','quotes','jobs','image_works']
+        async def snapshot():
+            return {t:await c.fetchval(f"SELECT md5(coalesce(jsonb_agg(to_jsonb(x) ORDER BY to_jsonb(x)::text)::text,'')) FROM {t} x") for t in tables}
+        before=await snapshot()
+        await mutate_pilot(c,actor=a,telegram_id=910003,enabled=False,expected_revision=0,operation_id=uuid.uuid4(),reason='remove tester only')
+        assert await snapshot()==before
+        assert not await is_admitted(c,cfg,910003)
