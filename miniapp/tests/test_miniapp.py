@@ -77,7 +77,9 @@ async def test_miniapp_shared_wallet_library_and_session(account_db):
     work = await service.save_image_work(owner, -501, 'fixture/image', 'Fixture',
                                          SimpleNamespace(image=MOCK_IMAGE, filename='test.png'))
 
-    async with TestClient(TestServer(create_app(pool, cfg))) as client:
+    async with TestClient(TestServer(create_app(pool, cfg)), headers={
+        'Host': 'flowgen.jcmir.ru', 'Origin': 'https://flowgen.jcmir.ru',
+    }) as client:
         async def login(raw, status=200):
             response = await client.post('/api/v1/session', json={'initData': raw})
             assert response.status == status

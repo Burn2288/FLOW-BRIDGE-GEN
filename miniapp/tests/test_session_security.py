@@ -98,7 +98,7 @@ async def test_real_session_routes_scope_replay_logout_revoke_and_failure(monkey
     import miniapp.backend.web as routes
 
     user = uuid4()
-    state = {'admin': True, 'admitted': True, 'outage': False}
+    state = {'admin': True, 'admitted': True, 'outage': False, 'known': True}
     sessions, proofs = {}, set()
 
     class Database:
@@ -116,7 +116,7 @@ async def test_real_session_routes_scope_replay_logout_revoke_and_failure(monkey
 
         async def fetchval(self, sql, *args):
             if sql.startswith('SELECT user_id FROM identities'):
-                return user if args[0] == 101 else None
+                return user if args[0] == 101 and state['known'] else None
             if sql.startswith('SELECT external_id'):
                 return 101
             if 'INSERT INTO miniapp_sessions' in sql:
@@ -141,7 +141,14 @@ async def test_real_session_routes_scope_replay_logout_revoke_and_failure(monkey
     async def current(conn, actor):
         return {'role': 'ADMIN', 'protected_owner': True, 'capabilities': []} if state['admin'] else None
 
-    service = SimpleNamespace(authorize=AsyncMock(), has_current_consent=AsyncMock(return_value=True))
+    async def identify(external, *, connection):
+        assert external == 101 and connection is not None
+        state['known'] = True
+        return user
+
+    service = SimpleNamespace(authorize=AsyncMock(), has_current_consent=AsyncMock(return_value=True),
+        identity=AsyncMock(side_effect=identify), accept=AsyncMock(),
+        get_consent_documents=lambda: {'version': '1', 'terms': 'synthetic', 'privacy': 'synthetic'})
     monkeypatch.setattr(routes, 'Service', lambda *args: service)
     monkeypatch.setattr(admission, 'is_admitted', admitted, raising=False)
     monkeypatch.setattr(authority, 'current_capabilities', current)
@@ -190,3 +197,32 @@ async def test_real_session_routes_scope_replay_logout_revoke_and_failure(monkey
         outage_token = (await response.json())['token']
         state['outage'] = True
         assert (await client.get('/api/v1/session', headers=headers(token=outage_token))).status == 503
+
+        # Independent trusted-onboarding seam: proof is already signed by the
+        # configured bot; no /start or URL identity is accepted or required.
+        state.update(known=False, outage=False, admitted=True)
+        fresh = signed_fixture(auth_date=int(__import__('time').time()), query_id='new-account')
+        response = await client.post('/api/v1/session', headers=headers(), json={'initData': fresh})
+        assert response.status == 428 and (await response.json())['version'] == '1'
+        assert not state['known'] and service.identity.await_count == 0
+        assert (await client.post('/api/v1/session', headers=headers(),
+            json={'initData': fresh, 'terms_version': 'outdated'})).status == 428
+        assert service.identity.await_count == 0
+        state['admitted'] = False
+        assert (await client.post('/api/v1/session', headers=headers(),
+            json={'initData': fresh, 'terms_version': '1'})).status == 403
+        assert service.identity.await_count == 0
+        state['admitted'] = True
+        assert (await client.post('/api/v1/session', headers=headers(),
+            json={'initData': fresh.replace('101', '102'), 'terms_version': '1'})).status == 401
+        assert (await client.post('/api/v1/session?user_id=101', headers=headers(),
+            json={'initData': '', 'terms_version': '1'})).status == 401
+        assert service.identity.await_count == 0
+        response = await client.post('/api/v1/session', headers=headers(),
+            json={'initData': fresh, 'terms_version': '1'})
+        assert response.status == 200 and state['known']
+        service.identity.assert_awaited_once()
+        service.accept.assert_awaited_once_with(user, '1', connection=service.identity.await_args.kwargs['connection'])
+        assert (await client.post('/api/v1/session', headers=headers(),
+            json={'initData': fresh, 'terms_version': '1'})).status == 401
+        assert service.identity.await_count == 1

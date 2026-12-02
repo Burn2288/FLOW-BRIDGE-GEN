@@ -123,25 +123,28 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             raise web.HTTPUnauthorized(text='Откройте приложение заново из Telegram.') from None
         token = secrets.token_urlsafe(32)
         async with pool.acquire() as conn, conn.transaction():
-            user = await conn.fetchval(
-                "SELECT user_id FROM identities WHERE platform='telegram' AND external_id=$1", external
-            )
-            try:
-                await service.authorize(conn, user, terms=False)
-            except Rejected:
-                raise web.HTTPForbidden(text='Сначала откройте бот через /start.') from None
             from elevenbot.admission import is_admitted
             from elevenbot.admin_authority import current_capabilities
             if not await is_admitted(conn, cfg, external):
                 raise web.HTTPForbidden(text='Доступ к закрытому пилоту ограничен.')
+            user = await conn.fetchval(
+                "SELECT user_id FROM identities WHERE platform='telegram' AND external_id=$1", external
+            )
+            needs_consent = user is None or not await service.has_current_consent(conn, user)
+            # Consent can be presented without creating a phantom account or
+            # consuming its signed launch proof. The same proof is then exchanged
+            # atomically with identity creation and versioned consent acceptance.
+            if needs_consent and body.get('terms_version') != CURRENT_VERSION:
+                return web.json_response(service.get_consent_documents(), status=428)
+            try:
+                if user is None:
+                    user = await service.identity(external, connection=conn)
+                await service.authorize(conn, user, terms=False)
+            except Rejected:
+                raise web.HTTPForbidden(text='Доступ временно ограничен.') from None
             authority = await current_capabilities(conn, user)
             if scope == 'admin' and authority is None:
                 raise web.HTTPForbidden(text='SCOPE_DENIED')
-            needs_consent = not await service.has_current_consent(conn, user)
-            if needs_consent and 'terms_version' not in body:
-                raise web.HTTPForbidden(text='Сначала откройте бот и примите условия.')
-            if needs_consent and body.get('terms_version') != CURRENT_VERSION:
-                return web.json_response(service.get_consent_documents(), status=428)
             await conn.execute('DELETE FROM miniapp_sessions WHERE expires_at<=now()')
             created = await conn.fetchval(
                 """INSERT INTO miniapp_sessions(token_hash,init_hash,user_id,expires_at) VALUES($1,$2,$3,now()+$4*interval '1 second')
