@@ -97,7 +97,11 @@ check(body.telegram_id==='456' || u.pathname.endsWith('/revoke'),'ID preserved a
    await p.getByRole('button',{name:'Подтвердить',exact:true}).click();await p.getByText('Изменение подтверждено сервером',{exact:false}).waitFor();check(f.mutations()===1,'single durable mutation');
    await screenshot(p,'admin-synthetic-success');
    const active=p.locator('#roster-list li').filter({has:p.locator('code',{hasText:/^456$/})});
-   await active.getByRole('button',{name:'Отозвать доступ',exact:true}).click();await p.locator('#access-reason').fill('Synthetic fixture test');await p.locator('#access-review').click();await p.locator('#confirm-submit').click();
+   check((await p.locator('#roster-status').textContent()).includes('Изменение подтверждено сервером'),'previous grant receipt visible before a new review');
+   await active.getByRole('button',{name:'Отозвать доступ',exact:true}).click();await p.locator('#access-reason').fill('Synthetic fixture test');await p.locator('#access-review').click();
+   check(await p.locator('#roster-status').textContent()==='Новое изменение ожидает подтверждения. Команда ещё не отправлена.','new revoke review replaces previous success with unconfirmed state');
+   check(f.mutations()===1,'new revoke review does not send a command');
+   await p.locator('#confirm-submit').click();
    await p.getByText('Изменение подтверждено сервером',{exact:false}).waitFor();
    check(f.requests.at(-1).path==='/api/v1/admin/admins/00000000-0000-4000-8000-000000000456/revoke','materialized admin preserves API06 UUID transport');
    check((await active.textContent()).includes('Доступ отозван'),'active revoke rendered from confirmed server state');
@@ -139,6 +143,7 @@ check(body.telegram_id==='456' || u.pathname.endsWith('/revoke'),'ID preserved a
   await p.locator('#access-reason').fill('Synthetic fixture test');await p.locator('#access-review').click();
   check((await p.locator('#confirm-summary').textContent()).includes('Отозвать доступ: 789'),'pending review describes revoke');
   check(f.mutations()===0,'pending review does not mutate');
+  check(await p.locator('#roster-status').textContent()==='Новое изменение ожидает подтверждения. Команда ещё не отправлена.','pending review explicitly remains unconfirmed before backend command');
   if(outcome==='success')await screenshot(p,'admin-synthetic-pending-revoke-review');
   await p.locator('#confirm-submit').click();
   if(outcome==='success'){

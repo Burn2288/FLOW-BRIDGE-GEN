@@ -1,0 +1,92 @@
+{
+  "status": "PASS",
+  "assertions": 29,
+  "traffic": [
+    {
+      "method": "POST",
+      "path": "/api/v1/session",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/session",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/admins",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/admins",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/admins",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/admins/by-telegram-id/103/revoke",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/admins",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/admins/7bc9f110-72b5-4199-888f-00ee41b2ffaa/revoke",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/admins",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/testers",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/admission-policy",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/admission-policy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/testers",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/admission-policy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/admission-policy",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/admission-policy",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/testers",
+      "status": 409
+    }
+  ],
+  "evidence": "SYNTHETIC_IDENTITIES_REAL_LOOPBACK_HTTP_DISPOSABLE_PG_NATIVE_NOT_RUN"
+}

@@ -68,12 +68,14 @@ function localRequest(url,request){
   await page.screenshot({path:path.join(output,'synthetic-real-http-pg-admin-pending.png'),fullPage:true});
   const pendingRoute='/api/v1/admin/admins/by-telegram-id/103/revoke';
   const beforePendingRevokes=traffic.filter(x=>x.method==='POST'&&x.path===pendingRoute).length;
+  check((await page.locator('#roster-status').textContent()).includes('Изменение подтверждено сервером'),'prior grant receipt visible before pending revoke review');
   await pending.getByRole('button',{name:'Отозвать доступ'}).click();
   check(await page.locator('#access-id').inputValue()==='103','pending review keeps canonical Telegram ID');
   check(await page.locator('#access-id').evaluate(e=>e.readOnly),'pending review does not fabricate or change target');
   await page.locator('#access-reason').fill('Disposable integration revoke pending admin103');await page.locator('#access-review').click();
   check((await page.locator('#confirm-summary').textContent()).includes('Отозвать доступ: 103'),'pending review explicitly describes revoke');
   check(traffic.filter(x=>x.method==='POST'&&x.path===pendingRoute).length===beforePendingRevokes,'pending review sends no mutation');
+  check(await page.locator('#roster-status').textContent()==='Новое изменение ожидает подтверждения. Команда ещё не отправлена.','pending revoke review replaces prior grant success before backend confirmation');
   await page.screenshot({path:path.join(output,'synthetic-real-http-pg-pending-revoke-review.png'),fullPage:true});
   const receiptResponse=page.waitForResponse(response=>new URL(response.url()).pathname===pendingRoute&&response.request().method()==='POST');
   await page.locator('#confirm-submit').click();

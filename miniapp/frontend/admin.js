@@ -157,6 +157,7 @@ element('access-form').onsubmit = event => {
   const fingerprint = JSON.stringify({path,body});
   pendingChange = {path,body,enabled:!revokeTarget,telegram_id:id,expected_revision:expected,reason,operation_id:unknownChange?.fingerprint === fingerprint ? unknownChange.operation_id : crypto.randomUUID(),fingerprint};
   element('confirm-summary').textContent = (pendingChange.enabled ? 'Предоставить' : 'Отозвать')+' доступ: '+id+' · '+(rosterKind === 'administrators' ? 'Администратор' : 'Участник пилота')+' · версия '+pendingChange.expected_revision+'. Причина: '+reason;
+  element('roster-status').textContent = 'Новое изменение ожидает подтверждения. Команда ещё не отправлена.';
   element('confirm-status').textContent = '';
   element('confirm-submit').disabled = false;
   confirmOpener = element('access-review');
@@ -168,6 +169,7 @@ element('policy-form').onsubmit = event => {
   const reason = element('policy-reason').value.trim(); if (!reason) return;
   pendingChange = {path:'/api/v1/admin/admission-policy',method:'PUT',body:{mode:element('policy-mode').value,reason,expected_revision:revision},operation_id:crypto.randomUUID()};
   element('confirm-summary').textContent = 'Изменить режим допуска: '+(pendingChange.body.mode === 'private' ? 'Закрытый пилот — допуск по списку' : 'Публичный доступ — изменение допуска всех пользователей')+'. Версия '+revision+'. Причина: '+reason;
+  element('roster-status').textContent = 'Новое изменение ожидает подтверждения. Команда ещё не отправлена.';
   element('confirm-status').textContent = ''; element('confirm-submit').disabled = false; confirmOpener = element('policy-review'); dialog.showModal(); element('confirm-cancel').focus();
 };
 function resetAccessForm() { element('access-form').reset(); element('access-id').readOnly = false; delete element('access-form').dataset.revokeTarget; delete element('access-form').dataset.revokeByTelegram; delete element('access-form').dataset.revokeRevision; element('access-review').textContent = 'Проверить предоставление'; }

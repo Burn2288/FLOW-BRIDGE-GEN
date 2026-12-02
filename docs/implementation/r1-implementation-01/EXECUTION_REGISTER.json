@@ -1,7 +1,7 @@
 {
   "batch_id": "R1-IMPLEMENTATION-01",
   "phase": "IMPLEMENTATION",
-  "status": "PARTIAL_WITH_EXTERNAL_GATES",
+  "status": "READY_FOR_CORRECTION_AUDIT_WITH_NATIVE_GATE",
   "active_completion_level": "FUNCTIONAL_TEST",
   "implementation_authorized": true,
   "launch_experiment_authorized": false,
@@ -151,7 +151,8 @@
       "acceptance_status": "PASS",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
@@ -168,7 +169,8 @@
       "acceptance_status": "PASS",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
@@ -185,7 +187,8 @@
       "acceptance_status": "PASS",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
@@ -197,16 +200,15 @@
         "R1-03.03"
       ],
       "criterion": "CRUD администраторов с CAS, аудитом и немедленным revoke; критерий: stale expected revision отвергается; отозванный admin теряет доступ сразу.",
-      "status": "BLOCKED",
-      "implementation_status": "IMPLEMENTED_PENDING_TEST",
-      "acceptance_status": "BLOCKED",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
-      "blockers": [
-        "API06_PENDING_REVOKE_CONTRACT"
-      ],
+      "blockers": [],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
     {
@@ -216,16 +218,15 @@
         "R1-03.04"
       ],
       "criterion": "Upgrade/restart и конкурентная защита владельца без env resurrection; критерий: SQL/UI/API и две гоняющиеся операции не снимают Global_admin.",
-      "status": "BLOCKED",
+      "status": "PASS",
       "implementation_status": "PASS",
-      "acceptance_status": "BLOCKED",
+      "acceptance_status": "PASS",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
-      "blockers": [
-        "API06_PENDING_REVOKE_CONTRACT"
-      ],
+      "blockers": [],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
     {
@@ -235,16 +236,15 @@
         "R1-03.05"
       ],
       "criterion": "Однократный импорт pilot membership отдельно от admin role; критерий: pilot membership не создаёт admin role; повтор import не воскрешает удалённого.",
-      "status": "BLOCKED",
+      "status": "PASS",
       "implementation_status": "PASS",
-      "acceptance_status": "BLOCKED",
+      "acceptance_status": "PASS",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
-      "blockers": [
-        "R1-03.05 mandatory predecessor"
-      ],
+      "blockers": [],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
     {
@@ -254,16 +254,15 @@
         "R1-04.01"
       ],
       "criterion": "DB CRUD тестировщиков с current authority и аудитом; критерий: invalid/duplicate numeric ID не создаёт вторую membership; audit actor сохранён.",
-      "status": "BLOCKED",
+      "status": "PASS",
       "implementation_status": "PASS",
-      "acceptance_status": "BLOCKED",
+      "acceptance_status": "PASS",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
-      "blockers": [
-        "R1-03.05 mandatory predecessor"
-      ],
+      "blockers": [],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
     {
@@ -273,16 +272,15 @@
         "R1-04.02"
       ],
       "criterion": "Переключение всех admission readers без env resurrection; критерий: удалённый из DB tester не возвращается из прежней env allowlist.",
-      "status": "BLOCKED",
+      "status": "PASS",
       "implementation_status": "PASS",
-      "acceptance_status": "BLOCKED",
+      "acceptance_status": "PASS",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
-      "blockers": [
-        "R1-03.05 mandatory predecessor"
-      ],
+      "blockers": [],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
     {
@@ -292,16 +290,15 @@
         "R1-04.03"
       ],
       "criterion": "Admin UI списков, поиска, подтверждения ID и ошибок; критерий: поиск показывает подтверждаемый numeric ID; ошибка не рисует успешное добавление.",
-      "status": "BLOCKED",
+      "status": "PASS",
       "implementation_status": "PASS",
-      "acceptance_status": "BLOCKED",
+      "acceptance_status": "PASS",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
-      "blockers": [
-        "R1-03.05 mandatory predecessor"
-      ],
+      "blockers": [],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
     {
@@ -311,16 +308,15 @@
         "R1-04.04"
       ],
       "criterion": "Revoke в двух клиентах без удаления кошельков, работ и истории; критерий: старый callback и HTTP session denied, wallet/jobs/media hashes сохранены.",
-      "status": "BLOCKED",
+      "status": "PASS",
       "implementation_status": "PASS",
-      "acceptance_status": "BLOCKED",
+      "acceptance_status": "PASS",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
-      "blockers": [
-        "R1-03.05 mandatory predecessor"
-      ],
+      "blockers": [],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
     {
@@ -336,11 +332,11 @@
       "acceptance_status": "BLOCKED",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [
-        "R1-02.05 mandatory predecessor",
-        "R1-03.05 mandatory predecessor"
+        "R1-02.05 mandatory predecessor"
       ],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
@@ -356,11 +352,11 @@
       "acceptance_status": "BLOCKED",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [
-        "R1-02.05 mandatory predecessor",
-        "R1-03.05 mandatory predecessor"
+        "R1-02.05 mandatory predecessor"
       ],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
@@ -376,11 +372,11 @@
       "acceptance_status": "BLOCKED",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [
-        "R1-02.05 mandatory predecessor",
-        "R1-03.05 mandatory predecessor"
+        "R1-02.05 mandatory predecessor"
       ],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
@@ -396,11 +392,11 @@
       "acceptance_status": "BLOCKED",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [
-        "R1-02.05 mandatory predecessor",
-        "R1-03.05 mandatory predecessor"
+        "R1-02.05 mandatory predecessor"
       ],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
@@ -416,11 +412,11 @@
       "acceptance_status": "BLOCKED",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [
-        "R1-02.05 mandatory predecessor",
-        "R1-03.05 mandatory predecessor"
+        "R1-02.05 mandatory predecessor"
       ],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
@@ -437,11 +433,11 @@
       "acceptance_status": "BLOCKED",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [
-        "R1-02.05 mandatory predecessor",
-        "R1-03.05 mandatory predecessor"
+        "R1-02.05 mandatory predecessor"
       ],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
@@ -457,11 +453,11 @@
       "acceptance_status": "BLOCKED",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [
-        "R1-02.05 mandatory predecessor",
-        "R1-03.05 mandatory predecessor"
+        "R1-02.05 mandatory predecessor"
       ],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
@@ -477,11 +473,11 @@
       "acceptance_status": "BLOCKED",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [
-        "R1-02.05 mandatory predecessor",
-        "R1-03.05 mandatory predecessor"
+        "R1-02.05 mandatory predecessor"
       ],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
@@ -497,11 +493,11 @@
       "acceptance_status": "BLOCKED",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [
-        "R1-02.05 mandatory predecessor",
-        "R1-03.05 mandatory predecessor"
+        "R1-02.05 mandatory predecessor"
       ],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     },
@@ -517,16 +513,16 @@
       "acceptance_status": "BLOCKED",
       "evidence": [
         "REPORT.md",
-        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [
-        "R1-02.05 mandatory predecessor",
-        "R1-03.05 mandatory predecessor"
+        "R1-02.05 mandatory predecessor"
       ],
       "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
     }
   ],
-  "acceptance_scope": "Isolated first-batch engineering checks only; native proof/target deployment not accepted; global CI results in Draft PR metadata.",
+  "acceptance_scope": "Engineering verification of isolated criteria only:10/25. Not independent audit or native/target-deployment acceptance. All25 remain in denominator; final exact-head CI in PR119 metadata.",
   "global_gates": [
     {
       "id": "NATIVE_LX01_LX12",
@@ -535,8 +531,8 @@
     },
     {
       "id": "API06_PENDING_REVOKE_CONTRACT",
-      "status": "BLOCKED",
-      "reason": "Frozen route accepts user UUID only; pending assignment has user_id=null. DB domain revoke works; no alternate public route invented."
+      "status": "PASS",
+      "reason": "API139 v1.0 explicitly authorized; API06 UUID transport retained. API139/replay/current authority/upgrade/race and dependent admission checks passed: integrated140 tests, synthetic153 browser assertions, real loopbackHTTP/PG29. Final exact-head CI is recorded in PR119; native gate remains blocked."
     },
     {
       "id": "GLOBAL_REGRESSION_LOCAL",
@@ -544,11 +540,11 @@
       "reason": "Full local pytest HEAD6280fea35373529933064c33277f77e741c3d34d TREEb9dedcb61b527bfff4595a9f555b3c235b0e9bdd:764PASS+6subtests,0FAIL/0SKIP. Live exact-head GitHub CI remains a separate mandatory check recorded in PR119 metadata; this result does not close native/contract gates."
     }
   ],
-  "confirmed_acceptance_count": 3,
+  "confirmed_acceptance_count": 10,
   "confirmed_acceptance_denominator": 25,
-  "confirmed_acceptance_percent": 12,
-  "independent_code_verified_count": 21,
-  "independent_code_percent": 84,
+  "confirmed_acceptance_percent": 40,
+  "independent_code_verified_count": 22,
+  "independent_code_percent": 88,
   "external_conditions": {
     "source_frozen": "../../planning/ftl1-manual-acceptance-r1/CHANGE_MAP.md",
     "status": "F04-EXT-01–12 preserved; EXT10 partially closed only for this code and isolated tests; all other operations need explicit authorization"
@@ -562,5 +558,5 @@
     "api06_correction_authorized": true,
     "api139_contract": "corrections/API139_V1.md"
   },
-  "correction_status": "IMPLEMENTED_PENDING_TEST"
+  "correction_status": "READY_FOR_CORRECTION_AUDIT_WITH_NATIVE_GATE"
 }
