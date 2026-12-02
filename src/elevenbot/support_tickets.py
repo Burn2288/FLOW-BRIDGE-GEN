@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from .admission import admitted
+from .admission import is_admitted
 from .core import Rejected
 
 
@@ -15,7 +15,7 @@ class SupportTickets:
 
     async def _owner(self, conn, subject, platform, *, lock=False):
         if (platform not in ('telegram', 'max') or type(subject) is not int
-                or not 0 < subject <= 2**63 - 1 or not admitted(self.config, subject, platform)):
+                or not 0 < subject <= 2**63 - 1 or not await is_admitted(conn,self.config,subject,platform)):
             raise Rejected('Поддержка недоступна.')
         sql = """SELECT i.user_id FROM identities i JOIN users u ON u.id=i.user_id
                  WHERE i.platform=$1 AND i.external_id=$2 AND NOT u.blocked"""
@@ -89,7 +89,7 @@ class SupportTickets:
 
     async def list(self, subject, *, platform='telegram', limit=20, offset=0):
         count, offset = self._page(limit, offset)
-        async with self.pool.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
+        async with self.pool.acquire() as conn, conn.transaction(isolation='repeatable_read'):
             owner = await self._owner(conn, subject, platform)
             rows = await conn.fetch("""SELECT t.id, CASE WHEN EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id=t.id)
                 THEN 'answered' ELSE t.status END AS status,t.created_at
@@ -100,7 +100,7 @@ class SupportTickets:
     async def read(self, subject, ticket, *, platform='telegram', limit=20, offset=0):
         ticket = self._id(ticket)
         count, offset = self._page(limit, offset)
-        async with self.pool.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
+        async with self.pool.acquire() as conn, conn.transaction(isolation='repeatable_read'):
             owner = await self._owner(conn, subject, platform)
             owned = await self._ticket(conn, owner, ticket)
             rows = await conn.fetch("""SELECT * FROM (

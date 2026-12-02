@@ -148,3 +148,14 @@ async def test_transport_stale_callback_and_current_admission(monkeypatch):
     assert len(bot.sent) == previous  # denial is callback-answer, no protected read
     assert len(bot.answers) == 3
     assert application.read_navigation.resolve(current,100) == Page('studio')
+
+
+def test_back_restores_server_owned_parent_page_and_cursor():
+    nav=ReadNavigation()
+    parent=Page('library',page=2,cursor='server-owned-cursor')
+    _,library=nav.render(101,parent)
+    child=nav.resolve(library.inline_keyboard[0][0].callback_data,101)
+    _,detail=nav.render(101,child)
+    assert nav.resolve(detail.inline_keyboard[-1][0].callback_data,101)==parent
+    assert nav.resolve(detail.inline_keyboard[-1][0].callback_data,202) is None
+    assert len(nav.origins[101]) <= len(SCREENS)

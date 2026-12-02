@@ -66,3 +66,12 @@ BEGIN
  RETURN NEW;
 END $$;
 CREATE TRIGGER r1_owner_role BEFORE INSERT ON http_admin_role_events FOR EACH ROW EXECUTE FUNCTION r1_protect_owner_role();
+-- Triggers also run for ordinary runtime table DML. Do not let a caller's
+-- temporary tables/search_path replace identities or protected-owner state.
+DO $pin$
+DECLARE s text:=current_schema(); f text;
+BEGIN
+ FOREACH f IN ARRAY ARRAY['r1_protect_owner','r1_protect_owner_identity','r1_protect_owner_role'] LOOP
+  EXECUTE format('ALTER FUNCTION %I.%I() SET search_path=%I,pg_temp',s,f,s);
+ END LOOP;
+END $pin$;

@@ -23,8 +23,8 @@ async def seed(pool):
 
 
 @pytest.mark.asyncio
-async def test_bootstrap_revoke_restart_and_separate_pilots(env):
-    pool,cfg,svc,_=env
+async def test_bootstrap_revoke_restart_and_separate_pilots(uninitialized_env):
+    pool,cfg,svc,_=uninitialized_env
     a,b,c,d,e=await seed(pool)
     async with pool.acquire() as conn:
         assert (await current_capabilities(conn,a))['role']=='ADMIN'
@@ -52,8 +52,8 @@ async def test_bootstrap_revoke_restart_and_separate_pilots(env):
 
 
 @pytest.mark.asyncio
-async def test_concurrent_cas_and_owner_sql_fence(env):
-    pool,*_=env
+async def test_concurrent_cas_and_owner_sql_fence(uninitialized_env):
+    pool,*_=uninitialized_env
     a,*_=await seed(pool)
     async def attempt(subject):
         async with pool.acquire() as c:
@@ -84,8 +84,8 @@ async def test_concurrent_cas_and_owner_sql_fence(env):
 
 
 @pytest.mark.asyncio
-async def test_pending_numeric_no_phantom_and_revoke_before_first_login(env):
-    pool,cfg,svc,_=env
+async def test_pending_numeric_no_phantom_and_revoke_before_first_login(uninitialized_env):
+    pool,cfg,svc,_=uninitialized_env
     a,*_=await seed(pool)
     from elevenbot.core import Service, Rejected
     service=Service(pool,replace(cfg,access_mode='private'))
@@ -104,8 +104,8 @@ async def test_pending_numeric_no_phantom_and_revoke_before_first_login(env):
 
 
 @pytest.mark.asyncio
-async def test_noop_receipts_and_revocation_lock(env):
-    pool,*_=env
+async def test_noop_receipts_and_revocation_lock(uninitialized_env):
+    pool,*_=uninitialized_env
     a,b,*_=await seed(pool)
     async with pool.acquire() as c:
         assert await mutate_admin(c,actor=a,telegram_id=910002,enabled=True,expected_revision=0,operation_id=uuid.uuid4(),reason='already granted')==0
@@ -131,8 +131,8 @@ async def test_noop_receipts_and_revocation_lock(env):
 
 
 @pytest.mark.asyncio
-async def test_db_policy_wins_env_and_policy_cas(env):
-    pool,cfg,*_=env
+async def test_db_policy_wins_env_and_policy_cas(uninitialized_env):
+    pool,cfg,*_=uninitialized_env
     a,b,*_=await seed(pool)
     from elevenbot.admission_store import read_policy,set_policy
     async with pool.acquire() as c:
@@ -149,8 +149,8 @@ async def test_db_policy_wins_env_and_policy_cas(env):
 
 
 @pytest.mark.asyncio
-async def test_runtime_functions_and_owner_role_sql_guard(env):
-    pool,*_=env
+async def test_runtime_functions_and_owner_role_sql_guard(uninitialized_env):
+    pool,*_=uninitialized_env
     a,b,*_=await seed(pool)
     async with pool.acquire() as c:
         with pytest.raises(asyncpg.RaiseError,match='PROTECTED_OWNER'):
@@ -171,8 +171,8 @@ async def test_runtime_functions_and_owner_role_sql_guard(env):
 
 
 @pytest.mark.asyncio
-async def test_legacy_roles_not_promoted_and_revoke_keeps_user_history(env):
-    pool,cfg,svc,legacy=env
+async def test_legacy_roles_not_promoted_and_revoke_keeps_user_history(uninitialized_env):
+    pool,cfg,svc,legacy=uninitialized_env
     await pool.execute("INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason) VALUES($1,$1,'OWNER_ADMIN','legacy fixture')",legacy)
     async with pool.acquire() as c:
         assert await current_capabilities(c,legacy) is None

@@ -99,7 +99,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                 raise web.HTTPServiceUnavailable() from None
             raise
 
-    app.middlewares.append(origin_guard)
+    from .r1_access import r1_errors
+    app.middlewares.extend([r1_errors,origin_guard])
 
     async def login(request):
         from elevenbot.consent import CURRENT_VERSION
@@ -165,7 +166,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                 'token': token, 'scope': scope,
                 'expires_at': created.isoformat(),
                 'actor': actor_dto(user, external, authority, scope),
-            }, 'request_id': str(uuid4())}, status=201)
+            }, 'request_id': request['r1_request_id']}, status=201)
         return web.json_response({'token': token, 'expires_in': SESSION_SECONDS})
 
     def session_token(request):
@@ -244,7 +245,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
 
         try:
             actor = await account(request)
-            async with pool.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
+            async with pool.acquire() as conn, conn.transaction(isolation='repeatable_read'):
                 result = await read_objects(conn, actor, view.providers, request.match_info['section'],
                     object_id=request.query.get('id'), offset=request.query.get('offset', 0),
                     limit=request.query.get('limit', 20))
@@ -381,7 +382,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         try:
             async with pool.acquire() as conn, conn.transaction():
                 actor = await account(request, conn)
-                await conn.execute('LOCK TABLE http_admin_role_events IN SHARE MODE')
+                await conn.execute('SELECT r1_lock_authority()')
                 from elevenbot.admin_authority import current_capabilities, has_capability
                 if not has_capability(await current_capabilities(conn, actor), 'support.operate'):
                     raise web.HTTPForbidden()
@@ -557,8 +558,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             user = await account(request, conn)
             external = await conn.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1", user)
             authority = await current_capabilities(conn, user)
-        return web.json_response({'data': {'scope': request['session_scope'],
-            'actor': actor_dto(user, external, authority, request['session_scope'])}, 'request_id': str(uuid4())})
+        return web.json_response({'data': actor_dto(user, external, authority, request['session_scope']), 'request_id': request['r1_request_id']})
 
     async def logout(request):
         # Revocation is idempotent and remains available after admission/role loss.
@@ -592,7 +592,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         if name in ('admin.html', 'admin.js') and scope != 'admin':
             raise web.HTTPNotFound()
         mime = {'index.html': ('index.html', 'text/html'), 'admin.html': ('admin.html', 'text/html'),
-                'admin.js': ('admin.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
+                'admin.js': ('admin.js', 'text/javascript'), 'shell.js': ('shell.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
                 'style.css': ('style.css', 'text/css'),
                 'darkflow-banner.png': ('assets/darkflow-banner.png', 'image/png')}
         if name not in mime:
@@ -610,6 +610,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     app.router.add_get('/api/v1/catalogue', catalogue)
     app.router.add_get('/api/v1/wallet', wallet)
     app.router.add_get('/api/v1/profile', profile)
+    from .r1_access import register_access_routes
+    register_access_routes(app,pool,cfg,account)
     app.router.add_get('/api/v1/admin/capabilities', admin_capabilities)
     app.router.add_get('/api/v1/admin/model-visibility', admin_model_visibility)
     app.router.add_post('/api/v1/admin/model-visibility/{action:preview|confirm}', admin_model_visibility)

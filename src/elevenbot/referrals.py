@@ -59,7 +59,7 @@ async def own_finances(service, user, page):
     """Read an authorized user's own reward events on a single snapshot."""
     if type(page) is not int or not 0 <= page <= 1000:
         raise ValueError('Invalid referral history page')
-    async with service.pool.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
+    async with service.pool.acquire() as conn, conn.transaction(isolation='repeatable_read'):
         await service.authorize(conn, user)
         summary = await conn.fetchrow("""
             WITH own AS (

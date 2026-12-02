@@ -47,6 +47,16 @@ async def account_db(tmp_path):
                 await migrate(pool)
                 cfg = Config(token='fixture', interaction_mode='mock', access_mode='private', admin_ids=(100,), pilot_user_ids=(101,),
                              anymodel_test_enabled=True, catalogue_path=str(tmp_path / 'catalogue.json'))
+                # Explicit synthetic identities/rosters replace retired env grants.
+                from dataclasses import replace
+                from elevenbot.admin_authority import bootstrap_authority
+                from elevenbot.admission_store import import_pilots
+                provisioning=Service(pool,replace(cfg,access_mode='public'))
+                owner=await provisioning.identity(100)
+                await provisioning.identity(101)
+                async with pool.acquire() as conn:
+                    await bootstrap_authority(conn,100,[],approval='synthetic MiniApp fixture')
+                    await import_pilots(conn,actor=owner,telegram_ids=[101],approval='synthetic MiniApp fixture')
                 yield pool, cfg
         finally:
             await connection.execute(f'DROP SCHEMA {schema} CASCADE')
@@ -171,28 +181,22 @@ async def test_telegram_menu_button(account_db, monkeypatch):
     assert bot.set_chat_menu_button.await_args.kwargs['menu_button'].type == 'commands'
     assert bot.set_chat_menu_button.await_count == 1
 
-    url = 'https://miniapp.example.test/'
-    app = TelegramApp(pool, replace(cfg, miniapp_url=url, admin_ids=(100,)), bot)
-    unconfigured = TelegramApp(pool, cfg, bot)
-    assert (await unconfigured.reply_menu(100)).keyboard[0][0].text == MENU[0]
-    for admin in (False, True):
-        monkeypatch.setattr(app, 'has_admin_session', lambda chat: admin)
-        markup = await app.reply_menu(100)
-        assert len(markup.keyboard[0]) == 1
-        button = markup.keyboard[0][0]
-        assert button.text == 'Приложение' and button.web_app.url == url
-        assert markup.keyboard[1][0].text == MENU[0]
-        assert any(row[0].text == RUBLE_MENU for row in markup.keyboard) == admin
-        assert markup.resize_keyboard and not markup.is_persistent and not markup.one_time_keyboard
-        before = keyboard_signature(markup)
-        app.cfg = replace(app.cfg, miniapp_url=url + 'new')
-        assert before != keyboard_signature(await app.reply_menu(100))
-        app.cfg = replace(app.cfg, miniapp_url=url)
-        from aiogram.types import Update
-        message = Update.model_validate({'update_id': 911, 'message': {
-            'message_id': 911, 'date': int(time.time()), 'chat': {'id': 100, 'type': 'private'},
-            'from': {'id': 100, 'is_bot': False, 'first_name': 'Fixture'}, 'text': '/miniapp'
-        }})
-        await app.handle(message)
-        inline = bot.send_message.await_args.kwargs['reply_markup'].inline_keyboard[0][0]
-        assert inline.web_app.url == url and inline.text == 'Открыть каталог'
+    from elevenbot.telegram_navigation import LAUNCH_GATE
+    app = TelegramApp(pool,replace(cfg,miniapp_url='https://miniapp.example.test/'),bot)
+    owner_markup=await app.reply_menu(100)
+    tester_markup=await app.reply_menu(101)
+    assert [[b.text for b in row] for row in owner_markup.keyboard]==[['Приложение','Админ панель']]
+    assert [[b.text for b in row] for row in tester_markup.keyboard]==[['Приложение']]
+    assert all(b.web_app is None for row in owner_markup.keyboard for b in row)
+    assert owner_markup.resize_keyboard and not owner_markup.is_persistent and not owner_markup.one_time_keyboard
+    # An env URL change cannot invent an approved native proof or URL bearer.
+    before=keyboard_signature(owner_markup)
+    app.cfg=replace(app.cfg,miniapp_url='https://miniapp.example.test/new')
+    assert before==keyboard_signature(await app.reply_menu(100))
+    from aiogram.types import Update
+    from elevenbot.core import Service
+    await Service(pool,cfg).accept(await pool.fetchval("SELECT user_id FROM identities WHERE external_id=100"))
+    message=Update.model_validate({'update_id':911,'message':{'message_id':911,'date':int(time.time()),'chat':{'id':100,'type':'private'},'from':{'id':100,'is_bot':False,'first_name':'Fixture'},'text':'/miniapp'}})
+    await app.handle(message)
+    assert (bot.send_message.await_args.kwargs.get('text') or bot.send_message.await_args.args[1])==LAUNCH_GATE
+    assert 'reply_markup' not in bot.send_message.await_args.kwargs or bot.send_message.await_args.kwargs['reply_markup'] is None

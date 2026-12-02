@@ -14,6 +14,18 @@ from elevenbot.telegram import TelegramApp,MENU,menu
 from elevenbot.config import Config
 from elevenbot.core import ConsentRequired,Rejected
 
+@pytest.fixture(autouse=True)
+def explicit_memory_transport_admission(monkeypatch):
+    # Unit FakeService has no DB. Real pools still exercise fresh PostgreSQL admission.
+    from elevenbot import admission
+    original = admission.is_admitted
+    async def decision(conn, cfg, external, platform='telegram'):
+        if conn is None:
+            return True
+        return await original(conn, cfg, external, platform)
+    monkeypatch.setattr(admission, 'is_admitted', decision)
+
+
 class Bot:
     def __init__(self):self.sent=[];self.audio=[];self.answers=[];self.photos=[];self.deleted=[];self.animations=[]
     async def send_document(self,chat,document):
@@ -184,6 +196,8 @@ async def test_admin_balance_keyboard_uses_current_wallet_and_opens_stale_labels
     app=TelegramApp(pool,cfg,bot)
 
     def check_keyboard(markup,balance):
+        if not hasattr(markup,'keyboard'):
+            markup=next(value for _,value in reversed(bot.sent) if hasattr(value,'keyboard'))
         assert [[button.text for button in row] for row in markup.keyboard]==[['Приложение','Админ панель']]
 
     await app.handle(event('/start'))
@@ -210,7 +224,8 @@ async def test_admin_balance_keyboard_uses_current_wallet_and_opens_stale_labels
     await pool.execute('DELETE FROM task_ruble_equivalent')
     await app.handle(event(MENU[0]))
     check_keyboard(bot.sent[-2][1],'💳 1\u202f750 токенов')
-    assert first_refresh in bot.deleted
+    # Balance changes no longer replace the fixed one/two-button reply layout.
+    assert (await app.navigation.read(100)).keyboard_id == first_refresh
     restarted=TelegramApp(pool,cfg,bot)
     check_keyboard(await restarted.reply_menu(100), None)
 
@@ -237,13 +252,12 @@ async def test_aggregators_animation_navigation(monkeypatch,rejected):
     text,markup=b.sent[-1]
     assert text.startswith('DarkFlow | Gen\nВыберите агрегатор')
     options={button.text:button.callback_data for row in markup.inline_keyboard for button in row}
-    assert options['AnyModel']=='am' and telegram.OPEN_CATALOGUE not in options
+    assert options['Агрегатор 2']=='am' and telegram.OPEN_CATALOGUE not in options
     await a.handle(event(callback='am'))
-    assert b.sent[-1][0]=='AnyModel\nВыберите, что хотите сделать.'
+    assert b.sent[-1][0]=='Агрегатор 2\nВыберите, что хотите сделать.'
+    before=len(b.sent)
     await a.handle(event(callback='agmanage:anymodel'))
-    _,markup=b.sent[-1]
-    assert any(button.text=='Все модели' and button.callback_data=='amcat:current:0'
-               for row in markup.inline_keyboard for button in row)
+    assert len(b.sent)==before  # env IDs and retired passwords cannot grant ADMIN
     if not rejected:
         assert b.animations[0].filename=='darkflow-energy-strip-1200x80-2x.mp4'
         assert b.animations[0].data==telegram.AGGREGATORS_ANIMATION.read_bytes()
@@ -333,3 +347,55 @@ async def test_image_delivery_survives_menu_failure(monkeypatch, failed_screen):
 def test_menu_core_and_discovery():
     assert [[b.text for b in row] for row in menu().keyboard] == [['Приложение']]
     assert [[b.text for b in row] for row in menu(admin_rates=True).keyboard] == [['Приложение','Админ панель']]
+
+
+async def test_current_db_admin_telegram_context_owner_admin_revoke_and_no_password_grant(env):
+    from elevenbot.admin_authority import mutate_admin
+    pool,cfg,svc,owner=env
+    ordinary=await svc.identity(101)
+    await svc.accept(ordinary)
+    async with pool.acquire() as conn:
+        await mutate_admin(conn,actor=owner,telegram_id=101,enabled=True,expected_revision=0,
+                           operation_id=uuid.uuid4(),reason='synthetic Telegram role test')
+    bot=Bot()
+    application=TelegramApp(pool,replace(cfg,access_mode='private',admin_ids=(),admin_password='fixture-retired'),bot)
+    async def send(actor, callback=None):
+        update=event('/aggregators' if callback is None else None,callback=callback)
+        payload=update.model_dump()
+        item=payload['callback_query'] if callback is not None else payload['message']
+        item['from_user']['id']=actor
+        message=item['message'] if callback is not None else item
+        message['chat']['id']=actor
+        if callback is not None:
+            message['from_user']['id']=actor
+        await application.handle(Update.model_validate(payload))
+    for actor in (100,101):
+        await send(actor)
+        assert 'Тарифы моделей' in [b.text for row in bot.sent[-1][1].inline_keyboard for b in row]
+        assert not application.has_admin_session(actor)  # request-local context cleared
+        assert len((await application.reply_menu(actor)).keyboard[0])==2
+    async with pool.acquire() as conn:
+        await mutate_admin(conn,actor=owner,telegram_id=101,enabled=False,expected_revision=1,
+                           operation_id=uuid.uuid4(),reason='synthetic immediate revoke')
+    await send(101)
+    assert 'Тарифы моделей' not in [b.text for row in bot.sent[-1][1].inline_keyboard for b in row]
+    assert len((await application.reply_menu(101)).keyboard[0])==1
+    application.admin_access.sessions[101]=(float('inf'),'fixture-retired')
+    previous=len(bot.sent)
+    await send(101,'agmanage:clodex')  # old privileged callback after revoke
+    assert len(bot.sent)==previous
+    assert not application.has_admin_session(101)
+    # Concurrent actors never share UI authority through the transport instance.
+    import asyncio
+    original_show=application.show_providers
+    observed={}
+    async def show(external,*args,**kwargs):
+        before=application.has_admin_session(external)
+        await asyncio.sleep(0)
+        assert application.has_admin_session(external)==before
+        assert not application.has_admin_session(101 if external==100 else 100)
+        observed[external]=before
+        return await original_show(external,*args,**kwargs)
+    application.show_providers=show
+    await asyncio.gather(send(100),send(101))
+    assert observed=={100:True,101:False}

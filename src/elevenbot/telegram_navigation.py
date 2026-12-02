@@ -50,6 +50,7 @@ class ReadNavigation:
     def __init__(self, *, clock=time.monotonic):
         self.clock = clock
         self.handles = {}
+        self.origins = {}
 
     def resolve(self, token, owner):
         value = self.handles.get(owner, {}).get(token)
@@ -64,11 +65,22 @@ class ReadNavigation:
             rows = [[('Повторить', page, None)]]
             parent = parent or 'home'
         entries = self.handles.setdefault(owner, {})
+        origins = self.origins.setdefault(owner, {})
+        if page.screen == 'home' and not error:
+            origins.clear()
         # Retire the previous screen atomically: old callbacks cannot regain it.
         entries.clear()
         def button(label, target, style):
             token = 'r1:' + secrets.token_urlsafe(24)
-            entries[token] = (self.clock()+86400, target if isinstance(target, Page) else Page(target))
+            if isinstance(target, Page):
+                destination = target
+            elif target == parent:
+                destination = origins.get(page.screen, Page(target))
+            else:
+                destination = Page(target)
+                if SCREENS[target][1] == page.screen:
+                    origins[target] = page
+            entries[token] = (self.clock()+86400, destination)
             fields = dict(text=label, callback_data=token)
             if styles and style:
                 fields['style'] = style

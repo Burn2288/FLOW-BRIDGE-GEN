@@ -160,6 +160,7 @@ class TelegramApp:
         self.broadcasts = BroadcastUI(self,Broadcasts(pool),buttons)
         self.topups = Topups(pool,cfg)
         self.topup_ui = TopupUI(self,buttons)
+        self.request_admin = ContextVar('telegram_request_admin', default=None)
         self.panel_source = ContextVar("panel_source", default=None)
     async def say(self,chat,text,markup=None):
         if not isinstance(markup,ReplyKeyboardMarkup):
@@ -395,7 +396,9 @@ class TelegramApp:
                 trace_interaction(str(job),'result_display_failed',error_type=type(error).__name__)
 
     def has_admin_session(self,ext):
-        return ext in self.cfg.admin_ids and self.admin_access.active(ext,self.cfg.admin_password)
+        # UI context belongs only to this verified update. Domain mutations still
+        # perform their own current authority check under the database lock.
+        return self.request_admin.get() == (ext, True)
 
     async def delete_input_message(self,message):
         try:
@@ -521,7 +524,18 @@ class TelegramApp:
         if not event or not event.from_user or event.from_user.is_bot:return
         ext=event.from_user.id
         async with self.navigation.serial(ext):
-            await self.handle_chat(update,ext,from_inbox=from_inbox)
+            admin = False
+            if self.pool is not None:
+                try:
+                    from .admin_authority import is_admin_telegram
+                    admin = await is_admin_telegram(self.pool, ext)
+                except Exception:
+                    admin = False
+            token = self.request_admin.set((ext, admin))
+            try:
+                await self.handle_chat(update,ext,from_inbox=from_inbox)
+            finally:
+                self.request_admin.reset(token)
 
     async def handle_chat(self,update,ext,*,from_inbox):
         if update.message or update.callback_query:
@@ -2876,13 +2890,13 @@ async def maintain_inbox(pool,app,bot):
 
 
 async def deliver_speech_results(pool, app):
-    from .admission import admitted
+    from .admission import is_admitted
     from .worker import Worker
 
     deliveries = Worker(pool, app.cfg, None)
 
     async def send(user, external, job):
-        if not admitted(app.cfg, external):
+        if not await is_admitted(pool, app.cfg, external):
             raise Rejected('Доступ временно ограничен.')
         result = await app.open_work(user, external, 'audio', str(job), show_prompt=True)
         trace_interaction(str(job), 'result_notified')
