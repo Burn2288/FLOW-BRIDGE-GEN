@@ -14,6 +14,7 @@ async def test_local_https_preview_serves_existing_frontend_without_accounts(tmp
         assert 'data-panel="catalogue"' in await response.text()
         assert (await client.get('/assets/app.js', ssl=False)).status == 200
         assert (await client.get('/assets/style.css', ssl=False)).status == 200
+        assert (await client.get('/assets/shell.js', ssl=False)).status == 200
         response = await client.post('/api/v1/session', json={'initData': 'fixture'}, ssl=False)
         assert response.status == 503 and await response.json() == {'error': 'preview_only'}
         response = await client.get('/api/v1/wallet', ssl=False)
