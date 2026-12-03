@@ -89,3 +89,6 @@ h1{font-size:32px;line-height:40px;margin:8px 0 16px}h2{font-size:24px;line-heig
 
 .section-card small{font-weight:400}.section-card:disabled strong{color:#ADB9D0}input[readonly]{border-style:dashed}
 dialog{max-height:calc(100dvh - 32px);overflow:auto}button,small{overflow-wrap:anywhere}fieldset,section{min-width:0}
+
+/* Keep footer controls inside landscape/notched WebView side insets too. */
+nav{padding-left:max(16px,var(--safe-left));padding-right:max(16px,var(--safe-right));}

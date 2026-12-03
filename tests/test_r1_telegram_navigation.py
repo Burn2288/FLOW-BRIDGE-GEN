@@ -48,8 +48,11 @@ def test_all_back_edges_and_reply_gate():
         if parent:
             assert nav.resolve(markup.inline_keyboard[-1][0].callback_data,101) == Page(parent)
     assert [[b.text for b in row] for row in menu().keyboard] == [['Приложение']]
+    assert menu().is_persistent is True
+    assert menu().one_time_keyboard is False
     admin = menu(admin_rates=True, miniapp_url='https://example.test/?token=forbidden')
     assert [[b.text for b in row] for row in admin.keyboard] == [['Приложение','Админ панель']]
+    assert admin.is_persistent is True
     assert all(b.web_app is None for row in admin.keyboard for b in row)
 
 
@@ -68,9 +71,15 @@ async def test_reply_authority_is_fresh_and_fail_closed(monkeypatch):
     app.pool = object()
     assert len((await app.reply_menu(101)).keyboard[0]) == 2
     current[0] = False  # revoked role, existing transport instance
-    assert len((await app.reply_menu(101)).keyboard[0]) == 1
+    markup = await app.reply_menu(101)
+    assert [[b.text for b in row] for row in markup.keyboard] == [['Приложение']]
+    assert markup.is_persistent is True
+    assert all(b.web_app is None for row in markup.keyboard for b in row)
     current[0] = None
-    assert len((await app.reply_menu(101)).keyboard[0]) == 1
+    markup = await app.reply_menu(101)
+    assert [[b.text for b in row] for row in markup.keyboard] == [['Приложение']]
+    assert markup.is_persistent is True
+    assert all(b.web_app is None for row in markup.keyboard for b in row)
 
 
 async def test_transport_retries_only_explicit_style_rejection_with_same_handles():
@@ -159,3 +168,34 @@ def test_back_restores_server_owned_parent_page_and_cursor():
     assert nav.resolve(detail.inline_keyboard[-1][0].callback_data,101)==parent
     assert nav.resolve(detail.inline_keyboard[-1][0].callback_data,202) is None
     assert len(nav.origins[101]) <= len(SCREENS)
+
+
+async def test_persistent_reply_buttons_keep_launch_gate(monkeypatch):
+    from unittest.mock import AsyncMock
+    from test_ui import app, event
+    from elevenbot.telegram_navigation import LAUNCH_GATE
+    application, bot = app()
+    application.svc.accepted = True
+    monkeypatch.setattr('elevenbot.admission.is_admitted', AsyncMock(return_value=True))
+    application.intercept_admin_update = AsyncMock(return_value=False)
+    for label in ('Приложение', 'Админ панель'):
+        await application.handle(event(text=label))
+        assert bot.sent[-1][0] == LAUNCH_GATE
+        assert (await application.reply_menu(100)).is_persistent is True
+
+
+async def test_previous_keyboard_revision_is_resent_once_with_persistence():
+    from dataclasses import replace
+    from test_ui import app
+    from elevenbot.telegram import KEYBOARD_REVISION, keyboard_signature
+    application, bot = app()
+    markup = await application.reply_menu(100)
+    state = await application.navigation.read(100)
+    await application.navigation.save(100, replace(
+        state, keyboard_revision=2, keyboard_labels=keyboard_signature(markup)))
+    await application.refresh_balance_keyboard(100)
+    assert len(bot.sent) == 1
+    assert bot.sent[0][1].is_persistent is True
+    assert (await application.navigation.read(100)).keyboard_revision == KEYBOARD_REVISION
+    await application.refresh_balance_keyboard(100)
+    assert len(bot.sent) == 1  # unchanged interactions do not spam keyboard messages

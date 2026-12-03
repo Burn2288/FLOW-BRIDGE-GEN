@@ -107,7 +107,7 @@ def store_rows():
     return rows
 
 # Re-send the keyboard once when its options change for existing chats.
-KEYBOARD_REVISION = 2
+KEYBOARD_REVISION = 3
 CHOOSER_HINT = 'Выберите агрегатор ниже.'
 
 
@@ -115,7 +115,7 @@ def menu(*,admin_rates=False,balance=None,miniapp_url=""):
     rows = [[KeyboardButton(text='Приложение')]]
     if admin_rates:
         rows[0].append(KeyboardButton(text='Админ панель'))
-    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=False,
+    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=True,
                                one_time_keyboard=False)
 
 
