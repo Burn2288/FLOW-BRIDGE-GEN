@@ -6,6 +6,7 @@ const sessionStatus = element('admin-session-status');
 const sessionKey = 'miniapp.admin.session';
 let adminToken;
 let adminActor;
+let sessionRevision = 0;
 let route = 'home';
 let rosterKind;
 let revision;
@@ -24,6 +25,13 @@ const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
 const parents = {access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
+  sessionRevision++;
+  pendingChange = undefined; unknownChange = undefined;
+  nextCursor = currentCursor = undefined; cursorHistory.length = 0;
+  for (const id of ['profile-status', 'confirm-summary', 'confirm-status', 'policy-current', 'roster-status']) element(id).textContent = '';
+  for (const id of ['profile-query', 'roster-search', 'access-id', 'access-reason', 'policy-reason']) element(id).value = '';
+  resetAccessForm();
+  element('roster-prev').disabled = element('roster-next').disabled = element('confirm-submit').disabled = true;
   lookupSequence++; readSequence++; selectedProfile = undefined;
   element('profile-result').replaceChildren();
   adminToken = undefined;
@@ -32,6 +40,7 @@ function sessionFailure(message) {
   revision = undefined;
   element('access-review').disabled = true;
   element('policy-review').disabled = true;
+  element('profile-find').disabled = true;
   sessionStatus.textContent = message;
   sessionStatus.dataset.error = 'true';
   element('roster-list').replaceChildren();
@@ -39,19 +48,29 @@ function sessionFailure(message) {
 }
 async function adminRequest(path, options = {}) {
   if (!adminToken && path !== '/api/v1/session') throw Error('Войдите заново через Telegram.');
+  const session = sessionRevision;
+  const current = () => { if (session !== sessionRevision) throw Error('Войдите заново через Telegram.'); };
   let response;
   try {
     response = await fetch(path, {...options, headers:{'Content-Type':'application/json','X-Contract-Version':'r1','X-Request-ID':crypto.randomUUID(), ...(adminToken ? {Authorization:'Bearer '+adminToken}:{}), ...options.headers}});
   } catch { throw Error('Нет связи с сервером. Проверьте подключение.'); }
+  const raw = await response.text();
+  current();
   let body;
-  try { body = await response.json(); } catch { throw Error('Сервер вернул неподдерживаемый ответ.'); }
-  const accessDenied = response.status === 401 || (response.status === 403 && !['PROTECTED_OWNER','REPORT_BANNED'].includes(body.error?.code));
+  try { body = JSON.parse(raw); } catch {
+    if (['PROTECTED_OWNER', 'REPORT_BANNED'].includes(raw.trim())) body = {error:{code:raw.trim()}};
+    else if (response.status === 401 || response.status === 403) {
+      sessionFailure('Доступ недоступен или отозван. Войдите заново через Telegram.');
+      throw Object.assign(Error(sessionStatus.textContent), {status:response.status});
+    } else throw Error('Сервер вернул неподдерживаемый ответ.');
+  }
+  const accessDenied = response.status === 401 || (response.status === 403 && !['PROTECTED_OWNER','REPORT_BANNED'].includes(body?.error?.code));
   if (accessDenied) sessionFailure('Доступ недоступен или отозван. Войдите заново через Telegram.');
   if (!response.ok) {
     const message = response.status === 409 ? 'Данные изменились или запись защищена. Обновите список и проверьте изменение заново.' : response.status === 429 ? 'Слишком много запросов. Повторите чтение позже.' : accessDenied ? sessionStatus.textContent : 'Операция не подтверждена сервером.';
-    throw Object.assign(Error(message), {status:response.status,code:body.error?.code});
+    throw Object.assign(Error(message), {status:response.status,code:body?.error?.code});
   }
-  return body.data ?? body;
+  return body?.data ?? body;
 }
 function navigateAdmin(target) {
   if (!['home','access','administrators','pilots'].includes(target)) return;
@@ -286,13 +305,14 @@ element('confirm-submit').onclick = async () => {
     element('roster-status').textContent = 'Изменение подтверждено сервером · версия '+result.revision+'. '+element('roster-status').textContent;
   } catch(error) {
     // Unknown outcomes are never replayed automatically. Reload before another review.
-    unknownChange = pendingChange;
+    unknownChange = adminToken ? pendingChange : undefined;
     pendingChange = undefined;
     revision = undefined;
     element('access-review').disabled = true;
     element('policy-review').disabled = true;
     element('roster-status').textContent = 'Изменение не подтверждено. Обновите список для сверки.';
     element('confirm-status').textContent = error.message+' Закройте окно и обновите список перед новым изменением.';
+    if (!adminToken && dialog.open) dialog.close();
   } finally {
     mutationPending = false;
     element('confirm-cancel').disabled = false;
@@ -311,17 +331,21 @@ async function startAdmin() {
   try {
     if (!adminToken) {
       const data = await adminRequest('/api/v1/session',{method:'POST',headers:{'X-Contract-Version':'r1'},body:JSON.stringify({launch_proof:adminTelegram.initData,requested_scope:'admin',origin:location.origin})});
-      if (data.scope !== 'admin' || !data.token) throw Error('Административная сессия не подтверждена.');
+      if (data.scope !== 'admin' || !data.token) { sessionFailure('Административная сессия не подтверждена.'); throw Error(sessionStatus.textContent); }
       adminToken = data.token;
       sessionStorage.setItem(sessionKey,JSON.stringify({launch,token:adminToken}));
     }
     const identity = await adminRequest('/api/v1/session');
-    if (identity.scope !== 'admin') throw Error('Неверная область сессии. Войдите заново.');
+    if (identity.scope !== 'admin') { sessionFailure('Неверная область сессии. Войдите заново.'); throw Error(sessionStatus.textContent); }
+    if (!adminToken) throw Error('Войдите заново через Telegram.');
     adminActor = identity;
+    element('profile-find').disabled = false;
     sessionStatus.textContent = 'Подключено · административная сессия';
     sessionStatus.dataset.error = 'false';
   } catch(error) {
-    sessionFailure(error.message);
+    // Transport/503/validation errors do not establish a server-side revoke.
+    sessionStatus.textContent = error.message;
+    sessionStatus.dataset.error = 'true';
     element('admin-session-retry').hidden = false;
   }
 }

@@ -13,8 +13,13 @@ let openPreview;
 let referralLoaded = false;
 let referralRequest;
 let activePanel = 'home';
+let accessRevision = 0;
+let accessFailure;
 
 async function request(path, options = {}) {
+  if (accessFailure) throw accessFailure;
+  const revision = accessRevision;
+  const current = () => { if (revision !== accessRevision) throw accessFailure; };
   let response;
   try {
     response = await fetch(path, {
@@ -25,14 +30,71 @@ async function request(path, options = {}) {
     if (!(error instanceof TypeError)) throw error;
     throw Object.assign(Error('Нет связи с сервером. Проверьте подключение.'), {networkError: true});
   }
-  if (response.status === 401) { token = undefined; sessionStorage.removeItem('miniapp.user.session'); }
-  if (response.status === 401) throw Object.assign(Error('Откройте приложение заново из Telegram.'), {status: 401});
-  if (response.status === 403) throw Object.assign(Error('Откройте бот и проверьте доступ к аккаунту.'), {status: 403});
+  current();
+  if (response.status === 401 || response.status === 403) {
+    let body, plainCode;
+    try { body = await response.clone().json(); } catch { plainCode = (await response.clone().text()).trim(); }
+    current();
+    const code = body?.error?.code ?? body?.code ?? plainCode;
+    const operationDenied = response.status === 403 && ['REPORT_BANNED', 'PROTECTED_OWNER'].includes(code);
+    const accountDenied = ['AUTH_REQUIRED', 'SESSION_EXPIRED', 'ADMISSION_DENIED', 'ADMISSION_REVOKED', 'CONSENT_REQUIRED'].includes(code);
+    const adminDenied = response.status === 403 && path.startsWith('/api/v1/admin/') && !accountDenied;
+    const error = Object.assign(Error(response.status === 401
+      ? 'Откройте приложение заново из Telegram.'
+      : operationDenied ? 'Операция недоступна. Доступ к аккаунту сохранён.'
+      : adminDenied ? 'Административный раздел недоступен.'
+      : 'Откройте бот и проверьте доступ к аккаунту.'), {status: response.status, code});
+    if (!operationDenied && !adminDenied) clearAccess(error);
+    else if (adminDenied) {
+      adminRequest++;
+      document.querySelector('#admin-report').replaceChildren();
+      document.querySelector('#admin-status').textContent = error.message;
+    }
+    throw error;
+  }
   if (response.status === 428 && path === '/api/v1/session') {
     throw Object.assign(Error('Прочитайте документы и подтвердите согласие.'), {documents: await response.json()});
   }
   if (!response.ok) throw Object.assign(Error('Не удалось получить данные.'), { status: response.status });
+  // A denial from another concurrent request also invalidates bodies already
+  // received but not yet decoded, so they cannot restore cached private data.
+  for (const method of ['json', 'blob']) {
+    const read = response[method].bind(response);
+    response[method] = async () => { const value = await read(); current(); return value; };
+  }
   return response;
+}
+
+function clearAccess(error) {
+  accessFailure = error;
+  accessRevision++;
+  token = undefined;
+  sessionStorage.removeItem('miniapp.user.session');
+  worksRevision++; balanceRevision++; cardRevision++; ownerSupportRevision++; adminRequest++;
+  referralFinanceRequest++;
+  closePreview();
+  referralLoaded = false;
+  referralRequest = null;
+  pendingSupport = null;
+  catalogueEntries = [];
+  history.replaceState({...history.state, jobId: null}, '');
+  for (const id of ['works', 'jobs', 'models', 'profile-documents', 'admin-report', 'stars-history',
+    'owner-support-list', 'owner-support-history', 'referral-finances-history']) {
+    document.getElementById(id).replaceChildren();
+  }
+  for (const id of ['referral-code', 'referral-link', 'referrer-status', 'referral-copy-status',
+    'referral-finances-summary', 'job-id', 'job-status', 'invoice-notice']) document.getElementById(id).textContent = '';
+  document.querySelector('#owner-support-text').value = '';
+  document.querySelector('#profile-status').textContent = '';
+  document.querySelector('#admin-status').textContent = '';
+  document.querySelector('#available').textContent = document.querySelector('#reserved').textContent = '—';
+  document.querySelector('#job-card').hidden = true;
+  document.querySelector('#library-overview').hidden = false;
+  for (const id of ['buy-stars', 'stars-pack', 'job-result', 'cancel-job', 'retry-startup']) document.getElementById(id).hidden = true;
+  document.querySelector('#job-result').onclick = null;
+  document.querySelectorAll('main button:not([data-panel]), main input, main select, main textarea')
+    .forEach(control => { control.disabled = true; });
+  showError(error);
 }
 
 function listItem(text) {
@@ -77,11 +139,11 @@ buyStars.onclick = async () => {
     telegram.openInvoice(invoice.url, async outcome => {
       invoiceNotice.textContent = outcome === 'cancelled' ? 'Окно оплаты закрыто.' : '';
       try { await showBalance(); } catch (error) { showError(error); }
-      finally { buyStars.disabled = false; }
+      finally { buyStars.disabled = !!accessFailure; }
     });
   } catch (error) {
     invoiceNotice.textContent = 'Не удалось открыть счёт. ' + error.message;
-    buyStars.disabled = false;
+    buyStars.disabled = !!accessFailure;
   }
 };
 document.querySelector('#stars-prev').onclick = () => showBalance(paymentPage - 1).catch(showError);
@@ -90,7 +152,7 @@ document.querySelector('#stars-refresh').onclick = () => showBalance().catch(sho
 
 function showError(error) {
   status.dataset.error = 'true';
-  status.textContent = error.message;
+  status.textContent = (accessFailure ?? error).message;
 }
 
 async function download(work) {
@@ -338,12 +400,14 @@ function showDocuments(container, docs) {
 }
 
 async function showProfile() {
+  const session = token;
   const notice = document.querySelector('#profile-status');
   const docs = document.querySelector('#profile-documents');
   notice.textContent = 'Загружаем профиль…';
   docs.replaceChildren();
   try {
     const profile = await (await request('/api/v1/profile')).json();
+    if (token !== session || accessFailure) return;
     notice.textContent = 'Telegram ID: ' + profile.telegram_id + ' · Условия приняты';
     showDocuments(docs, profile.documents);
   } catch (error) {
@@ -372,7 +436,9 @@ async function start(termsVersion) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({initData: telegram.initData, requested_scope: 'user', origin: location.origin, terms_version: termsVersion ?? null}),
       });
-      token = (await session.json()).token;
+      const identity = await session.json();
+      if (accessFailure) throw accessFailure;
+      token = identity.token;
     } catch (error) {
       if (!error.documents) throw error;
       selectPanel('consent');
@@ -401,10 +467,11 @@ async function start(termsVersion) {
     request('/api/v1/settings').then(response => response.json()),
     showWorks(0),
   ]);
+  if (accessFailure) throw accessFailure;
   document.querySelector('#available').textContent = wallet.available;
   document.querySelector('#reserved').textContent = wallet.reserved;
   applyTheme(settings.theme);
-  themeInputs.forEach(input => input.disabled = false);
+  themeInputs.forEach(input => input.disabled = !!accessFailure);
   renderCatalogue(catalogue);
   status.dataset.error = 'false';
   status.textContent = 'Подключено';
@@ -511,7 +578,7 @@ async function saveTheme() {
     themeStatus.textContent = 'Не удалось сохранить тему. ' + error.message;
     retryTheme.hidden = false;
   } finally {
-    themeInputs.forEach(input => input.disabled = false);
+    themeInputs.forEach(input => input.disabled = !!accessFailure);
   }
 }
 
@@ -570,6 +637,7 @@ async function showReferral() {
     try {
       const response = await request('/api/v1/referral');
       const referral = await response.json();
+      if (accessFailure) return;
       document.querySelector('#referral-code').textContent = referral.code;
       const link = document.querySelector('#referral-link');
       link.textContent = referral.link ?? '';
@@ -584,7 +652,7 @@ async function showReferral() {
       status.textContent = `Не удалось загрузить приглашения. ${error.message}`;
       retry.hidden = false;
     } finally {
-      retry.disabled = false;
+      retry.disabled = !!accessFailure;
       if (referralRequest === pending) referralRequest = null;
     }
   })();
@@ -648,6 +716,7 @@ document.querySelector('#retry-referral').onclick = () => { void showReferral();
 
 async function showJobs() {
   const { jobs } = await (await request('/api/v1/jobs')).json();
+  if (accessFailure) return;
   document.querySelector('#jobs-title').hidden = jobs.length === 0;
   document.querySelector('#jobs').replaceChildren(...jobs.map(job => {
     const item = listItem(job.model + ' · ' + (states[job.state] ?? job.state));
@@ -1336,8 +1405,8 @@ ownerSupportCreate.onclick = async () => {
   } catch (error) {
     if (token === session && activePanel === 'support') ownerSupportStatus.textContent = error.message;
   } finally {
-    ownerSupportCreate.disabled = false;
-    ownerSupportDraft.disabled = false;
+    ownerSupportCreate.disabled = !!accessFailure;
+    ownerSupportDraft.disabled = !!accessFailure;
   }
 };
 
