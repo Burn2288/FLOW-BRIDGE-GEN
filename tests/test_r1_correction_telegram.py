@@ -259,24 +259,25 @@ async def test_inline_home_refreshes_real_role_and_restart_preserves_legacy_card
         async with pool.acquire() as conn:
             await mutate_admin(conn, actor=owner, telegram_id=201, enabled=False,
                 expected_revision=0, operation_id=uuid4(), reason='synthetic inline revoke')
-        await app.handle(event(93003, '/cancel', chat=201))
-        assert launch_labels(bot.sent[-1][1]) == [['Приложение']]
+        await app.handle(event(93003, '/unknown', chat=201))
+        assert launch_labels(bot.markup_edits[-1][2]) == [['Приложение']]
         assert legacy in (await app.navigation.read(201)).panel_ids.values()
         assert legacy not in bot.deleted
         restarted = TelegramApp(pool, cfg, bot)
-        await restarted.handle(event(93004, '/cancel', chat=201))
-        assert launch_labels(bot.sent[-1][1]) == [['Приложение']]
+        await restarted.handle(event(93004, '/unknown', chat=201))
+        assert bot.markup_edits[-1][2] is None  # restart retires unknown controls in place
+        await restarted.handle(event(93007, '/menu', chat=201))
         async with pool.acquire() as conn:
             await mutate_admin(conn, actor=owner, telegram_id=201, enabled=True,
                 expected_revision=1, operation_id=uuid4(), reason='synthetic inline regrant')
-        await restarted.handle(event(93005, '/cancel', chat=201))
-        assert launch_labels(bot.sent[-1][1]) == [['Приложение', 'Админ панель']]
+        await restarted.handle(event(93005, '/unknown', chat=201))
+        assert launch_labels(bot.markup_edits[-1][2]) == [['Приложение', 'Админ панель']]
         from elevenbot import admin_authority
         async def offline(*args):
             raise OSError('synthetic role lookup unavailable')
         monkeypatch.setattr(admin_authority, 'is_admin_telegram', offline)
-        await restarted.handle(event(93006, '/cancel', chat=201))
-        assert launch_labels(bot.sent[-1][1]) == [['Приложение']]
+        await restarted.handle(event(93006, '/unknown', chat=201))
+        assert launch_labels(bot.markup_edits[-1][2]) == [['Приложение']]
         assert not app.has_admin_session(201)
         assert not restarted.has_admin_session(201)
         assert not any(hasattr(markup, 'keyboard') for _, markup in bot.sent)

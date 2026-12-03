@@ -403,7 +403,14 @@ async def test_topup_audit_denied_without_privileges(env, chat, denial):
     before = await pool.fetch('SELECT * FROM payments')
     await app.handle(event(501, callback='tuaudit:0', chat=chat))
     assert bot.answers[-1][1]['text'] == denial
-    assert not bot.messages and await pool.fetch('SELECT * FROM payments') == before
+    # Only the authorized one-time cleanup carrier may be visible on denial.
+    from aiogram.types import ReplyKeyboardRemove
+    assert len(bot.messages) == 1
+    _, text, markup = next(iter(bot.messages.values()))
+    assert text == 'Главное меню' and isinstance(markup, ReplyKeyboardRemove)
+    assert markup.remove_keyboard is True
+    assert not hasattr(markup, 'keyboard') and not hasattr(markup, 'inline_keyboard')
+    assert await pool.fetch('SELECT * FROM payments') == before
 
 
 
