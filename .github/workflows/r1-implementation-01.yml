@@ -84,6 +84,7 @@ jobs:
         run: |
           node miniapp/frontend/tests/standard-inline-launch.spec.cjs
           node miniapp/frontend/tests/inline-launch-ux.spec.cjs
+          node miniapp/frontend/tests/final-access-state.spec.cjs
       - name: WAVE04 confirmed roster selection, profile and history
         run: node miniapp/frontend/tests/wave04-roster.spec.cjs
       - name: Browser against real loopback HTTP and disposable PostgreSQL

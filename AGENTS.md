@@ -1,5 +1,13 @@
 # Работа над Flow-Bridge-Gen в Codex
 
+## R1-FUNCTIONAL-FINAL-QUALIFICATION-01 — действующее распоряжение
+
+- [Последующее уточнение владельца](docs/implementation/r1-implementation-01/sources/OWNER_DESKTOP_ONLY_QUALIFICATION.md): текущий прогон ограничен имеющимся ПК/Desktop. Android существует, но владелец отказал в доступе и велел тестировать текущее устройство. Не запрашивать доступ снова и не ставить его условием Desktop-работ. Android NOT_RUN_BY_OWNER_DECISION, не PASS/не вывод идентичности по URL; исходный frozen client clause сохранён для аудита явной дельты.
+
+- [Финальная FUNCTIONAL_TEST квалификация](docs/implementation/r1-implementation-01/sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md): Desktop inline implemented scope принят; только исключительно оставленные custom-device положения EC получают SUPERSEDED_BY_OPTION_B, не целые EC PASS. Исправить stale connected при подтверждённом сервером denial USER/ADMIN без нового session-monitoring/enrollment framework.
+- Переиспользовать действительные A/X evidence, не выдумывать независимых акторов; Android обязателен, iOS при доступности. Недостаточные LX, особенно LX07, остаются OPEN/BLOCKED с конкретным функциональным ограничением; blocked review не перенаправлять. Только необходимые существующие S1–S5, без новых чатов/субагентов/DeepSeek. Chief owns register/workflows/VDS/native/publication.
+- Поставка final-qualification/REPORT.md, FINAL_ACCEPTANCE_MATRIX.json, LX_EVIDENCE_MATRIX.json, REMAINING_BLOCKERS.md, актуальный register.25 IDs/27dependencies и achieved_level=null сохраняются. Main/frozen118/merge/следующийпакет/STD/HIGH/платные/финансовые/массовые операции запрещены; expiryWAVE02 не продлевать. При изменении source актуальный обязательный CI новогоHEAD; принятые infrastructure/наблюдения не повторять. После единого отчёта READY_FOR_R1_IMPLEMENTATION_01_FINAL_AUDIT либо PARTIAL_WITH_EXPLICIT_FUNCTIONAL_BLOCKERS остановиться до решения аудитора.
+
 ## R1-WAVE04-INLINE-LAUNCH-CLOSURE — действующее решение владельца
 
 - [OPTION_B_APPROVED](docs/implementation/r1-implementation-01/sources/OWNER_INLINE_LAUNCH_CLOSURE.md): отказаться от всей пользовательской reply-клавиатуры; удалить остатки у существующих пользователей. Главное inline меню: Открыть студию, Личный кабинет, Рефералы, Поддержка, Информация, Приложение; для текущего ADMIN добавить Админ панель. Обычный6/admin7, последние2 — launch entrypoints. Это явная дельта к прежнему frozen reply-контракту, frozen не переписывать.

@@ -17,7 +17,7 @@ test('a late library response does not replace a newer page', async () => {
   }
   let resolveOld;
   const old = new Promise(resolve => { resolveOld = resolve; });
-  const response = data => ({ok: true, json: async () => data});
+  const response = data => new Response(JSON.stringify(data), {headers: {'Content-Type': 'application/json'}});
   const document = {
     querySelector: element, querySelectorAll: () => [], getElementById: element,
     createElement: () => ({children: [], textContent: '', append(...items) { this.children.push(...items); }}),

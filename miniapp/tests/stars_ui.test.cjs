@@ -40,7 +40,7 @@ test('closing either Stars invoice refreshes the wallet and payment history from
         ...p, status: paid && p.id === '2' ? 'succeeded' : 'pending',
       }))};
     }
-    return {ok: true, json: async () => data};
+    return new Response(JSON.stringify(data), {headers: {'Content-Type': 'application/json'}});
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/app.js'), 'utf8'),
     {window: {Telegram: {WebApp: telegram}}, document, fetch});

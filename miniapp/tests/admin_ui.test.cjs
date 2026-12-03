@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {webcrypto} = require('node:crypto');
 
-const response = (data, status = 200) => ({ok: status >= 200 && status < 300, status, json: async () => data});
+const response = (data, status = 200) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json'}});
 async function until(predicate) {
   const deadline = Date.now() + 5000;
   while (Date.now() < deadline) {
@@ -67,6 +67,7 @@ test('operator tools remain usable when the aggregate report fails and disappear
   assert.equal(element('#admin-report').children.length, 2, 'support and object panels must remain on a reporting outage');
   reportStatus = 403;
   element('#admin-reload').onclick();
-  await until(() => element('#admin-status').textContent.includes('проверьте доступ'));
+  await until(() => element('#admin-status').textContent === 'Административный раздел недоступен.');
+  assert.equal(vm.runInContext('token', context), 'fixture', 'admin-only denial must preserve the independent user session');
   assert.equal(element('#admin-report').children.length, 0, 'access denial must clear privileged controls');
 });

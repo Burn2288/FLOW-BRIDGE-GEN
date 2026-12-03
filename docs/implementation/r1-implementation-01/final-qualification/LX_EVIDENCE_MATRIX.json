@@ -48,7 +48,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "X first USER required Telegram Launch confirmation; A had prior launch history. No independent fresh C/D pair.",
       "minimum_remaining": "Fresh eligible independent USER coverage on retained required clients, separately counting platform consent.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX02",
@@ -68,7 +69,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "A ADMIN may resume; X temporary ADMIN is one real actor, not independent actors/client matrix.",
       "minimum_remaining": "Reuse eligible A/X observations; remaining fresh authorized ADMIN/client evidence must identify fresh exchange versus resumption.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX03",
@@ -90,7 +92,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "Desktop recurring behavior observed; Android/iOS unavailable.",
       "minimum_remaining": "Reuse Desktop close/reopen; remaining required available-client repetition only.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX04",
@@ -107,7 +110,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "No native expiry/logout/old-data/fresh-relaunch sequence. Reopen is not logout.",
       "minimum_remaining": "Existing LX04 expiry/logout and legitimate relaunch evidence remains necessary; not executed here.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX05",
@@ -124,7 +128,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "No native-derived tamper observation.",
       "minimum_remaining": "Existing LX05 outcome evidence for retained tamper categories remains necessary; no new test/design supplied.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX06",
@@ -141,7 +146,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "UI reopen does not observe atomic exchange/replay.",
       "minimum_remaining": "Existing LX06 native-derived replay/exchange evidence remains necessary; no execution here.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX07",
@@ -158,7 +164,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "No existing C/D copied URL/proof before/after consumption evidence; first-presenter behavior is not established. Source replay consumption does not prove cross-actor holder behavior.",
       "minimum_remaining": "Retained LX07 requires admissible existing or separately authorized evidence of its specified cross-actor outcomes. No procedure, new defense, architecture verdict or referral to another AI/service is supplied.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX08",
@@ -177,7 +184,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "Revoked former ADMIN denial is not fresh C/E or user-token/wrong-origin coverage.",
       "minimum_remaining": "Reuse revoked-X denial narrowly; retained ordinary/nonadmitted and user-session/wrong-origin outcomes remain missing natively.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX09",
@@ -199,7 +207,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "Desktop protected request and stale entry denied; no complete multi-client matrix. Domain revoke is not native roster write.",
       "minimum_remaining": "Reuse X temporary ADMIN stage as actual ordinary ADMIN evidence, with role/time caveat; remaining required client coverage only.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX10",
@@ -219,7 +228,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "USER profile deny and A isolation observed; independent D, stale callbacks, authority outage and full data/financial comparison absent. Stale connected label is not authority.",
       "minimum_remaining": "Reuse X profile deny/A isolation only; retained exclusion/outage/stale-callback/data checks remain missing as specified.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX11",
@@ -236,7 +246,8 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "Synthetic missing-initData denial is not real ordinary-browser observation against deployed service.",
       "minimum_remaining": "Retained actual ordinary-browser no-proof outcome remains necessary.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     },
     {
       "id": "LX12",
@@ -259,9 +270,21 @@
       "source_or_http_class": "PUBLISHED_SOURCE_OR_DISPOSABLE_HTTP_SYNTHETIC_EVIDENCE_NOT_NATIVE",
       "limitation": "Desktop six/seven controls and reply removal observed; native UI alone does not attest all URL content or other clients.",
       "minimum_remaining": "Reuse current Desktop menu observations; complete remaining applicable client/URL source attestations without restoring obsolete reply requirement.",
-      "acceptance_promoted": false
+      "acceptance_promoted": false,
+      "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS"
     }
   ],
   "full_native_acceptance": "UNCHANGED_0/12",
-  "counts_promoted": false
+  "counts_promoted": false,
+  "current_run_owner_delta": {
+    "source": "docs/implementation/r1-implementation-01/sources/OWNER_DESKTOP_ONLY_QUALIFICATION.md",
+    "approved_client": "current Windows Telegram Desktop",
+    "android": "NOT_RUN_BY_OWNER_DECISION",
+    "ios": "NOT_RUN_CURRENT_RUN_DESKTOP_ONLY",
+    "actors_available": [
+      "A",
+      "X"
+    ],
+    "current_client_scope_does_not_close_lx07": true
+  }
 }

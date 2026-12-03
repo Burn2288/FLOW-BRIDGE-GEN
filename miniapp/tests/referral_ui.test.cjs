@@ -12,7 +12,7 @@ function deferred() {
 }
 
 function response(data, status = 200) {
-  return {ok: status >= 200 && status < 300, status, json: async () => data};
+  return new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json'}});
 }
 
 async function until(predicate) {

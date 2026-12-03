@@ -124,7 +124,7 @@
       "X"
     ],
     "x_is_one_account_across_stages": true,
-    "android": "REQUIRED_NOT_OBSERVED_AT_BASE",
+    "android": "NOT_RUN_BY_OWNER_DECISION_CURRENT_RUN_DESKTOP_ONLY",
     "ios": "REQUIRED_IF_AVAILABLE_AVAILABILITY_NOT_ESTABLISHED",
     "qualification": "PARTIAL_DESKTOP_OBSERVATIONS_NOT_FULL_LX_ACCEPTANCE"
   },
@@ -192,7 +192,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-02.02",
@@ -275,7 +276,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-02.03",
@@ -352,7 +354,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-02.04",
@@ -411,7 +414,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-02.05",
@@ -463,7 +467,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-03.01",
@@ -516,7 +521,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-03.02",
@@ -576,7 +582,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-03.03",
@@ -642,7 +649,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-03.04",
@@ -714,7 +722,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-03.05",
@@ -774,7 +783,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-04.01",
@@ -834,7 +844,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-04.02",
@@ -894,7 +905,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-04.03",
@@ -954,7 +966,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-04.04",
@@ -1014,7 +1027,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-04.05",
@@ -1086,7 +1100,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-05.01",
@@ -1164,7 +1179,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-05.02",
@@ -1229,7 +1245,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-05.03",
@@ -1281,7 +1298,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-05.04",
@@ -1364,7 +1382,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-05.05",
@@ -1423,7 +1442,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-07.01",
@@ -1495,7 +1515,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-07.02",
@@ -1572,7 +1593,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-07.03",
@@ -1637,7 +1659,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-07.04",
@@ -1708,7 +1731,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     },
     {
       "task_id": "R1-07.05",
@@ -1767,7 +1791,8 @@
       ],
       "dependency_qualification": "All predecessor gates retained; subcriterion evidence is not formal task acceptance.",
       "proposed_acceptance_status": "NO_CHANGE",
-      "achieved_level": null
+      "achieved_level": null,
+      "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS"
     }
   ],
   "accepted_exclusively_custom_device_exclusions": [
@@ -1869,7 +1894,8 @@
         "FRONTEND"
       ],
       "rationale": "Deployed ordinary inline implementation and actual A/X user/admin entries now exist. Required client/independent ordinary-user/forwarded-proof evidence remains incomplete. This does not change code22/strict10/native0.",
-      "requires_chief_decision": true
+      "requires_chief_decision": true,
+      "chief_disposition": "Keep whole-criterion status unchanged: retained negative/independent-actor guarantees are incomplete; record accepted implemented inline sub-scope separately, no PASS/count promotion."
     },
     {
       "task_ids": [
@@ -1886,7 +1912,8 @@
         "DESKTOP"
       ],
       "rationale": "Concrete current revoke/pilot separation/menu/reply removal/MP4/two-origin observations; not full child/parent acceptance.",
-      "requires_chief_decision": true
+      "requires_chief_decision": true,
+      "chief_disposition": "Keep whole-criterion status unchanged: retained negative/independent-actor guarantees are incomplete; record accepted implemented inline sub-scope separately, no PASS/count promotion."
     }
   ],
   "minimum_remaining_plan": {
@@ -1895,6 +1922,14 @@
     "additional_ordinary_account_minimum": 1,
     "role_plan": "A protected; X one real account; additional distinct ordinary Y needed for simultaneous C/D own-data/isolation. X may be B normal ADMIN then C ordinary at separate documented stages. E may be a nonadmitted state at another stage, not a new independent identity. Chief confirms phase mapping against frozen program; do not claim simultaneous distinct actors from one account.",
     "required_checks": [
+      "Two admitted ordinary users X/Y own-data/isolation, exclusion/stale denial while other unaffected; no additional fleet solely for role aliases.",
+      "Missing native-derived tamper/replay/expiry/logout/copied-proof-before-and-after/cross-origin/browser negatives under existing criteria; no new protocol or blocked review.",
+      "Minimum retained real roster review/confirm/management and missing five-function/Back/UI states; reuse valid source/browser/isolated evidence.",
+      "Preserve data/protected owner/current authority; no routine bootstrap/migration/infrastructure/full-PG requalification.",
+      "Exact final candidate checks/two independent product-level audits/authorized actual main merge; no achieved-level promotion here."
+    ],
+    "new_execution_performed_by_s5": false,
+    "required_checks_at_source_snapshot": [
       "Actual required Android client/version, ordinary fresh/repeat USER/ADMIN, menu/removal/Back/focus/safe area. Reuse accepted Desktop observations instead of repeating a study.",
       "Establish iOS availability; if available qualify retained relevant flows, otherwise explicitly unavailable/BLOCKED without iOS support PASS.",
       "Two admitted ordinary users X/Y own-data/isolation, exclusion/stale denial while other unaffected; no additional fleet solely for role aliases.",
@@ -1903,6 +1938,19 @@
       "Preserve data/protected owner/current authority; no routine bootstrap/migration/infrastructure/full-PG requalification.",
       "Exact final candidate checks/two independent product-level audits/authorized actual main merge; no achieved-level promotion here."
     ],
-    "new_execution_performed_by_s5": false
+    "current_run_client_check": "Current PC/Desktop only per subsequent direct owner instruction; reuse accepted Desktop, qualify new UI denial behavior. No further mobile-access request."
+  },
+  "current_run_owner_delta": {
+    "source": "docs/implementation/r1-implementation-01/sources/OWNER_DESKTOP_ONLY_QUALIFICATION.md",
+    "clients": [
+      "Desktop current PC"
+    ],
+    "android": "NOT_RUN_BY_OWNER_DECISION; not support PASS; original clause preserved, execution deferred for this run",
+    "ios": "NOT_RUN_CURRENT_RUN_DESKTOP_ONLY; availability unconfirmed",
+    "actors_available": [
+      "A",
+      "X"
+    ],
+    "independent_ordinary_pair_available": false
   }
 }
