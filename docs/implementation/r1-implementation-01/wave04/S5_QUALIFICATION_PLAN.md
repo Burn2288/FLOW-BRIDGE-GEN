@@ -2,7 +2,7 @@
 
 `[Burn2288 #8 | MASTER #25 | AD-02] — R1-FUNCTIONAL-CLOSURE-WAVE04 — FUNCTIONAL_TEST`.
 
-**PLAN_CORRECTED / S4_SOURCE_INSPECTED / CROSS_SOURCE_VALIDATION_PENDING.** This document is the
+**S2_S3_S4_SOURCE_INSPECTED / FINAL_CROSS_SOURCE_VALIDATION_PENDING_S1.** This document is the
 only S5-owned file initially. Chief owns integration, shared tests and register.
 BASE `e8251403cce7d377638a00a2b7d739ae0cda052b`, TREE
 `04472b41f9cb26eeb30ba3f0639dd13b98863576`; remote dev matched before work.
@@ -38,8 +38,8 @@ main merge remain prerequisites for achieved_level. Historical81/81 is untouched
 | Stream | Actual assignment | Source HEAD/TREE | S5 qualification state |
 |---|---|---|---|
 | S1 | Roster backend/admin UI: search/profile/added-by/date/history | NOT_AVAILABLE; chief reports work in progress | WAITING_SOURCE_COMMIT |
-| S2 | Launch product decision; no new protocol implementation | NOT_AVAILABLE to S5 | DECISION_DEPENDENCY, no fabricated code test |
-| S3 | Telegram home animation and its fallback/navigation | NOT_AVAILABLE; chief reports publication imminent | WAITING_SOURCE_COMMIT |
+| S2 | Launch product decision; no new protocol implementation | HEADae92bf43d3ac79815f8799980549bbe7d7522f46 / TREE2b2895eedd84b85ae49cbfb03031fa2af6710634 | SOURCE_DECISION_INSPECTED; owner choice not recorded |
+| S3 | Telegram home animation and its fallback/navigation | HEAD16eb1e05cb3830aa65e6bb81316d22ce6e676c31 / TREE140558a09a9b34ea41474093838d7d21bfc1378c | SOURCE_DIFF_AND_51_PASS_RECEIPT_INSPECTED |
 | S4 | Mini App unavailable versus empty, current states and subtitle handoff | HEAD1a7602f1e8db5fd6ce283979a667ddc913fe98d9 / TREEef15b4f9729bcf6b97d9e8c7262293acd00eaba8 | SOURCE_DIFF_AND_RECEIPT_INSPECTED; no S5 rerun |
 
 S4 source was fetched from its published branch and verified to have exact parent
@@ -65,6 +65,53 @@ S4 did **not** change admin.html/admin.js/backend: S1 owns those files. Subtitle
 for chief to serialize after S1 integration. It is not already implemented by S4
 and does not claim analytics exists. S3 alone owns Telegram home animation.
 
+## S2/S3 source inspection and chief-reported integration checks
+
+Both source Git objects were fetched/inspected with exact parent BASEe8251403;
+neither source was checked out or executed by S5.
+
+**S2** changes only
+[S2_LAUNCH_PRODUCT_DECISION.md](https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/ae92bf43d3ac79815f8799980549bbe7d7522f46/docs/implementation/r1-implementation-01/wave04/S2_LAUNCH_PRODUCT_DECISION.md).
+It keeps ordinary reply launch blocked/unproven and recommends, for explicit owner
+choice only, two inline web_app product entries as the smallest conventional entry
+exception. Inline is not reply; first-use prompts count; role/origin/scope/revoke
+requirements remain. No recorded owner approval, implementation, EC03/EC06 retry
+or device protocol follows. Its BLOCKED_PLATFORM_CONSTRAINT framing concerns the
+current unproven ordinary combination, not proof that every mechanism is impossible.
+Classification: SOURCE_PRODUCT_OPTIONS / documented platform comparison, not native.
+
+**S3** changes `src/elevenbot/telegram.py`, `tests/test_ui.py`,
+`tests/test_wave04_telegram_home.py` and
+[S3_TELEGRAM_REPORT.md](https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/16eb1e05cb3830aa65e6bb81316d22ce6e676c31/docs/implementation/r1-implementation-01/wave04/S3_TELEGRAM_REPORT.md).
+Home now passes the existing AGGREGATORS_ANIMATION MP4; child screens remain text,
+Back restores animation, repeat home edits the caption rather than uploading again.
+Explicit unsupported-style rejection reaches the existing same-handle unstyled
+retry with the same media; missing/rejected media stays readable, unknown network
+outcome is not retried. Asset bytes/path, menu tree, auth and config are unchanged.
+The existing animation-count expectation changes3→4 because /start now renders home;
+source review found existing fallback/tree assertions retained.
+
+The original packaged MP4 hash is
+`a46188231431e988b3b568c3798f9e2c8b66060a1c849c98b4e323f1233c0162`.
+S5 verified the source blob matches that value and BASE; this is asset provenance,
+not native playback. Source receipt reports **51 PASS,0 fail/error/skip** across
+new home tests and existing UI/navigation coverage using fake Telegram transport
+and a guarded disposable PG service for env cases. Earlier failed/setup attempts
+remain in the receipt; they are not labelled successful. No source run repeated here.
+
+| Provenance | Actual reported result | Classification / exact revision limit |
+|---|---|---|
+| S3 source receipt |51 PASS including4 new home tests | Source16eb1e05/TREE140558a; synthetic transport/asset checks plus real isolated PG for env cases; not native |
+| S4 source receipt |516 new assertions PASS;153 shell/92 WAVE02 checks separately | Source1a7602f1/TREEef15b4f; intercepted browser/SDK fixtures; not backend/native |
+| Chief independent integrated rerun, supplied in this chat |4 new home tests PASS and S4new516 assertions PASS | Chief-executed integrated results, not S5 reruns; home synthetic transport/assets, browser synthetic. Exact tested integration HEAD/TREE not supplied in that message; attach chief's final receipt before exact-candidate signoff |
+| S5 | Source/diff/receipt/asset inspection only | No behavior/PG/browser/native/full-CI execution; no count added |
+
+Do not sum overlapping source and chief reruns or transfer source51 to a different
+integration SHA. Chief reports S2/S3 already integrated; S1 roster is still underway.
+Complete final cross-source review after S1 and the exact integrated tested revision
+are provided. Missing integration identity is an evidence-field dependency, not a
+request to repeat successful focused tests. Chief owns register/workflow/subtitle/deploy.
+
 For remaining commits, inspect exact source HEAD/TREE, parent/ancestry, files/diff,
 new focused tests and receipts. Check interacting behavior on chief's exact
 integration HEAD/TREE only when it exists. Record source, tested integration and
@@ -77,8 +124,8 @@ or a pending receipt does not imply an independent stream has stopped.
 | Stream / task mapping | Changed behavior and immediate invariant | Evidence limits / remaining gap |
 |---|---|---|
 | S1 / R1-03.04, R1-04.02/.04 | Current-DB username resolution, known profile and numeric-ID confirmation, added-by/date/history; unknown/ambiguous/stale lookup must not mutate; preserve API06/API139/CAS/current authority/protected A/pilot separation | Source still pending. Numeric-only lookup and DB audit do not prove UI sufficiency; no synthetic/native acceptance inferred. |
-| S2 / R1-02.01–05 | Review ordinary launch product decision separately from research and preserve required signed identity/scope/current authority; no new auth protocol | Product decision is not executable launch proof or LX PASS. Do not repeat blocked architecture work. |
-| S3 / R1-05.01/.02/.05 | Agreed existing home animation/asset identity, transport failure fallback with keyboard/Back and current-role labels preserved | Source pending. Existing aggregator animation assertion is not home-animation proof; no asset substitution or native/deployed appearance assumed. |
+| S2 / R1-02.01–05 | Source decision recommends inline product option only with explicit owner exception; ordinary reply launch remains blocked; preserve signed identity/scope/current authority | Reviewed source is not owner approval, executable launch proof or LX PASS. No blocked architecture repeat. |
+| S3 / R1-05.01/.02/.05 | Existing original home MP4 restored, text children/Back, caption edit, same-handle unstyled media retry and unknown-send no-retry | Source51 receipt and chief4-test result recorded separately; new4 tests now cover home. No native/deployed playback inferred. |
 | S4 / R1-07.01/.03/.04/.05 | Unavailable notice remains under studio filter; true empty, loading/error/401/no-SDK stay distinct; current routes/focus/Back/widths; subtitle after serialized chief edit | Source516 suite receipt inspected. Synthetic SDK/browser is neither actual backend/native nor full studios/analytics. Subtitle handoff is not an implemented S4 change. |
 
 S1 lookup/enrichment tests must deny unauthorized/non-admin requests and avoid
@@ -94,8 +141,8 @@ report's BASE. Use already installed project dependencies; missing tools/profile
 are reported BLOCKED rather than weakening guards or installing a new stack here.
 No commands below were executed by S5 during plan preparation.
 
-**S2 launch decision:** source/requirement review only until an executable changed
-seam is explicitly supplied. No auth protocol or routine reply-gate suite is assigned
+**S2 launch decision:** source/requirement review completed for ae92bf43; no executable
+launch seam or protocol change exists in that source. No auth protocol or routine reply-gate suite is assigned
 to S1 under the mistaken ownership. If S3 animation changes role/keyboard handling,
 these existing pure selectors are conditional immediate-invariant checks for **S3**:
 
@@ -127,14 +174,18 @@ BLOCKED. Never repeat accepted source PG/upgrade/bootstrap just to obtain a new 
 If no transport/DB behavior changes, source-only/pure display tests may suffice;
 chief confirms that decision from the actual diff.
 
-**S3: existing pure welcome/fallback selectors**, plus S3 source's new home-animation
-assertions; these fake-transport selectors do not use the PG `env` fixture:
+**S3:** the new focused source module now exists in source16eb1e05 and was already
+run independently by chief on its integrated checkout:
 
 ```sh
-python -m pytest -q \
-  tests/test_ui.py::test_welcome_consent_start_and_menu \
-  tests/test_ui.py::test_welcome_fallback_retains_user_keyboard
+python -m pytest -q tests/test_wave04_telegram_home.py
 ```
+
+Its4 tests cover asset identity, home/text/Back/no duplicate upload, explicit style
+fallback and missing-media/unknown-send behavior. Do not duplicate this completed
+chief rerun or source51. Existing welcome/fallback selectors inspected during the
+initial plan remain available only if a later concrete change affects onboarding;
+S3 leaves welcome photo separate. New source does not need a repeat PG study.
 
 **S4:** reuse the inspected source receipt first. The exact focused command used
 by S4, available in its checkout (not this report-only BASE), is:
@@ -144,8 +195,8 @@ node miniapp/frontend/tests/wave04-miniapp.spec.cjs
 ```
 
 Do not repeat S4's reported516/153/92 source checks merely to reproduce the total.
-Run the focused516 suite on chief integration only if changed dependent user files,
-a concrete cross-source seam or required integration checks justify it. It proves
+Chief already reports a successful integrated516 rerun. Run again only if later
+changed dependent user files or a concrete failure justify it. It proves
 current shell presentation with fixtures, not real API/generation/native support.
 
 After S1 admin integration and chief's serialized subtitle replacement, inspect/run
@@ -201,14 +252,15 @@ old102 checks are not transferred, and this plan launches no full CI rerun.
 
 Prepared this one report after source/fixture/guard inspection. No product code,
 shared tests/register, frozen/main/runtime/auth protocol or dependency was changed.
-No S5 behavior tests, PG/browser/native studies or CI runs executed. S4's516/153/92
-are inspected source-stream receipts, not S5 executions; the remaining listed
-commands are prospective and conditional on the actual changed seam. Validation here is source consistency,
+No S5 behavior tests, PG/browser/native studies or CI runs executed. S3source51,
+S4source516/153/92 and chief's integrated4/516 are recorded with separate provenance,
+not S5 executions. Remaining commands are conditional on a genuinely changed seam. Validation here is source consistency,
 local links and single-file diff only. No real actor/ID/secret is requested.
 
-Next dependencies: remaining S1/S3 source commits, S2 product decision and chief's
-actual integration receipt before additional cross-source validation. S4 source is
-already inspected; its subtitle remains a serialized handoff. Current plan delivery is complete; functional
+Next dependencies: S1 source commit and chief's exact final tested integration
+receipt; S2 product choice remains an external owner decision, not a source delivery
+still awaited. S2/S3/S4 sources are inspected; subtitle remains chief's serialized
+handoff after S1. Final cross-source review does not pre-empt those dependencies. Current plan delivery is complete; functional
 qualification remains PARTIAL_SOURCE_RECEIPTS / PENDING_INTEGRATION, not100% or PASS. No external
 launch gate prevents independent authorized S1 roster, S3 animation or S4 shell work.
 Chief's authorized qualification/deploy is serialized by chief, not prohibited by
