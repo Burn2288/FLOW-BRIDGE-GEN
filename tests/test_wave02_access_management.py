@@ -15,7 +15,7 @@ from elevenbot.admission import is_admitted
 from elevenbot.telegram import TelegramApp
 from miniapp.backend.web import create_app
 from test_admin_access import event
-from test_r1_correction_telegram import TelegramTransport, reply_labels
+from test_r1_correction_telegram import TelegramTransport, launch_labels
 from test_r1_http_access import ADMIN, login, mutation, prepare
 
 
@@ -82,7 +82,10 @@ async def test_pilot_revoke_keeps_admin_controls_then_admin_revoke_denies_both(
             assert (await current_capabilities(pool, member))['role'] == 'ADMIN'
             assert (await client.get('/api/v1/session', headers=b_user)).status == 200
             assert (await client.get('/api/v1/admin/testers', headers=b_admin)).status == 200
-            assert reply_labels(await app.reply_menu(101)) == [['Приложение', 'Админ панель']]
+            assert (await app.reply_menu(101)).remove_keyboard is True
+            markup = await app.main_menu(101)
+            assert sum(map(len, markup.inline_keyboard)) == 7
+            assert launch_labels(markup) == [['Приложение', 'Админ панель']]
             # The legacy callback must still work while current ADMIN is active.
             sent = len(bot.sent)
             await app.handle(event(93001, callback='tariffs', chat=101))
@@ -97,6 +100,10 @@ async def test_pilot_revoke_keeps_admin_controls_then_admin_revoke_denies_both(
             assert len(bot.sent) == sent
             assert bot.answers[-1][1]['text'] == 'Доступ к закрытому пилоту ограничен.'
             assert not app.has_admin_session(101)
+            markup = await app.main_menu(101)
+            assert sum(map(len, markup.inline_keyboard)) == 6
+            assert launch_labels(markup) == [['Приложение']]
+            assert (await app.reply_menu(101)).remove_keyboard is True
     finally:
         await app.topups.client.close()
 

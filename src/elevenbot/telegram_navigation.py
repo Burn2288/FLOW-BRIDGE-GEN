@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import secrets
 import time
 
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 STALE = 'Экран недоступен. Откройте меню заново.'
 UNAVAILABLE = 'Раздел временно недоступен.'
@@ -13,7 +13,7 @@ LAUNCH_GATE = 'Безопасный вход в приложение пока н
 SCREENS = {
     'home': ('Добро пожаловать!\nВыберите раздел.', None, [
         [('Открыть студию','studio','success'), ('Личный кабинет','account','primary')],
-        [('Реферальная система','referral',None)], [('Тех. поддержка','support',None)],
+        [('Рефералы','referral',None)], [('Поддержка','support',None)],
         [('Информация','information',None)]]),
     'studio': ('Студия\nВыберите действие.', 'home', [
         [('Моя библиотека','library','success')], [('Фото студия','photo',None)],
@@ -51,6 +51,10 @@ class ReadNavigation:
         self.clock = clock
         self.handles = {}
         self.origins = {}
+        self.pages = {}
+        self.admin = {}
+        self.markups = {}
+        self.retired = set()
 
     def resolve(self, token, owner):
         value = self.handles.get(owner, {}).get(token)
@@ -58,7 +62,7 @@ class ReadNavigation:
             return None
         return value[1]
 
-    def render(self, owner, page, *, styles=True, error=False):
+    def render(self, owner, page, *, styles=True, error=False, admin=False):
         text, parent, rows = SCREENS[page.screen]
         if error:
             text = 'Не удалось загрузить данные. Попробуйте ещё раз.'
@@ -86,9 +90,28 @@ class ReadNavigation:
                 fields['style'] = style
             return InlineKeyboardButton(**fields)
         keyboard = [[button(*item) for item in row] for row in rows]
+        if page.screen == 'home' and not error:
+            self.admin[owner] = admin
+        self.pages[owner] = page
         if parent:
             keyboard.append([button('Назад', parent, 'danger')])
-        return text, InlineKeyboardMarkup(inline_keyboard=keyboard)
+        markup = InlineKeyboardMarkup(inline_keyboard=keyboard)
+        if page.screen == 'home' and not error:
+            markup = launch_entries(markup, admin=admin)
+        self.markups[owner] = markup
+        self.retired.discard(owner)
+        return text, markup
+
+
+def launch_entries(markup, *, admin):
+    """Change home launch visibility without replacing its owned callbacks."""
+    rows = [row for row in markup.inline_keyboard if not any(b.web_app for b in row)]
+    rows.append([InlineKeyboardButton(text='Приложение',
+        web_app=WebAppInfo(url='https://flowgen.jcmir.ru/'))])
+    if admin:
+        rows.append([InlineKeyboardButton(text='Админ панель',
+            web_app=WebAppInfo(url='https://admin.flowgen.jcmir.ru/'))])
+    return markup.model_copy(update={'inline_keyboard': rows})
 
 
 def unstyled(markup):

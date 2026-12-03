@@ -26,7 +26,7 @@ async def test_home_animation_text_children_and_back_keep_exact_tree():
     assert home.animation == str(telegram.AGGREGATORS_ANIMATION)
     markup = bot.sent[-1][1]
     assert [[b.text for b in row] for row in markup.inline_keyboard] == [
-        ['Открыть студию', 'Личный кабинет'], ['Реферальная система'], ['Тех. поддержка'], ['Информация']]
+        ['Открыть студию', 'Личный кабинет'], ['Рефералы'], ['Поддержка'], ['Информация'], ['Приложение']]
     studio = application.read_navigation.resolve(markup.inline_keyboard[0][0].callback_data, 100)
     await application.r1_screen(100, studio)
     assert (await application.navigation.read(100)).animation is None

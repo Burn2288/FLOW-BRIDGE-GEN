@@ -7,8 +7,8 @@ from pathlib import Path
 from uuid import UUID, uuid4, uuid5
 from aiogram import Bot
 from aiogram.types import (Message,Update,InlineKeyboardMarkup,InlineKeyboardButton,ReplyKeyboardMarkup,
-                           KeyboardButton,FSInputFile,BufferedInputFile,LabeledPrice,BotCommand,
-                           BotCommandScopeDefault,BotCommandScopeChat,ForceReply,MenuButtonCommands,WebAppInfo)
+                           ReplyKeyboardRemove,FSInputFile,BufferedInputFile,LabeledPrice,BotCommand,
+                           BotCommandScopeDefault,BotCommandScopeChat,ForceReply,MenuButtonCommands)
 from .admin_access import AdminAccess, PASSWORD_PROMPT, digest
 from .broadcasts import Broadcasts, BroadcastUI, ROUTES as BROADCAST_ROUTES
 from .topups import Topups
@@ -25,7 +25,7 @@ from .anymodel_speech import FISH,FISH_TITLE,SpeechPilot,voice_key
 from .anymodel_image_jobs import AnyModelImageJobs
 from .anymodel_pricing import AnyModelPricing
 from .navigation import Navigation
-from .telegram_navigation import ReadNavigation, Page, STALE, LAUNCH_GATE, unstyled, style_unsupported
+from .telegram_navigation import ReadNavigation, Page, STALE, launch_entries, unstyled, style_unsupported
 from .support_tickets import SupportTickets
 from .model_capabilities import FLUX_MODEL, flux_card
 from .model_policy import ModelPolicy,ROUTES as MODEL_POLICY_ROUTES
@@ -106,24 +106,23 @@ def store_rows():
     rows.extend([[('📁 Мои работы','history:0')],[(STORE_SECTIONS['chat'][0],'slist:current:chat:0')]])
     return rows
 
-# Re-send the keyboard once when its options change for existing chats.
-KEYBOARD_REVISION = 3
+# Retire persistent keyboards installed by previous revisions once per chat.
+KEYBOARD_REVISION = 4
 CHOOSER_HINT = 'Выберите агрегатор ниже.'
 
 
 def menu(*,admin_rates=False,balance=None,miniapp_url=""):
-    rows = [[KeyboardButton(text='Приложение')]]
-    if admin_rates:
-        rows[0].append(KeyboardButton(text='Админ панель'))
-    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=True,
-                               one_time_keyboard=False)
+    # Legacy call sites may request a menu carrier, never a reply keyboard.
+    return ReplyKeyboardRemove()
 
 
 def keyboard_signature(markup):
+    if isinstance(markup, ReplyKeyboardRemove):
+        return ()
     return tuple(
         button.text if button.web_app is None else
         button.text + ':' + hashlib.sha256(button.web_app.url.encode()).hexdigest()
-        for row in markup.keyboard for button in row
+        for row in markup.inline_keyboard for button in row
     )
 
 
@@ -192,37 +191,62 @@ class TelegramApp:
             label+=f" ≈ {decimal_text(ruble_value(row['available'],row))} ₽"
         return label
 
-    async def reply_menu(self,chat):
-        admin = False
+    async def current_menu_admin(self, chat):
         if self.pool is not None:
             try:
                 from .admin_authority import is_admin_telegram
-                admin = await is_admin_telegram(self.pool, chat)
+                return await is_admin_telegram(self.pool, chat)
             except Exception:
-                # Unknown authority never exposes an administrative entry.
-                admin = False
-        markup = menu(admin_rates=admin)
-        # Temporary owner-only native research controls. This does not claim a
-        # signed launch solution: the destination observes SDK data, never logs in.
-        cfg = getattr(self, 'cfg', None)
-        try:
-            probe = (os.environ.get('R1_NATIVE_PROBE_ENABLED') == 'true'
-                     and time.time() < int(os.environ.get('R1_NATIVE_PROBE_UNTIL', '0'))
-                     and cfg and chat == cfg.Global_admin and cfg.access_mode == 'private'
-                     and not cfg.generation_enabled and not cfg.payments_enabled)
-        except ValueError:
-            probe = False
-        if probe:
-            markup.is_persistent = True
-            for button in markup.keyboard[0]:
-                scope = 'admin' if button.text == 'Админ панель' else 'user'
-                origin = 'https://admin.flowgen.jcmir.ru' if scope == 'admin' else 'https://flowgen.jcmir.ru'
-                button.web_app = WebAppInfo(url=origin+'/_native/launch?case=reply-'+scope)
-        return markup
+                pass
+        return False
+
+    async def main_menu(self, chat):
+        return self.read_navigation.render(chat, Page('home'),
+                                          admin=await self.current_menu_admin(chat))[1]
+
+    async def reply_menu(self,chat):
+        # Compatibility for legacy carriers; owner Option B removes all reply UI,
+        # including the former research-owner exception.
+        return menu()
 
     def role_keyboard(self,chat,balance=None):
-        # Synchronous legacy callers cannot establish current database authority.
         return menu()
+
+    async def refresh_main_menu(self, chat):
+        nav = self.read_navigation
+        page = nav.pages.get(chat)
+        state = await self.navigation.read(chat)
+        message_id = state.panel_ids.get('r1')
+        if (message_id is None or chat in nav.retired
+                or (page is not None and page.screen != 'home')):
+            return
+        admin = await self.current_menu_admin(chat)
+        if page is not None and nav.admin.get(chat) == admin:
+            return
+        # After restart neither the old page nor its handles are trustworthy.
+        # Retire its controls in place; only an explicit navigation action may
+        # publish a new home. Never send over a legacy card/history/recovery.
+        markup = launch_entries(nav.markups[chat], admin=admin) if page is not None else None
+        try:
+            try:
+                await self.bot.edit_message_reply_markup(chat_id=chat,
+                    message_id=message_id, reply_markup=markup)
+            except TelegramBadRequest as error:
+                if 'message is not modified' not in str(error).lower():
+                    if markup is None or not style_unsupported(error):
+                        raise
+                    markup = unstyled(markup)
+                    await self.bot.edit_message_reply_markup(chat_id=chat,
+                        message_id=message_id, reply_markup=markup)
+        except (ClientDecodeError, TelegramAPIError):
+            # Missing/deleted/uneditable messages and unknown delivery outcomes
+            # never trigger a replacement send. Backend role checks still apply.
+            return
+        if page is None:
+            nav.retired.add(chat)
+        else:
+            nav.admin[chat] = admin
+            nav.markups[chat] = markup
 
     async def navigation_keyboard(self,chat,text,markup,*,force=False):
         async with self.navigation.serial(chat):
@@ -293,7 +317,7 @@ class TelegramApp:
                     hint=await self.bot.send_message(chat,keyboard_text,reply_markup=keyboard)
                     keyboard_changes=dict(keyboard_id=hint.message_id,keyboard_labels=labels,
                                           keyboard_revision=KEYBOARD_REVISION)
-                elif keyboard_text!=CHOOSER_HINT:
+                elif keyboard_text!=CHOOSER_HINT or 'main_hint' not in state.panel_ids:
                     hint=await self.bot.send_message(chat,keyboard_text)
             try:
                 message=None
@@ -554,6 +578,9 @@ class TelegramApp:
             token = self.request_admin.set((ext, admin))
             try:
                 await self.handle_chat(update,ext,from_inbox=from_inbox)
+                message = update.message or (update.callback_query.message if update.callback_query else None)
+                if message and message.chat.type == 'private' and message.chat.id == ext:
+                    await self.refresh_main_menu(ext)
             finally:
                 self.request_admin.reset(token)
 
@@ -564,6 +591,8 @@ class TelegramApp:
                 return
         else:
             chat_event=None
+        if chat_event:
+            await self.refresh_balance_keyboard(ext)
         from .admission import is_admitted
         payment_event = bool(update.message and (update.message.successful_payment or update.message.refunded_payment))
         try:
@@ -711,15 +740,14 @@ class TelegramApp:
                 await self.say(ext,'\n'.join(lines))
                 return
             if text in ('Приложение', 'Админ панель'):
-                await self.refresh_balance_keyboard(ext)
-                await self.say(ext, LAUNCH_GATE)
+                await self.show_home(ext)
                 return
             if command=='/menu':
                 await self.svc.conversation(u,'home')
                 await self.show_home(ext)
                 return
             if command=='/miniapp':
-                await self.say(ext, LAUNCH_GATE)
+                await self.show_home(ext)
                 return
             if text==OPEN_CATALOGUE:
                 await self.svc.conversation(u,'home')
@@ -1469,7 +1497,6 @@ class TelegramApp:
 
     async def update_home(self,ext,*,replace_welcome,open_panel):
         previous=await self.svc.welcome_message(ext)
-        state=await self.navigation.read(ext)
         if previous is None or replace_welcome:
             markup=await self.reply_menu(ext)
             keyboard_on_welcome=not replace_welcome
@@ -1478,7 +1505,6 @@ class TelegramApp:
                 message=await self.bot.send_photo(ext,photo,caption=WELCOME_TEXT,
                                                   reply_markup=markup if keyboard_on_welcome else None)
             except (OSError,ClientDecodeError,TelegramAPIError):
-                keyboard_on_welcome=True
                 try:
                     message=await self.bot.send_message(ext,WELCOME_TEXT,reply_markup=markup)
                 except (ClientDecodeError,TelegramAPIError):
@@ -1486,15 +1512,8 @@ class TelegramApp:
                         raise
                     return
             await self.svc.save_welcome_message(ext,message.message_id)
-            if keyboard_on_welcome:
-                labels=keyboard_signature(markup)
-                await self.navigation.save(ext,state.retire(state.keyboard_id,keyboard_id=None,
-                                                           keyboard_labels=labels,keyboard_revision=KEYBOARD_REVISION))
-            else:
-                try:
-                    await self.navigation_keyboard(ext,'Главное меню',markup,force=True)
-                except (ClientDecodeError,TelegramAPIError):
-                    pass
+            # The welcome has no second inline menu. Its only markup clears
+            # residual reply UI; the R1 MP4 below owns the single main menu.
             if previous is not None and previous!=message.message_id:
                 try:
                     await self.bot.delete_message(ext,previous)
@@ -1516,7 +1535,8 @@ class TelegramApp:
         except (PostgresError, OSError):
             await self.r1_read_error(ext, page)
             return
-        text, markup = self.read_navigation.render(ext, page)
+        text, markup = self.read_navigation.render(ext, page,
+            admin=await self.current_menu_admin(ext) if page.screen == 'home' else False)
         animation = AGGREGATORS_ANIMATION if page.screen == 'home' else None
         try:
             # R1 and the legacy chooser share media, not panel ownership.

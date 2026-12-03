@@ -181,23 +181,26 @@ async def test_telegram_menu_button(account_db, monkeypatch):
     assert bot.set_chat_menu_button.await_args.kwargs['menu_button'].type == 'commands'
     assert bot.set_chat_menu_button.await_count == 1
 
-    from elevenbot.telegram_navigation import LAUNCH_GATE
+    # Explicit owner Option B: ordinary inline launch, fixed approved origins.
     app = TelegramApp(pool,replace(cfg,miniapp_url='https://miniapp.example.test/'),bot)
-    owner_markup=await app.reply_menu(100)
-    tester_markup=await app.reply_menu(101)
-    assert [[b.text for b in row] for row in owner_markup.keyboard]==[['Приложение','Админ панель']]
-    assert [[b.text for b in row] for row in tester_markup.keyboard]==[['Приложение']]
-    assert all(b.web_app is None for row in owner_markup.keyboard for b in row)
-    assert owner_markup.resize_keyboard and owner_markup.is_persistent and not owner_markup.one_time_keyboard
-    assert tester_markup.is_persistent and not tester_markup.one_time_keyboard
-    # An env URL change cannot invent an approved native proof or URL bearer.
+    owner_markup=await app.main_menu(100)
+    tester_markup=await app.main_menu(101)
+    assert sum(map(len,owner_markup.inline_keyboard)) == 7
+    assert sum(map(len,tester_markup.inline_keyboard)) == 6
+    assert [b.web_app.url for row in owner_markup.inline_keyboard for b in row if b.web_app] == [
+        'https://flowgen.jcmir.ru/', 'https://admin.flowgen.jcmir.ru/']
+    assert (await app.reply_menu(100)).remove_keyboard
     before=keyboard_signature(owner_markup)
     app.cfg=replace(app.cfg,miniapp_url='https://miniapp.example.test/new')
-    assert before==keyboard_signature(await app.reply_menu(100))
+    assert before==keyboard_signature(await app.main_menu(100))
+    from types import SimpleNamespace
+    for method in (bot.send_message, bot.send_photo, bot.send_animation):
+        method.return_value = SimpleNamespace(message_id=911)
     from aiogram.types import Update
     from elevenbot.core import Service
     await Service(pool,cfg).accept(await pool.fetchval("SELECT user_id FROM identities WHERE external_id=100"))
     message=Update.model_validate({'update_id':911,'message':{'message_id':911,'date':int(time.time()),'chat':{'id':100,'type':'private'},'from':{'id':100,'is_bot':False,'first_name':'Fixture'},'text':'/miniapp'}})
     await app.handle(message)
-    assert (bot.send_message.await_args.kwargs.get('text') or bot.send_message.await_args.args[1])==LAUNCH_GATE
-    assert 'reply_markup' not in bot.send_message.await_args.kwargs or bot.send_message.await_args.kwargs['reply_markup'] is None
+    assert bot.send_animation.await_args.kwargs['caption']=='Добро пожаловать!\nВыберите раздел.'
+    markup = bot.send_animation.await_args.kwargs['reply_markup']
+    assert sum(map(len,markup.inline_keyboard)) == 7
