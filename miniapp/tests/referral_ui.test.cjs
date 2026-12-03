@@ -83,7 +83,7 @@ test('referral tab selected during delayed login loads once, reports failure, re
     location: {origin: 'https://flowgen.jcmir.ru'},
     crypto: webcrypto, TextEncoder, Promise, setImmediate,
     history: {state: {}, replaceState(state) { this.state = state; }},
-    sessionStorage: {getItem: () => null, setItem() {}},
+    sessionStorage: {getItem: () => null, setItem() {}, removeItem() {}},
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/app.js'), 'utf8'), context);
 

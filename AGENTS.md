@@ -1,5 +1,11 @@
 # Работа над Flow-Bridge-Gen в Codex
 
+## R1-FUNCTIONAL-FINAL-QUALIFICATION-02 — текущий минимальный остаток
+
+- [Распоряжение](docs/implementation/r1-implementation-01/sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_02.md): предыдущий implemented scope принят. Только штатный logout/relogin USER/ADMIN на доступных A/X/Desktop и индивидуальная квалификация существующих25 задач/12LX. Не извлекать/передавать дополнительные proofs/tokens/credentials. Android/iOS NOT_RUN; дополнительные аккаунты/устройства не запрашивать.
+- Existing isolated/HTTP/PG evidence оценивать по каждому критерию с обоснованием достаточности для FUNCTIONAL_TEST; предложения не являются окончательным PASS/изменением методики. LX07 и применимые EC03/06 остаются открытыми без достаточных доказательств, без framework/review/reroute. Исторические snapshots и зависимости сохранять.
+- Только нужные существующие S1–S5, без новых чатов/субагентов/DeepSeek. Не расширять scope/уровень, не повторять принятые испытания без причины; chief сериализует runtime. Публикация через существующийPR119; main/frozen118/merge/следующийпакет запрещены. После единого компактного отчёта остановиться до решения аудитора.
+
 ## R1-FUNCTIONAL-FINAL-QUALIFICATION-01 — действующее распоряжение
 
 - [Последующее уточнение владельца](docs/implementation/r1-implementation-01/sources/OWNER_DESKTOP_ONLY_QUALIFICATION.md): текущий прогон ограничен имеющимся ПК/Desktop. Android существует, но владелец отказал в доступе и велел тестировать текущее устройство. Не запрашивать доступ снова и не ставить его условием Desktop-работ. Android NOT_RUN_BY_OWNER_DECISION, не PASS/не вывод идентичности по URL; исходный frozen client clause сохранён для аудита явной дельты.

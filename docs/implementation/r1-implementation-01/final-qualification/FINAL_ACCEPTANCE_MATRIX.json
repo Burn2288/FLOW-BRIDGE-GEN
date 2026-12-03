@@ -198,7 +198,33 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Documented12-case launch protocol with expected negatives, actual Desktop7.4.7 and explicit NOT_RUN mobiles.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/LX_EVIDENCE_MATRIX.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Documentation is the criterion here; a recorded OPEN outcome is not a missing protocol. Actual LX success is qualified separately.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-02.02",
@@ -287,7 +313,35 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Ordinary inline USER/ADMIN entry uses signed own identity and separate origins; recurring one-tap observed.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_DERIVED_NEGATIVES.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_inline_launch_authority.py#L41",
+            "test_node": "tests/test_inline_launch_authority.py::test_ordinary_inline_session_for_nonowner_eligible_actor",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PARTIAL",
+        "proposed_individual_status": "PARTIALLY_SUBSTANTIATED_RETAIN_OPEN",
+        "justification": "Desktop launch proves delivery and own identity, not refusal of a valid unused proof first presented elsewhere.",
+        "concrete_remaining": "LX07 first-presenter/forwarded-proof guarantee remains unproven; independent ordinary C/D pair unavailable.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-02.03",
@@ -370,7 +424,53 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Scoped hashes/current authority enforce USER/ADMIN separation, expiry, logout and revoke.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S3_AUTHORITY_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py#L202",
+            "test_node": "miniapp/tests/test_wave02_session_contract.py::test_logout_expiry_replay_and_cleanup_rollback",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_inline_launch_authority.py#L64",
+            "test_node": "tests/test_inline_launch_authority.py::test_inline_admin_revoke_denies_old_and_new_admin_entry_preserves_pilot",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "path": "NATIVE_LOGOUT_EVIDENCE.json",
+            "cases": [
+              "FQ02_USER_LOGOUT",
+              "FQ02_USER_SAME_WINDOW_RELOAD",
+              "FQ02_USER_FRESH_INLINE_RELOGIN",
+              "FQ02_ADMIN_LOGOUT",
+              "FQ02_ADMIN_SAME_WINDOW_RELOAD",
+              "FQ02_ADMIN_FRESH_INLINE_RELOGIN"
+            ],
+            "class": "REAL_NATIVE_DESKTOP_UI_ON_RUNTIME_d97f50b"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Real HTTP/PG covers the actual server session boundary; native expiry/revoke corroborates deployment. FQ02 adds missing ordinary logout UX, without extracting bearers.",
+        "concrete_remaining": "No intrinsic logout UI gap remains. Native old-bearer401 is not newly executed/extracted; real HTTP/PG old-token denial retained. Mandatory acceptance-method disposition remains with auditor.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-02.04",
@@ -435,7 +535,43 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Verified signed launch materializes admitted identity only after consent; no mandatory /start in HTTP flow; unsigned identity rejected.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S3_AUTHORITY_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_http_access.py#L92",
+            "test_node": "tests/test_r1_http_access.py::test_pending_admin_first_signed_login_materializes_only_after_consent",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py#L137",
+            "test_node": "miniapp/tests/test_wave02_session_contract.py::test_same_first_login_proof_materializes_once",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py#L240",
+            "test_node": "miniapp/tests/test_wave02_session_contract.py::test_invalid_request_has_no_side_effects",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "The deterministic backend criterion is directly exercised with real HTTP/PG and fresh synthetic signed inputs. Propose sufficient for this behavior; no claim of a new real-person first login. Native launch gate is separate.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-02.05",
@@ -493,7 +629,35 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Native-derived tamper/expired proof401, consumed replay409, wrong scope/origin403, ordinary browser anonymous401.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_DERIVED_NEGATIVES.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py#L98",
+            "test_node": "miniapp/tests/test_wave02_session_contract.py::test_same_proof_two_connections_one_winner",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PARTIAL",
+        "proposed_individual_status": "PARTIALLY_SUBSTANTIATED_RETAIN_OPEN",
+        "justification": "Specific negatives are now evidenced; a consumed-proof replay is not a holder-binding or unused-proof first-presenter test.",
+        "concrete_remaining": "LX07 unused copied-proof first-presenter outcome and distinct ordinary actors remain missing; native fresh-proof race is not claimed.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-03.01",
@@ -549,7 +713,37 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Additive migration and explicit roster prevent promotion of limited legacy roles.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/corrections/CORRECTION_R1_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_authority.py#L174",
+            "test_node": "tests/test_r1_authority.py::test_legacy_roles_not_promoted_and_revoke_keeps_user_history",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_authority.py#L202",
+            "test_node": "tests/test_r1_authority.py::test_upgrade_from_064_preserves_history_and_never_auto_promotes",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Real migration/PG assertions cover the criterion; A/X UI is not substituted for migration proof.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-03.02",
@@ -612,7 +806,31 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Bootstrap is idempotent and changed environment cannot transfer protected owner.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/corrections/CORRECTION_R1_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_authority.py#L26",
+            "test_node": "tests/test_r1_authority.py::test_bootstrap_revoke_restart_and_separate_pilots",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Existing real-PG second-bootstrap and changed-roster refusal suffice for this invariant. Repeating bootstrap on VDS would add risk without evidence value.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-03.03",
@@ -684,7 +902,43 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Every current authority reader fails closed; old passwords/routes do not confer ADMIN.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/corrections/CORRECTION_R1_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_api139.py#L153",
+            "test_node": "tests/test_r1_api139.py::test_api139_unknown_target_invalid_payload_scope_and_outage",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_correction_telegram.py#L223",
+            "test_node": "tests/test_r1_correction_telegram.py::test_telegram_authority_lookup_outage_denies_cached_controls",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_http_access.py#L174",
+            "test_node": "tests/test_r1_http_access.py::test_revoked_admin_cannot_mutate_legacy_broadcast_draft",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Actual HTTP503/403 and Telegram domain outage fixtures test server decisions, not rendered labels; source guards unchanged. No live outage repetition needed.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-03.04",
@@ -762,7 +1016,47 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "ADMIN CRUD uses current authority, CAS, immutable audited receipts and immediate revoke.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/corrections/CORRECTION_R1_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_api139.py#L106",
+            "test_node": "tests/test_r1_api139.py::test_api06_139_share_fingerprint_cas_and_current_authority",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_api139.py#L386",
+            "test_node": "tests/test_r1_api139.py::test_concurrent_api06_api139_same_operation_has_one_original_receipt",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_http_access.py#L35",
+            "test_node": "tests/test_r1_http_access.py::test_real_admin_pilot_http_crud_policy_cas_replay_and_revoke",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Real HTTP/PG race/conflict/replay tests plus actual native X revoke prove the named server criterion. Native roster-writing is not claimed; synthetic browser review covers UI separately.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-03.05",
@@ -825,7 +1119,49 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Owner SQL/API/UI fences survive concurrent mutations and upgrade without env resurrection.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/corrections/CORRECTION_R1_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_authority.py#L55",
+            "test_node": "tests/test_r1_authority.py::test_concurrent_cas_and_owner_sql_fence",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_authority.py#L152",
+            "test_node": "tests/test_r1_authority.py::test_runtime_functions_and_owner_role_sql_guard",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_trigger_security.py#L6",
+            "test_node": "tests/test_r1_trigger_security.py::test_temp_tables_do_not_bypass_protected_owner",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_api139.py#L293",
+            "test_node": "tests/test_r1_api139.py::test_upgrade_preserves_pre067_receipts_and_replay_fails_closed",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Existing real-PG privilege/upgrade/two-writer assertions cover the specified invariant; current protected A is corroboration only.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-04.01",
@@ -888,7 +1224,35 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "One-time pilot import is separate from ADMIN and cannot resurrect revoked membership.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/corrections/CORRECTION_R1_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_authority.py#L26",
+            "test_node": "tests/test_r1_authority.py::test_bootstrap_revoke_restart_and_separate_pilots",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Repeated import and changed env are directly checked in PG, with pilot/admin native independence corroboration. No new import required.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-04.02",
@@ -951,7 +1315,43 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Pilot CRUD validates canonical numeric IDs, rejects duplicate/conflicting operations and records actor audit.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/corrections/CORRECTION_R1_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_http_access.py#L35",
+            "test_node": "tests/test_r1_http_access.py::test_real_admin_pilot_http_crud_policy_cas_replay_and_revoke",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_http_access.py#L81",
+            "test_node": "tests/test_r1_http_access.py::test_two_http_writers_one_cas_winner_and_current_revoke",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_api139.py#L369",
+            "test_node": "tests/test_r1_api139.py::test_pilot_membership_replay_is_original_snapshot_not_current_roster",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Real HTTP/PG exercises DTO/CAS/audit/no-ghost semantics; browser/native roster writes are not represented as these API tests.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-04.03",
@@ -1017,7 +1417,41 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Current admission readers use DB membership/policy, not stale env allowlists.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S1_MENU_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_authority.py#L134",
+            "test_node": "tests/test_r1_authority.py::test_db_policy_wins_env_and_policy_cas",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_correction_telegram.py#L161",
+            "test_node": "tests/test_r1_correction_telegram.py::test_http_revoke_invalidates_existing_telegram_controls_and_admin_session",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "PG restart/import/env assertions plus native X exclusion deny cover this decision; no extra restart or import.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-04.04",
@@ -1083,7 +1517,53 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Admin lists/search reveal confirmed numeric ID; separate choice/review/confirm and honest failure/unknown-result states.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/wave04/S1_ROSTER_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/corrections/evidence/http-browser-result.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/frontend/tests/wave04-roster.spec.cjs",
+            "class": "EXISTING_EXECUTED_BROWSER_SOURCE"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/frontend/tests/http-pg.spec.cjs",
+            "class": "EXISTING_EXECUTED_BROWSER_SOURCE"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_wave04_roster.py#L21",
+            "test_node": "tests/test_wave04_roster.py::test_lookup_latest_db_observation_numeric_contracts_and_no_identity_creation",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_wave04_roster.py#L50",
+            "test_node": "tests/test_wave04_roster.py::test_ambiguous_username_and_latest_removal_are_honest",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Real HTTP/PG lookup/DTO plus browser user actions cover the criterion at FUNCTIONAL_TEST. Native lookup/query and revoke clearing corroborate current deployment. Retained-profile window is explicitly limited, not a full directory.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-04.05",
@@ -1161,7 +1641,41 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Exclusion denies old HTTP/session/callback without deleting wallets/jobs/media; separate pilot/admin retained.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S1_MENU_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_authority.py#L174",
+            "test_node": "tests/test_r1_authority.py::test_legacy_roles_not_promoted_and_revoke_keeps_user_history",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_correction_telegram.py#L161",
+            "test_node": "tests/test_r1_correction_telegram.py::test_http_revoke_invalidates_existing_telegram_controls_and_admin_session",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PARTIAL",
+        "proposed_individual_status": "PARTIALLY_SUBSTANTIATED_RETAIN_OPEN",
+        "justification": "Populated PG snapshots and native X denial substantiate preservation/deny subclauses. A protected-owner control cannot substitute for unaffected independent ordinary D.",
+        "concrete_remaining": "Unavailable independent ordinary C/D own-data isolation/exclusion comparison. Only A/X available; no additional accounts requested.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-05.01",
@@ -1242,7 +1756,41 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Five functional Telegram roots with studio/library nesting; OPTION_B adds separate USER/ADMIN entry controls.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S1_MENU_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_telegram_navigation.py#L9",
+            "test_node": "tests/test_r1_telegram_navigation.py::test_exact_tree_and_styles_fallback",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_wave04_telegram_home.py#L20",
+            "test_node": "tests/test_wave04_telegram_home.py::test_home_animation_text_children_and_back_keep_exact_tree",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Exact tree integration plus accepted native6/7 controls substantiate own menu criterion; unresolved launch predecessor remains separate.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-05.02",
@@ -1310,7 +1858,31 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Approved MP4 identity and original animation preserved.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_wave04_telegram_home.py#L13",
+            "test_node": "tests/test_wave04_telegram_home.py::test_original_home_animation_matches_frozen_asset",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Exact asset SHA and native animation observation directly establish the criterion; no media regeneration/requalification.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-05.03",
@@ -1365,7 +1937,41 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Supported semantic button styles; explicit unsupported-style error retries same handles with readable text.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S1_MENU_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_telegram_navigation.py#L77",
+            "test_node": "tests/test_r1_telegram_navigation.py::test_transport_retries_only_explicit_style_rejection_with_same_handles",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_telegram_navigation.py#L9",
+            "test_node": "tests/test_r1_telegram_navigation.py::test_exact_tree_and_styles_fallback",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Serializer/transport rejection assertions and actual readable Desktop controls suffice for this bounded compatibility behavior; not a claim about every Telegram version.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-05.04",
@@ -1451,7 +2057,41 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "OPTION_B removes old reply keyboard and exposes six/seven inline controls according to current role.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/REQUIREMENTS_ADDENDUM.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_telegram_navigation.py#L179",
+            "test_node": "tests/test_r1_telegram_navigation.py::test_previous_keyboard_revision_is_removed_once",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_telegram_navigation.py#L196",
+            "test_node": "tests/test_r1_telegram_navigation.py::test_role_change_refreshes_main_on_next_private_interaction",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Accepted Desktop role-change/reply removal plus source current-authority assertions establish current effective criterion; original reply location retained as superseded history.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-05.05",
@@ -1516,7 +2156,53 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Server-owned Back restores parent/page/cursor; stale controls deny current unauthorized actions; GIF/text transitions preserve focus.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_telegram_navigation.py#L44",
+            "test_node": "tests/test_r1_telegram_navigation.py::test_all_back_edges_and_reply_gate",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_telegram_navigation.py#L154",
+            "test_node": "tests/test_r1_telegram_navigation.py::test_back_restores_server_owned_parent_page_and_cursor",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_telegram_navigation.py#L120",
+            "test_node": "tests/test_r1_telegram_navigation.py::test_transport_stale_callback_and_current_admission",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_wave04_telegram_home.py#L20",
+            "test_node": "tests/test_wave04_telegram_home.py::test_home_animation_text_children_and_back_keep_exact_tree",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Integration checks enumerate Back edges and unknown-send behavior; accepted native Studio/Back and stale X denial corroborate. Proposed sufficient own routing behavior without new full walkthrough.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-07.01",
@@ -1594,7 +2280,33 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Shared palette/type/spacing/components and loading/error/disabled states; unavailable metrics explicit.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S4_UX_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/frontend/tests/shell.spec.cjs",
+            "class": "EXISTING_EXECUTED_BROWSER_SOURCE"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/frontend/tests/inline-launch-ux.spec.cjs",
+            "class": "EXISTING_EXECUTED_BROWSER_SOURCE"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Real browser rendering/computed layout assertions are direct evidence for presentation criteria. They are not Telegram-signature evidence, which is not the intrinsic design criterion.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-07.02",
@@ -1677,7 +2389,45 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Independent origins/shells share backend identity; USER scope never becomes ADMIN.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S3_AUTHORITY_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_DERIVED_NEGATIVES.json",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_http_access.py#L81",
+            "test_node": "tests/test_r1_http_access.py::test_two_http_writers_one_cas_winner_and_current_revoke",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_inline_launch_authority.py#L64",
+            "test_node": "tests/test_inline_launch_authority.py::test_inline_admin_revoke_denies_old_and_new_admin_entry_preserves_pilot",
+            "class": "EXISTING_REAL_HTTP_OR_DISPOSABLE_PG_OR_TRANSPORT_TEST",
+            "execution": "Accepted BASE exact-head CI102/102,90/90; no new run for classification"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Actual origin/session HTTP/PG and native A/X own-profile/scope observations substantiate shell/scope behavior. Independent C/D preservation belongs to its own retained criterion.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-07.03",
@@ -1745,7 +2495,29 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Admin FLOW BRIDGE home/five sections; unavailable aggregates and future sections have no fake metrics.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S4_UX_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/frontend/tests/inline-launch-ux.spec.cjs",
+            "class": "EXISTING_EXECUTED_BROWSER_SOURCE"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Exact rendered text/visibility/disabled assertions directly check shell content; future analytics are outside this first package.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-07.04",
@@ -1819,7 +2591,33 @@
       "achieved_level": null,
       "current_run_client_authority": "OWNER_DESKTOP_ONLY_QUALIFICATION; mobile statements in original/effective snapshot remain historical and are not claimed PASS",
       "current_qualification_evidence_refs": [],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Five USER roots, four studio categories and nested library are reachable.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S4_UX_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/frontend/tests/wave04-miniapp.spec.cjs",
+            "class": "EXISTING_EXECUTED_BROWSER_SOURCE"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/frontend/tests/inline-launch-ux.spec.cjs",
+            "class": "EXISTING_EXECUTED_BROWSER_SOURCE"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Real browser click/Back assertions establish reachability; generation services of next package are not invented as missing shell work.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     },
     {
       "task_id": "R1-07.05",
@@ -1884,7 +2682,33 @@
         "NATIVE_UI_STATE.json",
         "NATIVE_DERIVED_NEGATIVES.json"
       ],
-      "current_whole_criterion_promotion": false
+      "current_whole_criterion_promotion": false,
+      "qualification_02": {
+        "implemented_behavior": "Responsive320/360/390/430/Desktop, safe-area adapter, focus restoration and SDK Back wiring.",
+        "evidence": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S4_UX_REPORT.md",
+            "class": "EXISTING_REPORT_OR_RECORDED_RESULT"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/frontend/tests/shell.spec.cjs",
+            "class": "EXISTING_EXECUTED_BROWSER_SOURCE"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/frontend/tests/wave02.spec.cjs",
+            "class": "EXISTING_EXECUTED_BROWSER_SOURCE"
+          }
+        ],
+        "evidence_class": "PER_REFERENCE; synthetic actors/SDK remain distinct from real native observations",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_INTRINSIC_CRITERION",
+        "proposed_individual_status": "SUFFICIENT_FT_EVIDENCE_PROPOSED",
+        "justification": "Measured real-browser layout and interaction tests are sufficient proposed evidence for CSS/adapter behavior at FUNCTIONAL_TEST. Native Desktop launch/Back corroborates; Android/iOS remain NOT_RUN, never support PASS.",
+        "concrete_remaining": "No new intrinsic implementation/test identified; auditor must decide evidence sufficiency and retained gates.",
+        "mandatory_gate_disposition": "All27 original dependencies and mandatory acceptance method retained. Intrinsic evidence proposal is separate from final/native acceptance; no final PASS or achieved-level promotion.",
+        "android": "NOT_RUN",
+        "ios": "NOT_RUN",
+        "final_pass_assigned": false
+      }
     }
   ],
   "accepted_exclusively_custom_device_exclusions": [
@@ -2070,5 +2894,35 @@
     "NATIVE_UI_STATE.json",
     "NATIVE_DERIVED_NEGATIVES.json",
     "LX_EVIDENCE_MATRIX.json"
-  ]
+  ],
+  "qualification_02": {
+    "task_id": "R1-FUNCTIONAL-FINAL-QUALIFICATION-02",
+    "base_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b",
+    "proposal_only": true,
+    "methodology_changed": false,
+    "original_criteria_dependencies_and_snapshots_preserved": true,
+    "scope": "Minimal Desktop A/X; individually assessed intrinsic behavior and evidence, not blanket predecessor BLOCKED",
+    "new_tests_for_classification": false,
+    "new_native_evidence": "NATIVE_LOGOUT_EVIDENCE.json",
+    "runtime": {
+      "head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",
+      "tree": "7a2bc815b300912f579b441f1b4b0dbbd55ba162",
+      "image": "sha256:07ce5019aa8fac7e6ad3492ae49ed13dfff521418e3a6aee45e3c46d30727954",
+      "attested_at": "2026-12-03T21:54:14Z",
+      "preserved_tables_at_cutover": 85,
+      "configuration_bytes_preserved": true,
+      "schema_change": false,
+      "source_hashes_services": [
+        "bot",
+        "worker",
+        "miniapp"
+      ],
+      "evidence": "final-qualification/NATIVE_LOGOUT_EVIDENCE.json",
+      "note": "Later final publication changes docs/evidence and two Node test fixtures only; deployed production source unchanged."
+    },
+    "source_s1_head": "07462696827a9714d8e8625700f28c80f3c7ac85",
+    "sufficient_intrinsic_proposals": 22,
+    "partial_intrinsic_proposals": 3,
+    "historical_counters_promoted": false
+  }
 }

@@ -57,7 +57,7 @@ test('operator tools remain usable when the aggregate report fails and disappear
     location: {origin: 'https://flowgen.jcmir.ru'},
     crypto: webcrypto, TextEncoder, Promise, setImmediate, URLSearchParams,
     history: {state: {}, replaceState(state) { this.state = state; }},
-    sessionStorage: {getItem: () => null, setItem() {}}});
+    sessionStorage: {getItem: () => null, setItem() {}, removeItem() {}}});
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../frontend/app.js'), 'utf8'), context);
   await until(() => catalogueRequested);
   // R1 removed the public user→administration navigation. This regression unit

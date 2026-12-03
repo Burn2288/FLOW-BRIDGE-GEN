@@ -1,6 +1,6 @@
 {
   "batch_id": "R1-IMPLEMENTATION-01",
-  "phase": "FUNCTIONAL_FINAL_QUALIFICATION_01",
+  "phase": "FUNCTIONAL_FINAL_QUALIFICATION_02",
   "status": "PARTIAL_WITH_EXPLICIT_FUNCTIONAL_BLOCKERS",
   "active_completion_level": "FUNCTIONAL_TEST",
   "implementation_authorized": true,
@@ -1383,10 +1383,10 @@
     }
   },
   "current_runtime": {
-    "head": "72d9a388cdfe3433d1f0b0d2bada3d9dd7465857",
-    "tree": "71a5335dc26395545dcb7c6b85bd8191b9b2563b",
-    "image": "sha256:6b7ea58927469da74998b7d788e49719812484dd6cd9269d9df048513aff672c",
-    "attested_at": "2026-12-03T20:47:24Z",
+    "head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",
+    "tree": "7a2bc815b300912f579b441f1b4b0dbbd55ba162",
+    "image": "sha256:07ce5019aa8fac7e6ad3492ae49ed13dfff521418e3a6aee45e3c46d30727954",
+    "attested_at": "2026-12-03T21:54:14Z",
     "preserved_tables_at_cutover": 85,
     "configuration_bytes_preserved": true,
     "schema_change": false,
@@ -1395,8 +1395,8 @@
       "worker",
       "miniapp"
     ],
-    "evidence": "final-qualification/NATIVE_UI_STATE.json",
-    "note": "Later final publication contains evidence/register/owner-clarification only; production source equals attested runtime."
+    "evidence": "final-qualification/NATIVE_LOGOUT_EVIDENCE.json",
+    "note": "Later final publication changes docs/evidence and two Node test fixtures only; deployed production source unchanged."
   },
   "effective_criteria_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md",
   "criterion_field_semantics": "criterion retains frozen historical wording; effective_criterion, when present, is the current owner-approved surface delta; all other guarantees persist.",
@@ -1524,5 +1524,36 @@
     "ci_evidence": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7391746945",
     "code_strict_native_counts": "Historical22/25,10/25,0/12 retained; partial live observations separate",
     "subagents": 0
+  },
+  "final_qualification_02": {
+    "task_id": "R1-FUNCTIONAL-FINAL-QUALIFICATION-02",
+    "previous_audit": "PASS_FOR_FINAL_QUALIFICATION_IMPLEMENTED_SCOPE",
+    "owner_order": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_02.md",
+    "status": "MINIMAL_EXECUTION_COMPLETED_PENDING_FINAL_CI_AND_AUDITOR",
+    "report": "final-qualification/REPORT.md",
+    "matrix": "final-qualification/FINAL_ACCEPTANCE_MATRIX.json",
+    "lx_matrix": "final-qualification/LX_EVIDENCE_MATRIX.json",
+    "new_native_evidence": "final-qualification/NATIVE_LOGOUT_EVIDENCE.json",
+    "base_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b",
+    "base_tree": "71ac897d1bdba0a03619fb9b1aecc7198b7c8131",
+    "sufficient_intrinsic_proposals": 22,
+    "partial_intrinsic_proposals": 3,
+    "lx_supported_desktop_proposals": 8,
+    "lx_partial_proposals": 3,
+    "lx_open": [
+      "LX07"
+    ],
+    "proposals_not_final_pass": true,
+    "mandatory_methodology_changed": false,
+    "existing_task_statuses_dependencies_achieved_levels_changed": false,
+    "actors_available": [
+      "A",
+      "X"
+    ],
+    "new_native_actor": "A",
+    "android": "NOT_RUN",
+    "ios": "NOT_RUN",
+    "additional_private_auth_material_extracted": false,
+    "ci_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7393385254"
   }
 }

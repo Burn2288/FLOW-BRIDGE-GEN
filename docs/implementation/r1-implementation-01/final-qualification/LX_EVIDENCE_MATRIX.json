@@ -203,13 +203,19 @@
             "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py",
             "case_or_test_node": "test_logout_expiry_replay_and_cleanup_rollback",
             "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "path": "NATIVE_LOGOUT_EVIDENCE.json",
+            "case_or_test_node": "FQ02_USER_*; FQ02_ADMIN_*",
+            "runtime_head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",
+            "class": "REAL_NATIVE_DESKTOP_UI"
           }
         ],
         "evidence_class": "CONTROLLED_NATIVE_UI_EXPIRY + NATIVE_DERIVED_HTTPS + DISPOSABLE_PG",
-        "functional_test_sufficiency": "EXPIRY_SUBGUARANTEE_SUPPORTED_LOGOUT_UI_PENDING",
-        "proposed_individual_status": "PENDING_CHIEF_EXTENSION",
-        "justification": "Controlled live expiry produced UI cleanup/relaunch; TTL proof returned401. Neither is native logout; PG logout proof is intrinsic API evidence only.",
-        "concrete_remaining": "Await Chief/S1 existing DELETE-session logout button extension and its own evidence; do not claim new native logout or natural600-second wait.",
+        "functional_test_sufficiency": "PROPOSED_SUFFICIENT_FOR_DESKTOP_LOGOUT_UX_PLUS_EXISTING_HTTP_PG_SESSION_RULE",
+        "proposed_individual_status": "PROPOSED_SUPPORTED_DESKTOP",
+        "justification": "New actual USER/ADMIN logout, cleared data, same-window native Reload staying signed out and one-tap fresh inline relogin complement existing real HTTP/PG old-token401/repeat204. Native raw old bearer was not extracted or replayed; this is a combined evidence proposal, not new full native protocol acceptance.",
+        "concrete_remaining": "No available ordinary logout UX execution remains. Auditor decides combined native-UI/HTTP-PG sufficiency versus retained native-only old-data method; no further extraction or repeated experiment.",
         "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
         "acceptance_promoted": false
       }
@@ -300,7 +306,7 @@
         "functional_test_sufficiency": "SUFFICIENT_FOR_POST_CONSUMPTION_AND_PG_ATOMICITY_NOT_NATIVE_FRESH_RACE",
         "proposed_individual_status": "PROPOSED_PARTIAL_GUARANTEE_SUPPORTED",
         "justification": "Two409 responses establish consumed-proof refusal; PG tests may suffice for separate transactional atomicity guarantee. Neither establishes native fresh-proof race or LX07 holder property.",
-        "concrete_remaining": "Auditor decide whether existing PG concurrency evidence suffices for intrinsic atomicity within FUNCTIONAL_TEST; retain NOT_RUN_NATIVE fresh race without prescribing repeat/new research.",
+        "concrete_remaining": "Native fresh-proof race NOT_RUN. Propose real two-connection PG one-winner evidence sufficient for intrinsic transactional atomicity; retain native-method requirement for explicit auditor decision, not a new experiment.",
         "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
         "acceptance_promoted": false
       }
@@ -389,13 +395,18 @@
             "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py",
             "case_or_test_node": "test_contract_denial_does_not_consume_proof",
             "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_inline_launch_authority.py",
+            "case_or_test_node": "test_inline_admin_revoke_denies_old_and_new_admin_entry_preserves_pilot",
+            "class": "REAL_LOOPBACK_HTTP_DISPOSABLE_PG_SYNTHETIC_SIGNED_ACTORS; actual USER token to ADMIN roster403"
           }
         ],
         "evidence_class": "NATIVE_DERIVED_HTTPS + NATIVE_UI_REVOKED_ENTRY + DISPOSABLE_PG",
         "functional_test_sufficiency": "SUFFICIENT_FOR_PROOF_SCOPE_ORIGIN_DENIAL_NOT_NATIVE_BEARER_CROSS_SCOPE",
         "proposed_individual_status": "PROPOSED_PARTIAL_GUARANTEE_SUPPORTED",
         "justification": "Listed HTTPS denials are403; revoked-X UI denies. No native bearer extracted, so user-token-to-admin case remains separately unproved.",
-        "concrete_remaining": "Auditor may reuse source/HTTP for intrinsic guards; retain missing actual user-session-to-admin evidence explicitly, no new scenario executed here.",
+        "concrete_remaining": "Native USER bearer cross-scope action NOT_RUN; no extraction permitted in this task. Propose existing real HTTP/PG USER-bearer403 sufficient for intrinsic server guard; auditor decides retained native-method requirement.",
         "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
         "acceptance_promoted": false
       }
@@ -495,12 +506,17 @@
             "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S3_AUTHORITY_REPORT.md",
             "case_or_test_node": "existing ACL/upgrade/current-authority evidence, 47-pass published receipt",
             "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_r1_correction_telegram.py",
+            "case_or_test_node": "test_telegram_authority_lookup_outage_denies_cached_controls; test_http_revoke_invalidates_existing_telegram_controls_and_admin_session",
+            "class": "REAL_DISPOSABLE_PG_SYNTHETIC_TELEGRAM_TRANSPORT; populated wallet/job/media hash snapshots"
           }
         ],
         "evidence_class": "REAL_NATIVE_DESKTOP_UI + PUBLISHED_SOURCE_HTTP_RECEIPT",
         "functional_test_sufficiency": "SUFFICIENT_FOR_EXCLUSION_UI_CALLBACK_SUBCASES_NOT_ALL_OUTAGE_DATA_GUARDS",
         "proposed_individual_status": "PROPOSED_PARTIAL_GUARANTEE_SUPPORTED",
-        "justification": "New UI evidence clears stale connected/ID and denies stale Studio callback. A control is not independent D. Receipt/source reuse is not a full native outage or financial hash comparison.",
+        "justification": "New UI evidence clears stale connected/ID and denies stale Studio callback. A control is not independent D. Receipt/source reuse is not a full native outage or financial hash comparison. Existing direct outage/current-revoke tests compare populated preserved data; these substantiate the intrinsic fail-closed/data invariant independently of absent real D.",
         "concrete_remaining": "Auditor assess existing isolated outage/data guarantees independently; retain absence of full native outage/data comparison, without requesting extra actors/mobile or expanding research.",
         "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
         "acceptance_promoted": false
@@ -639,5 +655,32 @@
       "OPEN": 1
     },
     "counts_promoted": false
+  },
+  "qualification02_current_extension": {
+    "task_id": "R1-FUNCTIONAL-FINAL-QUALIFICATION-02",
+    "source_s2_head": "a9c1a9512fcf6b5a06cd0e9386865892c9436d70",
+    "native_evidence": "NATIVE_LOGOUT_EVIDENCE.json",
+    "runtime": {
+      "head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",
+      "tree": "7a2bc815b300912f579b441f1b4b0dbbd55ba162",
+      "image": "sha256:07ce5019aa8fac7e6ad3492ae49ed13dfff521418e3a6aee45e3c46d30727954",
+      "attested_at": "2026-12-03T21:54:14Z",
+      "preserved_tables_at_cutover": 85,
+      "configuration_bytes_preserved": true,
+      "schema_change": false,
+      "source_hashes_services": [
+        "bot",
+        "worker",
+        "miniapp"
+      ],
+      "evidence": "final-qualification/NATIVE_LOGOUT_EVIDENCE.json",
+      "note": "Later final publication changes docs/evidence and two Node test fixtures only; deployed production source unchanged."
+    },
+    "supported_desktop_proposals": 8,
+    "partial_guarantee_proposals": 3,
+    "open": [
+      "LX07"
+    ],
+    "full_native_acceptance_promoted": false
   }
 }
