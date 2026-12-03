@@ -35,8 +35,14 @@ test('operator tools remain usable when the aggregate report fails and disappear
     createElement: () => element(`created:${elements.size}`)};
   let reportStatus = 503;
   let catalogueRequested = false;
-  async function fetch(url) {
-    if (url === '/api/v1/session') return response({token: 'fixture'});
+  async function fetch(url, options = {}) {
+    if (url === '/api/v1/session') {
+      const body = JSON.parse(options.body);
+      assert.equal(options.method, 'POST');
+      assert.equal(body.requested_scope, 'user');
+      assert.equal(body.origin, 'https://flowgen.jcmir.ru');
+      return response({token: 'fixture'});
+    }
     if (url === '/api/v1/catalogue') { catalogueRequested = true; return response({models: [], availability: {}}); }
     if (url === '/api/v1/wallet') return response({available:'0',reserved:'0'});
     if (url === '/api/v1/works?page=0') return response({works:[]});
@@ -48,6 +54,7 @@ test('operator tools remain usable when the aggregate report fails and disappear
     assert.fail(`unexpected request ${url}`);
   }
   const context = vm.createContext({window: {Telegram: {WebApp: {initData: 'fixture', ready() {}}}, scrollTo() {}}, document, fetch,
+    location: {origin: 'https://flowgen.jcmir.ru'},
     crypto: webcrypto, TextEncoder, Promise, setImmediate, URLSearchParams,
     history: {state: {}, replaceState(state) { this.state = state; }},
     sessionStorage: {getItem: () => null, setItem() {}}});

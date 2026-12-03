@@ -50,8 +50,14 @@ test('referral tab selected during delayed login loads once, reports failure, re
   const firstReferral = deferred();
   let referralCalls = 0;
   let sessionCalls = 0;
-  async function fetch(url) {
-    if (url === '/api/v1/session') { sessionCalls++; return session.promise; }
+  async function fetch(url, options = {}) {
+    if (url === '/api/v1/session') {
+      const body = JSON.parse(options.body);
+      assert.equal(options.method, 'POST');
+      assert.equal(body.requested_scope, 'user');
+      assert.equal(body.origin, 'https://flowgen.jcmir.ru');
+      sessionCalls++; return session.promise;
+    }
     if (url === '/api/v1/referral') {
       referralCalls++;
       return referralCalls === 1 ? firstReferral.promise
@@ -74,6 +80,7 @@ test('referral tab selected during delayed login loads once, reports failure, re
   const context = {
     navigator: {clipboard: {writeText: async value => { clipboard = value; }}},
     window: {Telegram: {WebApp: telegram}, scrollTo() {}}, document, fetch,
+    location: {origin: 'https://flowgen.jcmir.ru'},
     crypto: webcrypto, TextEncoder, Promise, setImmediate,
     history: {state: {}, replaceState(state) { this.state = state; }},
     sessionStorage: {getItem: () => null, setItem() {}},
