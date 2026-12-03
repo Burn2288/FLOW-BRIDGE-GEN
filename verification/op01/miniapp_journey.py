@@ -118,28 +118,31 @@ async def check_miniapp_journey(telegram, owner, tester, base, cert, client, pen
                     await route.fulfill(content_type='application/javascript', body=
                         'window.Telegram={WebApp:{ready(){},sendData(){},initData:' + json.dumps(launch_data) + '}};')
                 await context.route('https://telegram.org/js/telegram-web-app.js', sdk)
-                keyboard = await telegram.reply_menu(external)
-                labels=[button.text for row in keyboard.keyboard for button in row]
-                assert labels == (['Приложение','Админ панель'] if external == 100 else ['Приложение'])
-                assert not any(button.web_app for row in keyboard.keyboard for button in row)
+                assert (await telegram.reply_menu(external)).remove_keyboard is True
+                markup = await telegram.main_menu(external)
+                entries = [button for row in markup.inline_keyboard for button in row if button.web_app]
+                assert sum(map(len, markup.inline_keyboard)) == (7 if external == 100 else 6)
+                assert [button.text for button in entries] == (['Приложение','Админ панель'] if external == 100 else ['Приложение'])
+                assert [button.web_app.url for button in entries] == ([base+'/', 'https://admin.flowgen.jcmir.ru/'] if external == 100 else [base+'/'])
+                assert all(button.callback_data is None for button in entries)
                 await telegram.handle(event(1000 + external, '/miniapp', chat=external))
-                from elevenbot.telegram_navigation import LAUNCH_GATE
-                assert telegram.bot.sent[-1][0] == LAUNCH_GATE
+                recovery = telegram.bot.sent[-1][1]
+                assert [button.text for row in recovery.inline_keyboard for button in row if button.web_app] == [button.text for button in entries]
                 # Synthetic signed SDK fixture, not a proven native Telegram launch.
-                keyboard_url = inline_url = base + '/'
+                inline_url = entries[0].web_app.url
                 if external == 101:
-                    # A WebView without signed initData must show the pending
-                    # launch gate, without inventing a /miniapp recovery button.
+                    # A WebView without signed initData must show the unsupported
+                    # launch guidance, without inventing a /miniapp recovery button.
                     signed_data, launch_data = launch_data, ''
-                    await page.goto(keyboard_url)
+                    await page.goto(inline_url)
                     await expect(page.locator('#status')).to_have_text(
-                        'Безопасный вход через Telegram пока недоступен. Проверка запуска ещё не завершена.')
+                        'Откройте приложение кнопкой «Приложение» в сообщении бота Telegram.')
                     assert await page.evaluate("sessionStorage.getItem('miniapp.user.session')") is None
                     launch_data = signed_data
                     await page.route('**/api/v1/catalogue', lambda route: route.abort('internetdisconnected'),
                                      times=1)
                 async with page.expect_response(lambda response: response.url == base + '/api/v1/session') as login:
-                    await page.goto(keyboard_url if external == 100 else inline_url)
+                    await page.goto(inline_url)
                 session = await login.value
                 assert session.status == 200
                 original_token = (await session.json())['token']
@@ -317,8 +320,10 @@ async def check_consent_journey(browser, telegram, base, client):
     )
     assert user is not None
     await telegram.handle(event(6001, '/miniapp', chat=subject))
-    from elevenbot.telegram_navigation import LAUNCH_GATE
-    assert telegram.bot.sent[-1][0] == LAUNCH_GATE
+    markup = telegram.bot.sent[-1][1]
+    assert sum(map(len, markup.inline_keyboard)) == 6
+    assert [(b.text, b.web_app.url) for row in markup.inline_keyboard for b in row if b.web_app] == [('Приложение', base+'/')]
+    assert (await telegram.reply_menu(subject)).remove_keyboard is True
     launch_url = base + '/'
     session_url = base + '/api/v1/session'
     launch_data = signed(telegram.cfg.token, subject, query_id='sl03-consent')
@@ -793,9 +798,16 @@ async def check_music(page, view, owner, client, base, token):
                 await work.get_by_role('button', name='Скачать').click()
             file = await downloaded.value
             assert (await file.path()).read_bytes() == mp3
+            sent_before = len(bot.bot.sent)
             await bot.handle(event(4302 + 2*attempt, '📁 Мои работы'))
-            keys = [b.callback_data for row in bot.bot.sent[-1][1].inline_keyboard for b in row]
+            # First interaction also publishes the ordinary main menu. Verify
+            # the work route in this interaction's responses, not an old message
+            # or an assumption that the last response is always the work panel.
+            keys = [b.callback_data for _, markup in bot.bot.sent[sent_before:]
+                    for row in getattr(markup, 'inline_keyboard', ()) for b in row]
             assert 'musicwork:' + job in keys
+            assert (await bot.reply_menu(100)).remove_keyboard is True
+            assert sum(map(len, (await bot.main_menu(100)).inline_keyboard)) == 7
             bot.bot.audio.clear()
             await bot.handle(event(4303 + 2*attempt, callback='musicwork:' + job))
             (args, _), = bot.bot.audio
