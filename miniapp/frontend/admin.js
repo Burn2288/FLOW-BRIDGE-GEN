@@ -7,6 +7,34 @@ const sessionKey = 'miniapp.admin.session';
 let adminToken;
 let adminActor;
 let sessionRevision = 0;
+let adminLaunch;
+let adminSignedOut = false;
+let logoutPending = false;
+const logoutButton = element('admin-logout');
+const logoutMessage = 'Вы вышли. Закройте окно и откройте «Админ панель» кнопкой в боте Telegram.';
+logoutButton.onclick = async () => {
+  if (!adminToken || adminSignedOut || logoutPending || mutationPending) return;
+  logoutPending = true;
+  logoutButton.disabled = true;
+  sessionStatus.textContent = 'Выполняется выход…';
+  element('admin-session-retry').hidden = true;
+  try {
+    const result = await adminRequest('/api/v1/session', {method:'DELETE'});
+    if (!(result instanceof Response) || result.status !== 204) throw Error('Неожиданный ответ сервера.');
+    sessionStorage.setItem('miniapp.admin.logout', adminLaunch);
+    adminSignedOut = true;
+    sessionFailure(logoutMessage);
+    sessionStatus.dataset.error = 'false';
+  } catch (error) {
+    if (adminToken) {
+      sessionStatus.textContent = 'Выход не подтверждён сервером. ' + error.message;
+      sessionStatus.dataset.error = 'true';
+    }
+  } finally {
+    logoutPending = false;
+    logoutButton.disabled = !adminToken;
+  }
+};
 let route = 'home';
 let rosterKind;
 let revision;
@@ -35,6 +63,7 @@ function sessionFailure(message) {
   lookupSequence++; readSequence++; selectedProfile = undefined;
   element('profile-result').replaceChildren();
   adminToken = undefined;
+  logoutButton.hidden = true;
   adminActor = undefined;
   sessionStorage.removeItem(sessionKey);
   revision = undefined;
@@ -47,13 +76,18 @@ function sessionFailure(message) {
   if (dialog.open && !mutationPending) dialog.close();
 }
 async function adminRequest(path, options = {}) {
-  if (!adminToken && path !== '/api/v1/session') throw Error('Войдите заново через Telegram.');
+  if (adminSignedOut || (!adminToken && path !== '/api/v1/session')) throw Error('Войдите заново через Telegram.');
   const session = sessionRevision;
   const current = () => { if (session !== sessionRevision) throw Error('Войдите заново через Telegram.'); };
   let response;
   try {
     response = await fetch(path, {...options, headers:{'Content-Type':'application/json','X-Contract-Version':'r1','X-Request-ID':crypto.randomUUID(), ...(adminToken ? {Authorization:'Bearer '+adminToken}:{}), ...options.headers}});
   } catch { throw Error('Нет связи с сервером. Проверьте подключение.'); }
+  if (response.status === 204) {
+    // The logout receipt is conclusive even if another read already denied access.
+    if (path !== '/api/v1/session' || options.method !== 'DELETE') current();
+    return response;
+  }
   const raw = await response.text();
   current();
   let body;
@@ -320,11 +354,20 @@ element('confirm-submit').onclick = async () => {
   }
 };
 async function startAdmin() {
+  if (adminSignedOut || logoutPending) return;
   adminTelegram?.ready();
   element('admin-session-retry').hidden = true;
   if (!adminTelegram?.initData) { sessionFailure('Откройте «Админ панель» кнопкой в сообщении бота Telegram. Вход доступен только на административном домене.'); return; }
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(adminTelegram.initData));
   const launch = Array.from(new Uint8Array(digest),b => b.toString(16).padStart(2,'0')).join('');
+  adminLaunch = launch;
+  if (sessionStorage.getItem('miniapp.admin.logout') === launch) {
+    adminSignedOut = true;
+    sessionFailure(logoutMessage);
+    sessionStatus.dataset.error = 'false';
+    return;
+  }
+  sessionStorage.removeItem('miniapp.admin.logout');
   let saved;
   try { saved = JSON.parse(sessionStorage.getItem(sessionKey)); } catch { sessionStorage.removeItem(sessionKey); }
   if (saved?.launch === launch) adminToken = saved.token;
@@ -341,8 +384,12 @@ async function startAdmin() {
     adminActor = identity;
     element('profile-find').disabled = false;
     sessionStatus.textContent = 'Подключено · административная сессия';
+    logoutButton.hidden = false;
+    logoutButton.disabled = false;
     sessionStatus.dataset.error = 'false';
   } catch(error) {
+    // A late startup read cannot overwrite confirmed logout or replay its proof.
+    if (adminSignedOut) return;
     // Transport/503/validation errors do not establish a server-side revoke.
     sessionStatus.textContent = error.message;
     sessionStatus.dataset.error = 'true';
