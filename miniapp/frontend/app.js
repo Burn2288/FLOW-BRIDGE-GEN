@@ -356,7 +356,7 @@ document.querySelector('#reload-profile').onclick = () => { if (token) void show
 async function start(termsVersion) {
   telegram?.ready();
   if (!telegram?.initData) {
-    status.textContent = 'Безопасный вход через Telegram пока недоступен. Проверка запуска ещё не завершена.';
+    status.textContent = 'Откройте приложение кнопкой «Приложение» в сообщении бота Telegram.';
     return;
   }
   // initData is single-use. Resume only the session for this launch in this tab.
@@ -370,7 +370,7 @@ async function start(termsVersion) {
     try {
       const session = await request('/api/v1/session', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({initData: telegram.initData, terms_version: termsVersion ?? null}),
+        body: JSON.stringify({initData: telegram.initData, requested_scope: 'user', origin: location.origin, terms_version: termsVersion ?? null}),
       });
       token = (await session.json()).token;
     } catch (error) {
