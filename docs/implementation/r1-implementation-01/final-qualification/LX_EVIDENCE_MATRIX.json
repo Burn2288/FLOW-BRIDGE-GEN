@@ -50,7 +50,29 @@
       "minimum_remaining": "Fresh eligible independent USER coverage on retained required clients, separately counting platform consent.",
       "acceptance_promoted": false,
       "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS",
-      "current_run_evidence_refs": []
+      "current_run_evidence_refs": [],
+      "qualification02": {
+        "implemented_behavior": "Ordinary inline USER reaches own profile under user scope.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "case_or_test_node": "X_USER_first; X_USER_repeat",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "case_or_test_node": "FQ_USER_BEFORE_DENIAL; FQ_USER_RELAUNCH",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "REAL_NATIVE_DESKTOP_UI",
+        "functional_test_sufficiency": "SUFFICIENT_FOR_OBSERVED_DESKTOP_USER_BEHAVIOR",
+        "proposed_individual_status": "PROPOSED_SUPPORTED_DESKTOP",
+        "justification": "X identity was privately matched; first platform consent is counted. A prior history is not fresh-user proof.",
+        "concrete_remaining": "No repeated Desktop run requested. Auditor must reconcile historical C/D wording with explicit current A/X-only owner scope; no independent C/D or mobile claim.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX02",
@@ -72,7 +94,29 @@
       "minimum_remaining": "Reuse eligible A/X observations; remaining fresh authorized ADMIN/client evidence must identify fresh exchange versus resumption.",
       "acceptance_promoted": false,
       "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS",
-      "current_run_evidence_refs": []
+      "current_run_evidence_refs": [],
+      "qualification02": {
+        "implemented_behavior": "Current authorized ADMIN opens separate admin shell.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "case_or_test_node": "A_ADMIN_first_inline; X_ADMIN_first_and_repeat",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "case_or_test_node": "FQ_ADMIN_BEFORE_DENIAL",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "REAL_NATIVE_DESKTOP_UI",
+        "functional_test_sufficiency": "SUFFICIENT_FOR_OBSERVED_DESKTOP_ADMIN_BEHAVIOR",
+        "proposed_individual_status": "PROPOSED_SUPPORTED_DESKTOP",
+        "justification": "Temporary ordinary ADMIN X is real; A resumption is not fresh proof exchange.",
+        "concrete_remaining": "Auditor scope disposition only for existing A/X evidence; no invented independent B/client evidence.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX03",
@@ -96,7 +140,29 @@
       "minimum_remaining": "Reuse Desktop close/reopen; remaining required available-client repetition only.",
       "acceptance_promoted": false,
       "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS",
-      "current_run_evidence_refs": []
+      "current_run_evidence_refs": [],
+      "qualification02": {
+        "implemented_behavior": "Close/reopen restores ordinary inline entry.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "case_or_test_node": "A_USER_repeat; X_USER_repeat; X_ADMIN_first_and_repeat",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "case_or_test_node": "FQ_USER_RELAUNCH",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "REAL_NATIVE_DESKTOP_UI",
+        "functional_test_sufficiency": "SUFFICIENT_FOR_DESKTOP_REOPEN",
+        "proposed_individual_status": "PROPOSED_SUPPORTED_DESKTOP",
+        "justification": "Existing recurring one-click observations directly establish Desktop behavior; obsolete no-native-reopen inventory limitation no longer applies.",
+        "concrete_remaining": "No Desktop repeat necessary; Android/iOS NOT_RUN outside this owner-limited run.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX04",
@@ -119,7 +185,34 @@
         "FQ_USER_EXPIRY",
         "FQ_USER_RELAUNCH"
       ],
-      "remaining_after_current_checks": "Real API logout/old-data/fresh-launch sequence remains unexecuted natively; controlled fixture-expiry is not elapsed TTL or logout."
+      "remaining_after_current_checks": "Real API logout/old-data/fresh-launch sequence remains unexecuted natively; controlled fixture-expiry is not elapsed TTL or logout.",
+      "qualification02": {
+        "implemented_behavior": "Existing expiry/logout API denies stale session; permitted fresh launch restores entry.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "case_or_test_node": "FQ_USER_EXPIRY; FQ_USER_RELAUNCH; native_ui_logout",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_DERIVED_NEGATIVES.json",
+            "case_or_test_node": "records[1]: unchanged_native_proof_after_auth_date_TTL",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py",
+            "case_or_test_node": "test_logout_expiry_replay_and_cleanup_rollback",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "CONTROLLED_NATIVE_UI_EXPIRY + NATIVE_DERIVED_HTTPS + DISPOSABLE_PG",
+        "functional_test_sufficiency": "EXPIRY_SUBGUARANTEE_SUPPORTED_LOGOUT_UI_PENDING",
+        "proposed_individual_status": "PENDING_CHIEF_EXTENSION",
+        "justification": "Controlled live expiry produced UI cleanup/relaunch; TTL proof returned401. Neither is native logout; PG logout proof is intrinsic API evidence only.",
+        "concrete_remaining": "Await Chief/S1 existing DELETE-session logout button extension and its own evidence; do not claim new native logout or natural600-second wait.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX05",
@@ -144,7 +237,29 @@
         "native_derived_tamper_auth_date",
         "native_derived_tamper_other_bot_hash",
         "unchanged_native_proof_after_auth_date_TTL"
-      ]
+      ],
+      "qualification02": {
+        "implemented_behavior": "Modified identity/signature/date/bot hash is refused.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_DERIVED_NEGATIVES.json",
+            "case_or_test_node": "native_derived_tamper_telegram_id; native_derived_tamper_signature; native_derived_tamper_auth_date; native_derived_tamper_other_bot_hash",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py",
+            "case_or_test_node": "test_invalid_request_has_no_side_effects",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "REAL_NATIVE_DERIVED_HTTPS_NEGATIVES + DISPOSABLE_PG",
+        "functional_test_sufficiency": "SUFFICIENT_FOR_LISTED_TAMPER_REFUSALS",
+        "proposed_individual_status": "PROPOSED_SUPPORTED_DESKTOP",
+        "justification": "All four published native-derived cases return401. Wrong-bot hash used fixture other-bot key over native fields, not second bot launch. This resolves prior absence of native-derived tamper evidence.",
+        "concrete_remaining": "No new tamper run requested; auditor assesses published codes and source/HTTP provenance, without upgrading to cross-actor proof.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX06",
@@ -166,7 +281,29 @@
       "current_run_evidence_refs": [
         "two_replays_after_legitimate_native_exchange"
       ],
-      "remaining_after_current_checks": "Fresh-native-proof concurrent first exchange not run; existing real-PG synthetic atomicity evidence separate."
+      "remaining_after_current_checks": "Fresh-native-proof concurrent first exchange not run; existing real-PG synthetic atomicity evidence separate.",
+      "qualification02": {
+        "implemented_behavior": "Consumed exchange cannot create impermissible duplicate session.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_DERIVED_NEGATIVES.json",
+            "case_or_test_node": "two_replays_after_legitimate_native_exchange",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py",
+            "case_or_test_node": "test_same_proof_two_connections_one_winner; test_same_first_login_proof_materializes_once",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "NATIVE_DERIVED_HTTPS_POST_CONSUMPTION + DISPOSABLE_PG_CONCURRENCY",
+        "functional_test_sufficiency": "SUFFICIENT_FOR_POST_CONSUMPTION_AND_PG_ATOMICITY_NOT_NATIVE_FRESH_RACE",
+        "proposed_individual_status": "PROPOSED_PARTIAL_GUARANTEE_SUPPORTED",
+        "justification": "Two409 responses establish consumed-proof refusal; PG tests may suffice for separate transactional atomicity guarantee. Neither establishes native fresh-proof race or LX07 holder property.",
+        "concrete_remaining": "Auditor decide whether existing PG concurrency evidence suffices for intrinsic atomicity within FUNCTIONAL_TEST; retain NOT_RUN_NATIVE fresh race without prescribing repeat/new research.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX07",
@@ -186,7 +323,29 @@
       "acceptance_promoted": false,
       "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS",
       "current_run_evidence_refs": [],
-      "current_functional_limitation": "No evidence of refusal when a still-valid unused signed proof is first presented by another actor. Post-consumption409 and signature checks are distinct guarantees; no holder-binding/cross-actor first-presenter claim. No new framework or blocked review attempted."
+      "current_functional_limitation": "No evidence of refusal when a still-valid unused signed proof is first presented by another actor. Post-consumption409 and signature checks are distinct guarantees; no holder-binding/cross-actor first-presenter claim. No new framework or blocked review attempted.",
+      "qualification02": {
+        "implemented_behavior": "Copied URL/proof must not impersonate another actor.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_DERIVED_NEGATIVES.json",
+            "case_or_test_node": "cross_actor_first_presenter_tested=false; two_replays_after_legitimate_native_exchange",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py",
+            "case_or_test_node": "test_same_proof_two_connections_one_winner",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "EXPLICIT_NATIVE_EVIDENCE_LIMIT + SOURCE_HTTP_ATOMICITY_ONLY",
+        "functional_test_sufficiency": "INSUFFICIENT_FOR_FIRST_PRESENTER_CROSS_ACTOR_OUTCOME",
+        "proposed_individual_status": "OPEN",
+        "justification": "Existing consumption409 proves only refusal after legitimate exchange; no actual cross-actor first presenter outcome exists. X sequential roles are not independent C/D.",
+        "concrete_remaining": "First-presenter/cross-actor outcome remains unestablished. No new accounts, procedure, framework, architecture verdict/retry or rerouting; retain OPEN for owner/auditor disposition.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX08",
@@ -212,7 +371,34 @@
         "wrong_requested_scope",
         "wrong_declared_origin"
       ],
-      "remaining_after_current_checks": "No native bearer extraction/user-token-to-admin API test; existing isolated scope tests remain source evidence."
+      "remaining_after_current_checks": "No native bearer extraction/user-token-to-admin API test; existing isolated scope tests remain source evidence.",
+      "qualification02": {
+        "implemented_behavior": "Ordinary proof/wrong scope/origin denied ADMIN authority.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_DERIVED_NEGATIVES.json",
+            "case_or_test_node": "ordinary_native_proof_to_admin; wrong_requested_scope; wrong_declared_origin",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "case_or_test_node": "X_stale_ADMIN_button",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/miniapp/tests/test_wave02_session_contract.py",
+            "case_or_test_node": "test_contract_denial_does_not_consume_proof",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "NATIVE_DERIVED_HTTPS + NATIVE_UI_REVOKED_ENTRY + DISPOSABLE_PG",
+        "functional_test_sufficiency": "SUFFICIENT_FOR_PROOF_SCOPE_ORIGIN_DENIAL_NOT_NATIVE_BEARER_CROSS_SCOPE",
+        "proposed_individual_status": "PROPOSED_PARTIAL_GUARANTEE_SUPPORTED",
+        "justification": "Listed HTTPS denials are403; revoked-X UI denies. No native bearer extracted, so user-token-to-admin case remains separately unproved.",
+        "concrete_remaining": "Auditor may reuse source/HTTP for intrinsic guards; retain missing actual user-session-to-admin evidence explicitly, no new scenario executed here.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX09",
@@ -239,7 +425,34 @@
       "current_run_evidence_refs": [
         "FQ_ADMIN_REVOKE",
         "FQ_OPPOSITE_SCOPE"
-      ]
+      ],
+      "qualification02": {
+        "implemented_behavior": "Current revoke denies live protected requests and stale ADMIN entry.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "case_or_test_node": "FQ_ADMIN_REVOKE; FQ_OPPOSITE_SCOPE",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "case_or_test_node": "X_ADMIN_current_revoke; X_stale_ADMIN_button; X_menu_after_ADMIN_revoke",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/tests/test_inline_launch_authority.py",
+            "case_or_test_node": "test_inline_admin_revoke_denies_old_and_new_admin_entry_preserves_pilot",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "REAL_NATIVE_DESKTOP_UI + DISPOSABLE_HTTP_PG",
+        "functional_test_sufficiency": "SUFFICIENT_FOR_OBSERVED_DESKTOP_ADMIN_REVOKE",
+        "proposed_individual_status": "PROPOSED_SUPPORTED_DESKTOP",
+        "justification": "X ADMIN denial clears connected/query/profile, stale entry denies; separate USER admission persists. Obsolete stale-connected limitation is resolved by newer runtime evidence.",
+        "concrete_remaining": "No repeated revoke requested; domain CAS mutation remains distinct from native roster-write evidence and other required tasks.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX10",
@@ -264,7 +477,34 @@
       "current_run_evidence_refs": [
         "FQ_USER_PILOT_REVOKE",
         "FQ_STALE_CALLBACK"
-      ]
+      ],
+      "qualification02": {
+        "implemented_behavior": "Pilot exclusion/stale callback deny and preserve access isolation.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "case_or_test_node": "FQ_USER_PILOT_REVOKE; FQ_STALE_CALLBACK; final_temporary_access",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "case_or_test_node": "A_isolation_and_repeat_ADMIN",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S3_AUTHORITY_REPORT.md",
+            "case_or_test_node": "existing ACL/upgrade/current-authority evidence, 47-pass published receipt",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "REAL_NATIVE_DESKTOP_UI + PUBLISHED_SOURCE_HTTP_RECEIPT",
+        "functional_test_sufficiency": "SUFFICIENT_FOR_EXCLUSION_UI_CALLBACK_SUBCASES_NOT_ALL_OUTAGE_DATA_GUARDS",
+        "proposed_individual_status": "PROPOSED_PARTIAL_GUARANTEE_SUPPORTED",
+        "justification": "New UI evidence clears stale connected/ID and denies stale Studio callback. A control is not independent D. Receipt/source reuse is not a full native outage or financial hash comparison.",
+        "concrete_remaining": "Auditor assess existing isolated outage/data guarantees independently; retain absence of full native outage/data comparison, without requesting extra actors/mobile or expanding research.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX11",
@@ -285,7 +525,24 @@
       "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS",
       "current_run_evidence_refs": [
         "live_ordinary_browser"
-      ]
+      ],
+      "qualification02": {
+        "implemented_behavior": "Actual ordinary browser without Telegram proof discloses no profile/ADMIN data.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/final-qualification/NATIVE_UI_STATE.json",
+            "case_or_test_node": "live_ordinary_browser; anonymous_session_gets",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "LIVE_ORDINARY_BROWSER_UI + LIVE_ANONYMOUS_HTTP",
+        "functional_test_sufficiency": "SUFFICIENT_FOR_OBSERVED_BROWSER_NO_PROOF_DENIAL",
+        "proposed_individual_status": "PROPOSED_SUPPORTED_DESKTOP",
+        "justification": "USER no-ID hint, ADMIN empty/disabled roster and both anonymous session GET401 directly address old missing-actual-browser limitation; engine version not captured.",
+        "concrete_remaining": "No browser repeat requested; preserve engine-version provenance limitation, no mobile claim.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     },
     {
       "id": "LX12",
@@ -310,7 +567,29 @@
       "minimum_remaining": "Reuse current Desktop menu observations; complete remaining applicable client/URL source attestations without restoring obsolete reply requirement.",
       "acceptance_promoted": false,
       "current_run_client_scope": "Desktop only per later owner clarification; original/effective client requirements retained for traceability, not mobile support PASS",
-      "current_run_evidence_refs": []
+      "current_run_evidence_refs": [],
+      "qualification02": {
+        "implemented_behavior": "Current-role six/seven inline controls replace and remove reply keyboard.",
+        "evidence_references": [
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/native-desktop.json",
+            "case_or_test_node": "A_menu; X_ordinary_menu; X_ADMIN_grant_menu; X_menu_after_ADMIN_revoke",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          },
+          {
+            "url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/f2aa0ef87230f6fb97de48b2af43f82bfa43b50b/docs/implementation/r1-implementation-01/inline-launch/S1_MENU_REPORT.md",
+            "case_or_test_node": "role-aware inline menu/removal/source checks",
+            "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b"
+          }
+        ],
+        "evidence_class": "REAL_NATIVE_DESKTOP_UI + SOURCE_NAVIGATION_CHECKS",
+        "functional_test_sufficiency": "SUFFICIENT_FOR_OBSERVED_OPTION_B_DESKTOP_MENU",
+        "proposed_individual_status": "PROPOSED_SUPPORTED_DESKTOP",
+        "justification": "Owner-approved Option B supersedes obsolete reply restoration only; A/X show correct current-role inline controls and no lower reply keyboard. Source checks cover credential-free launch URLs, not native copied-proof guarantee.",
+        "concrete_remaining": "No menu repeat requested; auditor confirms narrow owner delta, not whole EC PASS.",
+        "whole_lx_actor_client_dependency_gate": "Owner limits current run to existing A/X Desktop; sequential roles are not independent C/D. Android NOT_RUN_BY_OWNER_DECISION; iOS NOT_RUN. Historical criteria/dependency gates retained for auditor disposition; proposal is not final PASS.",
+        "acceptance_promoted": false
+      }
     }
   ],
   "full_native_acceptance": "UNCHANGED_0/12",
@@ -344,5 +623,21 @@
     "NATIVE_UI_STATE.json",
     "NATIVE_DERIVED_NEGATIVES.json"
   ],
-  "current_native_engineering_observations": "New real UI and native-derived negatives recorded; no automatic full LX acceptance/count promotion."
+  "current_native_engineering_observations": "New real UI and native-derived negatives recorded; no automatic full LX acceptance/count promotion.",
+  "qualification02_context": {
+    "task": "R1-FUNCTIONAL-FINAL-QUALIFICATION-02",
+    "source_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b",
+    "source_tree": "71ac897d1bdba0a03619fb9b1aecc7198b7c8131",
+    "historical_rows": "Pre-qualification02 fields preserved as historical inventory; qualification02 supersedes obsolete evidence-absence descriptions only, not criteria.",
+    "status": "AUDITOR_PROPOSALS_ONLY_NO_FINAL_PASS",
+    "scope": "Existing evidence only; A/X Desktop; no repeats, extra accounts/mobile, tests/research or architecture review.",
+    "runtime_provenance": "Original native-desktop runtime25fcfa2; newer NATIVE_UI_STATE and NATIVE_DERIVED_NEGATIVES runtime72d9a388; source snapshotf2aa0ef is not a newly tested runtime.",
+    "individual_proposal_counts": {
+      "PROPOSED_SUPPORTED_DESKTOP": 7,
+      "PENDING_CHIEF_EXTENSION": 1,
+      "PROPOSED_PARTIAL_GUARANTEE_SUPPORTED": 3,
+      "OPEN": 1
+    },
+    "counts_promoted": false
+  }
 }
