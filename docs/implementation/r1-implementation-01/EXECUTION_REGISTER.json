@@ -1,7 +1,7 @@
 {
   "batch_id": "R1-IMPLEMENTATION-01",
-  "phase": "INLINE_LAUNCH_CLOSURE",
-  "status": "PARTIAL_INLINE_LAUNCH_DESKTOP_VERIFIED",
+  "phase": "FUNCTIONAL_FINAL_QUALIFICATION_01",
+  "status": "PARTIAL_WITH_EXPLICIT_FUNCTIONAL_BLOCKERS",
   "active_completion_level": "FUNCTIONAL_TEST",
   "implementation_authorized": true,
   "launch_experiment_authorized": true,
@@ -1383,20 +1383,20 @@
     }
   },
   "current_runtime": {
-    "head": "25fcfa2b0f15130e1bdb35976ff149314c689429",
-    "tree": "cb8f17a9574ff3b82407ecb9a76879aae6c77009",
-    "image": "sha256:c5871b3c8d4105eb071c3c86f6c2cbf0442a6baebba2e597ead831bc31402dc7",
-    "attested_at": "2026-12-03T19:21:59Z",
+    "head": "72d9a388cdfe3433d1f0b0d2bada3d9dd7465857",
+    "tree": "71a5335dc26395545dcb7c6b85bd8191b9b2563b",
+    "image": "sha256:6b7ea58927469da74998b7d788e49719812484dd6cd9269d9df048513aff672c",
+    "attested_at": "2026-12-03T20:47:24Z",
+    "preserved_tables_at_cutover": 85,
+    "configuration_bytes_preserved": true,
+    "schema_change": false,
     "source_hashes_services": [
       "bot",
       "worker",
       "miniapp"
     ],
-    "preserved_tables_at_cutover": 85,
-    "configuration_bytes_preserved": true,
-    "schema_change": false,
-    "evidence": "inline-launch/native-desktop.json",
-    "note": "Current inline runtime; historical native_closure/wave04 revisions retained as historical trials."
+    "evidence": "final-qualification/NATIVE_UI_STATE.json",
+    "note": "Later final publication contains evidence/register/owner-clarification only; production source equals attested runtime."
   },
   "effective_criteria_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md",
   "criterion_field_semantics": "criterion retains frozen historical wording; effective_criterion, when present, is the current owner-approved surface delta; all other guarantees persist.",
@@ -1416,5 +1416,113 @@
     "achieved_level": null,
     "subagents": 0,
     "ci_evidence": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7389336127"
+  },
+  "final_qualification": {
+    "task_id": "R1-FUNCTIONAL-FINAL-QUALIFICATION-01",
+    "status": "PARTIAL_WITH_EXPLICIT_FUNCTIONAL_BLOCKERS",
+    "owner_order": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md",
+    "subsequent_client_actor_authority": "sources/OWNER_DESKTOP_ONLY_QUALIFICATION.md",
+    "matrix": "final-qualification/FINAL_ACCEPTANCE_MATRIX.json",
+    "lx_matrix": "final-qualification/LX_EVIDENCE_MATRIX.json",
+    "report": "final-qualification/REPORT.md",
+    "blockers": "final-qualification/REMAINING_BLOCKERS.md",
+    "current_run_clients": [
+      "Desktop current PC"
+    ],
+    "android": "NOT_RUN_BY_OWNER_DECISION",
+    "actors_available": [
+      "A",
+      "X"
+    ],
+    "accepted_custom_device_only_exclusions": [
+      {
+        "ec_context": "EC01",
+        "specific_clause": "panel→bot custom enrollment code ceremony/action budget",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC01 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. Telegram consent/legal and ordinary action count still apply.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC02",
+        "specific_clause": "custom per-origin device-key registration journey",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC02 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. Actual separate origins/session scopes/current ADMIN still apply.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC03",
+        "specific_clause": "custom key PoP/transcript/new request-signature review",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC03 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. No architectural clearance or waiver of copied-proof/first-presenter guarantees.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC04",
+        "specific_clause": "CryptoKey/IndexedDB device-key continuity/enrollment storage matrix",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC04 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. Required Desktop/Android/iOS-if-available and ordinary UI/session handling survive.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC05",
+        "specific_clause": "custom device generation/replacement/recovery roots/enrollment cancel",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC05 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. Existing logout/expiry/revoke/isolation/data guarantees survive.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC06",
+        "specific_clause": "custom nonce/key-signature session cutover/device-aware migration",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC06 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. No such protocol deployed; existing API03/API06/API139/session guards apply.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC07",
+        "specific_clause": "abandoned custom enrollment wire/schema/state-machine consistency",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC07 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. Current effective criteria/provenance/accounting remain applicable.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      }
+    ],
+    "achieved_level": null,
+    "ci_evidence": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7391746945",
+    "code_strict_native_counts": "Historical22/25,10/25,0/12 retained; partial live observations separate",
+    "subagents": 0
   }
 }
