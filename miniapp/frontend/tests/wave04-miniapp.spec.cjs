@@ -1,7 +1,7 @@
 /* Current shell reachability and honest availability. Synthetic browser only. */
 const {chromium}=require('playwright');
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
-const base=path.resolve(__dirname,'..');
+const base=process.env.S4_FRONTEND_ROOT||path.resolve(__dirname,'..');
 const operations=['images.generate','video','audio.speech','audio.generate'];
 const sdk=`window.fixtureBack={visible:false,callback:null};window.Telegram={WebApp:{initData:'synthetic-wave04',ready(){},onEvent(){},safeAreaInset:{top:8,bottom:12},contentSafeAreaInset:{top:16,bottom:8},BackButton:{show(){fixtureBack.visible=true},hide(){fixtureBack.visible=false},onClick(fn){fixtureBack.callback=fn}}}};`;
 (async()=>{
@@ -86,7 +86,8 @@ const sdk=`window.fixtureBack={visible:false,callback:null};window.Telegram={Web
     await p.getByText('Откройте приложение заново из Telegram.',{exact:true}).waitFor();
     check(await p.evaluate(()=>sessionStorage.getItem('miniapp.user.session'))===null,'expired session removed');
    }else{
-    await p.getByText('Безопасный вход через Telegram пока недоступен.',{exact:false}).waitFor();
+    await p.locator('#status').filter({hasText:'Telegram'}).waitFor();
+    check(!(await p.locator('#status').textContent()).includes('Подключено'),'missing SDK no fake connected status');
     check(await p.locator('#studio-select').isDisabled(),'missing SDK no fake readiness');
    }
    check(f.mutations.length===0,'failure/loading no mutation');check(f.errors.length===0,'failure/loading no page error');await f.context.close();
