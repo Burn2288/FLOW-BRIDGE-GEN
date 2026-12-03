@@ -37,9 +37,9 @@ roots; software nonextractable keys do not claim hardware isolation.
 | E07 | Repeat authenticated Bot API update | Receipt keyed bot/update/tuple, no second activation or changed binding | Model update idempotency/rebinding test |
 | E08 | Same proof exchanged concurrently by two enrolled keys/scopes | At most one session commit; failed attempt changes no nonce/proof/session state | Model serialized permutations; WAVE02 real PG is separate historical evidence |
 | E09 | Wrong origin/scope/key/actor/body or stale nonce/proof | Deny before atomic consumption/effects | Parameterized model failed-exchange tests; actual canonicalization not modeled |
-| E10 | Stolen bound bearer or relayed complete login request | No subsequent protected access without fresh enrolled-key signature; no cached unbound bearer recovery | Model resource wrong-key case; full HTTP transcript relay not implemented |
-| E11 | Duplicate prepare/finalize/result lost | Same immutable intent receipt under fresh PoP; changed intent409; lost login response requires new launch, no second raw token issuance | Normative contract; receipt storage/HTTP failure tests pending implementation |
-| E12 | Session read/poll, repeated logout, elapsed600s | No TTL extension; logout repeatable; expired/revoked session denied | Model expiry/logout cases; native behavior NOT_RUN |
+| E10 | Stolen bound bearer or relayed complete login request | No protected data/authority access without enrolled-key signature; API03 cleanup alone permits revocation denial of service, no data/session issuance | Model wrong-key/resource and cleanup cases; full HTTP transcript relay not implemented |
+| E11 | Duplicate prepare/finalize/result lost | Completed finalize receipt checks original K and current activated NEW epoch before pending old-epoch/TTL checks; no second increment/activation. Lost login response requires new launch, no cached raw bearer | Model ordinary/recovery receipt retry and invalidation tests; actual HTTP receipts/nonces pending implementation |
+| E12 | Session read/poll, cleanup after role/admission/device loss, elapsed600s | Data reads enforce fixed expiry/PoP. API03 hash-only cleanup remains repeat204 for well-formed unknown/expired/revoked/deleted tokens with exact origin/scope; no nonce/key requirement | Model parameterized cleanup, grammar/origin oracle, cross-scope and expiry cases; native behavior NOT_RUN |
 | E13 | Confirmation before PoP or at deadline | No activation/session; exact transaction expiry300s, nonce60s | Model preparation/expiry cases |
 | E14 | Admin revoke/admission exclusion races auth | Serialized current-policy/epoch recheck; earlier login denied on next resource access; regrant never revives old key | Model admin revoke/regrant and recovery epochs; real PG locking design needs audit |
 | E15 | Two recoveries confirmed under same old epoch | One finalization wins; other fails epoch; old scoped keys/sessions invalid | Model recovery-order permutations |
@@ -71,8 +71,9 @@ is accepted. The state model has no crypto and proves none of these parser facts
 network, database, Telegram SDK or crypto imports. Its possession/verified-sender
 inputs are explicit symbolic oracles. Its transitions serialize as the proposed
 DB commit point; permutations are not real concurrency or a formal exhaustive
-proof. It omits HTTP parsers, rate limits, idempotent HTTP receipts, actual consent
-writes, persistence and UI. Those omissions are implementation/native gates,
+proof. It models completed finalization receipt replay/invalidation and cleanup
+as symbolic transitions, but omits HTTP parsers, rate limits, actual signed nonce
+consumption for finalization, consent writes, persistence and UI. Those omissions are implementation/native gates,
 not security behavior to be invented later; behavior is specified in the contract.
 
 [Test cases](../../../../tests/test_wave03_enrollment_model.py) include the negative
@@ -93,6 +94,37 @@ commit/tree is recorded in the originating chat. Classification:
 No live VDS/bot operations, actual identities, proofs, keys, grants or finances.
 Documentation link check and owned-file/frozen-baseline checks precede publication.
 
+## Supplemental chief-review corrections
+
+Ordinary integration review, not independent auditor acceptance. Published
+`5c6e5fd98e3500b27b19a3dced70ebe1e41f252c` is preserved as parent; the supplemental
+commit remains on the same S2 branch and changes only the four owned files.
+
+- API03 cleanup is an explicit revocation-only exception to key-bound data access.
+  No current-key/nonce/admission/role dependency or new bearer-only data path.
+  The cleanup model uses scope/origin/grammar oracles; it does not implement a
+  real HTTP token parser. Stolen-token cleanup can only deny service by revoking.
+- Recovery completed receipt retains old immutable intent and activated new epoch;
+  replay returns that same safe receipt under current original-K trust, not another
+  epoch increment. Tests cover retry after pending TTL, ordinary enrollment retry,
+  wrong key/actor, revoked credential, epoch/authority loss and changed intent.
+  Later revocation never restores the old key. Lost-response retrieval uses the
+  known transaction locator mapped through the committed receipt, not a guessed
+  activated handle or resurrection of expired pending state.
+- Begin explicitly lists optional terms_version; narrative prepare tag and active
+  Signature-Input keyid prefix match the signing profile.
+- Model suite after corrections: **42 PASS,0 skipped**; exact supplemental
+  tested SHA/TREE and publication confirmation are in the originating chat.
+- Chief qualification includes eligible ADMIN B as copied-proof victim and E as
+  attacker, in addition to user C/D; role-denial probes alone do not establish
+  admin first-presenter protection. No actual B/E actions were run here.
+  The symbolic first-presenter test now covers both C/D user and eligible B/E
+  admin pairs; this is an abstract state test, not native role-denial evidence.
+
+S1 agrees PANEL-to-BOT direction. UX-SCOPE-01 remains explicit: each origin has an
+initial multi-gesture ceremony; independent audit must approve this interpretation
+and intention assumption. S1/S5 files, runtime and acceptance counts are unchanged.
+
 ## Independent-auditor decisions and dependencies
 
 1. Accept or reject the deliberate own-pane code-transfer intention assumption
@@ -100,7 +132,8 @@ Documentation link check and owned-file/frozen-baseline checks precede publicati
 2. Accept one initial ceremony per origin/storage partition, including explicit
    code transfer and return to panel; daily path still one reply tap, no code.
 3. Approve the proposed signing/security transport and all-writer cutover plan;
-   legacy bearer-only acceptance cannot coexist as a fallback.
+   legacy bearer-only login/data acceptance cannot coexist as a fallback;
+   API03 revocation-only cleanup remains explicitly available.
 4. Verify S1 can supply fresh HMAC and persistent final-origin key on each required
    client; S3's current authority/pending membership/epoch revocation locks align.
 5. Only after independent review approve implementation scope, concrete schema
