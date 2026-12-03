@@ -1,6 +1,6 @@
 from contextvars import ContextVar
 """Telegram transport. Durable inbox polling; business rules live in core."""
-import asyncio,hashlib,json,re,time
+import asyncio,hashlib,json,os,re,time
 from datetime import datetime,timedelta,timezone
 from hmac import compare_digest
 from pathlib import Path
@@ -201,7 +201,24 @@ class TelegramApp:
             except Exception:
                 # Unknown authority never exposes an administrative entry.
                 admin = False
-        return menu(admin_rates=admin)
+        markup = menu(admin_rates=admin)
+        # Temporary owner-only native research controls. This does not claim a
+        # signed launch solution: the destination observes SDK data, never logs in.
+        cfg = getattr(self, 'cfg', None)
+        try:
+            probe = (os.environ.get('R1_NATIVE_PROBE_ENABLED') == 'true'
+                     and time.time() < int(os.environ.get('R1_NATIVE_PROBE_UNTIL', '0'))
+                     and cfg and chat == cfg.Global_admin and cfg.access_mode == 'private'
+                     and not cfg.generation_enabled and not cfg.payments_enabled)
+        except ValueError:
+            probe = False
+        if probe:
+            markup.is_persistent = True
+            for button in markup.keyboard[0]:
+                scope = 'admin' if button.text == 'Админ панель' else 'user'
+                origin = 'https://admin.flowgen.jcmir.ru' if scope == 'admin' else 'https://flowgen.jcmir.ru'
+                button.web_app = WebAppInfo(url=origin+'/_native/launch?case=reply-'+scope)
+        return markup
 
     def role_keyboard(self,chat,balance=None):
         # Synchronous legacy callers cannot establish current database authority.

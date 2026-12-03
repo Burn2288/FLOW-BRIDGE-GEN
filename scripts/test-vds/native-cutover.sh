@@ -5,7 +5,9 @@ release=/root/apps/releases/$head
 backup=/root/flowbridge-qualification/native-pre-${head:0:12}
 [[ ! -e $backup ]] || exit 79
 mkdir -m 700 "$backup"
-cd /root/apps/releases/d392088e62dd5225c26ef1e40093acca4a069c45
+active_release=$(docker inspect flowbridge-vds-test-bot-1 --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')
+[[ $active_release =~ ^/root/apps/releases/[0-9a-f]{40}$ && $active_release != "$release" ]] || exit 78
+cd "$active_release"
 docker compose -p flowbridge-vds-test -f compose.yaml -f compose.miniapp.yaml -f compose.qualification.yaml stop bot worker miniapp </dev/null
 active=$(docker exec -u postgres flowbridge-vds-test-db-1 psql -X -U elevenbot -d elevenbot -Atc "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend'")
 [[ $active == 0 ]] || exit 80

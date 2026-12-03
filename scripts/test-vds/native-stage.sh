@@ -16,7 +16,9 @@ release=/root/apps/releases/$source_head
 [[ ! -e $release ]] || exit 79
 mkdir -m 700 "$release"
 tar -xzf "$archive" -C "$release"
-cp /root/apps/releases/d392088e62dd5225c26ef1e40093acca4a069c45/.env "$release/.env"
+active_release=$(docker inspect flowbridge-vds-test-bot-1 --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')
+[[ $active_release =~ ^/root/apps/releases/[0-9a-f]{40}$ ]] || exit 78
+cp "$active_release/.env" "$release/.env"
 cp /root/flowbridge-native-manifest.json "$release/release-manifest.json"
 python3 - "$release" "$source_head" <<'PY'
 from pathlib import Path

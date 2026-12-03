@@ -1,5 +1,11 @@
 # R1-IMPLEMENTATION-01-VDS-QUALIFICATION — единый отчёт Windows Local
 
+> Исторический checkpoint d392/e3ee ниже сохранён. После нового распоряжения владельца
+> native scope разрешён; актуальный runtime 7051041 и последующие исправления/CI
+> описаны в [NATIVE_CLOSURE_REPORT.md](NATIVE_CLOSURE_REPORT.md). Ранее записанное
+> отсутствие разрешения на native больше не является блокировкой. Статусы приёмки
+> 22/25 code и 10/25 strict isolated не повышены.
+
 `[Burn2288 #8 | MASTER #25 | AD-02] — VDS qualification — FUNCTIONAL_TEST`.
 
 **VDS_READY_WITH_NATIVE_GATE.** Тестовый полигон квалифицирован в доступном инфраструктурном scope: owner-only bootstrap выполнен, все сервисы работают, backup/restore/upgrade/ACL/HTTPS и anonymous UI проверены. Первым развёрнут согласованный c049/71fef, затем d808 с исправленной подсказкой; текущая exact revision d392/2abb1 включает исправления UI-тестов и OP01. CI текущего runtime:45/45 push runs и102/102 checks PASS. Это готовность тестового VDS с явным native gate, не приёмка всего R1: signed reply launch остаётся fail-closed кодовым пробелом, authenticated multi-user и LX01–LX12 не выполнены. Code22/25 и strict isolated10/25 не повышены; независимый аудит впереди.

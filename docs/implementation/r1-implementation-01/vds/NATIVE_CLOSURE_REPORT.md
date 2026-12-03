@@ -105,3 +105,44 @@ All 25 child-task statuses remain exactly the matrix in the
 [VDS qualification report](VDS_QUALIFICATION_REPORT.md) and execution register.
 Native authorization supersedes earlier statements requiring a separate native
 order; it does not promote any acceptance result.
+
+The read-only official getMe check confirms `has_main_web_app=false` for the bound
+test bot. This says nothing about separately named direct Mini Apps; their
+configuration has not been inspected. Configuring a Main Mini App requires the
+owner's BotFather context. No BotFather/account change has been performed.
+
+Actual public HTTPS checks after deployment: user/admin session GET 401; admin
+rosters (admins/testers) GET 401; foreign Origin on both session endpoints 403.
+These are ordinary-browser/HTTP denial checks, not completion of native LX11.
+
+The existing administrative UI already contains server-authorized administrator
+and pilot addition/revocation controls. Their authenticated native operation
+remains unqualified; no additional account is fabricated or granted authority.
+
+## 2026-12-03 continuation
+
+CI for correction/evidence HEAD `903d5cb7cc51d96d579250d9f0186f13f9d80718`,
+TREE `f4228219f495378a2013a6e3a5b32fde073ad420`: 45/45 push workflows and
+45/45 pull-request workflows successful; all 102/102 paginated check-runs successful.
+
+Owner reported real button taps. Telegram Desktop accessibility text confirms the
+research messages exist, followed by `/start` and plain-text launch-button messages
+that received the existing fail-closed launch-gate reply. `/start` had replaced
+the temporary API-sent keyboard. No signed native event/session has been recorded.
+The public observer HTML/JS contents and POST transport were verified separately;
+the sole recorded empty-proof request explicitly identifies `qualification-browser`
+and is not native evidence (07:45:13Z, probe `91b82def3d6a463b6561d92a`).
+
+Research keyboard construction is now integrated into the existing current-authority
+reply-menu path, strictly for approved A, within the expiring flag/private/unpaid
+window. `/start` and normal navigation therefore retain the diagnostic destinations.
+Revoked authority removes the admin button; other actors receive the normal
+fail-closed keyboard. This remains research instrumentation, not a product solution.
+31 local security/session/API-inventory/navigation fixtures pass (two AppKey warnings).
+
+Windows capture failed twice with `window crop is outside captured monitor`; input
+also failed with `coordinate input geometry is unavailable`. Read-only accessibility
+text works. No coordinates or unobserved clicks were guessed. Owner was asked to
+move/maximize Telegram on the primary unlocked desktop, after which agent-driven
+native actions can resume. Raw UI text/screenshots/Telegram identities are not
+published in evidence.

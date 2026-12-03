@@ -127,3 +127,29 @@ async def test_other_signed_actor_scope_and_host_are_denied(monkeypatch):
         assert (await client.post('/api/v1/native/launch-probe', headers={**HEADERS, 'Host': 'foreign.invalid'}, json=payload())).status == 403
         assert (await client.post('/api/v1/native/launch-probe', headers=HEADERS, json={**payload(), 'case': 'reply-admin'})).status == 400
     assert not spy.queries
+
+
+async def test_research_reply_survives_normal_navigation_but_only_for_approved_owner(monkeypatch):
+    from unittest.mock import AsyncMock
+    from elevenbot import admin_authority
+    from elevenbot.telegram import TelegramApp
+    monkeypatch.setenv('R1_NATIVE_PROBE_ENABLED', 'true')
+    monkeypatch.setenv('R1_NATIVE_PROBE_UNTIL', str(int(time.time()) + 600))
+    authority = AsyncMock(return_value=True)
+    monkeypatch.setattr(admin_authority, 'is_admin_telegram', authority)
+    app = object.__new__(TelegramApp)
+    app.pool = object()
+    app.cfg = Config(token=TOKEN, Global_admin=101, access_mode='private')
+    markup = await app.reply_menu(101)
+    assert markup.is_persistent and len(markup.keyboard[0]) == 2
+    assert [b.web_app.url for b in markup.keyboard[0]] == [
+        'https://flowgen.jcmir.ru/_native/launch?case=reply-user',
+        'https://admin.flowgen.jcmir.ru/_native/launch?case=reply-admin',
+    ]
+    authority.return_value = False
+    assert len((await app.reply_menu(101)).keyboard[0]) == 1
+    other = await app.reply_menu(102)
+    assert all(b.web_app is None for b in other.keyboard[0])
+    monkeypatch.setenv('R1_NATIVE_PROBE_UNTIL', '1')
+    expired = await app.reply_menu(101)
+    assert all(b.web_app is None for b in expired.keyboard[0])
