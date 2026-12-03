@@ -4,7 +4,7 @@ head=$(python3 -c "import json;print(json.load(open('/root/flowbridge-wave04-man
 release=/root/apps/releases/$head
 active_release=$(docker inspect flowbridge-vds-test-bot-1 --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')
 [[ $active_release =~ ^/root/apps/releases/[0-9a-f]{40}$ && $active_release != "$release" ]] || exit 78
-backup=/root/flowbridge-qualification/wave04-pre-${head:0:12}
+backup=/root/flowbridge-qualification/wave04-pre-${head:0:12}-retry1
 [[ ! -e $backup ]] || exit 79
 mkdir -m 700 "$backup"
 cmp "$active_release/.env" "$release/.env"

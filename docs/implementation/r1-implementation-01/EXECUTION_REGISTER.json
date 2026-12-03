@@ -1,7 +1,7 @@
 {
   "batch_id": "R1-IMPLEMENTATION-01",
-  "phase": "NATIVE_CLOSURE",
-  "status": "PARTIAL_WITH_NATIVE_LAUNCH_GATE",
+  "phase": "FUNCTIONAL_CLOSURE_WAVE04",
+  "status": "PARTIAL_WITH_LAUNCH_BLOCKER",
   "active_completion_level": "FUNCTIONAL_TEST",
   "implementation_authorized": true,
   "launch_experiment_authorized": true,
@@ -239,6 +239,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -271,6 +276,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -303,6 +313,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -335,6 +350,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -367,6 +387,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -399,6 +424,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -431,6 +461,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -463,6 +498,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -495,6 +535,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -527,6 +572,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -562,6 +612,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -596,6 +651,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -630,6 +690,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -664,6 +729,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -698,6 +768,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -733,6 +808,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -767,6 +847,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -801,6 +886,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -835,6 +925,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     },
     {
@@ -869,6 +964,11 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
       }
     }
   ],
@@ -1159,7 +1259,7 @@
   },
   "scope_realignment": {
     "task_id": "R1-FUNCTIONAL-SCOPE-REALIGNMENT-01",
-    "status": "READY_FOR_FUNCTIONAL_SCOPE_REALIGNMENT_AUDIT",
+    "status": "PASS_FOR_FUNCTIONAL_SCOPE_REALIGNMENT",
     "owner_order": "sources/OWNER_FUNCTIONAL_SCOPE_REALIGNMENT_01.md",
     "base_head": "26b476c2b255717410e4f220e7d977764878ed46",
     "base_tree": "be0de1a511c7e1dc9b0ede03aa7b10afaf880b91",
@@ -1185,6 +1285,62 @@
     "runtime_change_authorized_for_this_task": false,
     "ec_documentary": 5,
     "ec_closed": 0,
-    "stop_after_report_until_auditor_decision": true
+    "stop_after_report_until_auditor_decision": true,
+    "audit_decision_source": "sources/OWNER_FUNCTIONAL_CLOSURE_WAVE04.md"
+  },
+  "wave04": {
+    "task_id": "R1-FUNCTIONAL-CLOSURE-WAVE04",
+    "status": "PARTIAL_WITH_LAUNCH_BLOCKER",
+    "owner_order": "sources/OWNER_FUNCTIONAL_CLOSURE_WAVE04.md",
+    "base_head": "e8251403cce7d377638a00a2b7d739ae0cda052b",
+    "base_tree": "04472b41f9cb26eeb30ba3f0639dd13b98863576",
+    "base_ci": {
+      "checks_success": 102,
+      "workflow_runs_success": 90
+    },
+    "report": "wave04/REPORT.md",
+    "code_candidate_head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
+    "code_candidate_tree": "326d5f1c756e247df2b65eb342a44d558f325189",
+    "source_changes": [
+      "roster read-only lookup/details/profile/history",
+      "original Telegram home animation",
+      "Mini App unavailable/empty distinction",
+      "owner admin subtitle"
+    ],
+    "launch_implementation": "BLOCKED",
+    "launch_product_decision": "PROPOSED_INLINE_ENTRY_NOT_OWNER_APPROVED",
+    "ec03": "OPEN",
+    "ec06": "OPEN",
+    "external_specialist": "IDLE",
+    "subagents": 0,
+    "native_acceptance_promoted": false,
+    "strict_acceptance_promoted": false,
+    "research_expiry_unchanged": "2026-12-04T12:34:57Z",
+    "runtime_qualification": {
+      "status": "DEPLOYED_SOURCE_ATTESTATION_AND_ANONYMOUS_HTTPS_PASS",
+      "head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
+      "tree": "326d5f1c756e247df2b65eb342a44d558f325189",
+      "image": "sha256:6b6c8713e5379c6a11ff428e1f642164555e064f38f601327814873bf49c5856",
+      "observed_at": "2026-12-03T17:53:09Z",
+      "preserved_tables": 85,
+      "source_hashes_services": [
+        "bot",
+        "worker",
+        "miniapp"
+      ],
+      "configuration_bytes_preserved": true,
+      "schema_change": false,
+      "auth_protocol_change": false,
+      "anonymous_roster_status": 401,
+      "native_acceptance_promoted": false,
+      "prior_attempt": "FAILED_SOURCE_MODES_AUTOMATIC_ROLLBACK_TO_EAFB0A6"
+    }
+  },
+  "current_runtime": {
+    "head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
+    "tree": "326d5f1c756e247df2b65eb342a44d558f325189",
+    "image": "sha256:6b6c8713e5379c6a11ff428e1f642164555e064f38f601327814873bf49c5856",
+    "evidence": "wave04/REPORT.md",
+    "note": "native_closure prior deployed fields describe historical trial revisions, not current runtime"
   }
 }

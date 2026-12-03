@@ -12,6 +12,9 @@ active=pathlib.Path(subprocess.check_output(['docker','inspect','flowbridge-vds-
 assert active.parent==pathlib.Path('/root/apps/releases')
 p=pathlib.Path('/root/apps/releases')/head;assert not p.exists();p.mkdir(mode=0o700)
 with tarfile.open(archive) as tar:tar.extractall(p,filter='data')
+# data filter omits directory modes; umask077 would otherwise block UID10001.
+for directory in p.rglob('*'):
+ if directory.is_dir():directory.chmod(0o755)
 import shutil
 shutil.copyfile(active/'.env',p/'.env');(p/'.env').chmod(0o600)
 assert (p/'.env').read_bytes()==(active/'.env').read_bytes()
@@ -23,6 +26,7 @@ override='services:\n'
 for svc in ('migrate','bot','worker','miniapp'):override+=f'  {svc}:\n    image: flowbridge-vds-test:{head[:12]}\n'
 (p/'compose.qualification.yaml').write_text(override)
 with open('/root/flowbridge-qualification/wave04-build.log','wb') as log:
- subprocess.run(['docker','build','--label','org.opencontainers.image.revision='+head,'--label','com.flowbridge.source-tree='+tree,'-t','flowbridge-vds-test:'+head[:12],'.'],cwd=p,stdout=log,stderr=subprocess.STDOUT,check=True)
+ subprocess.run(['docker','build','--no-cache','--label','org.opencontainers.image.revision='+head,'--label','com.flowbridge.source-tree='+tree,'-t','flowbridge-vds-test:'+head[:12],'.'],cwd=p,stdout=log,stderr=subprocess.STDOUT,check=True)
+subprocess.run(['docker','run','--rm','--network','none','--entrypoint','python','flowbridge-vds-test:'+head[:12],'-c','import elevenbot,miniapp;print("UNPRIVILEGED_IMAGE_IMPORT=PASS")'],check=True)
 print('WAVE04_BUILD=PASS; CONFIG_BYTES_PRESERVED=PASS; SCHEMA_CHANGE=NONE')
 PY

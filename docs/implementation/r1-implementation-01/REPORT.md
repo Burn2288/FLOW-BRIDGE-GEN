@@ -1,3 +1,5 @@
+> Актуальная WAVE04 поставка: [functional closure REPORT](wave04/REPORT.md). PARTIAL_WITH_LAUNCH_BLOCKER; новые roster/Telegram/Mini App изменения отделены от непринятого launch.
+
 > Актуальное аналитическое задание: [scope realignment REPORT](scope-realignment/REPORT.md) и [инженерный TASKLIST](scope-realignment/TASKLIST.md). READY_FOR_FUNCTIONAL_SCOPE_REALIGNMENT_AUDIT означает только готовность scope к аудиту. Прежние product/EC статусы и доказательства ниже сохраняются.
 
 # R1-IMPLEMENTATION-01 — единый инженерный отчёт
