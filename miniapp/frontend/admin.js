@@ -302,7 +302,7 @@ element('confirm-submit').onclick = async () => {
 async function startAdmin() {
   adminTelegram?.ready();
   element('admin-session-retry').hidden = true;
-  if (!adminTelegram?.initData) { sessionFailure('Откройте административное приложение из личного чата с ботом. Вход доступен только на административном домене.'); return; }
+  if (!adminTelegram?.initData) { sessionFailure('Откройте «Админ панель» кнопкой в сообщении бота Telegram. Вход доступен только на административном домене.'); return; }
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(adminTelegram.initData));
   const launch = Array.from(new Uint8Array(digest),b => b.toString(16).padStart(2,'0')).join('');
   let saved;
