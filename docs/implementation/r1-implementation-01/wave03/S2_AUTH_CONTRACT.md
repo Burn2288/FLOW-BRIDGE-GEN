@@ -160,7 +160,7 @@ identifiers reject; body12KiB max, proof8192 bytes max, headers bounded.
    bits. No short numeric code. Raw code stays in panel memory, server receives
    it only over TLS in begin; logs/analytics/URLs/referrers exclude it.
 2. `POST .../begin` body
-   `{version:1,launch_proof,scope,origin,public_jwk,request_id,verification_code,purpose}`.
+   `{version:1,launch_proof,scope,origin,public_jwk,request_id,verification_code,purpose,terms_version?}`.
    HMAC/bot/auth_date verification and current admission/consent/ADMIN run first.
    Consent428 returns product documents without creating an enrollment, identity
    or session. New actors: consent explicitly selected as a transaction intent,
@@ -259,9 +259,9 @@ Purpose and exact API01 body digest bind nonce to one exchange. For
 prepare/status/finalize, use the same
 challenge schema with `transaction_id` instead of `enrollment_id` (exactly one
 subject); key comes only from that tuple. Allowed purposes are prepare, status,
-finalize, login, resource, logout. Method/target must match the purpose/subject
+finalize, login, resource. Method/target must match the purpose/subject
 and same-origin route allowlist. Nonces cannot cross purposes or subjects.
-Resource/logout use enrollment_id and bind the scoped session token hash as an
+Resource requests use enrollment_id and bind the scoped session token hash as an
 additional required `session_binding` body member; it is SHA-256 of the existing
 bearer, not a raw token. Candidate challenges require no unbound bearer and grant
 no auth effect. The public challenge operation is rate-limited and reveals no
@@ -274,17 +274,33 @@ or existing legacy shape200. Same-proof concurrent scope/device attempts have
 one winner at most; permitted failure rolls back all state. No refresh token.
 
 Keep Authorization Bearer syntax/DTO and hashed tokens for compatibility, but
-require key-bound HTTP signature on every protected API request (including reads
-and logout). Bearer alone must not become an alternate unbound entry. This is a
+require key-bound HTTP signature on every protected data/authority API request,
+including reads and mutations. API03 revocation-only cleanup is the sole exception
+defined below. Bearer alone must not become an alternate unbound entry. This is a
 proposed security transport extension requiring audit, not an invisible change
 to frozen API01–03. Per-operation server nonce binds method, target, content digest,
 session/enrollment and epoch; API139 Idempotency-Key/request ID stay unchanged
 and are signed. No generic signing proxy or cross-origin redirect following.
 
-Logout204 repeatable revokes only that scoped session, not the device. Reopen may
-obtain a new session using a new trusted launch. Device removal is separate.
-Expired/revoked bearer401, scope/current authority403, unavailable DB503; polling
-never extends TTL. Reject before access to data. Identity/role from client body,
+**API03 cleanup exception:** `DELETE /api/v1/session` retains exact Host/Origin
+and scoped Bearer grammar checks, hashes the supplied token in that scope and
+only revokes/deletes that session hash. Return empty204 for unknown, expired,
+revoked or already-deleted well-formed tokens, including after admission/role loss,
+device revocation, lost key or epoch change. No device signature, nonce, current
+authority, enrollment lookup or successful account authorization is required.
+This endpoint grants no data/profile access, session issuance, nonce, credential,
+role, admission or consent effect. It never revokes a different scope or device.
+Malformed/missing Bearer remains401, wrong Host/Origin403 and DB failure503;
+do not claim204 before revocation persistence succeeds. Optional signature headers
+are not a prerequisite, authority signal or shortcut into another handler.
+There is no logout challenge/purpose. A stolen token can at most cause revocation
+denial of service through cleanup; it cannot obtain access. Repeat cleanup stays
+204 without revealing whether the token existed. Device removal is separate.
+Reopen may obtain a new session with fresh trusted launch plus enrolled-key PoP.
+
+For protected data/authority requests, expired/revoked bearer401, scope/current
+authority403, unavailable DB503; polling never extends TTL. Reject before access
+to data. Identity/role from client body,
 target UUID or URL never overrides server actor. Economic/action idempotency is
 unchanged; signing retry cannot repeat a paid operation with unknown outcome.
 
@@ -302,8 +318,10 @@ component, signature label or extra signature label fails. One label `fbg`.
 Parameters: `created`, `expires`, `nonce`, `keyid`, `alg="ecdsa-p256-sha256"`,
 `tag="fbg-device-v1:<purpose>"`; all covered by standard @signature-params.
 Before activation keyid is `pending:<transaction_id>` and resolves only that
-stored candidate key; after activation it is `device:<enrollment_id>`. Subject in
-body must equal keyid's subject. Never resolve a key from a caller-provided URL,
+stored candidate key; normal active requests use `device:<enrollment_id>`. Subject
+in body must equal keyid's subject. The narrow completed-receipt retry exception
+below retains the original transaction locator only for finalize/status receipt
+retrieval; it can never authorize login/data access. Never resolve a key from a caller-provided URL,
 fresh arbitrary JWK header or a different actor's credential.
 Use RFC9421 standard64-byte signature encoded as its Structured Field byte
 sequence. Do not recalculate/compare ECDSA signatures; verify them.
@@ -343,8 +361,37 @@ returns original status/receipt, changed intent409. Nonce replay always409. Logi
 receipts do NOT return a second or cached raw bearer: committed exchange with lost
 response returns409 `SESSION_RESULT_LOST`; client gets a fresh signed Telegram
 launch to obtain a new session. Unseen old session expires at600s or is revoked.
-No unbound recovery of a lost bearer. Enrollment finalization receipt is safe to
-return again only after new valid K proof and current epoch/authority checks.
+No unbound recovery of a lost bearer.
+
+**Completed finalization receipt lookup precedes pending-state checks.** A committed
+receipt immutably records transaction ID and original intent digest (including
+captured OLD epoch), actor/key/jkt/origin/scope/purpose, activated credential ID,
+and activated NEW epoch. First successful finalization atomically records it with
+activation and any recovery epoch increment. A duplicate finalized intent follows
+this separate branch: compare immutable original intent/digest, require fresh
+original-K PoP using a new nonce, fresh valid same-actor Telegram HMAC and current
+admission/ADMIN/consent, then check that the receipt's activated credential is still
+ACTIVE at the current NEW epoch for that actor/scope. Return200 with the same safe
+receipt, no bearer. Do NOT run pending captured-old-epoch or expired-pending-TTL
+checks against this committed receipt and do NOT increment, reactivate, materialize
+identity/consent or restore old credentials again. Receipt lookup/validation and
+nonce consumption serialize with revocation. Changed intent409; wrong key/actor
+401/403; later credential revocation403 DEVICE_REVOKED or later epoch409 STALE_EPOCH
+denies even if the original captured epoch happens to match another stale record.
+After pending TTL, a completed receipt is retrievable only by the still-active
+original key/current authority; never by code possession or old initData alone.
+If the finalization response was lost, the client still knows transaction ID and
+K but may not know the activated credential handle. For this receipt-only retry,
+challenge uses `transaction_id` and keyid `pending:<transaction_id>`. Resolve that
+locator from the committed receipt directly to its original K and current activated
+credential/new epoch, not the expired pending record. Allow this resolution only
+for finalize/status returning the safe receipt, never login/resource or new
+activation. Nonce is bound to receipt intent plus current activated epoch. The
+finalize body keeps the original transaction/intent and fresh same-actor HMAC.
+After retrieval, ordinary active requests use `device:<activated-enrollment-id>`.
+This avoids needing the lost handle without reviving pending state. A supplied
+different key/credential cannot replace the receipt's immutable mapping.
+The same completed-receipt rule applies to ordinary enrollment without increment.
 Begin idempotency indexes `(verified actor,origin,request_id)`. Identical intent
 (key/code commitment,scope,purpose,terms version) returns the same tuple/deadline;
 fresh HMAC with the same verified actor may be supplied without changing intent.
@@ -400,7 +447,7 @@ as headers. No new R1 API numbers or actual routes are assigned here.
 | Situation | Proposed HTTP/status | Effect |
 |---|---|---|
 | begin valid / prepare / confirm-status | 201 /200 /200 | Ephemeral state only |
-| finalize / same successful finalize with new PoP | 201 /200 receipt | One credential, at most one identity/consent effect |
+| finalize / completed finalize retry with fresh original-K PoP and current NEW epoch | 201 /200 same safe receipt | No second epoch increment, activation or identity/consent effect |
 | invalid syntax/JWK/digest | 422 INVALID_INPUT | No mutation |
 | invalid/missing/expired Telegram proof or key signature | 401 AUTH_REQUIRED | No proof consumption |
 | scope/origin/actor/current policy denied | 403 SCOPE_DENIED or ACCESS_DENIED | No mutation |
@@ -421,7 +468,7 @@ Synthetic narrative, not a crypto test vector or usable credential:
 C -> genuine User pane: local key KC; CCode = AAEBAGBAFAYDQQCIKBMGA2DQPQ
 pane -> begin: HMAC_claim(C), public(KC), user, user-origin, request UUID U1, CCode
 server -> pane: transaction TC, JKT(KC), tuple digest H(TC,C,KC,user,origin,U1,...), N1
-KC -> prepare: HTTP signature(tag enroll-prepare, N1, digest of {TC,tuple_digest})
+KC -> prepare: HTTP signature(tag fbg-device-v1:prepare, N1, digest of {TC,tuple_digest})
 C -> real private bot: /device_user AAEBAGBAFAYDQQCIKBMGA2DQPQ
 Bot API -> server: authenticated from=C, private chat=C, update_id=700001, exact text
 server: CAS(TC WAIT_CONFIRM->CONFIRMED), receipt bound to immutable tuple
@@ -444,7 +491,7 @@ X-FBG-Scope: user
 X-Request-ID: 00000000-0000-4000-8000-000000000001
 Content-Type: application/json
 Content-Digest: sha-256=:SYNTHETIC_BODY_DIGEST_NOT_A_VECTOR=:
-Signature-Input: fbg=("@method" "@target-uri" "content-digest" "x-fbg-scope" "x-request-id" "content-type");created=1000;expires=1060;nonce="SYNTHETIC_N3";keyid="SYNTHETIC_ENROLLMENT";alg="ecdsa-p256-sha256";tag="fbg-device-v1:login"
+Signature-Input: fbg=("@method" "@target-uri" "content-digest" "x-fbg-scope" "x-request-id" "content-type");created=1000;expires=1060;nonce="SYNTHETIC_N3";keyid="device:SYNTHETIC_ENROLLMENT";alg="ecdsa-p256-sha256";tag="fbg-device-v1:login"
 Signature: fbg=:SYNTHETIC_SIGNATURE_NOT_A_VECTOR=:
 
 {"launch_proof":"SYNTHETIC_HMAC_C","requested_scope":"user","origin":"https://flowgen.jcmir.ru"}
@@ -456,12 +503,14 @@ Proposal only: additive credential/ephemeral/challenge/receipt storage and narro
 runtime functions with privileges reviewed by chief; no migration in this wave.
 No existing sessions can be silently marked device-bound. At separately approved
 cutover, revoke legacy/unbound sessions on both origins and reject both legacy
-and R1 exchanges without enrolled-key PoP. Retain their response DTO/status shapes
+and R1 login/data exchanges without enrolled-key PoP. Retain their response DTO/status shapes
 only for properly bound clients; old client without signing gets explicit upgrade/
 enrollment-required state. **Do not leave an unbound compatibility endpoint or
 old runtime on a second origin**, which would immediately restore the LX07 bypass.
 Atomic configuration/version fence across all auth writers is a deployment gate;
 rollback must disable auth entirely, never reopen the old proof-only path.
+API03's revocation-only cleanup remains available through cutover/rollback; it
+does not preserve a bearer-only login/data compatibility path.
 
 Audit checklist: confirm code-transfer intention assumption (A/B in section2),
 initial two-origin ceremony UX, crypto/library profile and vectors, bounded state

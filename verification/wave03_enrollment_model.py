@@ -36,11 +36,19 @@ class Credential:
     active: bool = True
 
 
+@dataclass(frozen=True)
+class FinalReceipt:
+    intent: tuple
+    credential: str
+    activated_epoch: int
+
+
 class Model:
     def __init__(self):
         self.now = 0
         self.pending = {}
         self.credentials = {}
+        self.receipts = {}
         self.epochs = {}
         self.admitted = {'C', 'D', 'A', 'B'}
         self.admins = {'A', 'B'}
@@ -98,6 +106,19 @@ class Model:
         self.updates[update] = intent
 
     def activate(self, tx, owned_keys, fresh_actor):
+        # Completed receipts are checked against their activated/current epoch,
+        # never the pending transaction's captured old epoch or old deadline.
+        if tx in self.receipts:
+            receipt = self.receipts[tx]
+            p = self.pending[tx]
+            c = self.credentials[receipt.credential]
+            self.authorized(c.actor, c.scope)
+            if (self._intent(p) != receipt.intent or fresh_actor != c.actor
+                    or c.key not in owned_keys or not c.active
+                    or c.epoch != receipt.activated_epoch
+                    or c.epoch != self.epoch(c.actor, c.scope)):
+                raise Denied('completed-receipt-binding')
+            return receipt
         p = self._pending(tx)
         if p.state != 'CONFIRMED' or p.key not in owned_keys or fresh_actor != p.actor:
             raise Denied('activation')
@@ -106,6 +127,14 @@ class Model:
         epoch = self.epoch(p.actor, p.scope)
         self.credentials[tx] = Credential(p.actor, p.key, p.scope, epoch)
         p.state = 'ACTIVE'
+        receipt = FinalReceipt(self._intent(p), tx, epoch)
+        self.receipts[tx] = receipt
+        return receipt
+
+    @staticmethod
+    def _intent(p):
+        # Symbolic immutable intent, not a crypto transcript serializer.
+        return (p.actor, p.key, p.scope, p.origin, p.code, p.epoch, p.expires, p.purpose)
 
     def revoke_scope(self, actor, scope):
         self.epochs[actor, scope] = self.epoch(actor, scope) + 1
@@ -149,7 +178,13 @@ class Model:
             raise Denied('resource-binding')
         return actor
 
-    def logout(self, session):
-        if session in self.sessions:
+    def logout(self, session, *, scope='user', origin=None, well_formed=True):
+        # API03 cleanup: well_formed is a grammar oracle, not a real token parser.
+        if scope not in ORIGINS or (origin is not None and origin != ORIGINS[scope]):
+            raise Denied('origin')
+        if not well_formed:
+            raise Denied('bearer-grammar')
+        if session in self.sessions and self.sessions[session][2] == scope:
             value = self.sessions[session]
-            self.sessions[session] = (*value[:4], self.now)
+            self.sessions[session] = (*value[:4], min(value[4], self.now))
+        return 204
