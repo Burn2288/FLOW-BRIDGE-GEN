@@ -3984,6 +3984,701 @@
         "x-contract-id": "API139",
         "x-business-contract": "BC02"
       }
+    },
+    "/api/v1/admin/roster/lookup": {
+      "get": {
+        "summary": "Lookup observed known profile",
+        "description": "Existing-DB profile lookup only; exactly one username or telegram_id. Latest 5000 retained inbox observations joined to existing identities. No Telegram network lookup or identity creation. Missing/stale observations are explicit; ambiguity409 AMBIGUOUS_USERNAME. Found numeric ID needs explicit user confirmation; mutations remain numeric API05/API08.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "R1 scoped current-authority response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "telegram_id": {
+                                  "type": "string"
+                                },
+                                "username": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "first_name": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "last_name": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "observed_at": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "date-time"
+                                },
+                                "source": {
+                                  "enum": [
+                                    "telegram_inbox_observation",
+                                    null
+                                  ]
+                                },
+                                "user_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "telegram_id",
+                                "username",
+                                "first_name",
+                                "last_name",
+                                "observed_at",
+                                "source",
+                                "user_id"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "coverage": {
+                          "const": "latest_5000_retained_inbox_updates"
+                        },
+                        "notice": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "profile",
+                        "coverage",
+                        "notice"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "request_id"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "401": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "403": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "409": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "422": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "503": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "404": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^@?[A-Za-z][A-Za-z0-9_]{4,31}$"
+            }
+          },
+          {
+            "name": "telegram_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/roster/member": {
+      "get": {
+        "summary": "Read member profile, appointment and source history",
+        "description": "Read-only roster metadata/history from existing sources. legacy permitted only for admins and returns original http_admin_role_events namespace. Membership history preserves before-state null when unproven. Added_by null when original source cannot identify actor. Page by descending source revision. No API129 claim, no history mutation, no raw inbox payload. All requests require current admin scope/origin/authority.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "R1 scoped current-authority response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "telegram_id": {
+                          "type": "string"
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "telegram_id": {
+                                  "type": "string"
+                                },
+                                "username": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "first_name": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "last_name": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "observed_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "source": {
+                                  "const": "telegram_inbox_observation"
+                                }
+                              },
+                              "required": [
+                                "telegram_id",
+                                "username",
+                                "first_name",
+                                "last_name",
+                                "observed_at",
+                                "source"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "added_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "added_by": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "user_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "telegram_id": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "profile": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "telegram_id": {
+                                          "type": "string"
+                                        },
+                                        "username": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "first_name": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "last_name": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "observed_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "source": {
+                                          "const": "telegram_inbox_observation"
+                                        }
+                                      },
+                                      "required": [
+                                        "telegram_id",
+                                        "username",
+                                        "first_name",
+                                        "last_name",
+                                        "observed_at",
+                                        "source"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "user_id",
+                                "telegram_id",
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "history": {
+                          "type": "array",
+                          "maxItems": 50,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "source_namespace": {
+                                "enum": [
+                                  "r1_authority_audit",
+                                  "r1_pilot_audit",
+                                  "http_admin_role_events"
+                                ]
+                              },
+                              "source_id": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "string"
+                              },
+                              "actor_user_id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "before_active": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
+                              },
+                              "after_active": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
+                              },
+                              "before_role": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "after_role": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "occurred_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "source_namespace",
+                              "source_id",
+                              "revision",
+                              "actor_user_id",
+                              "before_active",
+                              "after_active",
+                              "before_role",
+                              "after_role",
+                              "reason",
+                              "occurred_at"
+                            ]
+                          }
+                        },
+                        "next_before_revision": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "profile_coverage": {
+                          "const": "latest_5000_retained_inbox_updates"
+                        }
+                      },
+                      "required": [
+                        "telegram_id",
+                        "profile",
+                        "added_at",
+                        "added_by",
+                        "history",
+                        "next_before_revision",
+                        "profile_coverage"
+                      ]
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "request_id"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "401": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "403": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "409": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "422": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "503": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          },
+          "404": {
+            "description": "R1 error; fail closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R1Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Correlates the response with this request, no credentials"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "admins",
+                "testers"
+              ]
+            }
+          },
+          {
+            "name": "telegram_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "before_revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          },
+          {
+            "name": "history_source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "membership",
+                "legacy"
+              ],
+              "default": "membership"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {

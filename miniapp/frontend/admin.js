@@ -9,6 +9,8 @@ let adminActor;
 let route = 'home';
 let rosterKind;
 let revision;
+let lookupSequence = 0;
+let selectedProfile;
 let readSequence = 0;
 let pendingChange;
 let mutationPending = false;
@@ -22,6 +24,8 @@ const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
 const parents = {access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
+  lookupSequence++; readSequence++; selectedProfile = undefined;
+  element('profile-result').replaceChildren();
   adminToken = undefined;
   adminActor = undefined;
   sessionStorage.removeItem(sessionKey);
@@ -45,13 +49,15 @@ async function adminRequest(path, options = {}) {
   if (accessDenied) sessionFailure('Доступ недоступен или отозван. Войдите заново через Telegram.');
   if (!response.ok) {
     const message = response.status === 409 ? 'Данные изменились или запись защищена. Обновите список и проверьте изменение заново.' : response.status === 429 ? 'Слишком много запросов. Повторите чтение позже.' : accessDenied ? sessionStatus.textContent : 'Операция не подтверждена сервером.';
-    throw Object.assign(Error(message), {status:response.status});
+    throw Object.assign(Error(message), {status:response.status,code:body.error?.code});
   }
   return body.data ?? body;
 }
 function navigateAdmin(target) {
   if (!['home','access','administrators','pilots'].includes(target)) return;
   if (dialog.open || mutationPending) return;
+  lookupSequence++; selectedProfile = undefined;
+  element('profile-result').replaceChildren(); element('profile-status').textContent = '';
   route = target;
   readSequence++;
   for (const id of ['home','access','roster']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
@@ -112,6 +118,50 @@ async function loadRoster() {
       const id = document.createElement('code'); id.textContent = String(item.telegram_id);
       const label = document.createElement('p'); label.textContent = item.protected_owner ? 'Global_admin · защищённая запись' : !item.active ? 'Доступ отозван' : item.state === 'pending' ? 'Ожидает регистрации' : kind === 'administrators' ? 'Администратор' : 'Допущен к пилоту';
       li.append(id,label);
+      const presentation = document.createElement('p');
+      presentation.textContent = 'Сведения профиля и назначения загружаются…';
+      li.append(presentation);
+      const history = document.createElement('details');
+      const summary = document.createElement('summary'); summary.textContent = 'История доступа';
+      const historyStatus = document.createElement('p'); historyStatus.setAttribute('role','status');
+      const events = document.createElement('ol');
+      const more = document.createElement('button'); more.textContent = 'Следующая страница истории'; more.hidden = true;
+      const source = document.createElement('select'); source.setAttribute('aria-label','Источник истории');
+      const membershipSource = document.createElement('option'); membershipSource.value = 'membership'; membershipSource.textContent = 'Изменения состава R1'; source.append(membershipSource);
+      if (kind === 'administrators') { const legacy = document.createElement('option'); legacy.value = 'legacy'; legacy.textContent = 'Существующая история ролей (включая bootstrap)'; source.append(legacy); }
+      history.append(summary,source,historyStatus,events,more); li.append(history);
+      let historyCursor, historyLoaded = false, historyBusy = false;
+      const current = () => sequence === readSequence && kind === rosterKind && !!adminToken;
+      const base = '/api/v1/admin/roster/member?'+new URLSearchParams({domain:kind === 'administrators' ? 'admins' : 'testers',telegram_id:String(item.telegram_id)});
+      void adminRequest(base+'&limit=1').then(detail => {
+        if (!current()) return;
+        if (!detail || typeof detail.added_at !== 'string') throw Error('Сведения профиля не подтверждены сервером.');
+        const by = detail.added_by;
+        presentation.textContent = profileText(detail.profile)+' · Назначен: '+detail.added_at+' · Кем: '+
+          (by ? profileText(by.profile)+' · '+(by.telegram_id ?? by.user_id) : 'неизвестно (источник не содержит actor)');
+      }).catch(error => { if (current()) presentation.textContent = 'Сведения недоступны: '+error.message; });
+      const loadHistory = async () => {
+        if (historyBusy || !current()) return;
+        const requestedSource = source.value, requestedCursor = historyCursor;
+        historyBusy = true; more.disabled = true; historyStatus.textContent = 'Загрузка истории…'; events.replaceChildren();
+        try {
+          const detail = await adminRequest(base+'&history_source='+source.value+'&limit=20'+(historyCursor ? '&before_revision='+encodeURIComponent(historyCursor) : ''));
+          if (!current() || source.value !== requestedSource || historyCursor !== requestedCursor) return;
+          for (const event of detail.history) {
+            const row = document.createElement('li');
+            row.textContent = event.occurred_at+' · actor '+(event.actor_user_id ?? 'неизвестен')+' · '+
+              (event.source_namespace === 'http_admin_role_events' ? (event.before_role ?? 'предыдущая роль неизвестна') : event.before_active === null ? 'предыдущее состояние неизвестно' : event.before_active ? 'доступ был активен' : 'доступ был отозван')+' → '+
+              (event.source_namespace === 'http_admin_role_events' ? (event.after_role ?? 'без роли') : event.after_active ? 'доступ предоставлен' : 'доступ отозван')+' · '+event.reason+' · Источник: '+event.source_namespace+' / '+event.source_id;
+            events.append(row);
+          }
+          historyCursor = detail.next_before_revision; more.hidden = !historyCursor;
+          historyLoaded = true; historyStatus.textContent = detail.history.length ? 'История загружена.' : 'В источнике нет событий для этой записи.';
+        } catch(error) { if (current()) { historyStatus.textContent = error.message; historyLoaded = false; } }
+        finally { historyBusy = false; more.disabled = false; if (current() && source.value !== requestedSource) void loadHistory(); }
+      };
+      history.ontoggle = () => { if (history.open && !historyLoaded) void loadHistory(); };
+      more.onclick = () => void loadHistory();
+      source.onchange = () => { historyCursor = undefined; historyLoaded = false; void loadHistory(); };
       if (item.active) {
         const revoke = document.createElement('button'); revoke.textContent = 'Отозвать доступ';
         const blocked = item.protected_owner;
@@ -145,6 +195,39 @@ element('roster-next').onclick = () => { if (!nextCursor) return; cursorHistory.
 element('roster-prev').onclick = () => { if (!cursorHistory.length) return; currentCursor = cursorHistory.pop(); void loadRoster(); };
 let searchTimer;
 element('roster-search').oninput = () => { clearTimeout(searchTimer); revision = undefined; element('access-review').disabled = true; currentCursor = undefined; cursorHistory.length = 0; searchTimer = setTimeout(() => void loadRoster(),300); };
+function profileText(profile) {
+  if (!profile) return 'Профиль неизвестен';
+  const name = [profile.first_name,profile.last_name].filter(Boolean).join(' ');
+  return [name,profile.username ? '@'+profile.username : '',profile.observed_at ? 'наблюдение '+profile.observed_at : 'имя не сохранено'].filter(Boolean).join(' · ');
+}
+element('profile-query').oninput = () => { lookupSequence++; element('profile-result').replaceChildren(); element('profile-status').textContent = ''; };
+element('profile-lookup').onsubmit = async event => {
+  event.preventDefault();
+  const query = element('profile-query').value.trim();
+  if (!query || mutationPending) return;
+  const sequence = ++lookupSequence, kind = rosterKind;
+  element('profile-result').replaceChildren(); element('profile-status').textContent = 'Поиск в базе…';
+  const numeric = /^[1-9]\d{0,18}$/.test(query);
+  try {
+    const result = await adminRequest('/api/v1/admin/roster/lookup?'+new URLSearchParams(numeric ? {telegram_id:query} : {username:query}));
+    if (sequence !== lookupSequence || kind !== rosterKind || !adminToken) return;
+    if (!result.profile) { element('profile-status').textContent = 'Профиль не найден в сохранённых наблюдениях. Введите подтверждённый числовой ID вручную.'; return; }
+    const profile = result.profile;
+    element('profile-status').textContent = 'Найден Telegram ID: '+profile.telegram_id+' · '+profileText(profile);
+    const choose = document.createElement('button'); choose.type = 'button';
+    choose.textContent = 'Подтверждаю выбор ID '+profile.telegram_id;
+    choose.onclick = () => {
+      if (sequence !== lookupSequence || kind !== rosterKind || mutationPending) return;
+      resetAccessForm(); selectedProfile = profile;
+      element('access-id').value = profile.telegram_id; element('access-id').readOnly = true;
+      element('access-reason').focus();
+      element('profile-status').textContent = 'Выбран ID '+profile.telegram_id+'. Изменение ещё не отправлено: укажите причину и проверьте подтверждение.';
+    };
+    element('profile-result').append(choose);
+  } catch(error) {
+    if (sequence === lookupSequence) element('profile-status').textContent = error.code === 'AMBIGUOUS_USERNAME' ? 'Username неоднозначен в базе. Используйте подтверждённый числовой ID.' : error.message;
+  }
+};
 element('access-form').onsubmit = event => {
   event.preventDefault();
   if (revision === undefined || mutationPending || !element('access-form').reportValidity()) return;
@@ -161,7 +244,7 @@ element('access-form').onsubmit = event => {
   const path = '/api/v1/admin/'+resource()+(revokeTarget ? (telegramTarget ? '/by-telegram-id/' : '/')+encodeURIComponent(revokeTarget)+'/revoke' : '');
   const fingerprint = JSON.stringify({path,body});
   pendingChange = {path,body,enabled:!revokeTarget,telegram_id:id,expected_revision:expected,reason,operation_id:unknownChange?.fingerprint === fingerprint ? unknownChange.operation_id : crypto.randomUUID(),fingerprint};
-  element('confirm-summary').textContent = (pendingChange.enabled ? 'Предоставить' : 'Отозвать')+' доступ: '+id+' · '+(rosterKind === 'administrators' ? 'Администратор' : 'Участник пилота')+' · версия '+pendingChange.expected_revision+'. Причина: '+reason;
+  element('confirm-summary').textContent = (pendingChange.enabled ? 'Предоставить' : 'Отозвать')+' доступ: '+id+' · '+(rosterKind === 'administrators' ? 'Администратор' : 'Участник пилота')+' · версия '+pendingChange.expected_revision+'. Причина: '+reason+(selectedProfile?.telegram_id === id ? ' · Найденный профиль: '+profileText(selectedProfile) : '');
   element('roster-status').textContent = 'Новое изменение ожидает подтверждения. Команда ещё не отправлена.';
   element('confirm-status').textContent = '';
   element('confirm-submit').disabled = false;
@@ -177,9 +260,9 @@ element('policy-form').onsubmit = event => {
   element('roster-status').textContent = 'Новое изменение ожидает подтверждения. Команда ещё не отправлена.';
   element('confirm-status').textContent = ''; element('confirm-submit').disabled = false; confirmOpener = element('policy-review'); dialog.showModal(); element('confirm-cancel').focus();
 };
-function resetAccessForm() { element('access-form').reset(); element('access-id').readOnly = false; delete element('access-form').dataset.revokeTarget; delete element('access-form').dataset.revokeByTelegram; delete element('access-form').dataset.revokeRevision; element('access-review').textContent = 'Проверить предоставление'; }
+function resetAccessForm() { selectedProfile = undefined; element('access-form').reset(); element('access-id').readOnly = false; delete element('access-form').dataset.revokeTarget; delete element('access-form').dataset.revokeByTelegram; delete element('access-form').dataset.revokeRevision; element('access-review').textContent = 'Проверить предоставление'; }
 element('access-reset').onclick = resetAccessForm;
-for (const id of ['access-id','access-reason']) element(id).oninput = () => element(id).setCustomValidity('');
+for (const id of ['access-id','access-reason']) element(id).oninput = () => { element(id).setCustomValidity(''); if (id === 'access-id') selectedProfile = undefined; };
 dialog.addEventListener('cancel',event => { if (mutationPending) event.preventDefault(); });
 dialog.addEventListener('close',() => { pendingChange = undefined; confirmOpener?.focus(); });
 element('confirm-cancel').onclick = () => { if (!mutationPending) dialog.close(); };
