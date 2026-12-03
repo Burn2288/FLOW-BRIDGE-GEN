@@ -141,7 +141,7 @@ async def test_admin_and_background_preserve_another_chat(funded_env, monkeypatc
         await send(100,'/admin')
         await send(100,cfg.admin_password)
         assert not app.has_admin_session(100)  # cleared outside the verified request
-        assert len((await app.reply_menu(100)).keyboard[0])==2
+        assert sum(map(len,(await app.main_menu(100)).inline_keyboard))==7
         await send(100,'/menu')
         await send(100,telegram.RUBLE_MENU)
         code=(await app.svc.aggregate_context(admin))['price_rate']['code']
@@ -210,7 +210,7 @@ async def test_admin_and_background_preserve_another_chat(funded_env, monkeypatc
         await model_list()
         assert 'Added' in routes(await panel(101))
         await send(101,MENU[2])
-        assert (await app.navigation.read(101)).keyboard_labels==('Приложение',)
+        assert (await app.navigation.read(101)).keyboard_labels==()
         expected_available=750 if scenario=='quote' else 1000
         assert f'Кредиты: {expected_available}' in (await panel(101))[1]
         assert (await app.svc.wallet(guest))['available']==expected_available

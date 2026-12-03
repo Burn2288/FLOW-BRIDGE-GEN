@@ -9,7 +9,7 @@ def labels(markup):
 def test_exact_tree_and_styles_fallback():
     nav = ReadNavigation()
     _, main = nav.render(101, Page('home'))
-    assert labels(main) == [['Открыть студию','Личный кабинет'],['Реферальная система'],['Тех. поддержка'],['Информация']]
+    assert labels(main) == [['Открыть студию','Личный кабинет'],['Рефералы'],['Поддержка'],['Информация'],['Приложение']]
     assert main.inline_keyboard[0][0].model_dump()['style'] == 'success'
     assert main.inline_keyboard[0][1].model_dump()['style'] == 'primary'
     _, studio = nav.render(101, Page('studio'))
@@ -47,39 +47,31 @@ def test_all_back_edges_and_reply_gate():
         _, markup = nav.render(101, Page(screen))
         if parent:
             assert nav.resolve(markup.inline_keyboard[-1][0].callback_data,101) == Page(parent)
-    assert [[b.text for b in row] for row in menu().keyboard] == [['Приложение']]
-    assert menu().is_persistent is True
-    assert menu().one_time_keyboard is False
-    admin = menu(admin_rates=True, miniapp_url='https://example.test/?token=forbidden')
-    assert [[b.text for b in row] for row in admin.keyboard] == [['Приложение','Админ панель']]
-    assert admin.is_persistent is True
-    assert all(b.web_app is None for row in admin.keyboard for b in row)
+    # Explicit owner Option B supersedes the frozen reply location.
+    assert menu().remove_keyboard is True
+    assert menu(admin_rates=True, miniapp_url='https://example.test/?token=forbidden').remove_keyboard is True
+    _, admin = nav.render(101, Page('home'), admin=True)
+    assert sum(map(len, admin.inline_keyboard)) == 7
+    assert [b.web_app.url for row in admin.inline_keyboard for b in row if b.web_app] == [
+        'https://flowgen.jcmir.ru/', 'https://admin.flowgen.jcmir.ru/']
+    assert all(not b.callback_data for row in admin.inline_keyboard for b in row if b.web_app)
 
 
-async def test_reply_authority_is_fresh_and_fail_closed(monkeypatch):
-    import sys
-    from types import SimpleNamespace
-    from elevenbot.telegram import TelegramApp
-    current = [True]
-    async def is_admin_telegram(pool, identity):
-        assert identity == 101
-        if current[0] is None:
-            raise RuntimeError('fixture authority offline')
-        return current[0]
-    monkeypatch.setitem(sys.modules,'elevenbot.admin_authority',SimpleNamespace(is_admin_telegram=is_admin_telegram))
-    app = object.__new__(TelegramApp)
-    app.pool = object()
-    assert len((await app.reply_menu(101)).keyboard[0]) == 2
-    current[0] = False  # revoked role, existing transport instance
-    markup = await app.reply_menu(101)
-    assert [[b.text for b in row] for row in markup.keyboard] == [['Приложение']]
-    assert markup.is_persistent is True
-    assert all(b.web_app is None for row in markup.keyboard for b in row)
-    current[0] = None
-    markup = await app.reply_menu(101)
-    assert [[b.text for b in row] for row in markup.keyboard] == [['Приложение']]
-    assert markup.is_persistent is True
-    assert all(b.web_app is None for row in markup.keyboard for b in row)
+async def test_inline_authority_is_fresh_and_fail_closed(monkeypatch):
+    from unittest.mock import AsyncMock
+    from test_ui import app
+    application, _ = app()
+    application.pool = object()
+    authority = AsyncMock(return_value=True)
+    monkeypatch.setattr('elevenbot.admin_authority.is_admin_telegram', authority)
+    assert sum(map(len, (await application.main_menu(101)).inline_keyboard)) == 7
+    authority.return_value = False
+    assert sum(map(len, (await application.main_menu(101)).inline_keyboard)) == 6
+    authority.side_effect = OSError('fixture authority offline')
+    markup = await application.main_menu(101)
+    assert sum(map(len, markup.inline_keyboard)) == 6
+    assert markup.inline_keyboard[-1][0].web_app.url == 'https://flowgen.jcmir.ru/'
+    assert authority.await_count == 3
 
 
 async def test_transport_retries_only_explicit_style_rejection_with_same_handles():
@@ -170,32 +162,50 @@ def test_back_restores_server_owned_parent_page_and_cursor():
     assert len(nav.origins[101]) <= len(SCREENS)
 
 
-async def test_persistent_reply_buttons_keep_launch_gate(monkeypatch):
+async def test_old_reply_text_and_miniapp_command_open_single_inline_menu(monkeypatch):
     from unittest.mock import AsyncMock
     from test_ui import app, event
-    from elevenbot.telegram_navigation import LAUNCH_GATE
     application, bot = app()
     application.svc.accepted = True
     monkeypatch.setattr('elevenbot.admission.is_admitted', AsyncMock(return_value=True))
     application.intercept_admin_update = AsyncMock(return_value=False)
-    for label in ('Приложение', 'Админ панель'):
+    for label in ('Приложение', 'Админ панель', '/miniapp'):
         await application.handle(event(text=label))
-        assert bot.sent[-1][0] == LAUNCH_GATE
-        assert (await application.reply_menu(100)).is_persistent is True
+        assert bot.sent[-1][0] == 'Добро пожаловать!\nВыберите раздел.'
+        assert sum(map(len, bot.sent[-1][1].inline_keyboard)) == 6
+        assert (await application.reply_menu(100)).remove_keyboard
 
 
-async def test_previous_keyboard_revision_is_resent_once_with_persistence():
+async def test_previous_keyboard_revision_is_removed_once():
     from dataclasses import replace
     from test_ui import app
-    from elevenbot.telegram import KEYBOARD_REVISION, keyboard_signature
+    from elevenbot.telegram import KEYBOARD_REVISION
     application, bot = app()
-    markup = await application.reply_menu(100)
     state = await application.navigation.read(100)
     await application.navigation.save(100, replace(
-        state, keyboard_revision=2, keyboard_labels=keyboard_signature(markup)))
+        state, keyboard_revision=3, keyboard_labels=('Приложение', 'Админ панель')))
     await application.refresh_balance_keyboard(100)
     assert len(bot.sent) == 1
-    assert bot.sent[0][1].is_persistent is True
+    assert bot.sent[0][1].remove_keyboard is True
     assert (await application.navigation.read(100)).keyboard_revision == KEYBOARD_REVISION
+    assert (await application.navigation.read(100)).keyboard_labels == ()
     await application.refresh_balance_keyboard(100)
-    assert len(bot.sent) == 1  # unchanged interactions do not spam keyboard messages
+    assert len(bot.sent) == 1
+
+
+async def test_role_change_refreshes_main_on_next_private_interaction(monkeypatch):
+    from unittest.mock import AsyncMock
+    from test_ui import app, event
+    application, bot = app()
+    application.svc.accepted = True
+    authority = AsyncMock(return_value=True)
+    monkeypatch.setattr(application, 'current_menu_admin', authority)
+    monkeypatch.setattr('elevenbot.admission.is_admitted', AsyncMock(return_value=True))
+    await application.handle(event('/menu'))
+    assert sum(map(len, bot.sent[-1][1].inline_keyboard)) == 7
+    authority.return_value = False
+    await application.handle(event('/cancel'))
+    assert sum(map(len, bot.sent[-1][1].inline_keyboard)) == 6
+    authority.return_value = True
+    await application.handle(event('/cancel'))
+    assert sum(map(len, bot.sent[-1][1].inline_keyboard)) == 7

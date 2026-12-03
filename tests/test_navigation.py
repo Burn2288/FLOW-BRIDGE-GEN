@@ -43,7 +43,7 @@ class Transport(Bot):
         return SimpleNamespace(message_id=self.next_id)
 
     async def send_message(self,chat,text,reply_markup=None):
-        kind='keyboard' if hasattr(reply_markup,'keyboard') else 'text'
+        kind='keyboard' if hasattr(reply_markup,'remove_keyboard') else 'text'
         return await self.send(kind,text,reply_markup)
 
     async def send_photo(self,chat,photo,*,caption,reply_markup):
@@ -95,10 +95,12 @@ async def test_one_navigation_panel_across_modes_and_restart(env,tmp_path):
         assert state.active_id in panels
         markup=bot.messages[state.active_id][2]
         labels=[button.text for row in markup.inline_keyboard for button in row]
-        # DB owner rights are independent of the retired password challenge.
-        assert 'Админ панель' in state.keyboard_labels
-        assert 'Приложение' in state.keyboard_labels
-        assert RUBLE_MENU not in state.keyboard_labels
+        # Owner Option B: DB role controls the main inline entry only.
+        assert state.keyboard_labels == ()  # owner Option B removes reply UI
+        assert (await app.reply_menu(100)).remove_keyboard
+        main = bot.messages[state.panel_ids['r1']][2]
+        assert sum(map(len, main.inline_keyboard)) == 7
+        assert main.inline_keyboard[-1][0].web_app.url == 'https://admin.flowgen.jcmir.ru/'
         return state
 
     async def replace_panel(text=None,callback=None,*,admin=False):
@@ -219,15 +221,13 @@ async def exercise_fresh_aggregators(pool,cfg,admin):
     start=len(bot.events)
     await send(5,'/start')
     state=await app.navigation.read(100)
-    assert bot.events[start:].count(('send','keyboard'))==1
+    assert bot.events[start:].count(('send','keyboard'))==0  # removal already delivered
     assert bot.messages[state.keyboard_id][1]=='Главное меню'
     assert bot.messages[await app.svc.welcome_message(100)][2] is None
     await app.navigation.save(100,replace(state,keyboard_revision=0))
     previous=await open_and_check(4,'/aggregators')
-    keyboard=bot.messages[previous[1]][2]
-    assert keyboard.resize_keyboard is True
-    assert keyboard.is_persistent is True
-    assert keyboard.one_time_keyboard is False
+    keyboard=bot.messages[(await app.navigation.read(100)).keyboard_id][2]
+    assert keyboard.remove_keyboard is True
     welcome=await app.svc.welcome_message(100)
     previous=await open_and_check(6,'/aggregators',previous)
     assert previous[0]>welcome
@@ -310,7 +310,7 @@ async def exercise_reply_keyboard(pool,cfg,user,admin,populated):
     async def panel():
         state=await app.navigation.read(100)
         assert {i for i,(_,_,markup) in bot.messages.items() if hasattr(markup,'inline_keyboard')}=={message_id for key,message_id in state.panel_ids.items() if key!='main_hint'}
-        assert state.keyboard_id in bot.messages or any(hasattr(markup,'keyboard') for _,_,markup in bot.messages.values())
+        assert state.keyboard_id in bot.messages or any(hasattr(markup,'remove_keyboard') for _,_,markup in bot.messages.values())
         screen=bot.messages[state.active_id]
         return screen[1],{button.text:button.callback_data for row in screen[2].inline_keyboard for button in row}
 
@@ -326,7 +326,7 @@ async def exercise_reply_keyboard(pool,cfg,user,admin,populated):
     assert 'Тарифы моделей' in chooser[1]
     assert 'CLODEX' in chooser[1]
     assert 'AnyModel' in chooser[1]
-    assert 'Приложение' in (await app.navigation.read(100)).keyboard_labels
+    assert (await app.navigation.read(100)).keyboard_labels == ()
     assert RUBLE_MENU not in (await app.navigation.read(100)).keyboard_labels
 
     old_panel=(await app.navigation.read(100)).active_id

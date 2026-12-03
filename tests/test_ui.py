@@ -123,7 +123,7 @@ async def test_welcome_consent_start_and_menu():
     assert photo.data==telegram.WELCOME_BANNER.read_bytes()
     assert caption==telegram.WELCOME_TEXT
     assert '🎵 Создавай музыку' in caption
-    assert [[button.text for button in row] for row in keyboard.keyboard]==[['Приложение']]
+    assert keyboard.remove_keyboard is True
 
     for label in MENU:
         await a.handle(event(label))
@@ -142,7 +142,7 @@ async def test_welcome_consent_start_and_menu():
 
 
 @pytest.mark.parametrize('missing',[True,False])
-async def test_welcome_fallback_retains_user_keyboard(monkeypatch,tmp_path,missing):
+async def test_welcome_fallback_removes_reply_keyboard(monkeypatch,tmp_path,missing):
     a,b=app()
     await a.svc.accept(a.svc.u)
     if missing:
@@ -153,7 +153,7 @@ async def test_welcome_fallback_retains_user_keyboard(monkeypatch,tmp_path,missi
     await a.handle(event('/start'))
     text,keyboard=next((text,markup) for text,markup in b.sent if text==telegram.WELCOME_TEXT)
     assert text==telegram.WELCOME_TEXT
-    assert [[button.text for button in row] for row in keyboard.keyboard]==[['Приложение']]
+    assert keyboard.remove_keyboard is True
     welcome=a.svc.welcome
     await a.handle(event(telegram.OPEN_CATALOGUE))
     assert b.sent[-1][1].inline_keyboard[-1][0].callback_data=='home'
@@ -196,10 +196,12 @@ async def test_admin_balance_keyboard_uses_current_wallet_and_opens_stale_labels
     app=TelegramApp(pool,cfg,bot)
 
     def check_keyboard(markup,balance):
-        if not hasattr(markup,'keyboard'):
-            markup=next(value for _,value in reversed(bot.sent) if hasattr(value,'keyboard'))
-        assert [[button.text for button in row] for row in markup.keyboard]==[['Приложение','Админ панель']]
-
+        # Wallet refresh keeps residual reply UI removed; main inline entries
+        # are independent of changing balances (owner Option B).
+        assert not any(hasattr(value, 'keyboard') for _,value in bot.sent)
+        assert any([b.text for row in value.inline_keyboard for b in row if b.web_app] ==
+                   ['Приложение', 'Админ панель'] for _,value in bot.sent
+                   if hasattr(value, 'inline_keyboard'))
     await app.handle(event('/start'))
     assert bot.photos[-1][2] is None
     check_keyboard(bot.sent[-1][1],'💳 0 токенов')
@@ -224,7 +226,7 @@ async def test_admin_balance_keyboard_uses_current_wallet_and_opens_stale_labels
     await pool.execute('DELETE FROM task_ruble_equivalent')
     await app.handle(event(MENU[0]))
     check_keyboard(bot.sent[-2][1],'💳 1\u202f750 токенов')
-    # Balance changes no longer replace the fixed one/two-button reply layout.
+    # Balance changes do not replace the inline launch menu or re-send removal.
     assert (await app.navigation.read(100)).keyboard_id == first_refresh
     restarted=TelegramApp(pool,cfg,bot)
     check_keyboard(await restarted.reply_menu(100), None)
@@ -245,9 +247,9 @@ async def test_aggregators_animation_navigation(monkeypatch,rejected):
         b.send_animation=AsyncMock(side_effect=error)
     await a.handle(event('/start'))
     assert b.photos[-1][2] is None
-    keyboard=next(markup for _,markup in reversed(b.sent) if hasattr(markup,'keyboard'))
+    keyboard=next(markup for _,markup in reversed(b.sent) if hasattr(markup,'remove_keyboard'))
     await a.handle(event(MENU[0]))
-    assert [[button.text for button in row] for row in keyboard.keyboard]==[['Приложение']]
+    assert keyboard.remove_keyboard is True
     first=(await a.navigation.read(100)).active_id
     text,markup=b.sent[-1]
     assert text.startswith('DarkFlow | Gen\nВыберите агрегатор')
@@ -346,8 +348,8 @@ async def test_image_delivery_survives_menu_failure(monkeypatch, failed_screen):
     assert bot.send_photo.await_args.args[1].data == MOCK_IMAGE
 
 def test_menu_core_and_discovery():
-    assert [[b.text for b in row] for row in menu().keyboard] == [['Приложение']]
-    assert [[b.text for b in row] for row in menu(admin_rates=True).keyboard] == [['Приложение','Админ панель']]
+    assert menu().remove_keyboard is True
+    assert menu(admin_rates=True).remove_keyboard is True
 
 
 async def test_current_db_admin_telegram_context_owner_admin_revoke_and_no_password_grant(env):
@@ -374,13 +376,13 @@ async def test_current_db_admin_telegram_context_owner_admin_revoke_and_no_passw
         await send(actor)
         assert 'Тарифы моделей' in [b.text for row in bot.sent[-1][1].inline_keyboard for b in row]
         assert not application.has_admin_session(actor)  # request-local context cleared
-        assert len((await application.reply_menu(actor)).keyboard[0])==2
+        assert sum(map(len,(await application.main_menu(actor)).inline_keyboard))==7
     async with pool.acquire() as conn:
         await mutate_admin(conn,actor=owner,telegram_id=101,enabled=False,expected_revision=1,
                            operation_id=uuid.uuid4(),reason='synthetic immediate revoke')
     await send(101)
     assert 'Тарифы моделей' not in [b.text for row in bot.sent[-1][1].inline_keyboard for b in row]
-    assert len((await application.reply_menu(101)).keyboard[0])==1
+    assert sum(map(len,(await application.main_menu(101)).inline_keyboard))==6
     application.admin_access.sessions[101]=(float('inf'),'fixture-retired')
     previous=len(bot.sent)
     await send(101,'agmanage:clodex')  # old privileged callback after revoke

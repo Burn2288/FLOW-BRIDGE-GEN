@@ -38,8 +38,8 @@ class TelegramTransport(Bot):
         self.answers.append((args, kwargs))
 
 
-def reply_labels(markup):
-    return [[button.text for button in row] for row in markup.keyboard]
+def launch_labels(markup):
+    return [[button.text for row in markup.inline_keyboard for button in row if button.web_app]]
 
 
 def inline_routes(markup):
@@ -140,7 +140,7 @@ async def test_pending_revoke_before_first_telegram_login_never_grants_admin(
         assert await current_capabilities(pool, user) is None
         assert not await is_admin_telegram(pool, 202)
         assert not await pool.fetchval("SELECT EXISTS(SELECT 1 FROM http_admin_role_events WHERE subject_id=$1 AND role='ADMIN')", user)
-        assert reply_labels(await app.reply_menu(202)) == [['Приложение']]
+        assert launch_labels(await app.main_menu(202)) == [['Приложение']]
         await app.handle(event(92002, '/aggregators', chat=202))
         assert 'Тарифы моделей' not in inline_routes(bot.sent[-1][1])
         assert '📣 Рассылки' not in inline_routes(bot.sent[-1][1])
@@ -172,7 +172,7 @@ async def test_http_revoke_invalidates_existing_telegram_controls_and_admin_sess
         routes = inline_routes(bot.sent[-1][1])
         old_callback = routes['Тарифы моделей']
         old_message = (await app.navigation.read(201)).active_id
-        assert reply_labels(await app.reply_menu(201)) == [['Приложение', 'Админ панель']]
+        assert launch_labels(await app.main_menu(201)) == [['Приложение', 'Админ панель']]
         async with TestClient(TestServer(create_app(pool, cfg, view=app))) as client:
             owner_session = await admin_login(client, cfg, 100)
             member_session = await admin_login(client, cfg, 201)
@@ -190,9 +190,9 @@ async def test_http_revoke_invalidates_existing_telegram_controls_and_admin_sess
             await app.handle(event(92102, callback=old_callback, chat=201, source_message_id=old_message))
             assert len(bot.sent) == count
             assert bot.answers[-1][1]['text'] == 'Войдите через /admin.'
-            assert reply_labels(await app.reply_menu(201)) == [['Приложение']]
+            assert launch_labels(await app.main_menu(201)) == [['Приложение']]
             await app.refresh_balance_keyboard(201)
-            assert (await app.navigation.read(201)).keyboard_labels == ('Приложение',)
+            assert (await app.navigation.read(201)).keyboard_labels == ()
             await app.handle(event(92103, '/price_report', chat=201))
             assert bot.sent[-1][0] == 'Войдите через /admin.'
             assert not app.has_admin_session(201)
@@ -203,7 +203,7 @@ async def test_http_revoke_invalidates_existing_telegram_controls_and_admin_sess
                 await import_pilots(conn, actor=owner, telegram_ids=[201, 202],
                                     approval='synthetic correction Telegram admission')
             restarted = TelegramApp(pool, cfg, bot)
-            assert reply_labels(await restarted.reply_menu(201)) == [['Приложение']]
+            assert launch_labels(await restarted.main_menu(201)) == [['Приложение']]
             await restarted.handle(event(92104, callback=old_callback, chat=201, source_message_id=old_message))
             assert bot.answers[-1][1]['text'] == 'Войдите через /admin.'
             assert (await client.get('/api/v1/admin/admins', headers=member_session)).status == 403
@@ -233,7 +233,7 @@ async def test_telegram_authority_lookup_outage_denies_cached_controls(uninitial
             raise OSError('synthetic authority lookup outage')
         from elevenbot import admin_authority
         monkeypatch.setattr(admin_authority, 'is_admin_telegram', unavailable)
-        assert reply_labels(await app.reply_menu(201)) == [['Приложение']]
+        assert launch_labels(await app.main_menu(201)) == [['Приложение']]
         count = len(bot.sent)
         await app.handle(event(92202, callback=old_callback, chat=201, source_message_id=old_message))
         assert len(bot.sent) == count
@@ -242,3 +242,46 @@ async def test_telegram_authority_lookup_outage_denies_cached_controls(uninitial
         assert await preserved_data(pool, data_owner) == before
     finally:
         await app.topups.client.close()
+
+
+async def test_inline_home_refreshes_real_role_and_restart_preserves_legacy_card(uninitialized_env, tmp_path, monkeypatch):
+    pool, cfg, _, owner, member, data_owner, _, _ = await setup_access(
+        uninitialized_env, tmp_path, active_admin=True)
+    before = await preserved_data(pool, data_owner)
+    bot = TelegramTransport()
+    app = TelegramApp(pool, cfg, bot)
+    restarted = None
+    try:
+        await app.handle(event(93001, '/aggregators', chat=201))
+        legacy = (await app.navigation.read(201)).active_id
+        await app.handle(event(93002, '/menu', chat=201))
+        assert launch_labels(bot.sent[-1][1]) == [['Приложение', 'Админ панель']]
+        async with pool.acquire() as conn:
+            await mutate_admin(conn, actor=owner, telegram_id=201, enabled=False,
+                expected_revision=0, operation_id=uuid4(), reason='synthetic inline revoke')
+        await app.handle(event(93003, '/cancel', chat=201))
+        assert launch_labels(bot.sent[-1][1]) == [['Приложение']]
+        assert legacy in (await app.navigation.read(201)).panel_ids.values()
+        assert legacy not in bot.deleted
+        restarted = TelegramApp(pool, cfg, bot)
+        await restarted.handle(event(93004, '/cancel', chat=201))
+        assert launch_labels(bot.sent[-1][1]) == [['Приложение']]
+        async with pool.acquire() as conn:
+            await mutate_admin(conn, actor=owner, telegram_id=201, enabled=True,
+                expected_revision=1, operation_id=uuid4(), reason='synthetic inline regrant')
+        await restarted.handle(event(93005, '/cancel', chat=201))
+        assert launch_labels(bot.sent[-1][1]) == [['Приложение', 'Админ панель']]
+        from elevenbot import admin_authority
+        async def offline(*args):
+            raise OSError('synthetic role lookup unavailable')
+        monkeypatch.setattr(admin_authority, 'is_admin_telegram', offline)
+        await restarted.handle(event(93006, '/cancel', chat=201))
+        assert launch_labels(bot.sent[-1][1]) == [['Приложение']]
+        assert not app.has_admin_session(201)
+        assert not restarted.has_admin_session(201)
+        assert not any(hasattr(markup, 'keyboard') for _, markup in bot.sent)
+        assert await preserved_data(pool, data_owner) == before
+    finally:
+        await app.topups.client.close()
+        if restarted:
+            await restarted.topups.client.close()
