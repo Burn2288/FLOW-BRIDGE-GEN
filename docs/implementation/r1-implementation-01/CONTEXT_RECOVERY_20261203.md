@@ -7,7 +7,7 @@
 Рабочая готовность восстановлена: локальная среда, GitHub, пять существующих
 облачных потоков и test VDS доступны. Текущий инженерный этап остаётся
 R1-IMPLEMENTATION-01-NATIVE-CLOSURE, продуктовый статус
-PARTIAL_WITH_NATIVE_TOOL_GATE. READY_FOR_R1_IMPLEMENTATION_01_FINAL_AUDIT
+PARTIAL_WITH_NATIVE_LAUNCH_GATE. READY_FOR_R1_IMPLEMENTATION_01_FINAL_AUDIT
 не присвоен. Code22/25, strict isolated10/25, native0/12 сохранены.
 
 Прочитаны AGENTS.md/CONTRIBUTING.md, общий и frozen R1 Roadmap, execution
@@ -94,6 +94,19 @@ BotFather/account изменения в этой волне не выполня�
 
 ## LX01–LX12
 
+После первоначального восстановления выполнены реальные native controls на
+Telegram Desktop7.4.7.0, SDK9.6. Главное окно принимает ввод; прежний tool gate
+снят в этой сессии. Reply-user11:01:17.540327Z и reply-admin11:02:02.385811Z
+открыли исследовательский observer с MISSING_SIGNED_INIT_DATA/no session.
+Контрольные inline user11:02:27.615858Z и admin11:02:48.842413Z открыли штатные
+оболочки с видимым connected статусом; whitelist server events подтвердили
+создание scope user/admin sessions A, standard signature/replay checks и current
+protected authority. Это owner-only inline controls, не продуктовый reply PASS.
+[Обезличенные события и UI-наблюдения](vds/evidence/native-closure/native-controls-20261203.json).
+Отдельный read-only getMe подтвердил binding и has_main_web_app=false;
+named apps не исследованы. Ранее найденные события09:03/09:07Z не приписываются
+этому chief без наблюдения клиента и не использованы для повышения приёмки.
+
 Все12 остаются NOT_RUN/не приняты. Inline signed A proof из прежней сессии
 не создавал session и не превращается в PASS продуктового входа.
 
@@ -137,6 +150,8 @@ sha256:5abada18110aec8d9d5db2fabb24c91f06877c3e9c3d403a5f2dca4ed3b251ec
 и опубликованные runtime HEAD/TREE. Новое сравнение176 файлов/85 таблиц не
 выполнялось: эта сохранность остаётся историческим evidence cutover271fbfb.
 Новых deploy, миграций, bootstrap, grants/revoke или финансовых операций нет.
+Последующие owner-only native controls создали две штатные scoped sessions;
+записи пользователей, ролей и финансовые данные не изменялись этими controls.
 
 ## Ограничения инструментов
 
@@ -148,7 +163,8 @@ sha256:5abada18110aec8d9d5db2fabb24c91f06877c3e9c3d403a5f2dca4ed3b251ec
 Computer Use видит существующий Telegram Desktop. Первый screenshot был
 окклюдирован foreground приложением; после activate_window захвачено реальное
 главное окно test bot с исследовательскими и reply controls. Capture доступен,
-ввод не проверен. Не заявляется новое native действие/создание session.
+На исходном checkpoint ввод ещё не был проверен; последующий раздел LX выше
+фиксирует восстановленный input и реально наблюдённые контрольные sessions.
 Снимки и персональные UI тексты в Git не публикуются.
 
 Локальный WindowsApps python alias не запускается; существующий

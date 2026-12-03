@@ -1,7 +1,7 @@
 {
   "batch_id": "R1-IMPLEMENTATION-01",
   "phase": "NATIVE_CLOSURE",
-  "status": "PARTIAL_WITH_NATIVE_TOOL_GATE",
+  "status": "PARTIAL_WITH_NATIVE_LAUNCH_GATE",
   "active_completion_level": "FUNCTIONAL_TEST",
   "implementation_authorized": true,
   "launch_experiment_authorized": true,
@@ -630,7 +630,7 @@
   "native_closure": {
     "authorization": "sources/OWNER_NATIVE_CLOSURE_ORDER.md",
     "organization": "one local chief + five existing cloud Stream 1-5; no subagents",
-    "status": "PARTIAL_WITH_NATIVE_TOOL_GATE",
+    "status": "PARTIAL_WITH_NATIVE_LAUNCH_GATE",
     "report": "vds/NATIVE_CLOSURE_REPORT.md",
     "native_acceptance_promoted": false,
     "deployed_head": "271fbfbc6fb312fac245b3fd4c859096b86cd0c2",
@@ -646,7 +646,7 @@
     "main_miniapp_configured": false,
     "ci": "271fbfb 102/102 checks PASS; 45/45 push workflows PASS",
     "native_control": "A inline-admin signed proof/current authority/protected owner PASS; observer creates no session",
-    "main_window_input": "NOT_RETESTED; main-window capture recovered after activation on2026-12-03; previous geometry failure is historical",
+    "main_window_input": "PASS_ACTUAL_RESEARCH_REPLY_AND_INLINE_CONTROLS_2026_12_03",
     "ready_for_final_audit": false,
     "context_recovery": {
       "date": "2026-12-03",
@@ -668,7 +668,9 @@
       },
       "vds_health_observed_at": "2026-12-03T10:55:37Z",
       "vds_health": "bot/worker/db healthy; backend running; restarts/error counters 0; owner five capabilities; admins 1/pilots 0; four financial diagnostics 0",
-      "telegram_main_window": "Capture succeeds after activation; input not tested; no native acceptance promoted"
+      "telegram_main_window": "Capture and input PASS; reply user/admin observer missing signed initData; inline controls create actual standard user/admin A sessions; no native acceptance promoted",
+      "native_control_evidence": "vds/evidence/native-closure/native-controls-20261203.json",
+      "main_miniapp_configured": false
     }
   }
 }

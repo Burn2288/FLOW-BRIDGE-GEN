@@ -2,6 +2,18 @@
 
 ## Context recovery — 2026-12-03
 
+Subsequent native controls in the same session establish working main-window
+input. Research reply-user/admin controls on Desktop7.4.7.0/SDK9.6 produced
+missing signed initData at11:01:17Z/11:02:02Z. Existing inline panel controls
+then opened connected standard user/admin shells at11:02:27Z/11:02:48Z;
+matching whitelist server events confirm scoped A sessions, signature/replay
+checks and current protected authority. Main Mini App remains unconfigured by
+fresh read-only getMe. See [safe evidence](evidence/native-closure/native-controls-20261203.json).
+Current status is PARTIAL_WITH_NATIVE_LAUNCH_GATE: tool operation recovered,
+product signed reply launch/LX07/multi-user acceptance still incomplete.
+All25 child statuses and native0/12 acceptance remain unchanged.
+Earlier tool/session limitations below describe their respective checkpoints.
+
 The subsequent owner order enables one local chief and five existing cloud streams,
 with no subagents. All five streams received separate read-only assignments and
 returned completed reports on exact candidate1968944. Earlier single-executor

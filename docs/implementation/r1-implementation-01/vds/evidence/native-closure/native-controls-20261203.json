@@ -1,0 +1,88 @@
+{
+  "classification": "NATIVE_DESKTOP_UI_OBSERVED_PLUS_WHITELIST_SERVER_EVENTS",
+  "runtime_head": "271fbfbc6fb312fac245b3fd4c859096b86cd0c2",
+  "runtime_tree": "8fd82be40a9de7651467cc097ddaebb1f2ad0270",
+  "observations": [
+    {
+      "case": "reply-user",
+      "ui": "Agent clicked existing research reply control; real Mini App displayed missing initData, no session.",
+      "probe_id": "d15d0686976601b8160bd6f3"
+    },
+    {
+      "case": "reply-admin",
+      "ui": "Agent clicked existing research reply control; real Mini App displayed missing initData, no session.",
+      "probe_id": "076cbcf620cf08808038a607"
+    },
+    {
+      "case": "inline-user-control",
+      "ui": "Agent clicked existing panel user inline control; standard user shell displayed connected."
+    },
+    {
+      "case": "inline-admin-control",
+      "ui": "Agent clicked existing panel admin inline control; standard admin shell displayed connected administrative session."
+    }
+  ],
+  "events": [
+    {
+      "event": "native_launch_probe",
+      "probe_id": "d15d0686976601b8160bd6f3",
+      "observed_at": "2026-12-03T11:01:17.540327+00:00",
+      "case": "reply-user",
+      "scope": "user",
+      "origin": "https://flowgen.jcmir.ru",
+      "platform_reported": "tdesktop",
+      "sdk_version_reported": "9.6",
+      "init_data_present": false,
+      "signature_valid": false,
+      "approved_owner_verified": false,
+      "current_admin": false,
+      "protected_owner": false,
+      "session_created": false,
+      "client_fields_are_untrusted": true,
+      "native_observation_required": true,
+      "result": "MISSING_SIGNED_INIT_DATA"
+    },
+    {
+      "event": "native_launch_probe",
+      "probe_id": "076cbcf620cf08808038a607",
+      "observed_at": "2026-12-03T11:02:02.385811+00:00",
+      "case": "reply-admin",
+      "scope": "admin",
+      "origin": "https://admin.flowgen.jcmir.ru",
+      "platform_reported": "tdesktop",
+      "sdk_version_reported": "9.6",
+      "init_data_present": false,
+      "signature_valid": false,
+      "approved_owner_verified": false,
+      "current_admin": false,
+      "protected_owner": false,
+      "session_created": false,
+      "client_fields_are_untrusted": true,
+      "native_observation_required": true,
+      "result": "MISSING_SIGNED_INIT_DATA"
+    },
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T11:02:27.615858+00:00",
+      "scope": "user",
+      "origin": "https://flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    },
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T11:02:48.842413+00:00",
+      "scope": "admin",
+      "origin": "https://admin.flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    }
+  ],
+  "limitations": "Owner A only; control launches are inline, not persistent reply product launch. No LX acceptance promoted; no other actor or role mutation; private screenshots/proofs/IDs not published."
+}
