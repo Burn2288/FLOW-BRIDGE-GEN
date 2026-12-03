@@ -301,7 +301,9 @@ class TelegramApp:
                         data=await asyncio.to_thread(animation.read_bytes)
                         message=await self.bot.send_animation(chat,BufferedInputFile(data,filename=animation.name),
                                                               caption=text,reply_markup=markup)
-                    except (OSError,TelegramBadRequest):
+                    except (OSError,TelegramBadRequest) as error:
+                        if isinstance(error,TelegramBadRequest) and style_unsupported(error):
+                            raise
                         if not fresh_panel and await self.edit_panel(chat,state,text,markup,None):
                             return
                 if message is None:
@@ -1514,14 +1516,15 @@ class TelegramApp:
             await self.r1_read_error(ext, page)
             return
         text, markup = self.read_navigation.render(ext, page)
+        animation = AGGREGATORS_ANIMATION if page.screen == 'home' else None
         try:
-            await self.catalogue_screen(ext, text, markup)
+            await self.catalogue_screen(ext, text, markup, animation=animation)
         except TelegramBadRequest as error:
             # This read-only render may be retried only after an explicit schema
             # rejection. Network/unknown errors and mutations are never retried.
             if not style_unsupported(error):
                 raise
-            await self.catalogue_screen(ext, text, unstyled(markup))
+            await self.catalogue_screen(ext, text, unstyled(markup), animation=animation)
 
     def provider_title(self,ext,key):
         titles={'clodex':'Clodex' if self.pool is None else 'CLODEX','anymodel':'AnyModel',**self.providers.interactive}
