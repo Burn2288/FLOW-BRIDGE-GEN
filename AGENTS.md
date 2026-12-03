@@ -1,5 +1,12 @@
 # Работа над Flow-Bridge-Gen в Codex
 
+## R1-FUNCTIONAL-CLOSURE-WAVE04 — действующая разработка
+
+- [Распоряжение](docs/implementation/r1-implementation-01/sources/OWNER_FUNCTIONAL_CLOSURE_WAVE04.md): предыдущий scope audit PASS; возобновить только конкретные roster UI, Telegram animation и Mini App UX исправления FUNCTIONAL_TEST. Предыдущий аналитический stop снят этим решением.
+- S2 готовит штатные Telegram launch варианты/минимальное продуктовое решение, не новый enrollment и не повтор блокированного EC03/EC06 review. Блокер одного потока не останавливает остальные. S1 owns roster backend/admin UI; chief сериализует subtitle и register. Не более пяти существующих потоков; old1 read-only, подагенты/новые AI sessions/DeepSeek запрещены.
+- Разрешена необходимая квалификация изменений на выделенном test VDS по постоянным полномочиям. Непринятый auth protocol не развёртывать; frozen/main/merge/следующий пакет/платные/финансовые/массовые операции запрещены. Исследовательский expiry не продлевать, принятые инфраструктурные работы не повторять.
+- Сохранить25 IDs/27dependencies и achieved_level=null до двух независимых аудитов и main merge. Native/strict не повышать без evidence. Публикация через существующий PR119; итог READY_FOR_WAVE04_FUNCTIONAL_AUDIT либо PARTIAL_WITH_LAUNCH_BLOCKER, затем stop до решения аудитора.
+
 ## R1-FUNCTIONAL-SCOPE-REALIGNMENT-01 — действующее аналитическое задание
 
 - [Распоряжение Главного аудитора](docs/implementation/r1-implementation-01/sources/OWNER_FUNCTIONAL_SCOPE_REALIGNMENT_01.md): сверить все25 дочерних задач и27 зависимостей с исходными frozen требованиями; определить минимальный FUNCTIONAL_TEST scope и остаточный план без снижения обязательных критериев.
