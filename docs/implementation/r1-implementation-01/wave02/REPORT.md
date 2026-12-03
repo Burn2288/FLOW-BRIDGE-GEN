@@ -1,20 +1,21 @@
-# SWARM EXECUTION WAVE 02 — integrated engineering checkpoint
+# SWARM EXECUTION WAVE02 — integrated engineering report
 
 `[Burn2288 #8 | MASTER #25 | AD-02] — R1 native closure — FUNCTIONAL_TEST`.
 
 ## 1. Status and authority
 
-WAVE02 delivered concrete application/test changes from all five existing cloud
-streams, each on an isolated branch with verified publication. Subagents0, new
-chats0. [Owner order](../sources/OWNER_SWARM_WAVE02_ORDER.md) follows the accepted
-context-recovery checkpoint98a2f24; acceptance of recovery is not product acceptance.
+WAVE02 completed the authorized implementation and available A/Desktop research
+scope using one local chief and five existing cloud streams. S1–S5 assigned work:
+100% each; active cloud assignments0/5, subagents0, new chats0. The
+[owner order](../sources/OWNER_SWARM_WAVE02_ORDER.md) follows accepted context
+recovery98a2f24; recovery acceptance is not product acceptance.
 
-This file is the integration/pre-CI snapshot. The single
-[final checkpoint receipt](https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7377185094)
-records the resulting exact candidate/runtime/evidence SHA/TREE, final CI and any
-subsequent test-VDS operations. Pending operations below are not claimed as done.
-Current product state remains PARTIAL_WITH_NATIVE_LAUNCH_GATE;
-code22/25, strict isolated10/25, native0/12. Final-audit readiness is not assigned.
+Status remains PARTIAL_WITH_NATIVE_LAUNCH_GATE; code22/25, strict isolated10/25,
+native0/12. NOT_READY_FOR_R1_IMPLEMENTATION_01_FINAL_AUDIT. The exact final
+evidence HEAD/TREE and its completed CI are recorded in the single
+[final receipt](https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7377185094).
+This integrated report supersedes the earlier pre-CI snapshot. Native observations
+below are limited to actual performed cases; no full LX acceptance is promoted.
 
 ## 2. Implemented scope
 
@@ -22,16 +23,22 @@ code22/25, strict isolated10/25, native0/12. Final-audit readiness is not assign
   fields during canonical signature validation. Six malformed-input cases that
   previously returned201 now fail without consuming the valid proof.
 - Persistent reply keyboard, one-time revision2→3 refresh, existing current-role
-  labels and honest LAUNCH_GATE retained. No signed reply launch is claimed.
+  labels and honest LAUNCH_GATE retained. Product launch acceptance is not claimed.
 - Admin SDK Back cancels an open review and restores focus without a command;
   in-flight mutations remain guarded. Footer respects dynamic side safe areas.
 - Default-disabled expiring named-app transition helper and a one-attempt SDK page.
   It never authenticates, reads/forwards proof, creates a session or assigns rights.
   Chief wired registration; default configuration adds zero routes. No live flags
-  or assumed named links are supplied.
+  or assumed named links are supplied by default.
 - Added real-loopback HTTP/disposable-PG session/admin transition tests, browser
   regressions, safe read-only bot configuration preflight, qualification plan and
   a standalone evidence linter. The linter checks structure, never grants acceptance.
+
+Supplemental S4 cleanup loads the existing approved CSS under self-only style
+CSP and attempts source SDK close once after250ms following successful dispatch.
+It neither authenticates nor treats dispatch as target-open proof. Invalid/stale
+configuration, dispatch failure or absent SDK never schedule cleanup. Chief
+observed actual cleanup with target continuity on four real Desktop launches.
 
 ## 3. Five cloud streams and publication
 
@@ -55,16 +62,24 @@ The app's follow-up tool rejects messages while a destination turn is active wit
 `turn already active`; initial dispatch, read/wait and follow-up to idle S1 worked.
 The two rejected live clarifications were not claimed as delivered.
 
+Supplemental S4 branch work/burn2288/r1-wave02-s4-cleanup published
+87ba79c18a0e0e50ed92006cd8f01b9d5a9d051c, TREE
+61e228844622dd5a187281b998bb3a7fbcc620f6, parent exact75c0372. Chief reviewed its
+five-file scope and integrated as eafb0a6 with the same TREE. See
+[cleanup report](S4_BOOTSTRAP_CLEANUP.md). S3 additionally reran66 integrated
+HTTP/PG/session/navigation/API tests on exact75c0372:66 PASS,0 fail/skip,
+disposable schemas/container cleaned. Overlapping test totals are not additive.
+
 ## 4. Requirement boundaries
 
 | Requirement | Delivered evidence | Still open |
 |---|---|---|
-| R1-02 sessions | Ambiguous-input fixes; same-proof concurrency, onboarding/consent rollback, expiry/logout | Signed product reply launch, independent first-presenter binding/LX07, real C/D |
-| R1-03/04 authority | Accepted API06/API139 retained; independent ADMIN/pilot transition tests | Real B revoke, C exclusion, stale native controls/outage and data preservation |
-| R1-05 Telegram UX | Persistent keyboard and revision refresh; current authority/gate regressions | Full native actor/client coverage and signed one-click entry |
-| R1-07 shells | Review Back/focus and dynamic footer safe areas; both shells at five widths | Actual native review/client/safe-area coverage after qualified launch |
-| Launch preparation | Decision matrix, exact operator parameters and disabled bounded helper | Native validation of supplied named links, prompts/action count, target signed session and LX07 |
-| Evidence |25-task/LX12 plan, redacted result schema and promotion rejection tests | Independently reviewed runtime/native artifacts and package acceptance |
+| R1-02 sessions | Ambiguous-input fixes; real HTTP/PG concurrency, rollback, expiry/logout; A signed target sessions | First-use one-click, independent first-presenter binding/LX07, real C/D |
+| R1-03/04 authority | Accepted API06/API139 retained; independent ADMIN/pilot tests; actual protected A access | Real B revoke, C exclusion, stale native controls/outage and isolation |
+| R1-05 Telegram UX | Persistent reply keyboard; A research one-tap transition on Desktop, four final launches | Ordinary product launch gate remains; fresh-consent/mobile/multi-actor coverage |
+| R1-07 shells | Review Back/focus and dynamic safe areas; both shells at five widths; actual A read-only navigation on75c0372 | Native review/client/safe-area acceptance across required actors/clients |
+| Launch preparation | Real GEN/ADMIN links; bounded helper; actual source cleanup and connected targets | First-use prompt and LX07 trust/UX decision |
+| Evidence | All25-task/LX12 plan, redacted artifacts and structural checker | Independent same-candidate audit and full package acceptance |
 
 ## 5. All25 child tasks
 
@@ -110,123 +125,149 @@ resulting Git HEAD/TREE without a self-referencing hash inside this file.
 Frozen PR1187109847/feff76b and historical main2f57ef2/022df97 remain unchanged.
 Local maina889d83 is deliberately not advanced under the owner's no-main-change rule.
 
-## 7. Deployed runtime at this snapshot
+## 7. Deployed runtime
 
-Before any WAVE02 cutover, the existing runtime remains
-HEAD271fbfbc6fb312fac245b3fd4c859096b86cd0c2,
-TREE8fd82be40a9de7651467cc097ddaebb1f2ad0270. WAVE02 is not yet deployed at this
-pre-CI snapshot. Any later deployment must be separately recorded in the final
-receipt with image/source attestation, preservation and health results.
-Do not treat the five source branches or this documentation as runtime evidence.
+Final application runtime HEAD eafb0a60a17519a0b8867d1734a0b4fd34d057f7,
+TREE61e228844622dd5a187281b998bb3a7fbcc620f6;
+image sha256:6789cce843d063792fd52c079b0c91d7886a07b8f0ffaef72d4bc49d813dd4f6.
+Cutover observed2026-12-03T12:36:50Z. Private backup, all three writers fenced,
+zero other database client connections, migrations70→70 with no new migrations,
+actual runtime ACL PASS,85/85 tables equal across cutover. All182 source hashes
+match in each bot/worker/miniapp container; no source-code bind mounts.
+See [runtime receipt](evidence/runtime-eafb0a6.json).
+
+Prior WAVE02 runtime75c0372/cd0f100 was separately qualified and retained in
+[its receipt](evidence/runtime-75c0372.json). Historical271fbfb is not the current
+runtime. Final evidence-only commit is separate from application runtime: the final
+receipt records its SHA/TREE and verifies no application/migration/workflow delta.
 
 ## 8. Evidence revision
 
-Tracked WAVE02 artifacts belong to this report's Git revision. Source test reports
-identify their separate source commits above; chief's integrated checks are below.
-The final receipt provides exact evidence HEAD/TREE and separately labels subsequent
-live observations. No private UI screenshots, proofs, identities, tokens or config
-are committed. Existing untracked owner diagnostic is preserved and excluded.
+Tracked WAVE02 artifacts belong to this report's Git revision. The final receipt
+records its exact evidence HEAD/TREE after commit, avoiding self-referential hashes.
+CI, source-stream tests, anonymous real HTTPS checks, native UI observations and
+whitelist server events have separate classifications and revision references.
+No raw private UI screenshot, proof, identity, token or configuration is published.
+The pre-existing untracked owner diagnostic is preserved and excluded.
 
-## 9. CI and integrated local verification
+## 9. CI and integrated verification
 
-Historical98a2f24 CI102/102 is not transferred to the new candidate. Shared R1
-workflow now explicitly includes all new session/admin/helper/evidence/preflight
-Python tests and both new JavaScript suites. Chief integrated browser reruns:92 WAVE02 checks and153 existing shell assertions
-PASS on local Chrome with synthetic intercepted requests; artifacts stay outside Git.
-The first existing-shell attempt stopped before launch because its default Linux
-output path was not writable on Windows; the supported artifact-directory option
-resolved it. No test/permission guard was bypassed. Final exact-head CI is pending here;
-The first integrated3133692 CI exposed older PG/navigation expectations that still
-required non-persistent keyboards. Those assertions are corrected to require the
-approved persistence for owner/tester and preserve all gate/no-bearer checks;
-no runtime guard is weakened. Failed3133692 runs remain historical failures.
-its completed result is recorded in the linked final receipt.
+75c0372:102/102 checks and90/90 workflow runs (45 push+45 PR) SUCCESS.
+Final application runtime eafb0a6:102/102 checks and90/90 workflow runs SUCCESS,
+recorded in
+[its machine-readable receipt](evidence/ci-eafb0a6.json). Final evidence-head
+102-check result is recorded in the linked final receipt after publication.
+Historical98a2f24 CI is not transferred to new revisions. Earlier3133692 failed
+stale non-persistent-keyboard expectations; corrected assertions require owner/
+tester persistence while retaining gate/no-bearer checks. Completed failures stay
+FAIL; unfinished superseded runs were cancelled, never relabelled PASS.
 
-Chief integration checks:102 Python tests +24 subtests PASS over transition,
-Telegram navigation, observer, preflight and evidence modules; Node VM24 PASS;
-two additional actual-app transition integration cases PASS; separate integrated
-session/OpenAPI inventory11 PASS with two existing AppKey
-warnings. These are synthetic/loopback checks, not native or CI results.
+The R1 workflow explicitly executes all new Python modules and both new JS suites.
+Chief reran60 Python helper guards and37 Node/browser cleanup cases on eafb0a6:
+all PASS. Earlier integration:102 Python+24 subtests,11 session/inventory tests,
+two actual-app route cases,92 WAVE02 browser assertions and153 existing shell
+assertions PASS. Test totals overlap and are not added. The first local helper
+rerun used a wrong filename and ran no tests; the correct60-case file then passed.
+Existing shell tests initially hit an unwritable default Linux artifact path;
+the supported Windows output-directory setting resolved it without bypass.
 
-Source-stream checks (overlapping suites, do not add them into a single total):
-
-| Stream | Exact targeted result | Classification / limitation |
+| Stream | Targeted source result | Classification / limitation |
 |---|---|---|
-| S1 |58 helper;77 helper+observer/session PASS;24 Node PASS | Synthetic loopback/VM, no PG/native |
+| S1 |58 helper;77 helper+observer/session;24 Node PASS | Synthetic loopback/VM, no native |
 | S2 |76 PASS,0 skipped | Real disposable PG/HTTP with synthetic signatures |
-| S3 |28 PASS,0 skipped | Disposable PG/HTTP/fake Telegram |
-| S4 |22 Python;92 new browser;153 existing browser PASS | Synthetic SDK/transport/browser; broader PG attempt had15 setup errors, not PASS |
-| S5 |11 unittest PASS | Pure structural evidence tests, no acceptance authority |
-| Chief preflight |11 PASS; actual read-only getMe/getChatMenuButton | Safe-output tests plus current configuration categories, no account changes |
+| S3 |28 source PASS;66 supplemental integrated PASS | Disposable PG/HTTP/fake Telegram |
+| S4 |22 Python;92 new/153 existing browser PASS; cleanup60 Python/37 Node PASS | Synthetic SDK/transport/browser; earlier broader PG attempt had15 setup errors, not PASS |
+| S5 |11 unittest PASS | Structural evidence checks, no acceptance authority |
+| Chief preflight |11 PASS; actual read-only getMe/getChatMenuButton | Safe configuration categories, no account changes |
 
-## 10. Native and launch configuration
+Real anonymous HTTPS/browser after final cutover: both certificates verified,
+10 viewport/origin cases PASS, no overflow/page errors/request failures; private
+API denies anonymous access. No injected SDK/auth/proof. See
+[safe browser aggregate](evidence/anonymous-browser-eafb0a6.json).
 
-The [safe local preflight](local-config-preflight.json) confirms bot binding,
-Main=false, default menu=commands and approved user destination. Named apps cannot
-be enumerated with getMe. No BotFather action has been performed by chief/streams. The owner subsequently
-reported creation of two Mini Apps; the actual links were then supplied: GEN for user, ADMIN for admin.
-The [operator receipt](named-app-registration.json) records them. Native validation
-is still required; no acceptance follows from registration.
-Existing actual inline A sessions for both panels remain a control result from
-[recovery evidence](../vds/evidence/native-closure/native-controls-20261203.json).
-They do not close reply one-click or multi-user LX cases.
+## 10. Native launch and actual action count
 
-[LAUNCH_DECISION](LAUNCH_DECISION.md) recommends testing two named destinations.
-[TRANSITION_EXPERIMENT](TRANSITION_EXPERIMENT.md) is now wired by chief but remains
-disabled. Its source report's NOT_INTEGRATED describes the source handoff; current
-integration does not enable it. At this integration snapshot live flags are absent. The exact deployed candidate
-may subsequently be enabled for a bounded owner-only research trial; the final
-receipt records the actual config/expiry and observations.
-No live transition, new protocol, device enrollment or independent holder binding
-is claimed. Per-login approval/device-key options in S2 require separate trust/UX
-decisions; plain cookies/nonces do not close LX07.
+The owner created Mini Apps and supplied exact public links:
+user https://t.me/FLOW_BRIDGE_GEN_BOT/GEN;
+admin https://t.me/FLOW_BRIDGE_GEN_BOT/ADMIN.
+Read-only preflight confirms binding; Main=false and menu=commands. Named apps
+cannot be enumerated with getMe. Chief did not operate BotFather.
+
+On Desktop7.4.7.0 / Windows10.0.19045.0, direct first named launches each required
+a Telegram Launch confirmation: two actions each, at12:05:25/12:05:54Z on prior
+runtime271fbfb. These controls are not reply acceptance. On75c0372, four research
+reply launches created correct standard signed A sessions with one tap/no new
+prompt, but left an extra bootstrap window. This observed defect drove S4 cleanup.
+
+On final runtime eafb0a6, user/admin/reopened-user/reopened-admin each used exactly
+one reply tap, no additional prompt, showed the connected correct scoped shell,
+and left only main Telegram plus the named target. Bootstrap disappeared while
+the target remained connected. Whitelist session events at12:37:18.322145,
+12:37:43.117663,12:38:04.793228,12:38:23.277081Z corroborate signature/replay
+validation and current protected authority. All trial target windows were closed
+afterward; main Telegram remains open. See
+[final native observations](evidence/native-trial-eafb0a6.json),
+[prior defect observations](evidence/native-trial-75c0372.json) and
+[first-use controls](evidence/named-controls-271fbfb.json).
+
+Research config is explicitly enabled, owner-confirmed links, private/unpaid;
+expires2026-12-04T12:34:57Z. Reply controls went only to existing protected A:
+two messages total (named controls plus transition controls), no resend for cleanup.
+Bootstrap is a public non-authenticating link transition and never reads/forwards
+initData, creates a session or assigns rights. Ordinary product controls retain
+the launch gate. Observed one-tap behavior applies only after prior named consent
+on this client; no first-use/mobile/multi-actor or LX07 success is claimed.
 
 ## 11. Regression and data preservation
 
-Local canonical Git cat-file validation:114/114 protected baseline SHA256 match;
-protected working paths and all25 task records/dependencies/statuses unchanged.
-Windows archive EOL conversion was not mistaken for canonical Git blob content.
+Canonical Git cat-file validation:114/114 protected baseline SHA256 match; all25
+task records, criteria, dependencies and statuses unchanged. Windows archive EOL
+conversion is not confused with canonical Git blob contents. API06 UUID transport,
+accepted API139, current server authority, protected Global_admin, migrations065–067,
+frozen contracts and historical81/81 remain intact. No new migration is introduced.
 
-API06 UUID transport, accepted API139 semantics, current server authority,
-protected Global_admin, migrations065–067, frozen requirements and historical81/81
-remain intact. No migration or destructive data change is introduced. CI and
-targeted tests cover session, API inventory, API139 and authority regressions.
-Any cutover uses the existing backup/fenced-writer/preservation/ACL procedure;
-never repeat owner bootstrap. Real grants, payments and paid generation are off.
-S2 tests specifically verify transaction rollback/data snapshots, one onboarding
-and no duplicate session/financial effects in disposable schemas; not live VDS proof.
+At final post-trial health12:39:00Z, bot/worker/DB healthy; backend running without
+Docker healthcheck; all restarts/tracebacks/process-stopped/Telegram conflicts0.
+A retains five capabilities, active admins1/pilots0, all four financial diagnostics0.
+85-table equality applies to each fenced cutover; subsequent ordinary auth writes
+created sessions. No claim that all85 tables stayed identical after login.
+No owner bootstrap repeated, real grant/revoke/payment/paid generation performed.
+Disposable PG tests verify rollback/snapshots and no duplicate side effects;
+they do not replace actual multi-actor VDS qualification.
 
-## 12. Owner action and remaining external dependencies
+## 12. Owner action and remaining dependencies
 
-One compact request was sent through Codex for BotFather action: create two named
-apps on the existing test bot, proposed flowuser→user origin and flowadmin→admin
-origin, then return the actual public links. The owner reports both apps created; a
-short follow-up obtained the actual public GEN/ADMIN links, without renewed permission.
-The original one-click contract is
-preserved; automatic transition, consent/action count and LX07 remain unproven.
-If the owner chooses a different UX, that requires an explicit product decision;
-this wave does not alter frozen contracts. No elapsed time or missing answer is
-treated as confirmation. The actual links and operator confirmation have now been supplied. Live activation
-and the native experiment are subsequent chief-only operations, separately recorded
-in the final receipt.
+BotFather creation/public-link input and main-window geometry assistance are
+resolved. No repeated permission is requested for authorized test engineering.
+The remaining product decision is concrete in
+[OWNER_DECISION_REQUIRED](OWNER_DECISION_REQUIRED.md): review an explicit
+first-device enrollment/recovery exception with independent holder binding, or
+retain the frozen first-use one-action contract and launch gate until a reviewed
+mechanism meets it together with LX07. This is a proposed design scope requiring
+owner and independent auditor review; no new trust protocol is implemented.
 
-Further requirements: actual client versions/actors B/C/D/E when needed; full
-revoke/outage/isolation/native UI evidence; all mandatory LX criteria and independent
-audit. These are not hidden by successful synthetic tests or cloud publication.
+Unique proof consumption blocks reuse after consumption, not an attacker winning
+the first presentation of a copied valid proof. Ordinary cookies/nonces do not
+close this gap. Required actual actors B/C/D/E and mobile clients, revoke/outage/
+isolation/native UI cases and independent audits remain external acceptance work.
 
 ## 13. LX01–LX12 and acceptance
 
-All12 official cases remain NOT_RUN/unaccepted. Research reply probes and inline
-A controls are observations, not full case executions. The executable
-[qualification plan](QUALIFICATION_PLAN.md) details actors, prerequisites, steps,
-negative expectations and safe evidence schema. The linter never promotes status.
-Code22/25, strict10/25, native0/12 and ready_for_final_audit=false are preserved.
+All12 official cases remain unaccepted; some have partial A/Desktop observations
+above, not full qualifying executions. Other required actor/client/negative steps
+remain NOT_RUN/BLOCKED. The executable
+[qualification plan](QUALIFICATION_PLAN.md) specifies prerequisites, actual actors,
+negative expectations and evidence schema. The linter checks structure and never
+promotes acceptance. Code22/25, strict10/25, native0/12,
+ready_for_final_audit=false and completed_level=null are preserved.
 
-## 14. Handoff
+## 14. Integrated handoff
 
-One integrated final receipt in existing PR119 supersedes this pre-CI snapshot
-for completed CI/runtime observations; the five source reports remain supporting
-evidence, not five separate acceptance submissions. The chief owns integration,
-test-VDS serialization and owner coordination. No main/merge, new package,
-STANDARD/HIGH_PRODUCTION, real financial/paid/mass operations or additional
-AI chats/subagents occurred. Self-tests are not independent auditor acceptance.
+One final receipt in existing Draft PR119 records final evidence/runtime SHA/TREE,
+CI and limitations. All five published stream reports support this integrated
+result. Chief serialized test-VDS operations and actual native trials. All
+available authorized WAVE02 implementation and A/Desktop experiments are done;
+remaining trust/first-use product decisions and multi-actor/client acceptance
+are explicitly open. No main/merge, next package, STANDARD/HIGH_PRODUCTION,
+financial/paid/mass operations, new chats or subagents. Self-tests are not
+independent auditor acceptance.

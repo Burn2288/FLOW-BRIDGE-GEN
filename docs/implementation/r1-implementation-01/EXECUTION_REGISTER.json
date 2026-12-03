@@ -633,20 +633,20 @@
     "status": "PARTIAL_WITH_NATIVE_LAUNCH_GATE",
     "report": "vds/NATIVE_CLOSURE_REPORT.md",
     "native_acceptance_promoted": false,
-    "deployed_head": "271fbfbc6fb312fac245b3fd4c859096b86cd0c2",
-    "deployed_tree": "8fd82be40a9de7651467cc097ddaebb1f2ad0270",
-    "deployed_image": "sha256:5abada18110aec8d9d5db2fabb24c91f06877c3e9c3d403a5f2dca4ed3b251ec",
+    "deployed_head": "eafb0a60a17519a0b8867d1734a0b4fd34d057f7",
+    "deployed_tree": "61e228844622dd5a187281b998bb3a7fbcc620f6",
+    "deployed_image": "sha256:6789cce843d063792fd52c079b0c91d7886a07b8f0ffaef72d4bc49d813dd4f6",
     "evidence_fix_head": "903d5cb7cc51d96d579250d9f0186f13f9d80718",
     "evidence_fix_tree": "f4228219f495378a2013a6e3a5b32fde073ad420",
     "local_fixture_tests": "31 PASS; 2 AppKey warnings; NOT_NATIVE",
     "preserved_tables": 85,
     "owner_protected_capabilities": 5,
     "approved_control_recipients": 1,
-    "native_events_observed": 1,
+    "native_events_observed": 4,
     "main_miniapp_configured": false,
-    "ci": "271fbfb 102/102 checks PASS; 45/45 push workflows PASS",
-    "native_control": "Historical observer A verified proof/current authority without session; observed inline controls on2026-12-03 created standard user/admin A sessions; research reply user/admin lacked signed initData; no LX acceptance promoted",
-    "main_window_input": "PASS_ACTUAL_RESEARCH_REPLY_AND_INLINE_CONTROLS_2026_12_03",
+    "ci": "eafb0a6 102/102 checks and90/90 workflow runs SUCCESS; exact final evidence-head CI in PR119 final receipt",
+    "native_control": "WAVE02: prior named first-use controls needed Launch confirmation; four final research reply launches on already consenting A/Desktop created signed scoped sessions in one tap, source bootstrap closed and target stayed connected; first-use/LX07/multi-actor acceptance open",
+    "main_window_input": "PASS_ACTUAL_RESEARCH_REPLY_TRANSITION_AND_CLEANUP_2026_12_03",
     "ready_for_final_audit": false,
     "context_recovery": {
       "date": "2026-12-03",
@@ -674,10 +674,10 @@
       "auditor_verdict": "PASS_FOR_CONTEXT_RECOVERY_AND_SWARM_COORDINATION",
       "auditor_accepted_head": "98a2f243959851557d2b1b209da95f21baae2415"
     },
-    "native_events_observed_scope": "Historical observer checkpoint only; native-controls-20261203.json contains its own four observed events, not a cumulative event count",
+    "native_events_observed_scope": "Final eafb0a6 runtime four owner-only standard session events at12:37-12:38Z, matched actual Desktop UI; not cumulative and no LX acceptance",
     "wave02": {
       "owner_order": "sources/OWNER_SWARM_WAVE02_ORDER.md",
-      "status": "IMPLEMENTED_PENDING_INTEGRATED_CI_AND_NATIVE_TRIAL",
+      "status": "IMPLEMENTED_AND_DEPLOYED_PARTIAL_NATIVE_OWNER_DESKTOP_OBSERVED",
       "report": "wave02/REPORT.md",
       "final_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7377185094",
       "cloud_results_published": 5,
@@ -688,7 +688,8 @@
         "S2": "2649eb8c86e26a04c70905dd0798d21073c38bee",
         "S3": "46aca2cbe413f9b4ef6aa7e550a564a68377224f",
         "S4": "3c48a426acd9b8b2ce5e31f9223267eae3fb29e9",
-        "S5": "f37883d9531a4f744c6fd098bcdd4b20f4455eea"
+        "S5": "f37883d9531a4f744c6fd098bcdd4b20f4455eea",
+        "S4_cleanup": "87ba79c18a0e0e50ed92006cd8f01b9d5a9d051c"
       },
       "local_integrated_python": {
         "passed": 102,
@@ -696,12 +697,31 @@
         "classification": "SYNTHETIC_LOOPBACK_NOT_NATIVE"
       },
       "local_integrated_session_inventory_passed": 11,
-      "local_node_vm_passed": 24,
+      "local_node_vm_passed": 36,
       "botfather_action": "OWNER_REPORTED_TWO_APPS_CREATED_AND_PROVIDED_ACTUAL_PUBLIC_LINKS",
-      "transition_live_enabled": false,
+      "transition_live_enabled": true,
       "native_acceptance_promoted": false,
       "local_integrated_app_route_tests_passed": 2,
-      "named_links_receipt": "wave02/named-app-registration.json"
-    }
+      "named_links_receipt": "wave02/named-app-registration.json",
+      "transition_expiry_utc": "2026-12-04T12:34:57+00:00",
+      "local_node_browser_passed": 1,
+      "local_cleanup_python_passed": 60,
+      "actual_owner_desktop_reply_launches_final_runtime": 4,
+      "first_use_named_confirmation_required": true,
+      "bootstrap_cleanup_actual": "PASS_OWNER_DESKTOP_AFTER_PRIOR_CONSENT_ONLY",
+      "runtime_evidence": "wave02/evidence/runtime-eafb0a6.json",
+      "native_evidence": "wave02/evidence/native-trial-eafb0a6.json",
+      "browser_evidence": "wave02/evidence/anonymous-browser-eafb0a6.json",
+      "owner_decision": "wave02/OWNER_DECISION_REQUIRED.md",
+      "evidence_revision": "Git revision containing this register; exact evidence HEAD/TREE/CI in final_receipt; application runtime remains separately attested",
+      "supplemental_S3_integrated_tests": {
+        "head": "75c037217a3b52bfd0a2f091e1cf5b80806f9b4a",
+        "passed": 66,
+        "failed": 0,
+        "skipped": 0,
+        "classification": "DISPOSABLE_PG_HTTP_NOT_NATIVE"
+      }
+    },
+    "local_fixture_tests_scope": "Historical903d5cb evidence-fix checkpoint; current WAVE02 targeted tests are separately recorded below"
   }
 }

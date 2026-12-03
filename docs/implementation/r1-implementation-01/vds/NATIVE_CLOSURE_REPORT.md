@@ -1,5 +1,17 @@
 # R1 native closure — active investigation
 
+## WAVE02 current checkpoint — 2026-12-03
+
+See the [integrated WAVE02 report](../wave02/REPORT.md) and its single final
+receipt for current runtime eafb0a6/TREE61e2288, exact evidence revision and CI.
+Four real owner A/Desktop research reply launches opened connected scoped named
+targets with one tap after prior consent; source bootstrap closed successfully.
+First named use required Telegram Launch confirmation. First-use/LX07 and required
+other actors/clients remain open: code22/25, strict10/25, native0/12, NOT_READY.
+The sections below are historical checkpoints and do not describe the current
+runtime or overwrite the later authorization and observations.
+
+
 ## Context recovery — 2026-12-03
 
 Subsequent native controls in the same session establish working main-window

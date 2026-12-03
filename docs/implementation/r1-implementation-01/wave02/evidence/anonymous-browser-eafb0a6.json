@@ -1,0 +1,183 @@
+{
+  "classification": "VDS_REAL_ANONYMOUS_HTTP_BROWSER_NOT_NATIVE",
+  "observed_at": "2026-12-03T12:39:18.065Z",
+  "runtime_head": "eafb0a60a17519a0b8867d1734a0b4fd34d057f7",
+  "runtime_tree": "61e228844622dd5a187281b998bb3a7fbcc620f6",
+  "tls_verified_origins": 2,
+  "browser_cases": [
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 320,
+      "http": 200,
+      "viewport": 320,
+      "scrollWidth": 320,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 360,
+      "http": 200,
+      "viewport": 360,
+      "scrollWidth": 360,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 390,
+      "http": 200,
+      "viewport": 390,
+      "scrollWidth": 390,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 430,
+      "http": 200,
+      "viewport": 430,
+      "scrollWidth": 430,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 1280,
+      "http": 200,
+      "viewport": 1280,
+      "scrollWidth": 1280,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 320,
+      "http": 200,
+      "viewport": 320,
+      "scrollWidth": 320,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 360,
+      "http": 200,
+      "viewport": 360,
+      "scrollWidth": 360,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 390,
+      "http": 200,
+      "viewport": 390,
+      "scrollWidth": 390,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 430,
+      "http": 200,
+      "viewport": 430,
+      "scrollWidth": 430,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 1280,
+      "http": 200,
+      "viewport": 1280,
+      "scrollWidth": 1280,
+      "page_errors": 0,
+      "request_failures": 0
+    }
+  ],
+  "http_checks": [
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/",
+      "status": 200
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/healthz",
+      "status": 200
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 401
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/wallet",
+      "status": 401
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/profile",
+      "status": 401
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/admin/capabilities",
+      "status": 403
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/assets/admin.js",
+      "status": 404
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 403
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/",
+      "status": 200
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/healthz",
+      "status": 200
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 401
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/wallet",
+      "status": 401
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/profile",
+      "status": 401
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/admin/capabilities",
+      "status": 401
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/assets/admin.js",
+      "status": 200
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 403
+    }
+  ],
+  "auth_or_sdk_injected": false,
+  "native_acceptance_promoted": false
+}

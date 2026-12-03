@@ -1,5 +1,15 @@
 # R1-IMPLEMENTATION-01 — единый инженерный отчёт
 
+Актуальный этап: [SWARM EXECUTION WAVE02](wave02/REPORT.md). Пять потоков
+интегрированы; test VDS работает на eafb0a6/TREE61e2288. Реальные research
+reply-переходы user/admin у A/Desktop после прежнего согласия работают одним
+кликом; промежуточное окно закрывается. First-use/LX07/другие акторы и клиенты
+не приняты: code22/25, strict10/25, native0/12, PARTIAL_WITH_NATIVE_LAUNCH_GATE.
+Точный evidence HEAD/TREE и итоговый CI — в едином receipt из WAVE02 отчёта.
+Ниже сохранены исторические checkpoint; их прежние runtime, ограничения и числа
+не подменяют текущий execution register и WAVE02 результаты.
+
+
 Текущий этап: [VDS qualification](vds/VDS_QUALIFICATION_REPORT.md), VDS_READY_WITH_NATIVE_GATE — Windows-local SSH/backup/restore/upgrade/ACL/HTTPS, owner-only bootstrap и запуск всех сервисов выполнены; exact deployed d392 CI45/45 push runs и102/102 checks PASS. Полная R1/native приёмка не объявлена;22/25 code,10/25 isolated сохранены.
 
 Актуальная точечная коррекция: [R1-IMPLEMENTATION-01-CORRECTION-R1](corrections/CORRECTION_R1_REPORT.md). Ниже сохранён исходный инженерный отчёт кандидата87a4054; его3/25 и21/25 относятся к baseline. Текущие состояния25подзадач — в [execution register](EXECUTION_REGISTER.json); exact HEAD/TREE/CI — вPR119.
