@@ -1,3 +1,4 @@
+# HISTORICAL d4ed430 WAVE03 artifact; not corrected-contract or real-protocol evidence.
 """Abstract serialized state model ONLY. No crypto, HTTP, DB, bot or runtime imports.
 
 actor is a verified HMAC claim or an authenticated Bot API sender supplied by the

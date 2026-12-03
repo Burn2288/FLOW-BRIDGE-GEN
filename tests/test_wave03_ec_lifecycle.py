@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = json.loads((ROOT / 'docs/implementation/r1-implementation-01/wave03/'
-                    'correction-r1/lifecycle-matrix.json').read_text())
+                    'correction-r1/lifecycle-matrix.json').read_text(encoding='utf-8'))
 CASES = {row['id']: row for row in MATRIX['cases']}
 
 

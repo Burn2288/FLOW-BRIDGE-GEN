@@ -6,12 +6,12 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DIRECTORY = ROOT / 'docs/implementation/r1-implementation-01/wave03/correction-r1'
-MATRIX = json.loads((DIRECTORY / 'client-matrix.json').read_text())
+MATRIX = json.loads((DIRECTORY / 'client-matrix.json').read_text(encoding='utf-8'))
 
 
 class ClientContractDocumentationTests(unittest.TestCase):
     def test_baseline_provenance_matches_recorded_observation_only(self):
-        evidence = json.loads((DIRECTORY / MATRIX['baseline_evidence']).read_text())
+        evidence = json.loads((DIRECTORY / MATRIX['baseline_evidence']).read_text(encoding='utf-8'))
         desktop, android, ios = MATRIX['clients']
         self.assertEqual(evidence['runtime_head'], 'eafb0a60a17519a0b8867d1734a0b4fd34d057f7')
         self.assertEqual(evidence['client'], 'Telegram Desktop' + desktop['observed_version'])
@@ -73,7 +73,7 @@ class ClientContractDocumentationTests(unittest.TestCase):
         self.assertIn('targeted-recovery', cases)
         self.assertIn('account-switch', cases)
         self.assertIn('client-os-webview-update', cases)
-        text = (DIRECTORY / 'S4_CLIENT_STORAGE_UX.md').read_text()
+        text = (DIRECTORY / 'S4_CLIENT_STORAGE_UX.md').read_text(encoding='utf-8')
         self.assertIn('72 scenario cells', text)
         self.assertIn('2026-12-04T12:34:57Z', text)
         self.assertTrue((DIRECTORY / '../../wave02/evidence/native-trial-eafb0a6.json').is_file())

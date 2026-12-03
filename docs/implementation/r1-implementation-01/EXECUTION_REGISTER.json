@@ -728,7 +728,7 @@
     "local_fixture_tests_scope": "Historical903d5cb evidence-fix checkpoint; current WAVE02 targeted tests are separately recorded below",
     "wave03": {
       "owner_order": "sources/OWNER_SWARM_WAVE03_ORDER.md",
-      "status": "READY_FOR_ENROLLMENT_CONTRACT_AUDIT",
+      "status": "CONTRACT_REVIEW_CORRECTION_REQUIRED",
       "status_scope": "DOCUMENTARY_CONTRACT_AUDIT_ENTRY_ONLY; exact final candidate CI in final_receipt; no protocol approval or implementation authorization",
       "contract": "wave03/ENROLLMENT_CONTRACT.md",
       "report": "wave03/REPORT.md",
@@ -736,7 +736,7 @@
       "native_preservation": "wave03/evidence/panel-preservation-eafb0a6.json",
       "final_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7380263898",
       "auth_protocol_implementation_authorized": false,
-      "independent_contract_audit": "NOT_REVIEWED",
+      "independent_contract_audit": "CONTRACT_REVIEW_CORRECTION_REQUIRED",
       "frozen_modified": false,
       "acceptance_promoted": false,
       "cloud_results_published": 5,
@@ -764,7 +764,47 @@
         "Own-panel deliberate code-transfer intention assumption, not resistance to active code-transfer deception",
         "UX-SCOPE-01: multi-gesture one-time ceremony per origin/security context"
       ],
-      "existing_runtime_unchanged": true
+      "existing_runtime_unchanged": true,
+      "review_source": "sources/OWNER_WAVE03_CONTRACT_CORRECTION_R1.md",
+      "reviewed_engineering_head": "d4ed4302fe9f65b7670a94cac15c6461fe2d7a8e",
+      "current_contract": "wave03/correction-r1/CORRECTED_CONTRACT.md",
+      "correction_r1": {
+        "status": "PARTIAL_EC03_EC06_PLATFORM_BLOCKED",
+        "target": "READY_FOR_ENROLLMENT_CONTRACT_REAUDIT",
+        "target_achieved": false,
+        "proposal_coverage": {
+          "proposed": 5,
+          "denominator": 7,
+          "percent": 71.4
+        },
+        "open_items": [
+          "EC03",
+          "EC06"
+        ],
+        "report": "wave03/correction-r1/REPORT.md",
+        "closure_matrix": "wave03/correction-r1/ec-closure-matrix.json",
+        "execution_limit": "wave03/correction-r1/EXECUTION_LIMITS.md",
+        "protocol_approved": false,
+        "implementation_authorized": false,
+        "active_cloud_assignments": 0,
+        "subagents": 0,
+        "source_commits": {
+          "S1": "dda45774a0c59803de4d3361855622b8c6d0af3b",
+          "S3": "0924c6ad539feaba52c7a042778f2a0324c89b31",
+          "S4": "e0a2e4aca5134e161e2600a7ba4dc004f45dd693",
+          "S5": "23ef943352f1241817581d289c6954a4640aad47",
+          "new_S2_inventory_only": "70485c07e7e714e43ac5cde0748f50a568a8a1da"
+        },
+        "old_s2_review_attempts_blocked": 2,
+        "old_s2_now_read_only": true,
+        "new_s2_architecture_review_delivered": false,
+        "runtime_unchanged": true,
+        "research_expiry_unchanged": "2026-12-04T12:34:57Z",
+        "automatic_research_renewal": false,
+        "native_or_infrastructure_studies_repeated": false,
+        "acceptance_promoted": false,
+        "final_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7381835701"
+      }
     }
   }
 }

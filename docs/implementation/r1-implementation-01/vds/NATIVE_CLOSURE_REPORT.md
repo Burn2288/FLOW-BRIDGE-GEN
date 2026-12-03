@@ -1,5 +1,11 @@
 # R1 native closure — active investigation
 
+Current correction: [WAVE03 CONTRACT CORRECTION R1](../wave03/correction-r1/REPORT.md).
+Partial5/7 documentary corrections, EC03/EC06 platform-blocked review remains open.
+NOT_READY_FOR_ENROLLMENT_CONTRACT_REAUDIT; no new protocol implementation/deploy,
+runtime eafb0a6 and expiry unchanged. Earlier sections below are historical.
+
+
 ## WAVE03 current checkpoint
 
 The [single WAVE03 contract-audit report](../wave03/REPORT.md) records the current

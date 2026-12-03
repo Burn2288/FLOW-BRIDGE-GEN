@@ -1,3 +1,4 @@
+# HISTORICAL d4ed430 WAVE03 artifact; not corrected-contract or real-protocol evidence.
 """WAVE03 traceability only; no auth implementation, DB or Telegram fixtures."""
 import json
 import re

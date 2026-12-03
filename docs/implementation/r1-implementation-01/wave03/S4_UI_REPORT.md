@@ -1,3 +1,8 @@
+> **Historical d4ed430 WAVE03 submission, CONTRACT_REVIEW_CORRECTION_REQUIRED.**
+> The text below records that earlier submission, not the current recommendation
+> or readiness. See [current partial correction](correction-r1/CORRECTED_CONTRACT.md)
+> and [source index](correction-r1/SOURCE_INDEX.md). EC03/EC06 remain open.
+
 # [Burn2288 #8 | MASTER #25 | AD-02] — WAVE03 S4 presentation — FUNCTIONAL_TEST
 
 Status: **S4_PRESENTATION_READY_FOR_ENROLLMENT_CONTRACT_AUDIT**. This is a UI

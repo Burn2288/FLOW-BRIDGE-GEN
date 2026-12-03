@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "stage": "PENDING_INTEGRATION",
+  "stage": "PARTIAL_PLATFORM_BLOCKED",
   "target": "READY_FOR_ENROLLMENT_CONTRACT_REAUDIT",
   "base": {
     "head": "d4ed4302fe9f65b7670a94cac15c6461fe2d7a8e",
@@ -1241,7 +1241,7 @@
       "id": "EC01",
       "supplied_remark_summary": "Упростить первичный onboarding и число действий.",
       "summary_is_verbatim": false,
-      "status": "PENDING_INTEGRATION",
+      "status": "PROPOSED_FOR_REAUDIT",
       "dependency_owner": "S1",
       "base_findings": "BASE selects PANEL→PRIVATE BOT; S1 minimum is 7+T+F+P+L for initial and 8+T+F+P+L for recovery, not one extra physical approval. UX-SCOPE-01 remains an audit question. The S5 narrow one-time wording does not resolve that budget. BOT→APP is already DISCARDED, NON-NORMATIVE, not a live alternative.",
       "base_refs": [
@@ -1293,14 +1293,27 @@
         }
       ],
       "remaining_limits": "No revised S1 ceremony or measured correction action budget exists in this source branch; historical A/Desktop research daily trial is not enrollment.",
-      "canonical_correction_refs": [],
-      "integration_evidence": []
+      "canonical_correction_refs": [
+        {
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "section": "2. EC01 and EC02: one simpler onboarding recommendation"
+        }
+      ],
+      "integration_evidence": [
+        {
+          "classification": "SYNTHETIC_STRUCTURAL",
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "sha256": "cec6135a64d469a40e04c95f6d7347e963fcac246c6ae3054157042229148243",
+          "source_head": "e52e2ea158b0c1d9b339782dc39c164ceb37db09",
+          "scope_note": "Canonical text checked in this worktree; source_head is its worktree base, not a claim that the new file exists at that earlier commit. Final exact revision is recorded in PR receipt."
+        }
+      ]
     },
     {
       "id": "EC02",
       "supplied_remark_summary": "Единый понятный ADMIN onboarding при независимых two-origin contexts.",
       "summary_is_verbatim": false,
-      "status": "PENDING_INTEGRATION",
+      "status": "PROPOSED_FOR_REAUDIT",
       "dependency_owner": "S1+S2",
       "base_findings": "BASE requires separate ceremony per origin and explicitly leaves UX-SCOPE-01 unresolved for audit. Key/session separation is concrete, but understandable combined ADMIN setup is not specified. Eligible admin B for copied-proof tests is already required in section9.",
       "base_refs": [
@@ -1346,8 +1359,21 @@
         }
       ],
       "remaining_limits": "A unified presentation is not one shared security context. No new actor/client trial or two-origin storage measurement was performed.",
-      "canonical_correction_refs": [],
-      "integration_evidence": []
+      "canonical_correction_refs": [
+        {
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "section": "2. EC01 and EC02: one simpler onboarding recommendation"
+        }
+      ],
+      "integration_evidence": [
+        {
+          "classification": "SYNTHETIC_STRUCTURAL",
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "sha256": "cec6135a64d469a40e04c95f6d7347e963fcac246c6ae3054157042229148243",
+          "source_head": "e52e2ea158b0c1d9b339782dc39c164ceb37db09",
+          "scope_note": "Canonical text checked in this worktree; source_head is its worktree base, not a claim that the new file exists at that earlier commit. Final exact revision is recorded in PR receipt."
+        }
+      ]
     },
     {
       "id": "EC03",
@@ -1398,14 +1424,28 @@
         }
       ],
       "remaining_limits": "No standard-protocol compliance, channel binding, hardware uniqueness or anti-phishing guarantee follows from RFC names or non-extractable CryptoKey.",
-      "canonical_correction_refs": [],
-      "integration_evidence": []
+      "canonical_correction_refs": [
+        {
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "section": "3. EC03: documented field boundaries, missing architecture conclusion"
+        }
+      ],
+      "integration_evidence": [
+        {
+          "classification": "SYNTHETIC_STRUCTURAL",
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "sha256": "cec6135a64d469a40e04c95f6d7347e963fcac246c6ae3054157042229148243",
+          "source_head": "e52e2ea158b0c1d9b339782dc39c164ceb37db09",
+          "scope_note": "Canonical text checked in this worktree; source_head is its worktree base, not a claim that the new file exists at that earlier commit. Final exact revision is recorded in PR receipt."
+        }
+      ],
+      "blocker": "Requested S2 architecture conclusion not obtained; both old-stream attempts platform-blocked. Replacement supplied inventory only; no substitute conclusion claimed."
     },
     {
       "id": "EC04",
       "supplied_remark_summary": "Desktop/Android/iOS storage и UX совместимость.",
       "summary_is_verbatim": false,
-      "status": "PENDING_INTEGRATION",
+      "status": "PROPOSED_FOR_REAUDIT",
       "dependency_owner": "S1+S2+S4",
       "base_findings": "BASE proposes P-256 CryptoKey structured clone in IndexedDB but explicitly has no enrollment storage qualification. Historical A/Desktop named-app one-tap is not evidence that proposed keys persist, nor Android/iOS support.",
       "base_refs": [
@@ -1456,14 +1496,27 @@
         }
       ],
       "remaining_limits": "No new storage experiment or platform measurement here. Research expiry2026-12-04T12:34:57Z is historical fixed scope, not a renewable support mechanism.",
-      "canonical_correction_refs": [],
-      "integration_evidence": []
+      "canonical_correction_refs": [
+        {
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "section": "5. EC04: clients, storage and observable UX"
+        }
+      ],
+      "integration_evidence": [
+        {
+          "classification": "SYNTHETIC_STRUCTURAL",
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "sha256": "cec6135a64d469a40e04c95f6d7347e963fcac246c6ae3054157042229148243",
+          "source_head": "e52e2ea158b0c1d9b339782dc39c164ceb37db09",
+          "scope_note": "Canonical text checked in this worktree; source_head is its worktree base, not a claim that the new file exists at that earlier commit. Final exact revision is recorded in PR receipt."
+        }
+      ]
     },
     {
       "id": "EC05",
       "supplied_remark_summary": "Различия lifecycle, без непреднамеренной потери доступа других устройств.",
       "summary_is_verbatim": false,
-      "status": "PENDING_INTEGRATION",
+      "status": "PROPOSED_FOR_REAUDIT",
       "dependency_owner": "S2+S1",
       "base_findings": "BASE recovery increments actor/origin epoch and revokes ALL scoped devices. EN11 still says semantics chosen by S2. S1 permits continuing the same context after close; integrated cancellation marks stopped/reconciles. Old addendum conflates cancel/Back/close/timeout. These cannot all be normative unchanged.",
       "base_refs": [
@@ -1519,8 +1572,21 @@
         }
       ],
       "remaining_limits": "Selected-device policy changes BASE proposed global scoped reset; S2 must publish consistent transcript/revision/receipt semantics. A stale actor-epoch model cannot prove that new policy.",
-      "canonical_correction_refs": [],
-      "integration_evidence": []
+      "canonical_correction_refs": [
+        {
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "section": "4. EC05: non-destructive access lifecycle"
+        }
+      ],
+      "integration_evidence": [
+        {
+          "classification": "SYNTHETIC_STRUCTURAL",
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "sha256": "cec6135a64d469a40e04c95f6d7347e963fcac246c6ae3054157042229148243",
+          "source_head": "e52e2ea158b0c1d9b339782dc39c164ceb37db09",
+          "scope_note": "Canonical text checked in this worktree; source_head is its worktree base, not a claim that the new file exists at that earlier commit. Final exact revision is recorded in PR receipt."
+        }
+      ]
     },
     {
       "id": "EC06",
@@ -1571,14 +1637,28 @@
         }
       ],
       "remaining_limits": "API03 is already corrected in BASE; do not claim new runtime fix. Existing real-PG authority tests do not test unimplemented key-bound cutover.",
-      "canonical_correction_refs": [],
-      "integration_evidence": []
+      "canonical_correction_refs": [
+        {
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "section": "6. EC06: existing compatibility requirements, review still open"
+        }
+      ],
+      "integration_evidence": [
+        {
+          "classification": "SYNTHETIC_STRUCTURAL",
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "sha256": "cec6135a64d469a40e04c95f6d7347e963fcac246c6ae3054157042229148243",
+          "source_head": "e52e2ea158b0c1d9b339782dc39c164ceb37db09",
+          "scope_note": "Canonical text checked in this worktree; source_head is its worktree base, not a claim that the new file exists at that earlier commit. Final exact revision is recorded in PR receipt."
+        }
+      ],
+      "blocker": "Requested S2 architecture conclusion not obtained; both old-stream attempts platform-blocked. Replacement supplied inventory only; no substitute conclusion claimed."
     },
     {
       "id": "EC07",
       "supplied_remark_summary": "Взаимная согласованность и closure matrix.",
       "summary_is_verbatim": false,
-      "status": "PENDING_INTEGRATION",
+      "status": "PROPOSED_FOR_REAUDIT",
       "dependency_owner": "chief+S5",
       "base_findings": "BASE report still says NOT_REVIEWED and READY_FOR_ENROLLMENT_CONTRACT_AUDIT; correction order supplies CONTRACT_REVIEW_CORRECTION_REQUIRED. Some lower-level wording differs from integrated cancel/recovery rules despite one selected architecture. Prior contract/102-check acceptance does not accept proposed protocol.",
       "base_refs": [
@@ -1641,8 +1721,21 @@
         }
       ],
       "remaining_limits": "S5 cannot declare other streams integrated, claim unavailable auditor wording, or approve protocol. Reaudit target is documentary readiness only.",
-      "canonical_correction_refs": [],
-      "integration_evidence": []
+      "canonical_correction_refs": [
+        {
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "section": "7. EC07: one active proposal and honest provenance"
+        }
+      ],
+      "integration_evidence": [
+        {
+          "classification": "SYNTHETIC_STRUCTURAL",
+          "path": "docs/implementation/r1-implementation-01/wave03/correction-r1/CORRECTED_CONTRACT.md",
+          "sha256": "cec6135a64d469a40e04c95f6d7347e963fcac246c6ae3054157042229148243",
+          "source_head": "e52e2ea158b0c1d9b339782dc39c164ceb37db09",
+          "scope_note": "Canonical text checked in this worktree; source_head is its worktree base, not a claim that the new file exists at that earlier commit. Final exact revision is recorded in PR receipt."
+        }
+      ]
     }
   ],
   "proposed_scenario_refinements": [
@@ -1767,5 +1860,23 @@
       "execution": "NOT_RUN",
       "replaces_existing_id": false
     }
-  ]
+  ],
+  "open_items": [
+    "EC03",
+    "EC06"
+  ],
+  "documentary_progress": {
+    "proposed_corrections": 5,
+    "total": 7,
+    "percent": 71.4,
+    "scope": "proposal coverage, not auditor acceptance"
+  },
+  "execution_limit": {
+    "old_s2_review_attempts": 2,
+    "reason": "platform content cybersecurity-risk flag; not context overflow",
+    "old_s2_read_only": true,
+    "new_s2_scope": "public context and source inventory only",
+    "new_s2_architecture_conclusion_available": false,
+    "details": "EXECUTION_LIMITS.md"
+  }
 }

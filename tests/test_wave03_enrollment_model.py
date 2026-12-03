@@ -1,3 +1,4 @@
+# HISTORICAL d4ed430 WAVE03 artifact; not corrected-contract or real-protocol evidence.
 """ABSTRACT_MODEL, not production cryptography, PostgreSQL or native acceptance."""
 from copy import deepcopy
 from itertools import permutations

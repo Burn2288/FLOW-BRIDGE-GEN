@@ -1,5 +1,11 @@
 # R1-IMPLEMENTATION-01 — единый инженерный отчёт
 
+Current correction: [WAVE03 CONTRACT CORRECTION R1](wave03/correction-r1/REPORT.md).
+Partial5/7 documentary corrections, EC03/EC06 platform-blocked review remains open.
+NOT_READY_FOR_ENROLLMENT_CONTRACT_REAUDIT; no new protocol implementation/deploy,
+runtime eafb0a6 and expiry unchanged. Earlier sections below are historical.
+
+
 Current wave: [WAVE03 integrated report](wave03/REPORT.md) and
 [enrollment contract proposal](wave03/ENROLLMENT_CONTRACT.md), prepared for
 independent contract audit. Protocol implementation remains unauthorized;
