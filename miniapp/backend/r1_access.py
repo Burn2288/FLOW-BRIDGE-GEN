@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 from aiohttp import web
 
 _INT = re.compile(r'(0|[1-9][0-9]*)\Z', re.ASCII)
-_PATHS = ('/api/v1/admin/admins', '/api/v1/admin/testers', '/api/v1/admin/admission-policy')
+_PATHS = ('/api/v1/admin/roster/', '/api/v1/admin/admins', '/api/v1/admin/testers', '/api/v1/admin/admission-policy')
 
 
 def revision(value):
@@ -154,6 +154,139 @@ def register_access_routes(app, pool, cfg, account):
                 'next_cursor':next_cursor,'as_of':datetime.now(timezone.utc).isoformat()},request)
             response.headers['ETag']='"'+str(state)+'"'
             return response
+
+    async def observed_profiles(conn):
+        # The existing inbox is short-lived. Expose observations, never pretend
+        # this is a persistent username directory or Telegram live lookup.
+        rows = await conn.fetch("""SELECT update_id,created_at,
+            COALESCE(payload#>'{message,from_user}',payload#>'{message,from}',
+                     payload#>'{callback_query,from_user}',payload#>'{callback_query,from}',
+                     payload#>'{pre_checkout_query,from_user}',payload#>'{pre_checkout_query,from}') AS sender
+            FROM (SELECT update_id,created_at,payload FROM inbox ORDER BY update_id DESC LIMIT 5000) recent
+            ORDER BY update_id DESC""")
+        profiles = {}
+        for row in rows:
+            sender = row['sender']
+            if isinstance(sender, str):
+                sender = json.loads(sender)
+            if not isinstance(sender, dict):
+                continue
+            external = sender.get('id')
+            if type(external) is not int or not 0 < external < 2**52 or external in profiles:
+                continue
+            def name(key):
+                value = sender.get(key)
+                return value[:128] if isinstance(value, str) else None
+            username = sender.get('username')
+            if not isinstance(username, str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{4,31}', username):
+                username = None
+            profiles[external] = {'telegram_id': str(external), 'username': username,
+                'first_name': name('first_name'), 'last_name': name('last_name'),
+                'observed_at': row['created_at'].isoformat(), 'source': 'telegram_inbox_observation'}
+        return profiles
+
+    async def lookup_profile(request):
+        from elevenbot.admin_authority import require_admin
+        if (set(request.query) not in ({'username'}, {'telegram_id'})
+                or len(request.query) != 1):
+            raise web.HTTPUnprocessableEntity(text='INVALID_INPUT')
+        username = request.query.get('username')
+        if username is not None:
+            username = username.removeprefix('@')
+            if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{4,31}', username):
+                raise web.HTTPUnprocessableEntity(text='INVALID_INPUT')
+        external = identity(request.query['telegram_id']) if username is None else None
+        async with pool.acquire() as conn, conn.transaction():
+            actor = await account(request, conn)
+            await require_admin(conn, actor)
+            profiles = await observed_profiles(conn)
+            candidates = ([external] if external is not None else
+                          [key for key, value in profiles.items()
+                           if value['username'] and value['username'].casefold() == username.casefold()])
+            known = await conn.fetch("""SELECT external_id,user_id::text AS user_id FROM identities
+                WHERE platform='telegram' AND external_id=ANY($1::bigint[])""", candidates)
+            if len(known) > 1:
+                raise web.HTTPConflict(text='AMBIGUOUS_USERNAME')
+            profile = None
+            if known:
+                row = known[0]
+                profile = {'telegram_id': str(row['external_id']), 'user_id': row['user_id'],
+                           'username': None, 'first_name': None, 'last_name': None,
+                           'observed_at': None, 'source': None}
+                profile.update(profiles.get(row['external_id'], {}))
+            return success({'profile': profile, 'coverage': 'latest_5000_retained_inbox_updates',
+                'notice': 'DB observation only; usernames may change or be unavailable after inbox cleanup'}, request)
+
+    async def member_details(request):
+        from elevenbot.admin_authority import require_admin
+        if (set(request.query) - {'domain', 'telegram_id', 'before_revision', 'limit', 'history_source'}
+                or len(request.query) != len(set(request.query))):
+            raise web.HTTPUnprocessableEntity(text='INVALID_INPUT')
+        domain = request.query.get('domain')
+        if domain not in ('admins', 'testers') or 'telegram_id' not in request.query:
+            raise web.HTTPUnprocessableEntity(text='INVALID_INPUT')
+        external = identity(request.query['telegram_id'])
+        history_source = request.query.get('history_source', 'membership')
+        if history_source not in ('membership', 'legacy') or (history_source == 'legacy' and domain != 'admins'):
+            raise web.HTTPUnprocessableEntity(text='INVALID_INPUT')
+        before = revision(request.query['before_revision']) if 'before_revision' in request.query else 2**63-1
+        try:
+            limit = int(request.query.get('limit', '20'))
+            if not 1 <= limit <= 50:
+                raise ValueError
+        except ValueError:
+            raise web.HTTPUnprocessableEntity(text='INVALID_INPUT') from None
+        # Names below are a server-controlled two-value allowlist, never SQL input.
+        table = 'r1_admin_members' if domain == 'admins' else 'r1_pilot_members'
+        audit = 'r1_authority_audit' if domain == 'admins' else 'r1_pilot_audit'
+        async with pool.acquire() as conn, conn.transaction():
+            actor = await account(request, conn)
+            await require_admin(conn, actor)
+            member_row = await conn.fetchrow('SELECT created_at FROM ' + table + ' WHERE telegram_id=$1', external)
+            if member_row is None:
+                raise web.HTTPNotFound(text='TARGET_NOT_FOUND')
+            profiles = await observed_profiles(conn)
+            grant = await conn.fetchrow('SELECT actor_id,recorded_at FROM ' + audit +
+                ' WHERE telegram_id=$1 AND enabled ORDER BY revision DESC LIMIT 1', external)
+            if grant is None and domain == 'admins':
+                grant = await conn.fetchrow("""SELECT e.actor_id,e.recorded_at
+                    FROM http_admin_role_events e JOIN identities i ON i.user_id=e.subject_id
+                    WHERE i.platform='telegram' AND i.external_id=$1 AND e.role='ADMIN'
+                    ORDER BY e.revision DESC LIMIT 1""", external)
+            # Bootstrap role events preserve the grant actor even after self-revoke.
+            # Bootstrap member actor exists for admins; pilot import has no actor
+            # column. Do not invent a person from an approval string.
+            actor_id = grant['actor_id'] if grant else (await conn.fetchval(
+                'SELECT actor_id FROM r1_admin_members WHERE telegram_id=$1 AND NOT EXISTS '
+                '(SELECT 1 FROM r1_authority_audit WHERE telegram_id=$1)', external) if domain == 'admins' else None)
+            by_external = await conn.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1", actor_id) if actor_id else None
+            rows = await conn.fetch("""SELECT * FROM (
+                SELECT operation_id,revision,actor_id,enabled,reason,recorded_at,
+                       lag(enabled) OVER (ORDER BY revision) AS before_active
+                FROM """ + audit + """ WHERE telegram_id=$1) history
+                WHERE revision<$2 ORDER BY revision DESC LIMIT $3""", external, before, limit+1)
+            if history_source == 'legacy':
+                audit = 'http_admin_role_events'
+                rows = await conn.fetch("""SELECT * FROM (
+                    SELECT revision,actor_id,role AS after_role,reason,recorded_at,
+                        lag(role) OVER (ORDER BY revision) AS before_role
+                    FROM http_admin_role_events WHERE subject_id=(SELECT user_id FROM identities
+                        WHERE platform='telegram' AND external_id=$1)) history
+                    WHERE revision<$2 ORDER BY revision DESC LIMIT $3""", external, before, limit+1)
+            events = [{'source_namespace': audit, 'source_id': str(row.get('operation_id', row['revision'])),
+                'revision': str(row['revision']), 'actor_user_id': str(row['actor_id']) if row['actor_id'] else None,
+                'before_active': row.get('before_active'), 'after_active': row.get('enabled'),
+                'before_role': row.get('before_role'), 'after_role': row.get('after_role'),
+                'reason': row['reason'], 'occurred_at': row['recorded_at'].isoformat()} for row in rows[:limit]]
+            return success({'telegram_id': str(external), 'profile': profiles.get(external),
+                'added_at': (grant['recorded_at'] if grant else member_row['created_at']).isoformat(),
+                'added_by': {'user_id': str(actor_id), 'telegram_id': str(by_external) if by_external else None,
+                             'profile': profiles.get(by_external)} if actor_id else None,
+                'history': events, 'next_before_revision': str(rows[limit-1]['revision']) if len(rows)>limit else None,
+                'profile_coverage': 'latest_5000_retained_inbox_updates'}, request)
+
+    app.router.add_get('/api/v1/admin/roster/lookup', lookup_profile)
+    app.router.add_get('/api/v1/admin/roster/member', member_details)
 
     async def mutate(request):
         import asyncpg
