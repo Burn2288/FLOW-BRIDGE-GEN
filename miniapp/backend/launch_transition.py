@@ -20,7 +20,7 @@ SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': (
         "default-src 'none'; script-src 'self' https://telegram.org; "
-        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        "style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
 }
 

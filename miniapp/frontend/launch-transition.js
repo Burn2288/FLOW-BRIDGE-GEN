@@ -38,6 +38,16 @@
       // Exactly one attempt per document, even if the script is evaluated twice.
       sdk.openTelegramLink(config.destination);
       say('Одна попытка перехода отправлена Telegram. Вход и отсутствие второго действия не подтверждены.');
+      // Dispatch is not target-open/authentication evidence. Close only this source
+      // WebView, once; allow the SDK event to leave before requesting cleanup.
+      if (typeof sdk.close === 'function') {
+        setTimeout(() => {
+          if (config.valid_for_ms <= performance.now() - started) return;
+          try { sdk.close(); } catch {
+            say('Переход отправлен Telegram. Исходное окно не закрыто. Вход не подтверждён.');
+          }
+        }, 250);
+      }
     } catch {
       say('Исследовательский переход остановлен: окно истекло, SDK или конфигурация недоступны. Вход не выполнен.');
     }
