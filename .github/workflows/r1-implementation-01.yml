@@ -44,6 +44,7 @@ jobs:
           tests/test_wave03_enrollment_model.py tests/test_wave03_qualification_matrix.py
           tests/test_wave03_ec_lifecycle.py tests/test_wave03_ec_clients.py tests/test_wave03_ec_contract.py
           tests/test_wave04_telegram_home.py tests/test_wave04_roster.py
+          tests/test_aggregator_menu.py::test_admin_aggregator_menu_routes_and_permissions
           tests/test_navigation.py tests/test_ui.py miniapp/tests/test_miniapp.py
       - name: Parse Windows-local SSH handoff without executing SSH
         shell: pwsh
