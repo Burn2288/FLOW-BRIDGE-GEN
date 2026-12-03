@@ -268,7 +268,8 @@ async def test_aggregators_animation_navigation(monkeypatch,rejected):
     await a.handle(event(callback='home'))
     assert (await a.navigation.read(100)).active_id!=second
     assert second in b.deleted and 1001 not in b.deleted
-    assert len(b.photos)==1 and len(b.animations)==(0 if rejected else 3)
+    # R1 /start home now uses the same original animation as the legacy chooser.
+    assert len(b.photos)==1 and len(b.animations)==(0 if rejected else 4)
 
 async def test_UI_full_dialog():
     a,b=app()
