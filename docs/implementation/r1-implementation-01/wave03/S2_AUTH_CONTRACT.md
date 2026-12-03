@@ -8,6 +8,13 @@ implemented or independently verified standard protocol. No endpoint below exist
 because of this document. No production crypto, storage, migration or bot handler
 is added. Acceptance remains code22/25, strict10/25, native0/12.
 
+Chief integration: the single [integrated contract](ENROLLMENT_CONTRACT.md) supplies
+the additional explicit signed-cancel wire operation and retained cleanup/status
+rules in section5. Those rules complete the cancellation lifecycle here and take
+precedence for cleanup after pending expiry/epoch loss; they never permit new
+activation or protected access. This is a proposed integration clarification,
+not an implementation or independent approval.
+
 ## 1. Decision, evidence and exact boundary
 
 Recommend origin-specific persistent P-256 device keys, enrolled by a deliberate
@@ -256,10 +263,10 @@ nonce -> signed API01 -> protected data. No bot prompt or per-login approval.
 request_digest,scope,method:"POST",target_uri:"https://<same-origin>/api/v1/session"}`
 returns200 `{nonce,expires_at}` only; no actor/profile.
 Purpose and exact API01 body digest bind nonce to one exchange. For
-prepare/status/finalize, use the same
+prepare/status/finalize/cancel, use the same
 challenge schema with `transaction_id` instead of `enrollment_id` (exactly one
 subject); key comes only from that tuple. Allowed purposes are prepare, status,
-finalize, login, resource. Method/target must match the purpose/subject
+finalize, cancel, login, resource. Method/target must match the purpose/subject
 and same-origin route allowlist. Nonces cannot cross purposes or subjects.
 Resource requests use enrollment_id and bind the scoped session token hash as an
 additional required `session_binding` body member; it is SHA-256 of the existing

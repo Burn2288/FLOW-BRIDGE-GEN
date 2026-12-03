@@ -40,6 +40,8 @@ jobs:
           miniapp/tests/test_wave02_session_contract.py tests/test_wave02_access_management.py
           tests/test_wave02_evidence_contract.py tests/test_wave02_bot_config.py
           tests/test_wave02_launch_transition.py
+          tests/test_wave03_access_management.py
+          tests/test_wave03_enrollment_model.py tests/test_wave03_qualification_matrix.py
           tests/test_navigation.py tests/test_ui.py miniapp/tests/test_miniapp.py
       - name: Parse Windows-local SSH handoff without executing SSH
         shell: pwsh
@@ -71,6 +73,8 @@ jobs:
         run: node miniapp/frontend/tests/wave02.spec.cjs
       - name: Default-disabled transition SDK fixtures
         run: node --test miniapp/frontend/tests/launch-transition.spec.cjs
+      - name: Proposed enrollment presentation only (no auth wiring)
+        run: node miniapp/frontend/tests/wave03-enrollment.spec.cjs
       - name: Browser against real loopback HTTP and disposable PostgreSQL
         run: |
           python verification/r1_http_fixture.py > "$RUNNER_TEMP/r1-http.log" 2>&1 &

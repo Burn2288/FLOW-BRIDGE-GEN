@@ -1,5 +1,13 @@
 # R1-IMPLEMENTATION-01 — единый инженерный отчёт
 
+Current wave: [WAVE03 integrated report](wave03/REPORT.md) and
+[enrollment contract proposal](wave03/ENROLLMENT_CONTRACT.md), prepared for
+independent contract audit. Protocol implementation remains unauthorized;
+code22/25, strict10/25, native0/12 unchanged. Deployed eafb0a6 remains separate
+from the final WAVE03 candidate recorded in its PR119 receipt. The earlier WAVE02
+summary and subsequent sections below are historical accepted checkpoints.
+
+
 Актуальный этап: [SWARM EXECUTION WAVE02](wave02/REPORT.md). Пять потоков
 интегрированы; test VDS работает на eafb0a6/TREE61e2288. Реальные research
 reply-переходы user/admin у A/Desktop после прежнего согласия работают одним

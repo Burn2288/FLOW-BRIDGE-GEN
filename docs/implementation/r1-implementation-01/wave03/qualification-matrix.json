@@ -22,7 +22,10 @@
     "auth_protocol_implementation_authorized": false,
     "frozen_modified": false,
     "target": "READY_FOR_ENROLLMENT_CONTRACT_AUDIT",
-    "audit_entry_ready": false
+    "audit_entry_ready": true,
+    "independent_audit_verdict": "NOT_REVIEWED",
+    "integrated_contract": "ENROLLMENT_CONTRACT.md",
+    "exact_revision_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7380263898"
   },
   "evidence_classes": [
     "HISTORICAL_NATIVE_PARTIAL",
@@ -53,50 +56,74 @@
     {
       "id": "W03-A01",
       "owner": "S1",
-      "status": "PENDING_S1_S2_INTEGRATION",
-      "decision_needed": "Trusted out-of-band enrollment/recovery channel and observable confirmation screens/gesture count; Telegram consent vs independent enrollment."
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Trusted out-of-band enrollment/recovery channel and observable confirmation screens/gesture count; Telegram consent vs independent enrollment.",
+      "resolution": "Own-panel code to private bot; immutable actor/key/origin/scope/intent before code display; no blind approve. S1 counts all initial gestures and platform/legal prompts; per-origin ceremony is explicit UX-SCOPE-01 audit choice.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 3
     },
     {
       "id": "W03-A02",
       "owner": "S2",
-      "status": "PENDING_S1_S2_INTEGRATION",
-      "decision_needed": "Independent actor-to-key binding against first-presenter and attacker-key registration; key possession alone insufficient."
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Independent actor-to-key binding against first-presenter and attacker-key registration; key possession alone insufficient.",
+      "resolution": "Authenticated private sender confirms the exact prepared tuple; final original-key PoP precedes binding/session. Copied HMAC alone and attacker-key possession do not provide the victim bot update. Active code-transfer deception is an explicit excluded assumption for audit.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 3
     },
     {
       "id": "W03-A03",
       "owner": "S2",
-      "status": "PENDING_S1_S2_INTEGRATION",
-      "decision_needed": "Key type, client storage/PoP, device definition and origin/scope isolation, unsupported-client support policy."
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Key type, client storage/PoP, device definition and origin/scope isolation, unsupported-client support policy.",
+      "resolution": "Separate non-extractable P-256 origin keys persisted by IndexedDB structured clone; RFC9421 SHA-256 request proofs, RFC7638 key identifiers. No hardware/non-clonability claim; unsupported persistence fails closed.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 5
     },
     {
       "id": "W03-A04",
       "owner": "S2",
-      "status": "PENDING_S1_S2_INTEGRATION",
-      "decision_needed": "Challenge intent/nonce/lifetime numeric bounds, expiry/consumption/cancel and race linearization; no endpoint/storage implementation now."
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Challenge intent/nonce/lifetime numeric bounds, expiry/consumption/cancel and race linearization; no endpoint/storage implementation now.",
+      "resolution": "Transaction300s; code128 bits/base32; nonce32 bytes/60s and30s time skew; exact request digest/purpose/key/scope/epoch; atomic compare-and-consume. Signed cancel and terminal cleanup receipt specified by chief integration.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 5
     },
     {
       "id": "W03-A05",
       "owner": "S2",
-      "status": "PENDING_S1_S2_INTEGRATION",
-      "decision_needed": "Lost/revoked-device recovery roots, replacement/coexistence, old-session/key/challenge revocation; no role resurrection."
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Lost/revoked-device recovery roots, replacement/coexistence, old-session/key/challenge revocation; no role resurrection.",
+      "resolution": "Private-bot-confirmed recovery with new local key, selected-origin epoch increment and revocation of all old scoped keys/sessions/pending/nonces; one recovery winner, finalized-receipt retry cannot increment again. No role resurrection or lost-key-only recovery.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 6
     },
     {
       "id": "W03-A06",
       "owner": "S1",
-      "status": "PENDING_S1_S2_INTEGRATION",
-      "decision_needed": "Fresh and resumed named launch behavior Desktop/Android/iOS; count every prompt; fail-closed unsupported path."
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Fresh and resumed named launch behavior Desktop/Android/iOS; count every prompt; fail-closed unsupported path.",
+      "resolution": "Proposed client support is fail-closed pending native persistence/return/one-tap qualification. Existing A/Desktop research observations remain partial; initial per-origin action budget is explicit, daily exactly one reply tap.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 8
     },
     {
       "id": "W03-A07",
       "owner": "S2",
-      "status": "PENDING_S1_S2_INTEGRATION",
-      "decision_needed": "Logout vs device revoke, backend outage/unknown outcome, API01–03 compatibility and future contract delta."
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Logout vs device revoke, backend outage/unknown outcome, API01–03 compatibility and future contract delta.",
+      "resolution": "Fixed600s bound sessions, fresh HMAC plus key for API01 and protected data, no unbound compatibility path at cutover. API03 hash-only repeat204 cleanup remains available after trust/role loss; unknown results reconcile without new mutation.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 7
     },
     {
       "id": "W03-A08",
       "owner": "S1+S2",
-      "status": "PENDING_S1_S2_INTEGRATION",
-      "decision_needed": "Integrated UX/security state transitions, approved client coverage and definitive proposed protocol for independent audit."
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Integrated UX/security state transitions, approved client coverage and definitive proposed protocol for independent audit.",
+      "resolution": "One integrated proposal references reconciled S1 UX, S2 auth/threat profile, S4 presentation and complete S5 matrix. Own-code intention assumption and UX-SCOPE-01 remain precise independent-auditor decisions; implementation remains unauthorized.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 10
     }
   ],
   "scenarios": [
@@ -139,7 +166,9 @@
       "phase": "negative",
       "actors": [
         "C",
-        "D"
+        "D",
+        "B",
+        "E"
       ],
       "origins": [
         "user",
@@ -147,14 +176,29 @@
       ],
       "criterion": "Атакующий первым предъявляет скопированный свежий Telegram proof: нет входа или enrollment под чужой identity, включая ещё не enrolled устройство.",
       "execution": "NOT_RUN",
-      "evidence_class_required": "FRESH_NATIVE"
+      "evidence_class_required": "FRESH_NATIVE",
+      "eligible_victims_by_scope": {
+        "user": [
+          "C",
+          "D"
+        ],
+        "admin": [
+          "B"
+        ]
+      },
+      "attacker_actors": [
+        "E"
+      ],
+      "binding_test_precondition": "Use copied proof of a currently eligible victim for the tested scope. Admin B is current ADMIN and admitted. E uses a separate device/key; proving ineligible C/D cannot open admin is a different negative test and does not qualify holder binding."
     },
     {
       "id": "EN04",
       "phase": "negative",
       "actors": [
         "C",
-        "D"
+        "D",
+        "B",
+        "E"
       ],
       "origins": [
         "user",
@@ -162,14 +206,29 @@
       ],
       "criterion": "Копия proof/challenge после consumption не создаёт независимую сессию или enrollment; legitimate fresh launch отдельно от replay.",
       "execution": "NOT_RUN",
-      "evidence_class_required": "FRESH_NATIVE"
+      "evidence_class_required": "FRESH_NATIVE",
+      "eligible_victims_by_scope": {
+        "user": [
+          "C",
+          "D"
+        ],
+        "admin": [
+          "B"
+        ]
+      },
+      "attacker_actors": [
+        "E"
+      ],
+      "binding_test_precondition": "Use copied proof of a currently eligible victim for the tested scope. Admin B is current ADMIN and admitted. E uses a separate device/key; proving ineligible C/D cannot open admin is a different negative test and does not qualify holder binding."
     },
     {
       "id": "EN05",
       "phase": "initial",
       "actors": [
         "C",
-        "D"
+        "D",
+        "B",
+        "E"
       ],
       "origins": [
         "user",
@@ -177,7 +236,20 @@
       ],
       "criterion": "Атакующий подменяет/сам генерирует key при stolen proof; его собственная подпись не подтверждает право привязать этот key жертве. Сессия и enrollment denied.",
       "execution": "NOT_RUN",
-      "evidence_class_required": "FRESH_NATIVE"
+      "evidence_class_required": "FRESH_NATIVE",
+      "eligible_victims_by_scope": {
+        "user": [
+          "C",
+          "D"
+        ],
+        "admin": [
+          "B"
+        ]
+      },
+      "attacker_actors": [
+        "E"
+      ],
+      "binding_test_precondition": "Use copied proof of a currently eligible victim for the tested scope. Admin B is current ADMIN and admitted. E uses a separate device/key; proving ineligible C/D cannot open admin is a different negative test and does not qualify holder binding."
     },
     {
       "id": "EN06",
@@ -186,7 +258,8 @@
         "A",
         "B",
         "C",
-        "D"
+        "D",
+        "E"
       ],
       "origins": [
         "user",
@@ -194,7 +267,20 @@
       ],
       "criterion": "Гонки двух enrollment confirmations, first-presenter exchange и revoke/recovery: одна согласованная durable история, без второго binding/прав после revoke; неизвестный исход не повторяется новым intent.",
       "execution": "NOT_RUN",
-      "evidence_class_required": "FRESH_NATIVE"
+      "evidence_class_required": "FRESH_NATIVE",
+      "eligible_victims_by_scope": {
+        "user": [
+          "C",
+          "D"
+        ],
+        "admin": [
+          "B"
+        ]
+      },
+      "attacker_actors": [
+        "E"
+      ],
+      "binding_test_precondition": "Use copied proof of a currently eligible victim for the tested scope. Admin B is current ADMIN and admitted. E uses a separate device/key; proving ineligible C/D cannot open admin is a different negative test and does not qualify holder binding."
     },
     {
       "id": "EN07",
@@ -272,7 +358,8 @@
         "A",
         "B",
         "C",
-        "D"
+        "D",
+        "E"
       ],
       "origins": [
         "user",
@@ -280,7 +367,20 @@
       ],
       "criterion": "Recovery/новое устройство требует определённого независимого подтверждения; повторный daily entry после завершения опять один tap. Replacement/old-device revoke semantics явно выбираются S2.",
       "execution": "NOT_RUN",
-      "evidence_class_required": "FRESH_NATIVE"
+      "evidence_class_required": "FRESH_NATIVE",
+      "eligible_victims_by_scope": {
+        "user": [
+          "C",
+          "D"
+        ],
+        "admin": [
+          "B"
+        ]
+      },
+      "attacker_actors": [
+        "E"
+      ],
+      "binding_test_precondition": "Use copied proof of a currently eligible victim for the tested scope. Admin B is current ADMIN and admitted. E uses a separate device/key; proving ineligible C/D cannot open admin is a different negative test and does not qualify holder binding."
     },
     {
       "id": "EN12",
@@ -546,7 +646,9 @@
       "id": "LX07",
       "actors": [
         "C",
-        "D"
+        "D",
+        "B",
+        "E"
       ],
       "phases": [
         "initial",
@@ -1222,52 +1324,72 @@
     {
       "id": "AE01",
       "required": "Exact integrated HEAD/TREE and narrow design authority; no auth implementation",
-      "verified": false
+      "verified": true,
+      "evidence_ref": "REPORT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
     },
     {
       "id": "AE02",
       "required": "Ten frozen-impact rows with IDs/screens/functions and before/after wording",
-      "verified": false
+      "verified": true,
+      "evidence_ref": "S5_PROPOSED_UX_ADDENDUM.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
     },
     {
       "id": "AE03",
       "required": "One proposed integrated architecture resolves all eight choices with explicit parameters",
-      "verified": false
+      "verified": true,
+      "evidence_ref": "ENROLLMENT_CONTRACT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
     },
     {
       "id": "AE04",
       "required": "All lifecycle states specified for both origins",
-      "verified": false
+      "verified": true,
+      "evidence_ref": "S2_AUTH_CONTRACT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
     },
     {
       "id": "AE05",
       "required": "One reply tap for enrolled user/admin; no per-login approval",
-      "verified": false
+      "verified": true,
+      "evidence_ref": "S1_TELEGRAM_UX_CONTRACT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
     },
     {
       "id": "AE06",
       "required": "Sixteen threat/lifecycle scenarios with expected outcomes and ownership rationale",
-      "verified": false
+      "verified": true,
+      "evidence_ref": "QUALIFICATION_MATRIX.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
     },
     {
       "id": "AE07",
       "required": "Twelve LX and twenty-five children with twenty-seven incoming edges preserved",
-      "verified": false
+      "verified": true,
+      "evidence_ref": "qualification-matrix.json",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
     },
     {
       "id": "AE08",
       "required": "Real actor eligibility and client-version/support gaps explicit",
-      "verified": false
+      "verified": true,
+      "evidence_ref": "REAL_ACTOR_CLIENT_PLAN.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
     },
     {
       "id": "AE09",
       "required": "Historical/synthetic/model/isolated/CI/native/audit evidence separated",
-      "verified": false
+      "verified": true,
+      "evidence_ref": "REPORT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
     },
     {
       "id": "AE10",
-      "required": "Frozen/registry/API139/counts unchanged; structural tests, links and diff pass",
-      "verified": false
+      "required": "Frozen files, all25 existing registry task records, API139 and acceptance counts preserved; structural tests, links and diff pass",
+      "verified": true,
+      "evidence_ref": "REPORT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
     }
   ],
   "later_implementation_gates": [

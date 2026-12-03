@@ -44,7 +44,7 @@ edits to those files. Stable IDs remain; no task or denominator is removed.
 | USER_MINIAPP_UX_CONTRACT.md U01 (UIA0001–UIA0003), U02 (UIA0004–UIA0013), U03; §Общие правила | U01 proof → consent/home; U02 legal version acceptance; no public profile | U01 may display proposed initial device-enrollment or recovery state; U02 remains legal consent only. No profile before verified trust/admission; enrolled U01 reaches U03 with one reply tap, unless an independently applicable legal/admission gate intervenes. Such gate is recorded, never called successful daily entry. |
 | ADMIN_MINIAPP_UX_CONTRACT.md A01 (UIA0268–UIA0270), A02; §Общие правила | Separate admin session/current DB ADMIN; no data at A01 | Explicit admin enrollment/recovery state at A01; enrolled daily A01→A02 is one reply tap with no approval. User enrollment/session/key cannot mint ADMIN. Revoked role stays denied even after successful device recovery. |
 | TELEGRAM_UX_CONTRACT.md §7 Reply-клавиатура и launch, TG02/TG03 | Current-role1/2 reply controls, fail-closed launch, no second click workaround | Preserve exact labels/layout and current-role refresh. New device may enter visibly labelled setup/recovery; this is not a third permanent reply command or daily approval. Legal consent TG02 and admission TG03 stay separate. |
-| BACKEND_CONTRACTS.md BC01 establishSession/readActor/revokeSession; DATA_MODEL.md DM05; API_CONTRACTS.md API01–03 | Telegram proof/origin/scope checks; hash sessions, replay policy, expiry/logout | Future reviewed enrollment/PoP binding must supplement, not replace, Telegram/current server authority. Exact future DTO/error/API/storage delta is pending S2. Do not silently reinterpret API01 or add IDs/endpoints now. API06/API139 and BC02/03 remain intact. |
+| BACKEND_CONTRACTS.md BC01 establishSession/readActor/revokeSession; DATA_MODEL.md DM05; API_CONTRACTS.md API01–03 | Telegram proof/origin/scope checks; hash sessions, replay policy, expiry/logout | Future reviewed enrollment/PoP binding must supplement, not replace, Telegram/current server authority. The proposed DTO/error/signature/storage delta is specified in S2 and the integrated contract; API03 repeat204 cleanup is preserved. Do not silently reinterpret API01 or add IDs/endpoints now. API06/API139 and BC02/03 remain intact. |
 
 Affected implementation seams for later review only: `src/elevenbot/telegram.py`
 `TelegramApp.reply_menu`, `role_keyboard`, `navigation_keyboard`; `miniapp/backend/web.py`
@@ -72,24 +72,25 @@ No function in these files changes in this S5 branch.
 Candidate copy for review: «Настройка нового устройства»; «Подтвердите привязку этого
 устройства для входа»; «Настройка отменена — вход не выполнен»; «Доверие к устройству
 утрачено. Требуется восстановление»; «Этот клиент не поддерживает безопасный вход».
-Channel, exact trusted confirmation display and what identifies a binding to the
-legitimate actor are pending S1/S2; these labels are not a designed protocol.
+Channel, exact messages and actor/key binding are now specified by the
+[integrated contract](ENROLLMENT_CONTRACT.md), S1 and S2. The labels alone are not
+a security protocol or evidence that one has been implemented.
 The exception is one-time enrollment confirmation for the setup/new-device intent,
 not an unlimited sequence of approvals. S1 must specify the complete initial action
 budget, including any distinct platform/legal prompts, for audit. A protocol needing
 additional enrollment approvals beyond that narrow exception cannot assume permission.
 
-## Unresolved architecture dependencies — explicit, no unsafe default
+## Integrated proposed architecture and audit decisions
 
-W03-A01–A08 in [qualification-matrix.json](qualification-matrix.json) name owners and
-required decisions. S1 specifies the observable trusted enrollment/recovery channel,
-Telegram consent/new-device prompts, client support and exact gesture counts. S2
-specifies independent actor-to-key binding and PoP, origin/scope separation, challenge
-lifetime/consumption/cancel atomicity, first-presenter/attacker-key defenses, session
-vs device revoke and recovery roots. S1+S2 integrate one definitive candidate.
-No numeric challenge TTL, key algorithm, endpoint, storage schema, recovery root or
-shared-origin enrollment semantics is silently chosen by S5. These are eight blocking
-integration decisions, not eight owner approvals already granted.
+W03-A01-A08 in [qualification-matrix.json](qualification-matrix.json) now select
+one concrete proposal in [ENROLLMENT_CONTRACT](ENROLLMENT_CONTRACT.md), with S1
+messages/action budget and S2 algorithms, bounds, schemas, lifecycle and recovery.
+All choices are PROPOSED_FOR_INDEPENDENT_AUDIT, never ACCEPTED or IMPLEMENTED.
+The original S5 source commit deliberately left them pending; chief integration
+supersedes that handoff state. The auditor must review the own-panel intention
+assumption and UX-SCOPE-01 per-origin multi-gesture ceremony. No interpretation is
+silently treated as owner approval of a broader exception. Numeric parameters are
+explicit proposals, and real client/platform qualification remains NOT_RUN.
 
 ## Quantified audit-entry and later authorization gates
 
@@ -105,10 +106,11 @@ must verify **10/10 documentary checks**:
 7. All12 LX cases and all25 children/27 incoming edges preserved; no weakened LX07 or deleted predecessor.
 8. A/B/C/D/E eligibility and Desktop/Android/iOS inputs/support gaps explicit; no fabricated actor/device.
 9. Historical native, synthetic/model, isolated, CI, fresh native and independent audit evidence kept separate.
-10. Frozen files, API139, registry/historical counts untouched; consistency tests/links/diff checks pass.
+10. Frozen files, API139, all25 task records/historical acceptance counts preserved; consistency tests/links/diff checks pass.
 
-S5 supplies checks2/5/7/8/9 and documentary portions of others; check3 is currently
-blocked on eight S1/S2 decisions. S5 does not assign the global READY target.
+Chief integration verifies all10 documentary checks with evidence references in
+the matrix/report and exact final revision/CI in the PR119 receipt. This does not
+assign a PASS to the protocol, independent audit, native execution or implementation.
 Independent chief-auditor then reviews the exact proposed contract/threat model,
 especially first-presenter enrollment and recovery. Only after its verdict, resolution
 of findings and explicit subsequent implementation authorization may protocol code,

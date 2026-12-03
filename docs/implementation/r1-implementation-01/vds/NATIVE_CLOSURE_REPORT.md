@@ -1,5 +1,16 @@
 # R1 native closure — active investigation
 
+## WAVE03 current checkpoint
+
+The [single WAVE03 contract-audit report](../wave03/REPORT.md) records the current
+design-only work. Deployed eafb0a6/TREE61e2288 is unchanged; two fresh A/Desktop
+research reply smoke launches preserved connected user/admin shells and source
+cleanup. No repeated bootstrap, migration, deploy or infrastructure qualification.
+See [safe smoke receipt](../wave03/evidence/panel-preservation-eafb0a6.json).
+Enrollment protocol remains unimplemented/unapproved; native0/12 unchanged.
+The sections below retain WAVE02 and earlier checkpoint history.
+
+
 ## WAVE02 current checkpoint — 2026-12-03
 
 See the [integrated WAVE02 report](../wave02/REPORT.md) and its single final

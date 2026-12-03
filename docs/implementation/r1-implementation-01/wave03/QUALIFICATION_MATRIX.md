@@ -7,8 +7,9 @@ traceability matrix, not an acceptance registry. No results are promoted.
 Read [UX addendum](S5_PROPOSED_UX_ADDENDUM.md) and
 [real actor/client plan](REAL_ACTOR_CLIENT_PLAN.md) together.
 BASE66c1e91e0a3860c8b246e82f656d82e511a79283 / TREE47dcf380e53a07ba0748bff35202fd1a1d9c8dde.
-Target READY_FOR_ENROLLMENT_CONTRACT_AUDIT awaits integrated S1/S2 design; S5 does
-not assign it. Implementation remains unauthorized. Code22/25, strict10/25, native0/12.
+Chief integration resolves the eight choices as one proposed
+[contract](ENROLLMENT_CONTRACT.md) for independent audit. This is documentary
+readiness, not protocol approval. Implementation remains unauthorized. Code22/25, strict10/25, native0/12.
 
 ## Existing evidence and proposed tests — separate classes
 
@@ -43,7 +44,7 @@ explicitly BLOCKED. Minimum aliases below do not imply provisioned accounts.
 | LX04 | C,A | recurring,recovery | EN08,EN09,EN11,EN15 | Expired/logout session denied; fresh enrolled entry один tap; lost trust только явно маркированный recovery. | NOT_RUN / UNACCEPTED |
 | LX05 | C,D,A | negative | EN03,EN05,EN07,EN09 | Tampered/wrong-bot/expired proof и wrong actor/key/origin/scope denied; нет phantom identity. | NOT_RUN / UNACCEPTED |
 | LX06 | C,D | negative | EN04,EN06,EN09 | Native exchange/replay/enrollment/session race имеет атомарный результат без непредусмотренного второго binding/session. | NOT_RUN / UNACCEPTED |
-| LX07 | C,D | initial,negative,recovery | EN03,EN04,EN05,EN06,EN07,EN11 | Copied proof до и после consumption; attacker key enrollment и recovery не дают identity жертвы. First-presenter race не заменяет ownership proof. | NOT_RUN / UNACCEPTED |
+| LX07 | C,D,B,E | initial,negative,recovery | EN03,EN04,EN05,EN06,EN07,EN11 | Copied proof до и после consumption; attacker key enrollment и recovery не дают identity жертвы. First-presenter race не заменяет ownership proof. | NOT_RUN / UNACCEPTED |
 | LX08 | C,D,E | negative | EN07,EN12,EN13 | User key/session, wrong origin и E не получают admin data; unsupported fail-closed. | NOT_RUN / UNACCEPTED |
 | LX09 | A,B | negative,recovery | EN06,EN08,EN16 | Revoke B со старой session/key/клавиатурой в обоих клиентах: немедленный deny; recovery не возвращает ADMIN. | NOT_RUN / UNACCEPTED |
 | LX10 | C,D | negative,recovery | EN08,EN10,EN13,EN16 | C excluded, stale callback/outage/cancel: fail-closed; D изолирован, все средства/работы/история сохранены. | NOT_RUN / UNACCEPTED |
@@ -61,15 +62,15 @@ protocol is defined by a success condition below; S1/S2 must supply one for audi
 |---|---|---|---|---|---|
 | EN01 | initial | C,D,A,B | user,admin | Первое/новое устройство: отдельное явное enrollment подтверждение; Telegram Launch consent сам по себе не привязывает ключ. До завершения нет защищённой сессии. | NOT_RUN |
 | EN02 | recurring | C,D,A,B | user,admin | Уже enrolled устройство: user и admin entry по одному reply tap без per-login approval; автоматические проверки не считаются жестами, любой реальный prompt считается. | NOT_RUN |
-| EN03 | negative | C,D | user,admin | Атакующий первым предъявляет скопированный свежий Telegram proof: нет входа или enrollment под чужой identity, включая ещё не enrolled устройство. | NOT_RUN |
-| EN04 | negative | C,D | user,admin | Копия proof/challenge после consumption не создаёт независимую сессию или enrollment; legitimate fresh launch отдельно от replay. | NOT_RUN |
-| EN05 | initial | C,D | user,admin | Атакующий подменяет/сам генерирует key при stolen proof; его собственная подпись не подтверждает право привязать этот key жертве. Сессия и enrollment denied. | NOT_RUN |
-| EN06 | negative | A,B,C,D | user,admin | Гонки двух enrollment confirmations, first-presenter exchange и revoke/recovery: одна согласованная durable история, без второго binding/прав после revoke; неизвестный исход не повторяется новым intent. | NOT_RUN |
+| EN03 | negative | C,D,B,E | user,admin | Атакующий первым предъявляет скопированный свежий Telegram proof: нет входа или enrollment под чужой identity, включая ещё не enrolled устройство. | NOT_RUN |
+| EN04 | negative | C,D,B,E | user,admin | Копия proof/challenge после consumption не создаёт независимую сессию или enrollment; legitimate fresh launch отдельно от replay. | NOT_RUN |
+| EN05 | initial | C,D,B,E | user,admin | Атакующий подменяет/сам генерирует key при stolen proof; его собственная подпись не подтверждает право привязать этот key жертве. Сессия и enrollment denied. | NOT_RUN |
+| EN06 | negative | A,B,C,D,E | user,admin | Гонки двух enrollment confirmations, first-presenter exchange и revoke/recovery: одна согласованная durable история, без второго binding/прав после revoke; неизвестный исход не повторяется новым intent. | NOT_RUN |
 | EN07 | negative | A,B,C,D,E | user,admin | Неверные origin/scope/actor/key/intent отвергаются, включая user key/session на admin origin; enrolment не переносит ADMIN. Обе поверхности проходят отдельно. | NOT_RUN |
 | EN08 | recovery | A,B,C,D | user,admin | Lost/revoked key/device: старые sessions, key и незавершённые challenge не восстанавливают доступ; потерянный key не служит единственным recovery основанием. | NOT_RUN |
 | EN09 | negative | A,B,C,D | user,admin | Challenge expiry/late confirm: durable deny без binding/session; fresh recovery/enrollment intent требует нового независимого подтверждения. TTL численно задаёт S2 до аудита. | NOT_RUN |
 | EN10 | recovery | A,B,C,D | user,admin | Cancel/Back/close/restart в enrollment/recovery: нет silent success или auto retry; старый confirm не активирует отменённый intent; исход сверяется безопасно. | NOT_RUN |
-| EN11 | recovery | A,B,C,D | user,admin | Recovery/новое устройство требует определённого независимого подтверждения; повторный daily entry после завершения опять один tap. Replacement/old-device revoke semantics явно выбираются S2. | NOT_RUN |
+| EN11 | recovery | A,B,C,D,E | user,admin | Recovery/новое устройство требует определённого независимого подтверждения; повторный daily entry после завершения опять один tap. Replacement/old-device revoke semantics явно выбираются S2. | NOT_RUN |
 | EN12 | negative | A,B,C,D | user,admin | Unsupported client, нет key storage/crypto, storage cleared или proof отсутствует: понятный fail-closed экран без профиля; нет bearer URL, /miniapp или per-login approval fallback. | NOT_RUN |
 | EN13 | negative | A,B,C,D,E | user,admin | Current authority/admission/DB outage fail-closed; enrollment key не заменяет Telegram proof, consent или текущую роль; deny не удаляет wallet/jobs/media/history. | NOT_RUN |
 | EN14 | initial | C,D | user | Legal consent U02/TG02 отдельно от enrollment и Telegram Launch: отказ/неактуальные документы не считаются согласием на device binding или открытием защищённых операций. | NOT_RUN |
@@ -115,23 +116,24 @@ All27 incoming edges preserved:20 sequential,5 internal inter-parent,2 from R1-0
 R1-02 and R1-03 independent after R1-01.05; R1-04 after R1-03.05; R1-05/07 require
 both R1-02.05 and R1-03.05. No preparatory UI or enrollment design removes launch gate.
 
-## S1/S2 integration choices blocking global audit entry
+## Integrated choices submitted for independent audit
 
-| Decision | Owner | Required proposed design content | Status |
+| Decision | Owner | Selected proposed resolution | Status |
 |---|---|---|---|
-| W03-A01 | S1 | Trusted out-of-band enrollment/recovery channel and observable confirmation screens/gesture count; Telegram consent vs independent enrollment. | PENDING_S1_S2_INTEGRATION |
-| W03-A02 | S2 | Independent actor-to-key binding against first-presenter and attacker-key registration; key possession alone insufficient. | PENDING_S1_S2_INTEGRATION |
-| W03-A03 | S2 | Key type, client storage/PoP, device definition and origin/scope isolation, unsupported-client support policy. | PENDING_S1_S2_INTEGRATION |
-| W03-A04 | S2 | Challenge intent/nonce/lifetime numeric bounds, expiry/consumption/cancel and race linearization; no endpoint/storage implementation now. | PENDING_S1_S2_INTEGRATION |
-| W03-A05 | S2 | Lost/revoked-device recovery roots, replacement/coexistence, old-session/key/challenge revocation; no role resurrection. | PENDING_S1_S2_INTEGRATION |
-| W03-A06 | S1 | Fresh and resumed named launch behavior Desktop/Android/iOS; count every prompt; fail-closed unsupported path. | PENDING_S1_S2_INTEGRATION |
-| W03-A07 | S2 | Logout vs device revoke, backend outage/unknown outcome, API01–03 compatibility and future contract delta. | PENDING_S1_S2_INTEGRATION |
-| W03-A08 | S1+S2 | Integrated UX/security state transitions, approved client coverage and definitive proposed protocol for independent audit. | PENDING_S1_S2_INTEGRATION |
+| W03-A01 | S1 | Own-panel code to private bot; immutable actor/key/origin/scope/intent before code display; no blind approve. S1 counts all initial gestures and platform/legal prompts; per-origin ceremony is explicit UX-SCOPE-01 audit choice. | PROPOSED_FOR_INDEPENDENT_AUDIT |
+| W03-A02 | S2 | Authenticated private sender confirms the exact prepared tuple; final original-key PoP precedes binding/session. Copied HMAC alone and attacker-key possession do not provide the victim bot update. Active code-transfer deception is an explicit excluded assumption for audit. | PROPOSED_FOR_INDEPENDENT_AUDIT |
+| W03-A03 | S2 | Separate non-extractable P-256 origin keys persisted by IndexedDB structured clone; RFC9421 SHA-256 request proofs, RFC7638 key identifiers. No hardware/non-clonability claim; unsupported persistence fails closed. | PROPOSED_FOR_INDEPENDENT_AUDIT |
+| W03-A04 | S2 | Transaction300s; code128 bits/base32; nonce32 bytes/60s and30s time skew; exact request digest/purpose/key/scope/epoch; atomic compare-and-consume. Signed cancel and terminal cleanup receipt specified by chief integration. | PROPOSED_FOR_INDEPENDENT_AUDIT |
+| W03-A05 | S2 | Private-bot-confirmed recovery with new local key, selected-origin epoch increment and revocation of all old scoped keys/sessions/pending/nonces; one recovery winner, finalized-receipt retry cannot increment again. No role resurrection or lost-key-only recovery. | PROPOSED_FOR_INDEPENDENT_AUDIT |
+| W03-A06 | S1 | Proposed client support is fail-closed pending native persistence/return/one-tap qualification. Existing A/Desktop research observations remain partial; initial per-origin action budget is explicit, daily exactly one reply tap. | PROPOSED_FOR_INDEPENDENT_AUDIT |
+| W03-A07 | S2 | Fixed600s bound sessions, fresh HMAC plus key for API01 and protected data, no unbound compatibility path at cutover. API03 hash-only repeat204 cleanup remains available after trust/role loss; unknown results reconcile without new mutation. | PROPOSED_FOR_INDEPENDENT_AUDIT |
+| W03-A08 | S1+S2 | One integrated proposal references reconciled S1 UX, S2 auth/threat profile, S4 presentation and complete S5 matrix. Own-code intention assumption and UX-SCOPE-01 remain precise independent-auditor decisions; implementation remains unauthorized. | PROPOSED_FOR_INDEPENDENT_AUDIT |
 
-Eight pending choices must become one definitive proposed protocol before the global
-READY target. Then chief verifies the10 documentary audit-entry checks in the UX
-addendum. Independent audit and explicit subsequent implementation authorization are
-separate gates; neither policy statements nor this matrix makes them PASS.
+All8 choices now have concrete proposed values/flows in the integrated contract.
+The10 documentary entry checks have evidence references in JSON and the integrated
+report. Independent approval, finding resolution and explicit subsequent
+implementation authorization remain separate gates. No LX/EN execution or product
+acceptance is promoted by this completion.
 
 ## Reproduction / S5 result
 
@@ -145,3 +147,12 @@ credentials, endpoints, DB or native actions. They check exact25-task criteria/d
 and Markdown/JSON agreement. Real native/model/PG/audit results remain unexecuted.
 Final tested commit/TREE, actual test count and publication proof are in this chat's
 handoff; a self-referential Git hash is not embedded into these documents.
+
+## Chief integration: eligible proof-holder victims
+
+EN03/04/05/06/11 and LX07 use eligible C/D victims for user scope and a current
+ADMIN B victim for admin scope, with E on a separate attacker device/key. The
+attacker presents the victim-signed proof; server identity therefore resolves to
+the eligible victim. A simple denial for C/D lacking ADMIN is separate coverage
+and cannot qualify admin-origin holder binding. No real B/E is fabricated and
+all these executions remain NOT_RUN.

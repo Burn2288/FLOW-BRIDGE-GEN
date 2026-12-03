@@ -720,8 +720,51 @@
         "failed": 0,
         "skipped": 0,
         "classification": "DISPOSABLE_PG_HTTP_NOT_NATIVE"
-      }
+      },
+      "auditor_verdict": "PASS_FOR_WAVE02_ENGINEERING_SCOPE",
+      "auditor_verdict_source": "sources/OWNER_SWARM_WAVE03_ORDER.md sections1-3; owner-provided independent chief-auditor decision,204/204 two-head checks, intermediate scope only",
+      "auditor_accepted_evidence_head": "66c1e91e0a3860c8b246e82f656d82e511a79283"
     },
-    "local_fixture_tests_scope": "Historical903d5cb evidence-fix checkpoint; current WAVE02 targeted tests are separately recorded below"
+    "local_fixture_tests_scope": "Historical903d5cb evidence-fix checkpoint; current WAVE02 targeted tests are separately recorded below",
+    "wave03": {
+      "owner_order": "sources/OWNER_SWARM_WAVE03_ORDER.md",
+      "status": "READY_FOR_ENROLLMENT_CONTRACT_AUDIT",
+      "status_scope": "DOCUMENTARY_CONTRACT_AUDIT_ENTRY_ONLY; exact final candidate CI in final_receipt; no protocol approval or implementation authorization",
+      "contract": "wave03/ENROLLMENT_CONTRACT.md",
+      "report": "wave03/REPORT.md",
+      "qualification_matrix": "wave03/qualification-matrix.json",
+      "native_preservation": "wave03/evidence/panel-preservation-eafb0a6.json",
+      "final_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7380263898",
+      "auth_protocol_implementation_authorized": false,
+      "independent_contract_audit": "NOT_REVIEWED",
+      "frozen_modified": false,
+      "acceptance_promoted": false,
+      "cloud_results_published": 5,
+      "active_cloud_assignments": 0,
+      "subagents": 0,
+      "source_commits": {
+        "S1": "e4f0b95efa46c81a1b4a1cdf4c4acb949de75059",
+        "S2": "c932903f667a76424e0b1857dce4c07ec9219a78",
+        "S3": "f508ba2a82d1c6bd8e9454309b68af26e2594135",
+        "S4": "9ddc22a35a5a3ae894d3cf9238a50bb678f553b8",
+        "S5": "ff6f85132d0f1723715f409567ef837574513ec2"
+      },
+      "proposed_architecture_choices": 8,
+      "documentary_entry_checks": 10,
+      "chief_model_structural_passed": 51,
+      "chief_model_subtests_passed": 25,
+      "chief_browser_assertions_passed": 829,
+      "source_access_regression_passed": 42,
+      "evidence_classes_separate": true,
+      "fresh_preservation_smoke_cases": 2,
+      "vds_deployed_this_wave": false,
+      "bootstrap_repeated": false,
+      "infrastructure_qualification_repeated": false,
+      "audit_choices": [
+        "Own-panel deliberate code-transfer intention assumption, not resistance to active code-transfer deception",
+        "UX-SCOPE-01: multi-gesture one-time ceremony per origin/security context"
+      ],
+      "existing_runtime_unchanged": true
+    }
   }
 }
