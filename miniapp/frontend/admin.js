@@ -75,7 +75,12 @@ function navigateAdmin(target) {
   heading?.focus({preventScroll:true});
   window.scrollTo(0,0);
 }
-function adminBack() { navigateAdmin(parents[route] ?? 'home'); }
+function adminBack() {
+  // Native Back follows Escape: cancel a review, never submit or leave an in-flight command.
+  if (mutationPending) return;
+  if (dialog.open) { dialog.close(); return; }
+  navigateAdmin(parents[route] ?? 'home');
+}
 for (const button of document.querySelectorAll('[data-route]')) button.onclick = () => navigateAdmin(button.dataset.route);
 element('admin-back').onclick = adminBack;
 adminTelegram?.BackButton?.onClick(adminBack);
