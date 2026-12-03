@@ -29,7 +29,8 @@ WEB_ROOT = Path(__file__).resolve().parents[1] / "frontend"
 def verified_identity(raw, bot_token, *, now):
     if not isinstance(raw, str) or len(raw) > 8192 or not bot_token:
         raise ValueError('Invalid Telegram data')
-    pairs = parse_qsl(raw, strict_parsing=True, errors='strict', max_num_fields=32)
+    pairs = parse_qsl(raw, strict_parsing=True, keep_blank_values=True,
+                      errors='strict', max_num_fields=32)
     data = dict(pairs)
     if len(data) != len(pairs) or any(
         not key.isascii() or not key.replace('_', '').isalnum() or '\n' in value or '\r' in value
@@ -54,6 +55,23 @@ def verified_identity(raw, bot_token, *, now):
 
 def token_hash(token):
     return hashlib.sha256(token.encode()).digest()
+
+
+def session_json(raw):
+    """Reject ambiguous request objects and non-JSON numeric constants."""
+    def fields(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError('Duplicate session field')
+        return result
+
+    def constant(value):
+        raise ValueError('Invalid JSON constant')
+
+    try:
+        return json.loads(raw, object_pairs_hook=fields, parse_constant=constant)
+    except RecursionError:
+        raise ValueError('Invalid session JSON nesting') from None
 
 
 @web.middleware
@@ -106,7 +124,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         from elevenbot.consent import CURRENT_VERSION
 
         try:
-            body = await request.json()
+            body = await request.json(loads=session_json)
             r1 = request.headers.get('X-Contract-Version') == 'r1'
             proof_key = 'launch_proof' if r1 else 'initData'
             allowed = {proof_key, 'terms_version', 'requested_scope', 'origin'}
