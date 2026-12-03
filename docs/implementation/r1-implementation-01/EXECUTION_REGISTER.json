@@ -1,7 +1,7 @@
 {
   "batch_id": "R1-IMPLEMENTATION-01",
   "phase": "INLINE_LAUNCH_CLOSURE",
-  "status": "IN_PROGRESS_INLINE_LAUNCH_QUALIFICATION",
+  "status": "PARTIAL_INLINE_LAUNCH_DESKTOP_VERIFIED",
   "active_completion_level": "FUNCTIONAL_TEST",
   "implementation_authorized": true,
   "launch_experiment_authorized": true,
@@ -1383,12 +1383,38 @@
     }
   },
   "current_runtime": {
-    "head": "595b19c2ffcb8441e1e1c4cd2f222089f13708f0",
-    "tree": "fd94a23cd1a9ea7ec8581b8fcdd6c5599e3bbbe3",
-    "image": "sha256:1298ec530004770993124311e8cc6e45ac510fe940a7b9b0e32e24cb1931b959",
-    "evidence": "wave04/REPORT.md",
-    "note": "native_closure prior deployed fields describe historical trial revisions, not current runtime"
+    "head": "25fcfa2b0f15130e1bdb35976ff149314c689429",
+    "tree": "cb8f17a9574ff3b82407ecb9a76879aae6c77009",
+    "image": "sha256:c5871b3c8d4105eb071c3c86f6c2cbf0442a6baebba2e597ead831bc31402dc7",
+    "attested_at": "2026-12-03T19:21:59Z",
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ],
+    "preserved_tables_at_cutover": 85,
+    "configuration_bytes_preserved": true,
+    "schema_change": false,
+    "evidence": "inline-launch/native-desktop.json",
+    "note": "Current inline runtime; historical native_closure/wave04 revisions retained as historical trials."
   },
   "effective_criteria_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md",
-  "criterion_field_semantics": "criterion retains frozen historical wording; effective_criterion, when present, is the current owner-approved surface delta; all other guarantees persist."
+  "criterion_field_semantics": "criterion retains frozen historical wording; effective_criterion, when present, is the current owner-approved surface delta; all other guarantees persist.",
+  "inline_launch_closure": {
+    "owner_decision": "OPTION_B_APPROVED",
+    "status": "PARTIAL_INLINE_LAUNCH_DESKTOP_VERIFIED",
+    "requirements": "inline-launch/REQUIREMENTS_ADDENDUM.md",
+    "ec_applicability": "inline-launch/EC_APPLICABILITY.md",
+    "native_evidence": "inline-launch/native-desktop.json",
+    "report": "inline-launch/REPORT.md",
+    "full_native_lx_accepted": 0,
+    "remaining": [
+      "Android/iOS client evidence",
+      "Retained native LX negative guarantees including copied-proof before first consumption",
+      "Independent auditor disposition of surviving EC obligations"
+    ],
+    "achieved_level": null,
+    "subagents": 0,
+    "ci_evidence": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7389336127"
+  }
 }
