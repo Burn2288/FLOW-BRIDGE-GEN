@@ -226,7 +226,7 @@ async def exercise_fresh_aggregators(pool,cfg,admin):
     previous=await open_and_check(4,'/aggregators')
     keyboard=bot.messages[previous[1]][2]
     assert keyboard.resize_keyboard is True
-    assert keyboard.is_persistent is False
+    assert keyboard.is_persistent is True
     assert keyboard.one_time_keyboard is False
     welcome=await app.svc.welcome_message(100)
     previous=await open_and_check(6,'/aggregators',previous)

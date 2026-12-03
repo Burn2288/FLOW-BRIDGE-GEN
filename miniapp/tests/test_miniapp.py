@@ -188,7 +188,8 @@ async def test_telegram_menu_button(account_db, monkeypatch):
     assert [[b.text for b in row] for row in owner_markup.keyboard]==[['Приложение','Админ панель']]
     assert [[b.text for b in row] for row in tester_markup.keyboard]==[['Приложение']]
     assert all(b.web_app is None for row in owner_markup.keyboard for b in row)
-    assert owner_markup.resize_keyboard and not owner_markup.is_persistent and not owner_markup.one_time_keyboard
+    assert owner_markup.resize_keyboard and owner_markup.is_persistent and not owner_markup.one_time_keyboard
+    assert tester_markup.is_persistent and not tester_markup.one_time_keyboard
     # An env URL change cannot invent an approved native proof or URL bearer.
     before=keyboard_signature(owner_markup)
     app.cfg=replace(app.cfg,miniapp_url='https://miniapp.example.test/new')

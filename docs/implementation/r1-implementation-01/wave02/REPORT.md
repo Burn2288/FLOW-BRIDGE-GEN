@@ -136,6 +136,10 @@ PASS on local Chrome with synthetic intercepted requests; artifacts stay outside
 The first existing-shell attempt stopped before launch because its default Linux
 output path was not writable on Windows; the supported artifact-directory option
 resolved it. No test/permission guard was bypassed. Final exact-head CI is pending here;
+The first integrated3133692 CI exposed older PG/navigation expectations that still
+required non-persistent keyboards. Those assertions are corrected to require the
+approved persistence for owner/tester and preserve all gate/no-bearer checks;
+no runtime guard is weakened. Failed3133692 runs remain historical failures.
 its completed result is recorded in the linked final receipt.
 
 Chief integration checks:102 Python tests +24 subtests PASS over transition,
