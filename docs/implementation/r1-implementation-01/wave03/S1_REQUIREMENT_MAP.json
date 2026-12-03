@@ -1,5 +1,5 @@
 {
-  "schema": "s1-enrollment-ux-proposal-v1",
+  "schema": "s1-enrollment-ux-proposal-v2",
   "status": "PROPOSED_FOR_ENROLLMENT_CONTRACT_AUDIT",
   "classification": "DOCUMENT_CONSISTENCY_ONLY",
   "base_head": "66c1e91e0a3860c8b246e82f656d82e511a79283",
@@ -22,27 +22,87 @@
     ]
   },
   "ceremony": {
-    "first_minimum_actions": 8,
-    "recovery_minimum_actions": 9,
-    "extra_actions": [
-      "Telegram prompts",
-      "focus/window/input actions",
-      "OS prompts",
-      "legal actions"
+    "direction": "PANEL_TO_PRIVATE_BOT",
+    "discarded_non_normative_direction": "BOT_TO_APP",
+    "immutable_before_confirmation": [
+      "local_key",
+      "actor",
+      "origin",
+      "scope",
+      "enrollment_transaction"
     ],
-    "pairing_ttl_seconds_proposed": 300,
-    "failed_attempts_proposed": 5,
-    "numeric_bounds_require_s2_alignment": true
+    "code_display": "personally_opened_correct_panel_only",
+    "confirmation": "authenticated_private_Telegram_update_for_exact_tuple",
+    "final_key_pop_before_any_session": true,
+    "unsolicited_approve_button": false,
+    "first_actions_formula": "6 + I + T + F + P + L",
+    "recovery_actions_formula": "7 + I + T + F + P + L",
+    "first_minimum_actions_if_one_paste": 7,
+    "recovery_minimum_actions_if_one_paste": 8,
+    "counted_first_sequence": [
+      {
+        "action": "initial_reply",
+        "count": 1
+      },
+      {
+        "action": "panel_start",
+        "count": 1
+      },
+      {
+        "action": "panel_copy",
+        "count": 1
+      },
+      {
+        "action": "return_to_private_bot",
+        "count": 1
+      },
+      {
+        "action": "paste_or_type",
+        "count": "I"
+      },
+      {
+        "action": "Telegram_send",
+        "count": 1
+      },
+      {
+        "action": "return_or_reopen_same_panel",
+        "count": 1
+      },
+      {
+        "action": "automatic_final_key_pop",
+        "count": 0
+      }
+    ],
+    "recovery_additional_action": {
+      "action": "panel_recovery_warning_confirm",
+      "count": 1
+    },
+    "extra_action_variables": {
+      "I": "actual paste/type actions, minimum 1",
+      "T": "all Telegram consent prompts",
+      "F": "extra focus/window/input actions",
+      "P": "OS or clipboard prompts",
+      "L": "legal actions"
+    },
+    "origin_security_contexts": [
+      "user",
+      "admin"
+    ],
+    "one_confirmation_grants_both_origins": false,
+    "owner_scope_question": "UX-SCOPE-01: one ceremony per origin with counted actions versus narrower one-click or one-total-confirmation wording",
+    "parameters_endpoints_crypto_state_details": "DEPEND_ON_FINAL_S2_NO_VALUES_ASSIGNED_HERE",
+    "human_entering_someone_elses_code": "SOCIAL_ENGINEERING_RISK_EXPLICITLY_NOT_SOLVED; reject unsolicited codes and use personally opened official panel only"
   },
   "unresolved_dependencies": [
     "S2-D1",
     "S2-D2",
     "S2-D3",
     "S3 current authority",
-    "S4 service cards/legal/client navigation",
+    "S4 panel-to-bot help/legal/client navigation",
     "S5/chief integrated independent audit",
     "first-private-chat without mandatory /start",
-    "cross-client key persistence and native qualification"
+    "cross-client key persistence and native qualification",
+    "UX-SCOPE-01: ceremony unit/count per origin requires explicit audit/owner alignment if wording narrower"
   ],
   "deltas": [
     {
@@ -69,7 +129,7 @@
         "TGA008",
         "TGA009"
       ],
-      "proposal": "One-time service inline ceremony; retain persistent 1/2 reply labels and no daily second step.",
+      "proposal": "One-time panel-to-private-bot code ceremony with explicit copy/input/send/return counts; retain persistent 1/2 reply labels and no daily second step.",
       "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
     },
     {
@@ -103,7 +163,7 @@
         "A01",
         "A02"
       ],
-      "proposal": "Independent admin binding and current authority; no user-token upgrade.",
+      "proposal": "Separate origin-scoped admin credentials and ceremony; one confirmation never automatically grants both origins; current authority and no user-token upgrade.",
       "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
     },
     {
@@ -115,7 +175,7 @@
       "requirement_ids": [
         "BC01"
       ],
-      "proposal": "Independent holder-binding prerequisite proposed; cryptographic/session protocol belongs to S2 review.",
+      "proposal": "Immutable key/actor/origin/scope/transaction before authenticated private Telegram confirmation; final key-PoP before session; exact protocol depends on final S2.",
       "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
     },
     {
@@ -165,7 +225,7 @@
         "AC07",
         "AT-AUTH"
       ],
-      "proposal": "Measure first/enrolled/recovery separately; preserve copied-proof-before-consumption and daily one-action gates.",
+      "proposal": "Measure panel-to-bot first/recovery separately, including copy/type/send/return and platform consent; preserve daily one tap and copied-proof-first negatives; social engineering explicitly unresolved.",
       "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
     },
     {
@@ -241,5 +301,14 @@
     "UX-A10",
     "UX-A11",
     "UX-A12"
-  ]
+  ],
+  "alignment_parent": "c35b1c890b25c44e6a227b84ea4cd53dd9f5a8cb",
+  "alignment_parent_tree": "657b6fc19ee987031fff4c3950d708e2f220e9de",
+  "prior_source_checks_provenance": {
+    "head": "c35b1c890b25c44e6a227b84ea4cd53dd9f5a8cb",
+    "tree": "657b6fc19ee987031fff4c3950d708e2f220e9de",
+    "classification": "DOCUMENT_CONSISTENCY_ONLY",
+    "results": "105 Markdown files; 11 delta rows; 12 examples; 11 sources byte-identical to frozen PR118; old 8/9 bot-to-app budgets now non-normative",
+    "runtime_tests": "NOT_RUN; not inherited as auth/native acceptance"
+  }
 }
