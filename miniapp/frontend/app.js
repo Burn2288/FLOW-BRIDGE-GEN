@@ -422,8 +422,10 @@ let catalogueEntries = [];
 function filterStudios() {
   const studio = studioSelect.value || '';
   let visible = 0;
-  for (const {item, operation} of catalogueEntries) {
-    item.hidden = Boolean(studio) && operation !== studio;
+  for (const {item, operation, unavailable} of catalogueEntries) {
+    // Provider availability has no studio attribution. Keep uncertainty visible
+    // across filters rather than presenting an unavailable catalogue as empty.
+    item.hidden = !unavailable && Boolean(studio) && operation !== studio;
     if (!item.hidden) visible++;
   }
   catalogueEmpty.hidden = visible > 0;
@@ -480,7 +482,7 @@ function renderCatalogue(catalogue) {
     if (!available) {
       const item = listItem(name + ' · каталог временно недоступен');
       models.append(item);
-      catalogueEntries.push({item});
+      catalogueEntries.push({item, unavailable: true});
     }
   }
   studioSelect.disabled = false;
