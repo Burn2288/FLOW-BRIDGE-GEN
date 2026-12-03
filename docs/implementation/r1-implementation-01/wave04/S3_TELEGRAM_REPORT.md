@@ -1,5 +1,55 @@
 # [Burn2288 #8 | MASTER #25 | AD-02] — WAVE04 S3 Telegram home — FUNCTIONAL_TEST
 
+## CI regression follow-up — current source result
+
+BASE `3c58171c5d41e1b451ed7e7fd6453f52e9dd6f17`, TREE
+`f5bb4089ff212965a0fe9314c2de7ff24727c6dd`, matched to remote.
+Isolated branch `work/burn2288/r1-wave04-s3-regression`.
+The earlier51-case verification below did not include test_aggregator_menu.py;
+its green result did not establish the full regression profile.
+
+Reproduced the exact CI failure on unchanged BASE using guarded disposable PG:
+`tests/test_aggregator_menu.py::test_admin_aggregator_menu_routes_and_permissions`
+failed at line66, card104 in deleted `[1,104,103,1]`, 1 FAIL in4.01s.
+The deletion assertion is correct and is unchanged.
+
+Root cause: r1_screen inherited the active legacy `main` panel slot, so /menu
+retired the independent model card. Its new shared animation additionally
+matched the legacy chooser adoption heuristic. Equal media bytes are not proof
+of equal navigation ownership.
+
+Fix in telegram.py: every R1 screen explicitly owns the `r1` slot. Switching
+from another slot creates its own panel even when animation paths match;
+re-rendering within R1 still edits an eligible active caption/text. Existing
+legacy `main`/`chooser` ownership, adoption and cleanup remain intact. Inline
+source transitions still retire their actual source through existing logic.
+No Navigation schema/helper, asset, auth or runtime change.
+
+Added a focused test with distinct legacy main/card, chooser and R1 panel IDs.
+It verifies both home→chooser and chooser→home with the same media preserve
+independent panels, replace only the old chooser, and retain main on R1 text
+navigation. Existing aggregator deletion assertions are not modified.
+
+Final guarded command (same public disposable profile as below):
+
+```sh
+python -m pytest -q -ra -p no:cacheprovider \
+  tests/test_aggregator_menu.py tests/test_wave04_telegram_home.py \
+  tests/test_r1_telegram_navigation.py tests/test_navigation.py tests/test_ui.py
+```
+
+**53 PASS,0 FAIL/ERROR/SKIP, no warnings,15.25s** on BASE plus this transport fix
+and focused test; this report is the only subsequent edit. A prior pass of the
+same53 cases preceded strengthening the equal-media chooser→home assertion;
+the final result includes that assertion and the corresponding slot check.
+The original failing selector is included in the53; no deletion guard weakened.
+Dedicated local postgres16 container/schema cleanup is completed before handoff.
+Only telegram.py, tests/test_wave04_telegram_home.py and this report change from
+this follow-up BASE. Published HEAD/TREE is in the existing chat handoff.
+No deploy to runtime a42846a or other VDS/bot operations occurred. Chief must
+review/integrate and observe applicable CI before any further deploy decision.
+Native/acceptance counts are unchanged; subagents0.
+
 ## Result
 
 The R1 inline home now sends the existing original animation with the exact

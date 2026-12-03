@@ -95,3 +95,34 @@ async def test_missing_media_is_readable_text_but_unknown_send_is_not_retried(mo
         await application.r1_screen(100, Page('home'))
     assert attempts == [1]
     assert (await application.navigation.read(100)).active_id == state.active_id
+
+
+async def test_r1_home_and_legacy_card_keep_distinct_ownership_with_shared_asset():
+    application, bot = app()
+    from elevenbot.navigation import NavigationState
+    # Existing main slot is a legacy model card, not an R1 screen.
+    await application.navigation.save(100, NavigationState(
+        active_id=900, active_panel='main', panel_ids={'main': 900, 'chooser': 901}))
+    await application.r1_screen(100, Page('home'))
+    state = await application.navigation.read(100)
+    assert state.active_panel == 'r1'
+    assert state.panel_ids['main'] == 900 and state.panel_ids['chooser'] == 901
+    home = state.active_id
+    assert 900 not in bot.deleted
+    await application.catalogue_screen(100, 'Legacy chooser', None,
+        animation=telegram.AGGREGATORS_ANIMATION, panel='chooser')
+    state = await application.navigation.read(100)
+    assert state.panel_ids['main'] == 900 and state.panel_ids['r1'] == home
+    assert 900 not in bot.deleted and home not in bot.deleted
+    assert 901 in bot.deleted
+    chooser = state.panel_ids['chooser']
+    # Equal animation must not make R1 edit/adopt the active legacy chooser.
+    await application.r1_screen(100, Page('home'))
+    state = await application.navigation.read(100)
+    assert state.active_panel == 'r1' and state.active_id != chooser
+    assert state.panel_ids['chooser'] == chooser and chooser not in bot.deleted
+    await application.r1_screen(100, Page('studio'))
+    state = await application.navigation.read(100)
+    assert state.active_panel == 'r1' and state.animation is None
+    assert state.panel_ids['main'] == 900
+    assert 900 not in bot.deleted

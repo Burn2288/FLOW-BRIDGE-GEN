@@ -277,7 +277,8 @@ class TelegramApp:
                 panel='chooser_detail'
             replace_main=panel=='chooser' and (keyboard_text is not None or state.active_panel!='chooser')
             fresh_panel=(fresh_panel or replace_main or
-                         (panel is not None and panel!='chooser'))
+                         (panel=='r1' and state.active_panel!='r1') or
+                         (panel is not None and panel not in ('chooser','r1')))
             animation_key=str(animation) if animation is not None else None
             if not fresh_panel and await self.edit_panel(chat,state,text,markup,animation_key):
                 return
@@ -1518,13 +1519,15 @@ class TelegramApp:
         text, markup = self.read_navigation.render(ext, page)
         animation = AGGREGATORS_ANIMATION if page.screen == 'home' else None
         try:
-            await self.catalogue_screen(ext, text, markup, animation=animation)
+            # R1 and the legacy chooser share media, not panel ownership.
+            # /menu must not replace an independent legacy model card.
+            await self.catalogue_screen(ext, text, markup, animation=animation, panel='r1')
         except TelegramBadRequest as error:
             # This read-only render may be retried only after an explicit schema
             # rejection. Network/unknown errors and mutations are never retried.
             if not style_unsupported(error):
                 raise
-            await self.catalogue_screen(ext, text, unstyled(markup), animation=animation)
+            await self.catalogue_screen(ext, text, unstyled(markup), animation=animation, panel='r1')
 
     def provider_title(self,ext,key):
         titles={'clodex':'Clodex' if self.pool is None else 'CLODEX','anymodel':'AnyModel',**self.providers.interactive}
