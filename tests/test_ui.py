@@ -37,6 +37,9 @@ class Bot:
         return SimpleNamespace(message_id=message_id)
     async def edit_message_caption(self,*,chat_id,message_id,caption,reply_markup=None):
         return await self.edit_message_text(caption,chat_id=chat_id,message_id=message_id,reply_markup=reply_markup)
+    async def edit_message_reply_markup(self, *, chat_id, message_id, reply_markup):
+        self.markup_edits = [*getattr(self, 'markup_edits', []), (chat_id, message_id, reply_markup)]
+        return True
     async def delete_message(self,chat,message_id):self.deleted.append(message_id);return True
     async def answer_callback_query(self,*args,**kw):self.answers.append(args)
     async def send_audio(self,*args,**kw):self.audio.append((args,kw));return SimpleNamespace(message_id=1)

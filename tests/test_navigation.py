@@ -99,8 +99,11 @@ async def test_one_navigation_panel_across_modes_and_restart(env,tmp_path):
         assert state.keyboard_labels == ()  # owner Option B removes reply UI
         assert (await app.reply_menu(100)).remove_keyboard
         main = bot.messages[state.panel_ids['r1']][2]
-        assert sum(map(len, main.inline_keyboard)) == 7
-        assert main.inline_keyboard[-1][0].web_app.url == 'https://admin.flowgen.jcmir.ru/'
+        if 100 in app.read_navigation.retired:
+            assert main is None  # restart retires unknown controls without publishing home
+        else:
+            assert sum(map(len, main.inline_keyboard)) == 7
+            assert main.inline_keyboard[-1][0].web_app.url == 'https://admin.flowgen.jcmir.ru/'
         return state
 
     async def replace_panel(text=None,callback=None,*,admin=False):

@@ -25,7 +25,7 @@ from .anymodel_speech import FISH,FISH_TITLE,SpeechPilot,voice_key
 from .anymodel_image_jobs import AnyModelImageJobs
 from .anymodel_pricing import AnyModelPricing
 from .navigation import Navigation
-from .telegram_navigation import ReadNavigation, Page, STALE, unstyled, style_unsupported
+from .telegram_navigation import ReadNavigation, Page, STALE, launch_entries, unstyled, style_unsupported
 from .support_tickets import SupportTickets
 from .model_capabilities import FLUX_MODEL, flux_card
 from .model_policy import ModelPolicy,ROUTES as MODEL_POLICY_ROUTES
@@ -213,20 +213,40 @@ class TelegramApp:
         return menu()
 
     async def refresh_main_menu(self, chat):
-        page = self.read_navigation.pages.get(chat)
+        nav = self.read_navigation
+        page = nav.pages.get(chat)
         state = await self.navigation.read(chat)
-        if 'r1' not in state.panel_ids or (page is not None and page.screen != 'home'):
+        message_id = state.panel_ids.get('r1')
+        if (message_id is None or chat in nav.retired
+                or (page is not None and page.screen != 'home')):
             return
         admin = await self.current_menu_admin(chat)
-        if page is None or self.read_navigation.admin.get(chat) != admin:
-            await self.r1_screen(chat, Page('home'))
-            if state.active_panel != 'r1':
-                # Refresh the independent R1 slot without taking focus from a
-                # legacy card or an in-progress quote, including after restart.
-                refreshed = await self.navigation.read(chat)
-                await self.navigation.save(chat, refreshed.retire(None,
-                    active_id=state.active_id, active_panel=state.active_panel,
-                    animation=state.animation))
+        if page is not None and nav.admin.get(chat) == admin:
+            return
+        # After restart neither the old page nor its handles are trustworthy.
+        # Retire its controls in place; only an explicit navigation action may
+        # publish a new home. Never send over a legacy card/history/recovery.
+        markup = launch_entries(nav.markups[chat], admin=admin) if page is not None else None
+        try:
+            try:
+                await self.bot.edit_message_reply_markup(chat_id=chat,
+                    message_id=message_id, reply_markup=markup)
+            except TelegramBadRequest as error:
+                if 'message is not modified' not in str(error).lower():
+                    if markup is None or not style_unsupported(error):
+                        raise
+                    markup = unstyled(markup)
+                    await self.bot.edit_message_reply_markup(chat_id=chat,
+                        message_id=message_id, reply_markup=markup)
+        except (ClientDecodeError, TelegramAPIError):
+            # Missing/deleted/uneditable messages and unknown delivery outcomes
+            # never trigger a replacement send. Backend role checks still apply.
+            return
+        if page is None:
+            nav.retired.add(chat)
+        else:
+            nav.admin[chat] = admin
+            nav.markups[chat] = markup
 
     async def navigation_keyboard(self,chat,text,markup,*,force=False):
         async with self.navigation.serial(chat):

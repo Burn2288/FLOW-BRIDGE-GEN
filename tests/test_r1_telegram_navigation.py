@@ -204,8 +204,78 @@ async def test_role_change_refreshes_main_on_next_private_interaction(monkeypatc
     await application.handle(event('/menu'))
     assert sum(map(len, bot.sent[-1][1].inline_keyboard)) == 7
     authority.return_value = False
-    await application.handle(event('/cancel'))
-    assert sum(map(len, bot.sent[-1][1].inline_keyboard)) == 6
+    await application.handle(event('/unknown'))
+    assert sum(map(len, bot.markup_edits[-1][2].inline_keyboard)) == 6
     authority.return_value = True
-    await application.handle(event('/cancel'))
-    assert sum(map(len, bot.sent[-1][1].inline_keyboard)) == 7
+    await application.handle(event('/unknown'))
+    assert sum(map(len, bot.markup_edits[-1][2].inline_keyboard)) == 7
+
+
+async def test_role_refresh_edits_home_in_place_behind_legacy_history(monkeypatch):
+    from unittest.mock import AsyncMock
+    from test_ui import app
+    from elevenbot.telegram import buttons
+    application, bot = app()
+    authority = AsyncMock(return_value=True)
+    monkeypatch.setattr(application, 'current_menu_admin', authority)
+    await application.r1_screen(100, Page('home'))
+    home = (await application.navigation.read(100)).active_id
+    callbacks = [b.callback_data for row in bot.sent[-1][1].inline_keyboard for b in row if b.callback_data]
+    await application.catalogue_screen(100, 'История · 600 кредитов',
+        buttons([[('📁 Мои работы', 'history:0')]]), panel='works')
+    before = await application.navigation.read(100)
+    visible = list(bot.sent)
+    animations = list(bot.animations)
+    authority.return_value = False
+    await application.refresh_main_menu(100)
+    assert bot.sent == visible and bot.animations == animations
+    assert await application.navigation.read(100) == before
+    chat, message_id, markup = bot.markup_edits[-1]
+    assert (chat, message_id) == (100, home)
+    assert sum(map(len, markup.inline_keyboard)) == 6
+    assert [b.callback_data for row in markup.inline_keyboard for b in row if b.callback_data] == callbacks
+    for token in callbacks:
+        assert await application.navigation.allows(100, home, token)
+        assert application.read_navigation.resolve(token, 100) is not None
+
+
+async def test_restart_unknown_r1_controls_retire_without_new_visible_screen(monkeypatch):
+    from unittest.mock import AsyncMock
+    from test_ui import app
+    application, bot = app()
+    await application.r1_screen(100, Page('studio'))
+    home = (await application.navigation.read(100)).active_id
+    await application.catalogue_screen(100, 'История · 600 кредитов', panel='works')
+    before = await application.navigation.read(100)
+    visible = list(bot.sent)
+    application.read_navigation = ReadNavigation()  # restart loses opaque handles/page
+    monkeypatch.setattr(application, 'current_menu_admin', AsyncMock(return_value=False))
+    await application.refresh_main_menu(100)
+    assert bot.markup_edits == [(100, home, None)]
+    await application.refresh_main_menu(100)
+    assert bot.markup_edits == [(100, home, None)]
+    assert bot.sent == visible and not bot.deleted
+    assert await application.navigation.read(100) == before
+
+
+async def test_uneditable_home_never_falls_back_to_replacement_send(monkeypatch):
+    from unittest.mock import AsyncMock
+    from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError
+    from aiogram.methods import EditMessageReplyMarkup
+    from test_ui import app
+    application, bot = app()
+    authority = AsyncMock(return_value=True)
+    monkeypatch.setattr(application, 'current_menu_admin', authority)
+    await application.r1_screen(100, Page('home'))
+    before = await application.navigation.read(100)
+    visible = list(bot.sent)
+    authority.return_value = False
+    method = EditMessageReplyMarkup(chat_id=100, message_id=before.active_id)
+    for error in (TelegramBadRequest(method, 'message to edit not found'),
+                  TelegramNetworkError(method, 'unknown edit outcome')):
+        bot.edit_message_reply_markup = AsyncMock(side_effect=error)
+        await application.refresh_main_menu(100)
+        assert bot.edit_message_reply_markup.await_count == 1
+        assert bot.sent == visible and not bot.deleted
+        assert await application.navigation.read(100) == before
+        assert application.read_navigation.admin[100] is True  # retry on next interaction
