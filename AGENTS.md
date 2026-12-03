@@ -1,5 +1,12 @@
 # Работа над Flow-Bridge-Gen в Codex
 
+## R1-WAVE04-INLINE-LAUNCH-CLOSURE — действующее решение владельца
+
+- [OPTION_B_APPROVED](docs/implementation/r1-implementation-01/sources/OWNER_INLINE_LAUNCH_CLOSURE.md): отказаться от всей пользовательской reply-клавиатуры; удалить остатки у существующих пользователей. Главное inline меню: Открыть студию, Личный кабинет, Рефералы, Поддержка, Информация, Приложение; для текущего ADMIN добавить Админ панель. Обычный6/admin7, последние2 — launch entrypoints. Это явная дельта к прежнему frozen reply-контракту, frozen не переписывать.
+- Реализовать штатный Telegram inline web_app launch на существующих USER/ADMIN origins/session APIs. Сохранить подпись, текущие права/admission/consent,scope/origin,replay/expiry/logout/revoke, MP4/Back/legacycard ownership. Не создавать enrollment/device framework; не повторять блокированное архитектурное review. EC exclusively abandoned option можно предложить SUPERSEDED с обоснованием, не PASS; применимые гарантии/LX сохраняются.
+- Только существующие S1–S5, без новыхAI/субагентов/DeepSeek. Chief владеет register/workflows/deploy/native evidence. Разрешены необходимые test-VDS qualification/deploy; expiryWAVE02 не продлевать. Main/frozen/merge/следующийпакет/реальныефинансы/платные/массовыеоперации запрещены.
+- Сохранить25 IDs/27dependencies и achieved_level=null до двух независимых аудитов иmain merge. Итог READY_FOR_INLINE_LAUNCH_CLOSURE_AUDIT только с фактическими доказательствами, затем stop до аудиторского решения.
+
 ## R1-FUNCTIONAL-CLOSURE-WAVE04 — действующая разработка
 
 - [Распоряжение](docs/implementation/r1-implementation-01/sources/OWNER_FUNCTIONAL_CLOSURE_WAVE04.md): предыдущий scope audit PASS; возобновить только конкретные roster UI, Telegram animation и Mini App UX исправления FUNCTIONAL_TEST. Предыдущий аналитический stop снят этим решением.

@@ -1,5 +1,7 @@
 # Актуальный инженерный TASKLIST первого пакета
 
+Текущая разрешённая дельта: [OPTION_B_APPROVED / inline launch](../inline-launch/REQUIREMENTS_ADDENDUM.md). Для затронутых R1-02/R1-05 применяются `effective_criterion` реестра; поле `criterion` сохраняет frozen историческую формулировку. Остальные требования,25 IDs/27 dependencies и статусы приёмки сохранены. LX12 теперь проверяет полное удаление reply и актуальное inline-меню6/7; остальные гарантии LX01–LX12 не снимаются.
+
 [Burn2288 #8 | MASTER #25 | AD-02] — FUNCTIONAL_TEST. Frozen TASKLIST сохранён; этот документ добавляет актуальный учёт, не заменяет критерии.
 
 Для всех25 target_level=FUNCTIONAL_TEST, achieved_level=null; audit_1/audit_2 не подтверждены для финального продуктового уровня, merge_status=NOT_MERGED. Исторические81/81 не изменяются. PASS ниже относится только к engineering/isolated evidence.

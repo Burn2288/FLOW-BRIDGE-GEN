@@ -1,7 +1,7 @@
 {
   "batch_id": "R1-IMPLEMENTATION-01",
-  "phase": "FUNCTIONAL_CLOSURE_WAVE04",
-  "status": "PARTIAL_WITH_LAUNCH_BLOCKER",
+  "phase": "INLINE_LAUNCH_CLOSURE",
+  "status": "IN_PROGRESS_INLINE_LAUNCH_QUALIFICATION",
   "active_completion_level": "FUNCTIONAL_TEST",
   "implementation_authorized": true,
   "launch_experiment_authorized": true,
@@ -75,7 +75,9 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
-      }
+      },
+      "effective_criterion": "LX01–LX12 qualify supported ordinary inline web_app entry; record actual clients/versions/prompts and negative expected outcomes. Missing native coverage remains unaccepted.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
     },
     {
       "task_id": "R1-02.02",
@@ -108,7 +110,9 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
-      }
+      },
+      "effective_criterion": "One ordinary inline launch tap opens the selected USER/ADMIN origin with signed own identity and correct scope; count initial Telegram consent separately. Forwarded URL must not authorize; no credential/identity URL.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
     },
     {
       "task_id": "R1-02.03",
@@ -141,7 +145,9 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
-      }
+      },
+      "effective_criterion": "Existing independent USER/ADMIN session scopes, expiry, logout and current-role/admission revoke remain mandatory; user scope cannot open admin API; old invalid sessions are denied.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
     },
     {
       "task_id": "R1-02.04",
@@ -174,7 +180,9 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
-      }
+      },
+      "effective_criterion": "Existing trusted Telegram identity, admission and consent gates remain; ordinary inline launch requires no manual token, fabricated identity, custom enrollment or obligatory /start.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
     },
     {
       "task_id": "R1-02.05",
@@ -207,7 +215,9 @@
         "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
         "merge_status": "NOT_MERGED"
-      }
+      },
+      "effective_criterion": "Native-derived tampering, replay, copied proof before/after consumption and cross-origin/scope refusal remain required. Supported inline entry alone does not close copied-proof first-presenter risk.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
     },
     {
       "task_id": "R1-03.01",
@@ -617,7 +627,9 @@
         "report": "wave04/REPORT.md",
         "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
         "acceptance_promoted": false
-      }
+      },
+      "effective_criterion": "Home inline controls in exact order: Открыть студию, Личный кабинет, Рефералы, Поддержка, Информация, Приложение; current ADMIN/Global_admin additionally Админ панель last. Last two are launch entrypoints, five domain sections retained.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
     },
     {
       "task_id": "R1-05.02",
@@ -734,7 +746,9 @@
         "report": "wave04/REPORT.md",
         "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
         "acceptance_promoted": false
-      }
+      },
+      "effective_criterion": "Completely remove all user-facing reply keyboards, including existing persistent keyboards. Ordinary/current ADMIN home has six/seven inline controls; role refresh and immediate backend denial for stale admin controls/session remain mandatory.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
     },
     {
       "task_id": "R1-05.05",
@@ -1374,5 +1388,7 @@
     "image": "sha256:1298ec530004770993124311e8cc6e45ac510fe940a7b9b0e32e24cb1931b959",
     "evidence": "wave04/REPORT.md",
     "note": "native_closure prior deployed fields describe historical trial revisions, not current runtime"
-  }
+  },
+  "effective_criteria_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md",
+  "criterion_field_semantics": "criterion retains frozen historical wording; effective_criterion, when present, is the current owner-approved surface delta; all other guarantees persist."
 }
