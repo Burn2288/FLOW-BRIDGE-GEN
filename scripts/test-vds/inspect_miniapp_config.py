@@ -31,6 +31,8 @@ def safe_snapshot(me, menu, cfg):
     return {
         'classification': 'READ_ONLY_BOT_CONFIGURATION_NOT_NATIVE_ACCEPTANCE',
         'bot_binding_verified': True,
+        'configured_bot_username_verified': bool(getattr(cfg, 'bot_username', '')
+            and getattr(cfg, 'bot_username').casefold() == str(me.get('username', '')).casefold()),
         'main_miniapp_configured': bool(me.get('has_main_web_app', False)),
         'default_menu_type': kind,
         'default_menu_destination': destination_state(

@@ -17,6 +17,37 @@ ENV = {
 }
 
 
+def test_integrated_application_has_no_default_transition_routes(monkeypatch):
+    from elevenbot.config import Config
+    from miniapp.backend.web import create_app
+    for key in ENV:
+        monkeypatch.delenv(key, raising=False)
+    app = create_app(object(), Config(token='synthetic', bot_username='FixtureBot'))
+    assert not any(route.resource.canonical.startswith(transition.PREFIX)
+                   for route in app.router.routes())
+
+
+async def test_integrated_research_route_uses_guards_without_database(monkeypatch, clock):
+    from elevenbot.config import Config
+    from miniapp.backend.web import create_app
+    for key, value in ENV.items():
+        monkeypatch.setenv(key, value)
+    app = create_app(object(), Config(token='synthetic', bot_username='FixtureBot',
+                                     access_mode='private'))
+    async with TestClient(TestServer(app)) as client:
+        response = await client.get(transition.PREFIX + '/user/config', headers={
+            'Host': 'flowgen.jcmir.ru', 'Origin': 'https://flowgen.jcmir.ru'})
+        assert response.status == 200
+        data = await response.json()
+        assert set(data) == {'scope', 'origin', 'destination', 'valid_for_ms'}
+        assert data['scope'] == 'user' and data['destination'] == ENV['R1_LAUNCH_TRANSITION_USER_LINK']
+        assert response.headers['Cache-Control'] == 'no-store'
+        assert 'Set-Cookie' not in response.headers
+        denied = await client.get(transition.PREFIX + '/admin/config', headers={
+            'Host': 'flowgen.jcmir.ru', 'Origin': 'https://flowgen.jcmir.ru'})
+        assert denied.status == 403
+
+
 @pytest.fixture
 def clock(monkeypatch):
     now = [1000.0]

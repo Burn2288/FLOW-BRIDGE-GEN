@@ -645,7 +645,7 @@
     "native_events_observed": 1,
     "main_miniapp_configured": false,
     "ci": "271fbfb 102/102 checks PASS; 45/45 push workflows PASS",
-    "native_control": "A inline-admin signed proof/current authority/protected owner PASS; observer creates no session",
+    "native_control": "Historical observer A verified proof/current authority without session; observed inline controls on2026-12-03 created standard user/admin A sessions; research reply user/admin lacked signed initData; no LX acceptance promoted",
     "main_window_input": "PASS_ACTUAL_RESEARCH_REPLY_AND_INLINE_CONTROLS_2026_12_03",
     "ready_for_final_audit": false,
     "context_recovery": {
@@ -670,7 +670,38 @@
       "vds_health": "bot/worker/db healthy; backend running; restarts/error counters 0; owner five capabilities; admins 1/pilots 0; four financial diagnostics 0",
       "telegram_main_window": "Capture and input PASS; reply user/admin observer missing signed initData; inline controls create actual standard user/admin A sessions; no native acceptance promoted",
       "native_control_evidence": "vds/evidence/native-closure/native-controls-20261203.json",
-      "main_miniapp_configured": false
+      "main_miniapp_configured": false,
+      "auditor_verdict": "PASS_FOR_CONTEXT_RECOVERY_AND_SWARM_COORDINATION",
+      "auditor_accepted_head": "98a2f243959851557d2b1b209da95f21baae2415"
+    },
+    "native_events_observed_scope": "Historical observer checkpoint only; native-controls-20261203.json contains its own four observed events, not a cumulative event count",
+    "wave02": {
+      "owner_order": "sources/OWNER_SWARM_WAVE02_ORDER.md",
+      "status": "IMPLEMENTED_PENDING_INTEGRATED_CI_AND_NATIVE_TRIAL",
+      "report": "wave02/REPORT.md",
+      "final_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7377185094",
+      "cloud_results_published": 5,
+      "active_cloud_assignments": 0,
+      "subagents": 0,
+      "source_commits": {
+        "S1": "0ab9fcd64c18a1d47bf0a1057fa2f9ae7c52d491",
+        "S2": "2649eb8c86e26a04c70905dd0798d21073c38bee",
+        "S3": "46aca2cbe413f9b4ef6aa7e550a564a68377224f",
+        "S4": "3c48a426acd9b8b2ce5e31f9223267eae3fb29e9",
+        "S5": "f37883d9531a4f744c6fd098bcdd4b20f4455eea"
+      },
+      "local_integrated_python": {
+        "passed": 102,
+        "subtests_passed": 24,
+        "classification": "SYNTHETIC_LOOPBACK_NOT_NATIVE"
+      },
+      "local_integrated_session_inventory_passed": 11,
+      "local_node_vm_passed": 24,
+      "botfather_action": "OWNER_REPORTED_TWO_APPS_CREATED_AND_PROVIDED_ACTUAL_PUBLIC_LINKS",
+      "transition_live_enabled": false,
+      "native_acceptance_promoted": false,
+      "local_integrated_app_route_tests_passed": 2,
+      "named_links_receipt": "wave02/named-app-registration.json"
     }
   }
 }

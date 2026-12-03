@@ -37,6 +37,9 @@ jobs:
           tests/test_r1_api139.py tests/test_r1_correction_telegram.py tests/test_openapi_viewer.py tests/test_test_vds_tools.py tests/test_native_launch_probe.py
           tests/test_r1_financial_regression.py tests/test_r1_telegram_navigation.py
           miniapp/tests/test_session_security.py tests/test_admin_access.py
+          miniapp/tests/test_wave02_session_contract.py tests/test_wave02_access_management.py
+          tests/test_wave02_evidence_contract.py tests/test_wave02_bot_config.py
+          tests/test_wave02_launch_transition.py
           tests/test_navigation.py tests/test_ui.py miniapp/tests/test_miniapp.py
       - name: Parse Windows-local SSH handoff without executing SSH
         shell: pwsh
@@ -64,6 +67,10 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/r1-browser/node_modules" node -e 'console.log("CHROMIUM_PATH="+require("playwright").chromium.executablePath())' >> "$GITHUB_ENV"
       - name: Responsive synthetic browser assertions
         run: node miniapp/frontend/tests/shell.spec.cjs
+      - name: Wave02 safe-area and native Back SDK fixtures
+        run: node miniapp/frontend/tests/wave02.spec.cjs
+      - name: Default-disabled transition SDK fixtures
+        run: node --test miniapp/frontend/tests/launch-transition.spec.cjs
       - name: Browser against real loopback HTTP and disposable PostgreSQL
         run: |
           python verification/r1_http_fixture.py > "$RUNNER_TEMP/r1-http.log" 2>&1 &
