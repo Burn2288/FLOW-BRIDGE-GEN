@@ -1299,8 +1299,8 @@
       "workflow_runs_success": 90
     },
     "report": "wave04/REPORT.md",
-    "code_candidate_head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
-    "code_candidate_tree": "326d5f1c756e247df2b65eb342a44d558f325189",
+    "code_candidate_head": "595b19c2ffcb8441e1e1c4cd2f222089f13708f0",
+    "code_candidate_tree": "fd94a23cd1a9ea7ec8581b8fcdd6c5599e3bbbe3",
     "source_changes": [
       "roster read-only lookup/details/profile/history",
       "original Telegram home animation",
@@ -1317,11 +1317,11 @@
     "strict_acceptance_promoted": false,
     "research_expiry_unchanged": "2026-12-04T12:34:57Z",
     "runtime_qualification": {
-      "status": "DEPLOYED_SOURCE_ATTESTATION_AND_ANONYMOUS_HTTPS_PASS",
-      "head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
-      "tree": "326d5f1c756e247df2b65eb342a44d558f325189",
-      "image": "sha256:6b6c8713e5379c6a11ff428e1f642164555e064f38f601327814873bf49c5856",
-      "observed_at": "2026-12-03T17:53:09Z",
+      "status": "FIXED_SOURCE_DEPLOYED_ATTESTED",
+      "head": "595b19c2ffcb8441e1e1c4cd2f222089f13708f0",
+      "tree": "fd94a23cd1a9ea7ec8581b8fcdd6c5599e3bbbe3",
+      "image": "sha256:1298ec530004770993124311e8cc6e45ac510fe940a7b9b0e32e24cb1931b959",
+      "observed_at": "2026-12-03T18:16:16Z",
       "preserved_tables": 85,
       "source_hashes_services": [
         "bot",
@@ -1333,13 +1333,45 @@
       "auth_protocol_change": false,
       "anonymous_roster_status": 401,
       "native_acceptance_promoted": false,
-      "prior_attempt": "FAILED_SOURCE_MODES_AUTOMATIC_ROLLBACK_TO_EAFB0A6"
+      "prior_attempt": "INITIAL_DEPLOYMENT_AND_CI_REGRESSION_RETAINED_IN_REPORT"
+    },
+    "runtime_trials": [
+      {
+        "status": "DEPLOYED_SOURCE_ATTESTATION_AND_ANONYMOUS_HTTPS_PASS",
+        "head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
+        "tree": "326d5f1c756e247df2b65eb342a44d558f325189",
+        "image": "sha256:6b6c8713e5379c6a11ff428e1f642164555e064f38f601327814873bf49c5856",
+        "observed_at": "2026-12-03T17:53:09Z",
+        "preserved_tables": 85,
+        "source_hashes_services": [
+          "bot",
+          "worker",
+          "miniapp"
+        ],
+        "configuration_bytes_preserved": true,
+        "schema_change": false,
+        "auth_protocol_change": false,
+        "anonymous_roster_status": 401,
+        "native_acceptance_promoted": false,
+        "prior_attempt": "FAILED_SOURCE_MODES_AUTOMATIC_ROLLBACK_TO_EAFB0A6"
+      }
+    ],
+    "initial_code_candidate_head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
+    "ci_regression": {
+      "initial_head": "3c58171c5d41e1b451ed7e7fd6453f52e9dd6f17",
+      "test": "tests/test_aggregator_menu.py::test_admin_aggregator_menu_routes_and_permissions",
+      "cause": "animated R1 home inherited legacy main slot",
+      "source_fix_head": "55079b99448502efe88d78db527cd372c9aa8502",
+      "source_focused_pass": 53,
+      "chief_home_tests_pass": 5,
+      "assertion_weakened": false,
+      "final_ci": "REFER_TO_PR_RECEIPT"
     }
   },
   "current_runtime": {
-    "head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
-    "tree": "326d5f1c756e247df2b65eb342a44d558f325189",
-    "image": "sha256:6b6c8713e5379c6a11ff428e1f642164555e064f38f601327814873bf49c5856",
+    "head": "595b19c2ffcb8441e1e1c4cd2f222089f13708f0",
+    "tree": "fd94a23cd1a9ea7ec8581b8fcdd6c5599e3bbbe3",
+    "image": "sha256:1298ec530004770993124311e8cc6e45ac510fe940a7b9b0e32e24cb1931b959",
     "evidence": "wave04/REPORT.md",
     "note": "native_closure prior deployed fields describe historical trial revisions, not current runtime"
   }

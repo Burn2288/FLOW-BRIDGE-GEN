@@ -6,7 +6,7 @@
 
 BASE_HEAD `e8251403cce7d377638a00a2b7d739ae0cda052b`, BASE_TREE `04472b41f9cb26eeb30ba3f0639dd13b98863576`. Перед работой проверены исходные CI:102/102 checks и90/90 workflow runs SUCCESS; последний shared-postgres job задержался на apt, затем прошёл. Успешные workflows не перезапускались вручную.
 
-Runtime-кандидат source HEAD `a42846abf770ad8ebc035fe34ebd193c47f9c3a4`, TREE `326d5f1c756e247df2b65eb342a44d558f325189`. RESULT_HEAD/TREE итоговой публикации, новый exact-head CI и фактический runtime outcome фиксируются единым receipt в [PR119](https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119). Код runtime и поздняя документальная интеграция учитываются отдельно.
+Первый runtime-кандидат source HEAD `a42846abf770ad8ebc035fe34ebd193c47f9c3a4`, TREE `326d5f1c756e247df2b65eb342a44d558f325189`. RESULT_HEAD/TREE итоговой публикации, новый exact-head CI и фактический runtime outcome фиксируются единым receipt в [PR119](https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119). Код runtime и поздняя документальная интеграция учитываются отдельно.
 
 ## Реализовано
 
@@ -58,3 +58,7 @@ Owner-only native Admin smoke: существующий named ADMIN entry пот
 ## CI обнаружил и устранил legacy transport regression
 
 Первый RESULT3c58171 выявил один функциональный дефект: R1 animated home наследовал legacy main slot и удалял карточку модели при /menu→aggregators. Несколько full-suite wrappers упали на одном tests/test_aggregator_menu.py:66, при1008 других PASS. Assertion сохранности card/welcome не ослаблялся. S3 воспроизвёл exact failure и разделил ownership: отдельный r1 slot и обязательная новая панель при переходе из chooser, даже когда media path одинаков. Source fix HEAD55079b99448502efe88d78db527cd372c9aa8502 / TREE389d4ea57dea284ab501c8011c62b6c25463ab80;53 focused aggregator/home/navigation/UI PASS,0skips. Chief интегрировал и добавил исходный regression selector в явный R1 workflow. Первый CI не представлен как green; новый итоговый SHA требует своих checks. Последующие deployment/CI receipts учитывают эту дельту отдельно от прежнего a428 runtime/native smoke.
+
+## Текущий runtime после regression fix
+
+Фактический current runtime2026-12-03T18:16:16Z: HEAD595b19c2ffcb8441e1e1c4cd2f222089f13708f0 / TREEfd94a23cd1a9ea7ec8581b8fcdd6c5599e3bbbe3; image sha256:1298ec530004770993124311e8cc6e45ac510fe940a7b9b0e32e24cb1931b959. Три сервиса аттестованы source hashes/running/restarts0;85 таблиц сохранены, .env byte-identical, migrations/bootstrap/auth-protocol/expiry изменений нет. Source53 focused PASS и chief5 updated home tests PASS. Native наблюдения выше относятся именно к предыдущему a428 runtime и не переименованы в новые исполнения на595. Final HEAD после этого содержит только отчёт/реестр; exact CI отслеживается на нём отдельно. Первый failed3c58171 остаётся в истории; успешные workflow не перезапускались вручную.
