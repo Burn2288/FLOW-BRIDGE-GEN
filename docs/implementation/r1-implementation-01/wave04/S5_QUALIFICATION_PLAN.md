@@ -2,7 +2,7 @@
 
 `[Burn2288 #8 | MASTER #25 | AD-02] — R1-FUNCTIONAL-CLOSURE-WAVE04 — FUNCTIONAL_TEST`.
 
-**S2_S3_S4_SOURCE_INSPECTED / FINAL_CROSS_SOURCE_VALIDATION_PENDING_S1.** This document is the
+**ALL_FOUR_SOURCE_RECEIPTS_INSPECTED / INTEGRATED_AND_RUNTIME_RECEIPTS_PENDING.** This document is the
 only S5-owned file initially. Chief owns integration, shared tests and register.
 BASE `e8251403cce7d377638a00a2b7d739ae0cda052b`, TREE
 `04472b41f9cb26eeb30ba3f0639dd13b98863576`; remote dev matched before work.
@@ -37,7 +37,7 @@ main merge remain prerequisites for achieved_level. Historical81/81 is untouched
 
 | Stream | Actual assignment | Source HEAD/TREE | S5 qualification state |
 |---|---|---|---|
-| S1 | Roster backend/admin UI: search/profile/added-by/date/history | NOT_AVAILABLE; chief reports work in progress | WAITING_SOURCE_COMMIT |
+| S1 | Roster backend/admin UI: search/profile/added-by/date/history | HEADcd403ec25724133d3d8369080a9ed9a345e3d96b / TREEa4e298496b01dc58058fadf053ea79a86be757cb | SOURCE_DIFF_AND_36_PYTHON_21_BROWSER_RECEIPT_INSPECTED |
 | S2 | Launch product decision; no new protocol implementation | HEADae92bf43d3ac79815f8799980549bbe7d7522f46 / TREE2b2895eedd84b85ae49cbfb03031fa2af6710634 | SOURCE_DECISION_INSPECTED; owner choice not recorded |
 | S3 | Telegram home animation and its fallback/navigation | HEAD16eb1e05cb3830aa65e6bb81316d22ce6e676c31 / TREE140558a09a9b34ea41474093838d7d21bfc1378c | SOURCE_DIFF_AND_51_PASS_RECEIPT_INSPECTED |
 | S4 | Mini App unavailable versus empty, current states and subtitle handoff | HEAD1a7602f1e8db5fd6ce283979a667ddc913fe98d9 / TREEef15b4f9729bcf6b97d9e8c7262293acd00eaba8 | SOURCE_DIFF_AND_RECEIPT_INSPECTED; no S5 rerun |
@@ -64,6 +64,53 @@ S4 did **not** change admin.html/admin.js/backend: S1 owns those files. Subtitle
 «Управление и доступ»→«Управление и аналитика» is an exact one-occurrence handoff
 for chief to serialize after S1 integration. It is not already implemented by S4
 and does not claim analytics exists. S3 alone owns Telegram home animation.
+
+## Final S1 source cross-check
+
+S1 `cd403ec25724133d3d8369080a9ed9a345e3d96b` /
+TREE `a4e298496b01dc58058fadf053ea79a86be757cb` was fetched and verified to have
+parent exact BASEe8251403. Seven changed files: `miniapp/backend/r1_access.py`,
+`miniapp/frontend/admin.html`, `miniapp/frontend/admin.js`, `miniapp/openapi.json`,
+`tests/test_wave04_roster.py`, `miniapp/frontend/tests/wave04-roster.spec.cjs` and
+[S1_ROSTER_REPORT.md](https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/cd403ec25724133d3d8369080a9ed9a345e3d96b/docs/implementation/r1-implementation-01/wave04/S1_ROSTER_REPORT.md).
+
+Source inspection confirms two additive read-only endpoints:
+`GET /api/v1/admin/roster/lookup` and `GET /api/v1/admin/roster/member`, with
+existing account/current-admin guards, exact/closed input validation and R1 envelope
+prefix. The old backend `mutate` function AST is identical to BASE. Parsed OpenAPI
+adds exactly those two paths; all old paths and the remainder of the document are
+semantically identical. Existing API04/API07 numeric/closed DTO and API06/API139
+mutation semantics are not replaced by username lookup.
+
+Lookup uses latest top-level sender observations from the last5000 **retained**
+inbox updates, matched to existing identities; it is not live/global Telegram
+search or a durable profile directory. Missing/renamed/removed observations and
+ambiguity are explicit; unknown identity does not get created. Names/added-by/date
+can be null rather than reconstructed. Membership/legacy history namespaces remain
+separate, previous state precedes pagination. Six new Python test definitions
+cover these boundaries; their execution is attributed to S1, not S5.
+
+Admin UI shows a discovered profile and explicit numeric-ID selection before the
+existing review/reason/final confirmation. Stale lookup/history/context changes
+are guarded; rendering uses textContent, revoke clears data. Known retained-profile
+coverage is a material limitation for full A04/A07/A09/A13 acceptance, not hidden
+by a search button. Chief owns any remaining sufficiency assessment.
+
+S1 final source receipt: **36 Python PASS**,0 failures/skips,2 existing AppKey
+warnings; **21 new browser assertions PASS**,**153 existing shell assertions PASS**.
+Python classification: REAL_LOOPBACK_HTTP_DISPOSABLE_PG_SYNTHETIC_ACTORS. Browser:
+SYNTHETIC_BROWSER_SDK_TRANSPORT. Earlier overlapping34/9 results are not added.
+S5 inspected receipt/source/contracts only; no repeated PG/browser/full tests.
+Chief has reviewed and is integrating S1; independently run integrated browser/
+contract checks, serialized subtitle and necessary test-VDS qualification remain
+**PENDING_ACTUAL_RECEIPTS** here. No integration/runtime success or SHA is invented.
+
+Source boundaries are disjoint: S1 owns roster backend/admin UI; S3 owns Telegram
+home; S4 owns user catalogue availability; S2 is documentation-only product options.
+S1 leaves old admin subtitle in source, so chief's one-occurrence substitution after
+S1 must preserve its new roster DOM. Inspect the final assembled admin contract/UI,
+subtitle and applicable shared navigation guards on the actual integration receipt.
+This completes source cross-check, not integrated/native/final product qualification.
 
 ## S2/S3 source inspection and chief-reported integration checks
 
@@ -107,9 +154,9 @@ remain in the receipt; they are not labelled successful. No source run repeated 
 | S5 | Source/diff/receipt/asset inspection only | No behavior/PG/browser/native/full-CI execution; no count added |
 
 Do not sum overlapping source and chief reruns or transfer source51 to a different
-integration SHA. Chief reports S2/S3 already integrated; S1 roster is still underway.
-Complete final cross-source review after S1 and the exact integrated tested revision
-are provided. Missing integration identity is an evidence-field dependency, not a
+integration SHA. Chief reports S2/S3 integrated and final S1 reviewed/integrating.
+All four source receipts are now inspected. Complete integrated cross-source review
+after chief provides the exact assembled tested revision and actual receipts. Missing integration identity is an evidence-field dependency, not a
 request to repeat successful focused tests. Chief owns register/workflow/subtitle/deploy.
 
 For remaining commits, inspect exact source HEAD/TREE, parent/ancestry, files/diff,
@@ -123,7 +170,7 @@ or a pending receipt does not imply an independent stream has stopped.
 
 | Stream / task mapping | Changed behavior and immediate invariant | Evidence limits / remaining gap |
 |---|---|---|
-| S1 / R1-03.04, R1-04.02/.04 | Current-DB username resolution, known profile and numeric-ID confirmation, added-by/date/history; unknown/ambiguous/stale lookup must not mutate; preserve API06/API139/CAS/current authority/protected A/pilot separation | Source still pending. Numeric-only lookup and DB audit do not prove UI sufficiency; no synthetic/native acceptance inferred. |
+| S1 / R1-03.04, R1-04.02/.04 | Additive guarded lookup/member details, retained observed profile, explicit numeric-ID choice, added-by/date/history and stale-result guards | Source36 Python/21 browser/153 shell receipt inspected; old mutate AST and existing OpenAPI paths unchanged. Retained5000-update profile window and final integrated/native sufficiency remain explicit limits. |
 | S2 / R1-02.01–05 | Source decision recommends inline product option only with explicit owner exception; ordinary reply launch remains blocked; preserve signed identity/scope/current authority | Reviewed source is not owner approval, executable launch proof or LX PASS. No blocked architecture repeat. |
 | S3 / R1-05.01/.02/.05 | Existing original home MP4 restored, text children/Back, caption edit, same-handle unstyled media retry and unknown-send no-retry | Source51 receipt and chief4-test result recorded separately; new4 tests now cover home. No native/deployed playback inferred. |
 | S4 / R1-07.01/.03/.04/.05 | Unavailable notice remains under studio filter; true empty, loading/error/401/no-SDK stay distinct; current routes/focus/Back/widths; subtitle after serialized chief edit | Source516 suite receipt inspected. Synthetic SDK/browser is neither actual backend/native nor full studios/analytics. Subtitle handoff is not an implemented S4 change. |
@@ -155,24 +202,21 @@ python -m pytest -q \
 They preserve denial/current authority, not a new working launch. Do not run live
 bot registration/config preflight for a local presentation change.
 
-**S1: existing one roster HTTP/PG selector**, only if the new search/enrichment seam
-interacts with its filters/revisions; add S1 source-reported new tests for the actual
-lookup/display/history behavior. Existing selector alone is insufficient for username UI:
+**S1:** use the published source receipt, not another36-case PG run. The new
+focused source files and existing contract file identify the seams for chief's
+already planned independent integrated checks:
 
 ```sh
-python -m pytest -q \
-  tests/test_wave03_access_management.py::test_roster_exact_filter_and_domain_revision_bound_pagination
+python -m pytest -q tests/test_wave04_roster.py tests/test_openapi_viewer.py
+node miniapp/frontend/tests/wave04-roster.spec.cjs
 ```
 
-Use the existing cloud disposable profile and
-[scripts/disposable_test_db.py](../../../../scripts/disposable_test_db.py)
-`require_disposable_dsn` before connection: exact allowlisted profile/endpoint,
-DISPOSABLE_POSTGRES_CONFIRM=YES and TEST_DATABASE_URL, with no live DATABASE_URL/
-DATABASE_MIGRATION_URL or PG override variables. Do not print DSNs or create an
-alternative profile. Fixtures isolate/clean schemas; a missing guarded service is
-BLOCKED. Never repeat accepted source PG/upgrade/bootstrap just to obtain a new total.
-If no transport/DB behavior changes, source-only/pure display tests may suffice;
-chief confirms that decision from the actual diff.
+These are reproducible selectors, not additional S5 executions or instructions
+to duplicate completed source checks. Chief chooses only necessary integrated
+browser/contract checks for the actual assembled revision. For any necessary PG
+execution, retain existing `scripts/disposable_test_db.py` exact cloud profile/
+DSN guard and isolated schema cleanup; missing profile is BLOCKED, never a reason
+to connect to VDS or weaken guards. Do not repeat accepted bootstrap/migrations.
 
 **S3:** the new focused source module now exists in source16eb1e05 and was already
 run independently by chief on its integrated checkout:
@@ -200,7 +244,7 @@ changed dependent user files or a concrete failure justify it. It proves
 current shell presentation with fixtures, not real API/generation/native support.
 
 After S1 admin integration and chief's serialized subtitle replacement, inspect/run
-S1's new roster DOM assertions plus the smallest relevant existing browser coverage.
+S1's new `wave04-roster.spec.cjs` assertions plus the smallest relevant existing browser coverage.
 If full shell coverage is required for a changed shared DOM/adapter, its command is:
 
 ```sh
@@ -252,16 +296,16 @@ old102 checks are not transferred, and this plan launches no full CI rerun.
 
 Prepared this one report after source/fixture/guard inspection. No product code,
 shared tests/register, frozen/main/runtime/auth protocol or dependency was changed.
-No S5 behavior tests, PG/browser/native studies or CI runs executed. S3source51,
-S4source516/153/92 and chief's integrated4/516 are recorded with separate provenance,
-not S5 executions. Remaining commands are conditional on a genuinely changed seam. Validation here is source consistency,
+No S5 behavior tests, PG/browser/native studies or CI runs executed. S1source36
+Python/21 browser/153 shell, S3source51, S4source516/153/92 and chief's integrated4/516
+are recorded with separate provenance, not S5 executions. Remaining commands are conditional on a genuinely changed seam. Validation here is source consistency,
 local links and single-file diff only. No real actor/ID/secret is requested.
 
-Next dependencies: S1 source commit and chief's exact final tested integration
-receipt; S2 product choice remains an external owner decision, not a source delivery
-still awaited. S2/S3/S4 sources are inspected; subtitle remains chief's serialized
-handoff after S1. Final cross-source review does not pre-empt those dependencies. Current plan delivery is complete; functional
-qualification remains PARTIAL_SOURCE_RECEIPTS / PENDING_INTEGRATION, not100% or PASS. No external
+Next dependencies: chief's exact final tested integration receipt and actual
+serialized subtitle/test-VDS qualification receipts. All S1/S2/S3/S4 sources are
+inspected; S2 product choice remains external and unapproved in these sources.
+The report does not pre-empt integrated/runtime results or product acceptance. Current plan delivery is complete; functional
+qualification remains SOURCE_INSPECTION_COMPLETE / INTEGRATED_RUNTIME_PENDING, not100% or PASS. No external
 launch gate prevents independent authorized S1 roster, S3 animation or S4 shell work.
 Chief's authorized qualification/deploy is serialized by chief, not prohibited by
 this stream's no-runtime-change boundary. No new chats/subagents,
