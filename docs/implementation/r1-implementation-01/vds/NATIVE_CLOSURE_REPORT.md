@@ -1,5 +1,25 @@
 # R1 native closure — active investigation
 
+## Context recovery — 2026-12-03
+
+The subsequent owner order enables one local chief and five existing cloud streams,
+with no subagents. All five streams received separate read-only assignments and
+returned completed reports on exact candidate1968944. Earlier single-executor
+statements and early fixture counts below are chronological checkpoints.
+See the [integrated recovery report](../CONTEXT_RECOVERY_20261203.md) and
+[SWARM order](../sources/OWNER_SWARM_ORDER.md).
+
+Live test-VDS health at10:55:37Z: bot/worker/DB healthy, backend running,
+zero restarts/tracebacks/process-stopped/poller conflicts; protected owner retains
+five capabilities, active admins1/pilots0, all four financial diagnostics0.
+Telegram main-window capture succeeds after activation in this session; input
+has not been tested. The earlier capture failure is no longer a confirmed current
+blocker. No new native session or LX acceptance is claimed.
+
+GitHub recheck:102/102 checks success for each exact271fbfb and1968944 revision.
+New documentation commits require their own exact-head CI. Acceptance remains
+code22/25, strict isolated10/25, native0/12. Final-audit readiness is not assigned.
+
 **Current state: PARTIAL_WITH_NATIVE_TOOL_GATE. Not ready for final audit.**
 Current runtime is `271fbfbc6fb312fac245b3fd4c859096b86cd0c2` /
 TREE `8fd82be40a9de7651467cc097ddaebb1f2ad0270`; earlier runtime checkpoints

@@ -1,7 +1,7 @@
 {
   "batch_id": "R1-IMPLEMENTATION-01",
   "phase": "NATIVE_CLOSURE",
-  "status": "VDS_READY_WITH_NATIVE_GATE",
+  "status": "PARTIAL_WITH_NATIVE_TOOL_GATE",
   "active_completion_level": "FUNCTIONAL_TEST",
   "implementation_authorized": true,
   "launch_experiment_authorized": true,
@@ -527,7 +527,7 @@
     {
       "id": "NATIVE_LX01_LX12",
       "status": "BLOCKED",
-      "reason": "LAUNCH_EXPERIMENT_AUTHORIZED=NO; approved real clients/accounts/origins proof absent"
+      "reason": "Native experiment authorized by OWNER_NATIVE_CLOSURE_ORDER.md; LX01-LX12 still NOT_RUN. Product signed one-click launch, pre-consumption copied-proof binding and multi-user/native evidence remain unqualified."
     },
     {
       "id": "API06_PENDING_REVOKE_CONTRACT",
@@ -624,11 +624,12 @@
     "status": "VDS_READY_WITH_NATIVE_GATE",
     "owner_runtime_evidence": "vds/evidence/windows-local/owner-bootstrap-runtime.json",
     "private_test_bot_binding": "PASS_GETME_CONFIG_MATCH_NO_WEBHOOK_NO_PENDING_UPDATES",
-    "native_launch_code": "KNOWN_FAIL_CLOSED_GATE_NOT_IMPLEMENTED; NATIVE_SCOPE_NOT_AUTHORIZED"
+    "native_launch_code": "KNOWN_FAIL_CLOSED_GATE_NOT_IMPLEMENTED; NATIVE_SCOPE_NOT_AUTHORIZED",
+    "checkpoint_scope": "Historical VDS qualification at d392; current native runtime and authorization are in native_closure and top-level flags. Historical fields below are not current authorization denials."
   },
   "native_closure": {
     "authorization": "sources/OWNER_NATIVE_CLOSURE_ORDER.md",
-    "organization": "single executor, S1-S5, no subagents",
+    "organization": "one local chief + five existing cloud Stream 1-5; no subagents",
     "status": "PARTIAL_WITH_NATIVE_TOOL_GATE",
     "report": "vds/NATIVE_CLOSURE_REPORT.md",
     "native_acceptance_promoted": false,
@@ -645,7 +646,29 @@
     "main_miniapp_configured": false,
     "ci": "271fbfb 102/102 checks PASS; 45/45 push workflows PASS",
     "native_control": "A inline-admin signed proof/current authority/protected owner PASS; observer creates no session",
-    "main_window_input": "BLOCKED_TOOL_WINDOW_GEOMETRY",
-    "ready_for_final_audit": false
+    "main_window_input": "NOT_RETESTED; main-window capture recovered after activation on2026-12-03; previous geometry failure is historical",
+    "ready_for_final_audit": false,
+    "context_recovery": {
+      "date": "2026-12-03",
+      "status": "ENGINEERING_CONTEXT_RESTORED",
+      "report": "CONTEXT_RECOVERY_20261203.md",
+      "swarm_order": "sources/OWNER_SWARM_ORDER.md",
+      "streams_available": 5,
+      "stream_read_only_reports_received": 5,
+      "subagents": 0,
+      "reviewed_candidate_head": "196894432e42406bba3e1562590e4d9978530f8c",
+      "reviewed_candidate_tree": "a6f102b682c2f989a2f66ae0c7af7e57944996f9",
+      "reviewed_candidate_ci": {
+        "total": 102,
+        "success": 102
+      },
+      "reviewed_runtime_ci": {
+        "total": 102,
+        "success": 102
+      },
+      "vds_health_observed_at": "2026-12-03T10:55:37Z",
+      "vds_health": "bot/worker/db healthy; backend running; restarts/error counters 0; owner five capabilities; admins 1/pilots 0; four financial diagnostics 0",
+      "telegram_main_window": "Capture succeeds after activation; input not tested; no native acceptance promoted"
+    }
   }
 }
