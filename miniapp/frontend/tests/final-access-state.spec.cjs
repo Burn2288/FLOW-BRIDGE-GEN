@@ -10,21 +10,30 @@ const root = path.resolve(__dirname, '..');
  async function fixture(admin = false) {
   const context = await browser.newContext(); const page = await context.newPage();
   const errors = []; page.on('pageerror', e => errors.push(e.message));
-  const state = {failure:null,requests:0,sessionGets:0};
+  const state = {failure:null,requests:0,sessionGets:0,sessionPosts:0,logouts:0,proof:'synthetic-access-fixture',consumed:new Set()};
   const origin = admin ? 'https://admin.flowgen.jcmir.ru' : 'https://flowgen.jcmir.ru';
   await context.route('**/*', async route => {
    const req = route.request(), u = new URL(req.url());
-   if (u.hostname === 'telegram.org') return route.fulfill({contentType:'application/javascript',body:`window.Telegram={WebApp:{initData:'synthetic-access-fixture',ready(){},onEvent(){},BackButton:{show(){},hide(){},onClick(){}}}};`});
+   if (u.hostname === 'telegram.org') return route.fulfill({contentType:'application/javascript',body:`window.Telegram={WebApp:{initData:${JSON.stringify(state.proof)},ready(){},onEvent(){},BackButton:{show(){},hide(){},onClick(){}}}};`});
    if (u.pathname.startsWith('/api/')) {
     state.requests++;
+    if (u.pathname === '/api/v1/session' && req.method() === 'DELETE') state.logouts++;
     if (state.hold && u.pathname === state.hold.path) { state.hold.started(); await state.hold.gate; }
     if (state.failure && u.pathname === state.failure.path) {
      if (state.failure.network) return route.abort('failed');
+     if (Object.hasOwn(state.failure,'json')) return route.fulfill({status:state.failure.status,json:state.failure.json});
      if (state.failure.text) return route.fulfill({status:state.failure.status,contentType:'text/plain',body:state.failure.text});
      return route.fulfill({status:state.failure.status,json:{error:{code:state.failure.code ?? 'FIXTURE_FAILURE'}}});
     }
     let data;
     if (u.pathname === '/api/v1/session') {
+     if (req.method() === 'DELETE') return route.fulfill({status:204});
+     if (req.method() === 'POST') {
+      state.sessionPosts++;
+      const proof = req.postDataJSON()[admin ? 'launch_proof' : 'initData'];
+      assert.equal(state.consumed.has(proof),false,'consumed proof must never be resubmitted');
+      state.consumed.add(proof);
+     }
      if (req.method() === 'GET') state.sessionGets++;
      data = admin ? {data:req.method() === 'POST' ? {token:'synthetic-admin',scope:'admin'} : {scope:'admin',user_id:'fixture-actor'}} : {token:'synthetic-user'};
     } else if (u.pathname === '/api/v1/profile') data = {telegram_id:'101',documents:{version:'fixture',terms:'private terms',privacy:'private privacy'}};
@@ -170,6 +179,115 @@ const root = path.resolve(__dirname, '..');
    }
    assert.equal(await f.page.evaluate(key => sessionStorage.getItem(key),key),saved);
    assert.ok((await f.page.textContent(admin ? '#admin-session-status' : '#status')).includes('Подключено'));
+   assert.deepEqual(f.errors,[]); cases++; await f.context.close();
+  }
+
+  for (const admin of [false,true]) {
+   const f = await fixture(admin), p = f.page;
+   const key = admin ? 'miniapp.admin.session' : 'miniapp.user.session';
+   const other = admin ? 'miniapp.user.session' : 'miniapp.admin.session';
+   const logout = admin ? '#admin-logout' : '#user-logout';
+   const status = admin ? '#admin-session-status' : '#status';
+   if (admin) {
+    await p.click('[data-route=access]'); await p.click('[data-route=administrators]');
+    await p.locator('#roster-list li').waitFor(); await p.fill('#access-id','102'); await p.fill('#access-reason','PRIVATE-REASON');
+   } else await userCache(f);
+   let release, started; const begun = new Promise(resolve => { started = resolve; });
+   f.state.hold = {path:'/api/v1/session',started,gate:new Promise(resolve => { release = resolve; })};
+   await p.click(logout); await begun;
+   assert.equal(await p.isDisabled(logout),true);
+   // A programmatic duplicate represents an already queued second click.
+   await p.evaluate(admin => (admin ? document.querySelector('#admin-logout') : document.querySelector('#user-logout')).onclick(),admin);
+   assert.equal(f.state.logouts,1,'one DELETE while pending');
+   assert.notEqual(await p.evaluate(key => sessionStorage.getItem(key),key),null,'no early confirmed cleanup');
+   release(); f.state.hold = null;
+   await p.locator(status).filter({hasText:'Вы вышли.'}).waitFor();
+   assert.equal(await p.getAttribute(status,'data-error'),'false');
+   assert.equal(await p.isHidden(logout),true);
+   assert.equal(await p.evaluate(key => sessionStorage.getItem(key),key),null);
+   assert.equal(await p.evaluate(other => sessionStorage.getItem(other),other),'other-scope-untouched');
+   if (admin) {
+    for (const id of ['profile-status','profile-result','roster-list','confirm-summary']) assert.equal(await p.textContent('#'+id),'');
+    assert.equal(await p.inputValue('#access-id'),''); assert.equal(await p.inputValue('#access-reason'),'');
+    assert.equal(await p.isDisabled('#access-review'),true);
+   } else {
+    for (const id of ['profile-documents','referral-code','works','jobs','models','admin-report']) assert.equal(await p.textContent('#'+id),'');
+    assert.equal(await p.textContent('#available'),'—'); assert.equal(await p.isDisabled('#reload-profile'),true);
+   }
+   const posts = f.state.sessionPosts, requests = f.state.requests;
+   await p.evaluate(async admin => { if (admin) await startAdmin(); else await start(); },admin);
+   assert.equal(f.state.requests,requests,'same window cannot authenticate again');
+   await p.reload(); await p.locator(status).filter({hasText:'Вы вышли.'}).waitFor();
+   assert.equal(f.state.sessionPosts,posts,'same launch reload cannot reuse consumed proof');
+   assert.equal(f.state.requests,requests,'same launch reload makes no API calls');
+   // Only a new SDK-provided launch value in a new document permits normal login.
+   f.state.proof = 'synthetic-fresh-launch';
+   await p.reload(); await p.locator(status).filter({hasText:'Подключено'}).waitFor();
+   assert.equal(f.state.sessionPosts,posts+1);
+   assert.equal(await p.isVisible(logout),true);
+   assert.equal(await p.evaluate(other => sessionStorage.getItem(other),other),'other-scope-untouched');
+   await p.setViewportSize({width:320,height:800});
+   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+   assert.deepEqual(f.errors,[]); cases++; await f.context.close();
+  }
+  for (const admin of [false,true]) for (const failure of [{status:503},{network:true},{status:200,json:null},{status:200,json:{data:{status:204}}}]) {
+   const f = await fixture(admin), p = f.page;
+   const key = admin ? 'miniapp.admin.session' : 'miniapp.user.session';
+   const logout = admin ? '#admin-logout' : '#user-logout';
+   const status = admin ? '#admin-session-status' : '#status';
+   const saved = await p.evaluate(key => sessionStorage.getItem(key),key);
+   f.state.failure = {path:'/api/v1/session',...failure};
+   await p.click(logout); await p.locator(status).filter({hasText:'Выход не подтверждён сервером.'}).waitFor();
+   assert.equal(await p.evaluate(key => sessionStorage.getItem(key),key),saved);
+   assert.equal(await p.evaluate(admin => sessionStorage.getItem(admin ? 'miniapp.admin.logout' : 'miniapp.user.logout'),admin),null);
+   assert.equal(await p.isEnabled(logout),true);
+   assert.ok(!(await p.textContent(status)).includes('Вы вышли.'));
+   assert.equal(f.state.logouts,1,'failure is not retried automatically');
+   f.state.failure = null;
+   await p.click(logout); await p.locator(status).filter({hasText:'Вы вышли.'}).waitFor();
+   assert.equal(f.state.logouts,2,'explicit retry uses idempotent DELETE');
+   assert.equal(await p.evaluate(key => sessionStorage.getItem(key),key),null);
+   assert.deepEqual(f.errors,[]); cases++; await f.context.close();
+  }
+  for (const admin of [false,true]) {
+   const f = await fixture(admin), p = f.page;
+   let release, started; const begun = new Promise(resolve => { started = resolve; });
+   const endpoint = admin ? '/api/v1/admin/roster/lookup' : '/api/v1/profile';
+   f.state.hold = {path:endpoint,started,gate:new Promise(resolve => { release = resolve; })};
+   if (admin) {
+    await p.click('[data-route=access]'); await p.click('[data-route=administrators]'); await p.locator('#roster-list li').waitFor();
+    await p.fill('#profile-query','@PrivateProfile');
+    await p.evaluate(() => { window.lateLogoutRead = document.querySelector('#profile-lookup').onsubmit({preventDefault(){}}); });
+   } else await p.evaluate(() => { window.lateLogoutRead = showProfile(); });
+   await begun;
+   await p.click(admin ? '#admin-logout' : '#user-logout');
+   await p.locator(admin ? '#admin-session-status' : '#status').filter({hasText:'Вы вышли.'}).waitFor();
+   release(); await p.evaluate(() => lateLogoutRead);
+   assert.equal(await p.textContent(admin ? '#profile-result' : '#profile-documents'),'');
+   assert.ok(!(await p.textContent('#profile-status')).includes(admin ? 'PrivateProfile' : '101'));
+   assert.ok((await p.textContent(admin ? '#admin-session-status' : '#status')).includes('Вы вышли.'));
+   assert.equal(await p.getAttribute(admin ? '#admin-session-status' : '#status','data-error'),'false','late read cannot turn confirmed logout into an error');
+   assert.equal(f.state.sessionPosts,1,'late read never relogs in');
+   assert.deepEqual(f.errors,[]); cases++; await f.context.close();
+  }
+
+  for (const admin of [false,true]) {
+   const f = await fixture(admin), p = f.page;
+   const logout = admin ? '#admin-logout' : '#user-logout';
+   const status = admin ? '#admin-session-status' : '#status';
+   let release, started; const begun = new Promise(resolve => { started = resolve; });
+   f.state.hold = {path:'/api/v1/session',started,gate:new Promise(resolve => { release = resolve; })};
+   await p.click(logout); await begun;
+   const endpoint = admin ? '/api/v1/admin/admins' : '/api/v1/profile';
+   f.state.failure = {path:endpoint,status:401}; await invoke(p,admin,endpoint);
+   assert.ok(!(await p.textContent(status)).includes('Вы вышли.'));
+   f.state.failure = null; release(); f.state.hold = null;
+   await p.locator(status).filter({hasText:'Вы вышли.'}).waitFor();
+   assert.equal(await p.getAttribute(status,'data-error'),'false');
+   const posts = f.state.sessionPosts;
+   await p.reload(); await p.locator(status).filter({hasText:'Вы вышли.'}).waitFor();
+   assert.equal(f.state.sessionPosts,posts,'late 204 still prevents consumed proof replay');
+   assert.equal(f.state.logouts,1);
    assert.deepEqual(f.errors,[]); cases++; await f.context.close();
   }
   console.log('PASS '+cases+' focused USER/ADMIN access-state browser cases (synthetic HTTP/SDK, not native)');

@@ -15,6 +15,31 @@ let referralRequest;
 let activePanel = 'home';
 let accessRevision = 0;
 let accessFailure;
+let userLaunch;
+let userSignedOut = false;
+let logoutPending = false;
+const logoutButton = document.querySelector('#user-logout');
+const logoutMessage = 'Вы вышли. Закройте окно и откройте «Приложение» кнопкой в боте Telegram.';
+logoutButton.onclick = async () => {
+  if (!token || accessFailure || logoutPending) return;
+  logoutPending = true;
+  logoutButton.disabled = true;
+  status.textContent = 'Выполняется выход…';
+  try {
+    const response = await request('/api/v1/session', {method:'DELETE'});
+    if (response.status !== 204) throw Error('Неожиданный ответ сервера.');
+    // UI-only marker for this consumed launch; never a credential or new proof.
+    sessionStorage.setItem('miniapp.user.logout', userLaunch);
+    userSignedOut = true;
+    clearAccess(Error(logoutMessage));
+    status.dataset.error = 'false';
+  } catch (error) {
+    showError(Error('Выход не подтверждён сервером. ' + error.message));
+  } finally {
+    logoutPending = false;
+    logoutButton.disabled = !token;
+  }
+};
 
 async function request(path, options = {}) {
   if (accessFailure) throw accessFailure;
@@ -30,6 +55,8 @@ async function request(path, options = {}) {
     if (!(error instanceof TypeError)) throw error;
     throw Object.assign(Error('Нет связи с сервером. Проверьте подключение.'), {networkError: true});
   }
+  // A confirmed logout receipt remains valid after a concurrent denial.
+  if (path === '/api/v1/session' && options.method === 'DELETE' && response.status === 204) return response;
   current();
   if (response.status === 401 || response.status === 403) {
     let body, plainCode;
@@ -69,6 +96,7 @@ function clearAccess(error) {
   accessFailure = error;
   accessRevision++;
   token = undefined;
+  logoutButton.hidden = true;
   sessionStorage.removeItem('miniapp.user.session');
   worksRevision++; balanceRevision++; cardRevision++; ownerSupportRevision++; adminRequest++;
   referralFinanceRequest++;
@@ -151,7 +179,7 @@ document.querySelector('#stars-next').onclick = () => showBalance(paymentPage + 
 document.querySelector('#stars-refresh').onclick = () => showBalance().catch(showError);
 
 function showError(error) {
-  status.dataset.error = 'true';
+  status.dataset.error = userSignedOut ? 'false' : 'true';
   status.textContent = (accessFailure ?? error).message;
 }
 
@@ -418,6 +446,7 @@ async function showProfile() {
 document.querySelector('#reload-profile').onclick = () => { if (token) void showProfile(); };
 
 async function start(termsVersion) {
+  if (logoutPending || accessFailure) return;
   telegram?.ready();
   if (!telegram?.initData) {
     status.textContent = 'Откройте приложение кнопкой «Приложение» в сообщении бота Telegram.';
@@ -426,6 +455,14 @@ async function start(termsVersion) {
   // initData is single-use. Resume only the session for this launch in this tab.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(telegram.initData));
   const launch = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  userLaunch = launch;
+  if (sessionStorage.getItem('miniapp.user.logout') === launch) {
+    userSignedOut = true;
+    clearAccess(Error(logoutMessage));
+    status.dataset.error = 'false';
+    return;
+  }
+  sessionStorage.removeItem('miniapp.user.logout');
   let saved;
   try { saved = JSON.parse(sessionStorage.getItem('miniapp.user.session')); } catch { sessionStorage.removeItem('miniapp.user.session'); }
   if (saved?.launch === launch) token = saved.token;
@@ -475,6 +512,8 @@ async function start(termsVersion) {
   renderCatalogue(catalogue);
   status.dataset.error = 'false';
   status.textContent = 'Подключено';
+  logoutButton.hidden = false;
+  logoutButton.disabled = false;
   if (!document.querySelector('#balance').hidden) await showBalance();
   if (history.state?.jobId) {
     selectPanel('library');
