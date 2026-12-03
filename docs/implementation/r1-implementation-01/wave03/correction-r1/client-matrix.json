@@ -1,0 +1,268 @@
+{
+  "classification": "DESIGN_ONLY_UNAPPROVED_NO_NATIVE_SUPPORT_CLAIM",
+  "base_head": "d4ed4302fe9f65b7670a94cac15c6461fe2d7a8e",
+  "base_tree": "bc2255afc41415c7eac0ba4668c5d16063d60e3d",
+  "implementation_authorized": false,
+  "acceptance": {
+    "code": 22,
+    "strict": 10,
+    "native": 0
+  },
+  "wave02_expiry_utc": "2026-12-04T12:34:57Z",
+  "auto_extend_expiry": false,
+  "scopes": {
+    "user": "https://flowgen.jcmir.ru",
+    "admin": "https://admin.flowgen.jcmir.ru"
+  },
+  "recommendation": "initial_keyboard_explicit_sendData_close_then_named_original_key_return",
+  "initial_minimum_gestures_per_scope": 3,
+  "daily_required_reply_taps_per_scope": 1,
+  "baseline_evidence": "../../wave02/evidence/native-trial-eafb0a6.json",
+  "clients": [
+    {
+      "family": "Desktop",
+      "observed_version": "7.4.7.0",
+      "observed_os": "Windows10.0.19045.0",
+      "historical_research_after_consent": "OBSERVED_OWNER_ONLY",
+      "new_enrollment": "UNKNOWN",
+      "crypto_storage": "UNKNOWN",
+      "keyboard_named_partition_continuity": "UNKNOWN",
+      "native_qualification": "NOT_RUN",
+      "future_version_required": true
+    },
+    {
+      "family": "Android",
+      "observed_version": null,
+      "observed_os": null,
+      "historical_research_after_consent": "UNKNOWN",
+      "new_enrollment": "UNKNOWN",
+      "crypto_storage": "UNKNOWN",
+      "keyboard_named_partition_continuity": "UNKNOWN",
+      "native_qualification": "NOT_RUN",
+      "future_version_required": true
+    },
+    {
+      "family": "iOS",
+      "observed_version": null,
+      "observed_os": null,
+      "historical_research_after_consent": "UNKNOWN",
+      "new_enrollment": "UNKNOWN",
+      "crypto_storage": "UNKNOWN",
+      "keyboard_named_partition_continuity": "UNKNOWN",
+      "native_qualification": "NOT_RUN",
+      "future_version_required": true
+    }
+  ],
+  "qualification": [
+    {
+      "id": "C01",
+      "name": "capability-and-key-roundtrip",
+      "variants": [
+        "local crypto and committed IndexedDB clone/read/sign"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C02",
+      "name": "initial-keyboard-to-named",
+      "variants": [
+        "same original key after sendData closure; server-bound completion"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C03",
+      "name": "daily-entry",
+      "variants": [
+        "three consecutive one-reply-tap entries without prompts"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C04",
+      "name": "webview-close-reopen",
+      "variants": [
+        "same key; no extra approval"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C05",
+      "name": "telegram-app-restart",
+      "variants": [
+        "same key; no extra approval"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C06",
+      "name": "os-restart",
+      "variants": [
+        "same key; no extra approval"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C07",
+      "name": "client-os-webview-update",
+      "variants": [
+        "record before/after versions; preserved key or explicit loss"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C08",
+      "name": "account-switch",
+      "variants": [
+        "A to other real account to A; no cross-actor session"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C09",
+      "name": "storage-loss",
+      "variants": [
+        "explicit clear",
+        "controlled eviction/unavailability",
+        "private or ephemeral context"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C10",
+      "name": "origin-and-bot-isolation",
+      "variants": [
+        "user versus admin origins",
+        "other bot context cannot gain trust"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C11",
+      "name": "cancel-and-uncertain-delivery",
+      "variants": [
+        "cancel before send",
+        "closure without received service update",
+        "receipt lost after server processing"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "C12",
+      "name": "targeted-recovery",
+      "variants": [
+        "only selected lost context replaced; other device/origin unaffected"
+      ],
+      "status": "NOT_RUN",
+      "families": [
+        "Desktop",
+        "Android",
+        "iOS"
+      ],
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    }
+  ],
+  "qualification_scenario_cells": 72
+}
