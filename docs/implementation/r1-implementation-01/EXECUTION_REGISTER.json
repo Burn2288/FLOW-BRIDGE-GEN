@@ -629,20 +629,23 @@
   "native_closure": {
     "authorization": "sources/OWNER_NATIVE_CLOSURE_ORDER.md",
     "organization": "single executor, S1-S5, no subagents",
-    "status": "INVESTIGATION_IN_PROGRESS",
+    "status": "PARTIAL_WITH_NATIVE_TOOL_GATE",
     "report": "vds/NATIVE_CLOSURE_REPORT.md",
     "native_acceptance_promoted": false,
-    "deployed_head": "7051041b45838bf915a8e334bcf25258957030c5",
-    "deployed_tree": "c15b881a96e10558c72a35cde9638b5fad66ff3a",
-    "deployed_image": "sha256:7aabe8b7244420c1d5fc55289f2eeef26cd91354474c676d6a913f7d7f191744",
+    "deployed_head": "271fbfbc6fb312fac245b3fd4c859096b86cd0c2",
+    "deployed_tree": "8fd82be40a9de7651467cc097ddaebb1f2ad0270",
+    "deployed_image": "sha256:5abada18110aec8d9d5db2fabb24c91f06877c3e9c3d403a5f2dca4ed3b251ec",
     "evidence_fix_head": "903d5cb7cc51d96d579250d9f0186f13f9d80718",
     "evidence_fix_tree": "f4228219f495378a2013a6e3a5b32fde073ad420",
-    "local_fixture_tests": "22 PASS; 2 AppKey warnings; NOT_NATIVE",
+    "local_fixture_tests": "31 PASS; 2 AppKey warnings; NOT_NATIVE",
     "preserved_tables": 85,
     "owner_protected_capabilities": 5,
     "approved_control_recipients": 1,
-    "native_events_observed": 0,
+    "native_events_observed": 1,
     "main_miniapp_configured": false,
-    "ci": "903d5cb pending; 7051041 default-route inventory regression corrected in source"
+    "ci": "271fbfb 102/102 checks PASS; 45/45 push workflows PASS",
+    "native_control": "A inline-admin signed proof/current authority/protected owner PASS; observer creates no session",
+    "main_window_input": "BLOCKED_TOOL_WINDOW_GEOMETRY",
+    "ready_for_final_audit": false
   }
 }

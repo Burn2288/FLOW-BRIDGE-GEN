@@ -1,5 +1,10 @@
 # R1 native closure — active investigation
 
+**Current state: PARTIAL_WITH_NATIVE_TOOL_GATE. Not ready for final audit.**
+Current runtime is `271fbfbc6fb312fac245b3fd4c859096b86cd0c2` /
+TREE `8fd82be40a9de7651467cc097ddaebb1f2ad0270`; earlier runtime checkpoints
+below are chronological evidence, not the current deployment.
+
 Authorization: [owner order](../sources/OWNER_NATIVE_CLOSURE_ORDER.md).
 One actual executor performs S1–S5 without subagents. Percentages describe work progress,
 not acceptance. Previous code 22/25 and strict isolated 10/25 remain unchanged.
@@ -146,3 +151,96 @@ text works. No coordinates or unobserved clicks were guessed. Owner was asked to
 move/maximize Telegram on the primary unlocked desktop, after which agent-driven
 native actions can resume. Raw UI text/screenshots/Telegram identities are not
 published in evidence.
+
+## Current runtime and native control — 2026-12-03
+
+The keyboard persistence correction is deployed at HEAD
+`271fbfbc6fb312fac245b3fd4c859096b86cd0c2`, TREE
+`8fd82be40a9de7651467cc097ddaebb1f2ad0270`, image
+`sha256:5abada18110aec8d9d5db2fabb24c91f06877c3e9c3d403a5f2dca4ed3b251ec`.
+Cutover 07:55:18Z; health 07:55:49Z. Again 176 hashes/container and 85/85 tables
+matched, manifest 70→70, runtime ACL PASS, protected owner five capabilities,
+admins 1/pilots 0, healthy app/DB, zero restarts/tracebacks/poller conflicts,
+all four financial diagnostics zero. No new migration, payment or paid generation.
+[Runtime summary](evidence/native-closure/runtime-271fbfb.json).
+
+CI for this exact runtime: 45/45 push workflows and all **102/102 check-runs PASS**,
+including the pull-request jobs. [Paginated CI evidence](evidence/native-closure/ci-271fbfb.json).
+
+**Actual native control PASS, not reply-launch acceptance:** A opened inline
+Proof admin in Telegram Desktop 7.4.7.0 on Windows 10.0.19045. SDK reported
+`tdesktop` / `9.6`. Server verified the existing bot's signed initData, approved
+A, current admin authority and protected owner. Probe
+`a8d589cc299981a17711b666`, 07:59:07.999534Z. The agent observed the real native
+window and matching safe result, then closed it using the observed close control.
+No account/session/role was created by this observer.
+[Safe server events](evidence/native-closure/server-observations-271fbfb.json).
+
+The main Telegram chat window continues to fail capture/input geometry after owner
+relocation, fresh tool session, explicit app restoration and the available Raise
+action. The separate Mini App window works. The agent did not invent successful
+reply/user/admin panel clicks or repeat permission requests. The known failures
+are `window crop is outside captured monitor` and `coordinate input geometry is unavailable`.
+This is an external tool limitation, not evidence that the reply platform behavior
+has been reproduced on this client. No global platform-impossibility claim is made.
+
+## Authorization of the two product panels
+
+| Surface | Established | Not established |
+|---|---|---|
+| User | Signature/replay/session fixture regressions and real anonymous HTTP denial | Actual A native session, reply one-click, C/D actor isolation |
+| Admin | Actual inline signed A proof and current protected authority; real anonymous roster denial | Actual standard-panel session, reply one-click, B revocation/native UI |
+
+The protected Global_admin remains unchanged. Additional admin/pilot forms exist;
+their native operation and multi-user trials require completion of launch first.
+No authority is granted to unconfirmed accounts. Source code still has no qualified
+signed one-click reply launch; research destinations are explicitly non-authenticating.
+
+## Remaining work and decisions
+
+- Restore main-window tool operation or obtain actual remaining native actions;
+  qualify reply/user controls and standard panels before interpreting platform gates.
+- Investigate an automatic signed direct/Main Mini App transition. Main app is
+  unconfigured; separately named apps have not been inspected. This is a candidate,
+  not an approved or qualified launch protocol.
+- Address LX07 before acceptance: post-consumption replay rejection alone does not
+  prove resistance to copying a valid proof before consumption. Any proposed
+  ownership-binding flow must be independently specified and tested; no copied
+  proof or bearer URL is introduced here.
+- B/C/D/E and additional client versions become necessary for their actual cases,
+  rather than bootstrap. No such identity is fabricated.
+- Independent auditor acceptance and every mandatory first-package gate remain.
+
+No frozen requirements were changed. No main/merge, mass sending, next package or
+STANDARD/HIGH_PRODUCTION transition occurred. Overall work estimate 55%; S1 85%,
+S2 70%, S3 40%, S4 50%, S5 50%. Code 22/25 and strict isolated 10/25 unchanged.
+
+## Matrix of all 25 child tasks — unchanged acceptance
+
+| Task | Code | Strict isolated | VDS/native boundary |
+|---|---|---|---|
+| R1-02.01 | IMPLEMENTED_PENDING_TEST | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-02.02 | BLOCKED | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-02.03 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-02.04 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-02.05 | IMPLEMENTED_PENDING_TEST | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-03.01 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-03.02 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-03.03 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-03.04 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-03.05 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-04.01 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-04.02 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-04.03 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-04.04 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-04.05 | PASS | PASS | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-05.01 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-05.02 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-05.03 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-05.04 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-05.05 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-07.01 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-07.02 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-07.03 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-07.04 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |
+| R1-07.05 | PASS | BLOCKED | Infrastructure + owner-only runtime evidence; full multi-user/native scenario BLOCKED |

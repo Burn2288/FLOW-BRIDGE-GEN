@@ -1,7 +1,7 @@
 # R1-IMPLEMENTATION-01-VDS-QUALIFICATION — единый отчёт Windows Local
 
 > Исторический checkpoint d392/e3ee ниже сохранён. После нового распоряжения владельца
-> native scope разрешён; актуальный runtime 7051041 и последующие исправления/CI
+> native scope разрешён; актуальный runtime 271fbfb и последующие исправления/CI
 > описаны в [NATIVE_CLOSURE_REPORT.md](NATIVE_CLOSURE_REPORT.md). Ранее записанное
 > отсутствие разрешения на native больше не является блокировкой. Статусы приёмки
 > 22/25 code и 10/25 strict isolated не повышены.
