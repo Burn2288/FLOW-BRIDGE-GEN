@@ -1,0 +1,310 @@
+{
+  "schema": "s1-ec01-ec02-comparison-v1",
+  "classification": "DOCUMENT_RESEARCH_CONSISTENCY_ONLY",
+  "status": "PROPOSAL_QUALIFICATION_GATED_NOT_IMPLEMENTED",
+  "base_head": "d4ed4302fe9f65b7670a94cac15c6461fe2d7a8e",
+  "base_tree": "bc2255afc41415c7eac0ba4668c5d16063d60e3d",
+  "selected_candidate": "KEYBOARD_SELF_PREPARED_SENDDATA_THEN_NAMED_ORIGINAL_KEY_POP",
+  "selected_count": 1,
+  "implementation_authorized": false,
+  "session_before_final_hmac_and_original_pop": false,
+  "payload_is_trusted_identity": false,
+  "trusted_actor_source": "actual private Message.from from trusted Bot API ingestion",
+  "actor_may_be_bound_first_at_confirm": true,
+  "candidate_binding": [
+    "original_local_key",
+    "server_allowed_exact_origin",
+    "scope",
+    "purpose",
+    "transaction"
+  ],
+  "no_key_or_transaction_import": [
+    "URL",
+    "startapp",
+    "fragment",
+    "clipboard",
+    "other_origin",
+    "unknown_requester"
+  ],
+  "same_origin_same_storage_assumed": false,
+  "cross_mode_original_key_persistence_required": true,
+  "native_measurements_in_this_work": false,
+  "client_qualification": {
+    "Desktop": "NOT_RUN",
+    "Android": "NOT_RUN",
+    "iOS": "NOT_RUN"
+  },
+  "research_expiry_unchanged": "2026-12-04T12:34:57Z",
+  "runtime_unchanged": {
+    "head": "eafb0a60a17519a0b8867d1734a0b4fd34d057f7",
+    "tree": "61e228844622dd5a187281b998bb3a7fbcc620f6"
+  },
+  "product_acceptance": {
+    "code": "22/25",
+    "strict": "10/25",
+    "native": "0/12"
+  },
+  "variables": {
+    "T": "all Telegram Launch/login/write prompts",
+    "O": "OS/authenticator/clipboard prompts",
+    "L": "legal read/Back/checkbox/accept actions",
+    "F": "extra focus/navigation/window/input actions",
+    "I": "actual manual code input actions; one paste=1"
+  },
+  "traces": [
+    {
+      "id": "USER_KEYBOARD_FIRST",
+      "formula": "3+T+O+L+F",
+      "baseline": 3,
+      "measured": false,
+      "actions": [
+        {
+          "step": "U1",
+          "action": "keyboard_reply_launch",
+          "count": 1
+        },
+        {
+          "step": "U2",
+          "action": "self_prepare_original_key_candidate",
+          "count": 0
+        },
+        {
+          "step": "U3",
+          "action": "explicit_Connect_calls_sendData",
+          "count": 1
+        },
+        {
+          "step": "U4",
+          "action": "Telegram_service_message_and_close",
+          "count": 0
+        },
+        {
+          "step": "U5",
+          "action": "explicit_named_target_tap",
+          "count": 1
+        },
+        {
+          "step": "U6",
+          "action": "fresh_HMAC_and_original_key_PoP",
+          "count": 0
+        }
+      ]
+    },
+    {
+      "id": "USER_DIRECT_NAMED_FIRST",
+      "formula": "5+T+O+L+F",
+      "baseline": 5,
+      "measured": false,
+      "actions": [
+        {
+          "action": "initial_direct_named_tap",
+          "count": 1
+        },
+        {
+          "action": "explicit_return_to_bot",
+          "count": 1
+        },
+        {
+          "action": "keyboard_reply_launch",
+          "count": 1
+        },
+        {
+          "action": "Connect_calls_sendData",
+          "count": 1
+        },
+        {
+          "action": "named_continuation_tap",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "ADMIN_WIZARD_BOTH",
+      "formula": "W+3+R+3=8+T+O+L+F",
+      "baseline": 8,
+      "measured": false,
+      "actions": [
+        {
+          "action": "service_wizard_start_W",
+          "count": 1
+        },
+        {
+          "action": "user_scope_ceremony",
+          "count": 3
+        },
+        {
+          "action": "explicit_return_to_bot_R",
+          "count": 1
+        },
+        {
+          "action": "admin_scope_ceremony",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "ADMIN_WIZARD_ADMIN_ONLY",
+      "formula": "W+3=4+T+O+L+F",
+      "baseline": 4,
+      "measured": false,
+      "actions": [
+        {
+          "action": "service_wizard_start_W",
+          "count": 1
+        },
+        {
+          "action": "admin_scope_ceremony",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "ENROLLED_DAILY",
+      "formula": "1",
+      "baseline": 1,
+      "measured": false,
+      "actions": [
+        {
+          "action": "persistent_reply_tap",
+          "count": 1
+        },
+        {
+          "action": "automatic_route_fresh_HMAC_original_key_current_authority",
+          "count": 0
+        }
+      ],
+      "extra_approval_accepted": false,
+      "scopes": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "id": "EXPLICIT_DESTRUCTIVE_RECOVERY",
+      "formula": "4+T+O+L+F",
+      "baseline": 4,
+      "measured": false,
+      "actions": [
+        {
+          "action": "applicable_keyboard_first_trace",
+          "count": 3
+        },
+        {
+          "action": "additional_explicit_warning_confirm",
+          "count": 1
+        }
+      ],
+      "automatic_on_key_loss": false,
+      "exact_effects_dependency": "S2/S3 EC05 reviewed lifecycle"
+    }
+  ],
+  "comparison": [
+    {
+      "variant": "OLD_PANEL_TO_PRIVATE_BOT",
+      "selected": false,
+      "formula": "6+I+T+O+L+F",
+      "minimum_if_one_paste": 7,
+      "state": "HISTORICAL_UNAPPROVED"
+    },
+    {
+      "variant": "KEYBOARD_SENDDATA_THEN_NAMED_POP",
+      "selected": true,
+      "formula": "3+T+O+L+F",
+      "state": "QUALIFICATION_GATED"
+    },
+    {
+      "variant": "DIRECT_NAMED_WRITE_ACCESS",
+      "selected": false,
+      "formula": "1+T+O+L+F to identity entry only",
+      "state": "INCOMPLETE_INDEPENDENT_HOLDER_BINDING"
+    },
+    {
+      "variant": "INLINE_WEB_APP",
+      "selected": false,
+      "formula": "1+T+O+L+F to identity entry only",
+      "state": "CONTROL_NOT_REPLY_ENROLLMENT_SOLUTION"
+    },
+    {
+      "variant": "TELEGRAM_LOGIN_OIDC_PKCE",
+      "selected": false,
+      "formula": "UNKNOWN",
+      "state": "OFFICIALLY_SUPPORTED_FULL_FLOW_UNMEASURED"
+    },
+    {
+      "variant": "WEBAUTHN_PASSKEY",
+      "selected": false,
+      "formula": "UNKNOWN",
+      "state": "STANDARD_SUPPORTED_CONCEPT_WEBVIEW_AND_DAILY_ACTION_GATES"
+    }
+  ],
+  "admin": {
+    "wizard_is_auth_broker": false,
+    "one_confirmation_provisions_both_origins": false,
+    "independent_origin_keys": true,
+    "force_user_reenrollment_for_admin_only": false
+  },
+  "gates": [
+    {
+      "id": "G1",
+      "state": "NOT_RUN"
+    },
+    {
+      "id": "G2",
+      "state": "NOT_RUN"
+    },
+    {
+      "id": "G3",
+      "state": "NOT_RUN"
+    },
+    {
+      "id": "G4",
+      "state": "NOT_RUN"
+    },
+    {
+      "id": "G5",
+      "state": "NOT_RUN"
+    }
+  ],
+  "owner_product_decisions": [
+    "EC01 first-enrollment ceremony/action budget",
+    "EC02 ceremony per origin and coherent wizard/admin-only setup",
+    "EC05 explicit destructive recovery UX effects"
+  ],
+  "technical_dependencies": [
+    "S2 sender-ingestion and payload threat review",
+    "S2 immutable self-prepared candidate and final HMAC/PoP",
+    "S4 exact-client cross-mode original key persistence",
+    "S2/S3 lifecycle and EC06 cutover",
+    "S5/chief EC07 closure and independent audit"
+  ],
+  "sources": [
+    {
+      "id": "T1",
+      "url": "https://core.telegram.org/bots/webapps#keyboard-button-mini-apps"
+    },
+    {
+      "id": "T2",
+      "url": "https://core.telegram.org/api/bots/webapps#keyboard-button-mini-apps"
+    },
+    {
+      "id": "T3",
+      "url": "https://core.telegram.org/bots/api#webappdata"
+    },
+    {
+      "id": "T4",
+      "url": "https://core.telegram.org/api/bots/webapps#direct-link-mini-apps"
+    },
+    {
+      "id": "T5",
+      "url": "https://core.telegram.org/bots/telegram-login"
+    },
+    {
+      "id": "W1",
+      "url": "https://www.w3.org/TR/webauthn-3/"
+    },
+    {
+      "id": "W2",
+      "url": "https://storage.spec.whatwg.org/#storage-keys"
+    }
+  ]
+}
