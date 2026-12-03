@@ -1,3 +1,5 @@
+> Актуальное аналитическое задание: [scope realignment REPORT](scope-realignment/REPORT.md) и [инженерный TASKLIST](scope-realignment/TASKLIST.md). READY_FOR_FUNCTIONAL_SCOPE_REALIGNMENT_AUDIT означает только готовность scope к аудиту. Прежние product/EC статусы и доказательства ниже сохраняются.
+
 # R1-IMPLEMENTATION-01 — единый инженерный отчёт
 
 Current correction: [WAVE03 CONTRACT CORRECTION R1](wave03/correction-r1/REPORT.md).

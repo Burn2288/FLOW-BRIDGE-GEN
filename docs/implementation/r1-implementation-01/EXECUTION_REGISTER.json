@@ -61,7 +61,21 @@
       "blockers": [
         "NATIVE_LX01_LX12"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-02.02",
@@ -80,7 +94,21 @@
       "blockers": [
         "NATIVE_LX01_LX12"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "BLOCKED",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-02.03",
@@ -99,7 +127,21 @@
       "blockers": [
         "NATIVE_LX01_LX12"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-02.04",
@@ -118,7 +160,21 @@
       "blockers": [
         "NATIVE_LX01_LX12"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-02.05",
@@ -137,7 +193,21 @@
       "blockers": [
         "NATIVE_LX01_LX12"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-03.01",
@@ -155,7 +225,21 @@
         "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-03.02",
@@ -173,7 +257,21 @@
         "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-03.03",
@@ -191,7 +289,21 @@
         "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-03.04",
@@ -209,7 +321,21 @@
         "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-03.05",
@@ -227,7 +353,21 @@
         "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-04.01",
@@ -245,7 +385,21 @@
         "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-04.02",
@@ -263,7 +417,21 @@
         "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-04.03",
@@ -281,7 +449,21 @@
         "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-04.04",
@@ -299,7 +481,21 @@
         "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-04.05",
@@ -317,7 +513,21 @@
         "corrections/CORRECTION_R1_REPORT.md"
       ],
       "blockers": [],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-05.01",
@@ -338,7 +548,21 @@
       "blockers": [
         "R1-02.05 mandatory predecessor"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-05.02",
@@ -358,7 +582,21 @@
       "blockers": [
         "R1-02.05 mandatory predecessor"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-05.03",
@@ -378,7 +616,21 @@
       "blockers": [
         "R1-02.05 mandatory predecessor"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-05.04",
@@ -398,7 +650,21 @@
       "blockers": [
         "R1-02.05 mandatory predecessor"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-05.05",
@@ -418,7 +684,21 @@
       "blockers": [
         "R1-02.05 mandatory predecessor"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-07.01",
@@ -439,7 +719,21 @@
       "blockers": [
         "R1-02.05 mandatory predecessor"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-07.02",
@@ -459,7 +753,21 @@
       "blockers": [
         "R1-02.05 mandatory predecessor"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-07.03",
@@ -479,7 +787,21 @@
       "blockers": [
         "R1-02.05 mandatory predecessor"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-07.04",
@@ -499,7 +821,21 @@
       "blockers": [
         "R1-02.05 mandatory predecessor"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     },
     {
       "task_id": "R1-07.05",
@@ -519,7 +855,21 @@
       "blockers": [
         "R1-02.05 mandatory predecessor"
       ],
-      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      }
     }
   ],
   "acceptance_scope": "Engineering verification of isolated criteria only:10/25. Not independent audit or native/target-deployment acceptance. All25 remain in denominator; final exact-head CI in PR119 metadata.",
@@ -806,5 +1156,35 @@
         "final_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7381835701"
       }
     }
+  },
+  "scope_realignment": {
+    "task_id": "R1-FUNCTIONAL-SCOPE-REALIGNMENT-01",
+    "status": "READY_FOR_FUNCTIONAL_SCOPE_REALIGNMENT_AUDIT",
+    "owner_order": "sources/OWNER_FUNCTIONAL_SCOPE_REALIGNMENT_01.md",
+    "base_head": "26b476c2b255717410e4f220e7d977764878ed46",
+    "base_tree": "be0de1a511c7e1dc9b0ede03aa7b10afaf880b91",
+    "report": "scope-realignment/REPORT.md",
+    "matrix": "scope-realignment/FUNCTIONAL_TEST_SCOPE_MATRIX.json",
+    "readiness_levels": {
+      "FUNCTIONAL_TEST": {
+        "definition": "Working prototype, basic operation, agreed visual quality and minimum necessary qualification",
+        "achievement_gate": "criteria plus two independent same-candidate audits plus authorized main merge"
+      },
+      "STANDARD": {
+        "definition": "Basic operational readiness, ordinary errors and surface weaknesses",
+        "achievement_gate": "criteria plus two independent same-candidate audits plus authorized main merge"
+      },
+      "HIGH_PRODUCTION": {
+        "definition": "Full production readiness and deep extended qualification",
+        "status": "OUT_OF_SCOPE_NOT_ASSESSED"
+      }
+    },
+    "current_target": "FUNCTIONAL_TEST",
+    "historical_81_acceptance_preserved": true,
+    "scope_reduction_authorized": false,
+    "runtime_change_authorized_for_this_task": false,
+    "ec_documentary": 5,
+    "ec_closed": 0,
+    "stop_after_report_until_auditor_decision": true
   }
 }

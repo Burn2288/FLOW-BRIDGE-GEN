@@ -1,5 +1,12 @@
 # Работа над Flow-Bridge-Gen в Codex
 
+## R1-FUNCTIONAL-SCOPE-REALIGNMENT-01 — действующее аналитическое задание
+
+- [Распоряжение Главного аудитора](docs/implementation/r1-implementation-01/sources/OWNER_FUNCTIONAL_SCOPE_REALIGNMENT_01.md): сверить все25 дочерних задач и27 зависимостей с исходными frozen требованиями; определить минимальный FUNCTIONAL_TEST scope и остаточный план без снижения обязательных критериев.
+- Работают пять существующих потоков; old1 только для чтения, новые чаты/субагенты/DeepSeek запрещены. Не повторять блокированное архитектурное рассмотрение EC03/EC06. Текущая работа — scope analysis, не реализация enrollment.
+- Только действующий инженерный контур: frozen/main/runtime не менять, merge/следующий пакет запрещены. Исследовательский expiry не продлевать. Историческая приёмка81/81 сохраняется.
+- FUNCTIONAL_TEST и STANDARD достигнуты только после двух независимых аудитов и merge в main. Инженерное выполнение учитывать отдельно; текущая цель FUNCTIONAL_TEST. После единого отчёта READY_FOR_FUNCTIONAL_SCOPE_REALIGNMENT_AUDIT остановиться до решения аудитора.
+
 ## WAVE03 CONTRACT CORRECTION R1 — действующее распоряжение
 
 - [Коррекция EC-01–EC-07](docs/implementation/r1-implementation-01/sources/OWNER_WAVE03_CONTRACT_CORRECTION_R1.md): WAVE03 инженерная подготовка принята, решение по протоколу `CONTRACT_REVIEW_CORRECTION_REQUIRED`. Его реализация, deploy и изменение действующей авторизации до повторного аудита не разрешены.
