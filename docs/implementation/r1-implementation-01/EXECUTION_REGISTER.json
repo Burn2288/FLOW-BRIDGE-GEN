@@ -1565,7 +1565,7 @@
     "base_tree": "edbcb6695b850bb071f504a0a563cf51271313f1",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "IMPLEMENTED_AND_FOCUSED_QUALIFIED_PENDING_EXACT_RESULT_CI_AND_AUDIT",
+    "status": "IMPLEMENTED_DESKTOP_DEMONSTRATED_AWAITING_AUDITOR_DISPOSITION",
     "implementation_authorized": true,
     "merge_authorized": false,
     "previous_package_unchanged": true,
@@ -1644,14 +1644,24 @@
     ],
     "report": "../r1-06/REPORT.md",
     "scope": "Four-category library over existing records/media/quote/settlement; R1-16/17 parity excluded; existing auth obligations remain open, no new protocol.",
-    "runtime_head": "9f8d303abda2a45c1b8ce874e6f308bd30424102",
-    "runtime_tree": "33502184309ac908e348e3f751a2472e841843bb",
-    "native": "NOT_RUN_WINDOW_GEOMETRY",
+    "runtime_head": "34c19a7b692a94b326c10b8f69b927a12a5845e3",
+    "runtime_tree": "1abebadf4ef2105d7da867ef1550728deb68ad21",
+    "native": "DESKTOP_R1_06_OBSERVED_WITH_LABELED_SYNTHETIC_MEDIA",
     "evidence_classifications": [
       "DISPOSABLE_PG_HTTP_SYNTHETIC_ACTORS",
       "SYNTHETIC_TELEGRAM_TRANSPORT",
       "SYNTHETIC_HTTP_SDK_BROWSER",
-      "DEPLOYED_SERVICE_PG_WITH_LABELED_FIXTURES"
-    ]
+      "DEPLOYED_SERVICE_PG_WITH_LABELED_FIXTURES",
+      "NATIVE_TELEGRAM_DESKTOP_A_LABELED_FIXTURES",
+      "NATIVE_USER_MINIAPP_DESKTOP_A_LABELED_FIXTURES"
+    ],
+    "native_surfaces": [
+      "TELEGRAM_DESKTOP",
+      "USER_MINIAPP_IN_TELEGRAM_DESKTOP"
+    ],
+    "native_actor": "A",
+    "ci_result_authority": "PR119 final exact-RESULT_HEAD R1-06 receipt; baseline CI is not evidence for the new result",
+    "subagents": 0,
+    "active_streams": 0
   }
 }
