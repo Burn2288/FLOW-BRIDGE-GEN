@@ -12,6 +12,7 @@ const root=path.resolve(__dirname,'..');
   const context=await browser.newContext();const page=await context.newPage();
   const errors=[];page.on('pageerror',()=>errors.push('script error'));
   let posts=0;const origin=admin?'https://admin.flowgen.jcmir.ru':'https://flowgen.jcmir.ru';
+  const docs={version:'fixture-terms',terms:'Synthetic terms',privacy:'Synthetic privacy',documents:[{kind:'terms',version_id:'00000000-0000-4000-8000-000000000001',hash:'a'.repeat(64)},{kind:'privacy',version_id:'00000000-0000-4000-8000-000000000002',hash:'b'.repeat(64)}]};
   await context.route('**/*',async r=>{
    const u=new URL(r.request().url());
    if(u.hostname==='telegram.org')return r.fulfill({contentType:'application/javascript',body:`window.Telegram={WebApp:{initData:${JSON.stringify(mode==='missing'?'':'synthetic-inline-fixture')},ready(){},onEvent(){},BackButton:{show(){},hide(){},onClick(){}}}};`});
@@ -22,7 +23,8 @@ const root=path.resolve(__dirname,'..');
      assert.equal(body.requested_scope,admin?'admin':'user');assert.equal(body.origin,origin);
      assert.equal(r.request().headers()['x-contract-version'],admin?'r1':undefined);
      if(!admin)assert.equal(body.terms_version,mode==='consent'&&posts===2?'fixture-terms':null);
-     if(mode==='consent'&&posts===1)return r.fulfill({status:428,json:{version:'fixture-terms',terms:'Synthetic terms',privacy:'Synthetic privacy'}});
+     if(mode==='consent'&&posts===2)assert.deepEqual(body.documents,docs.documents);
+     if(mode==='consent'&&posts===1)return r.fulfill({status:428,json:docs});
      if(mode==='denied')return r.fulfill({status:401,json:{error:{code:'SESSION_EXPIRED'}}});
     }
     return r.fulfill({json:admin?{data:{token:'fixture-admin-token',scope:'admin'}}:{token:'fixture-user-token'}});
@@ -40,6 +42,8 @@ const root=path.resolve(__dirname,'..');
   if(mode==='consent'){
    await page.waitForFunction(()=>!document.querySelector('#consent').hidden);
    assert.equal(await page.evaluate(()=>sessionStorage.length),0);assert.equal(posts,1);
+   assert(await page.locator('#accept-consent').isDisabled());await page.check('#consent-terms-read');
+   assert(await page.locator('#accept-consent').isDisabled());await page.check('#consent-privacy-read');
    await page.click('#accept-consent');
   }
   const status=page.locator(admin?'#admin-session-status':'#status');

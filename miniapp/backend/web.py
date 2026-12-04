@@ -94,7 +94,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     service = Service(pool, cfg)
     from elevenbot.telegram import TelegramApp, STORE_SECTIONS, anymodel_available
     view = view if view is not None else TelegramApp(pool, cfg, None)
-    app = web.Application(client_max_size=128 * 1024, middlewares=[headers])
+    app = web.Application(client_max_size=12 * 1024, middlewares=[headers])
     # Research-only named-app transition: no routes unless explicit confirmed,
     # expiring private/unpaid configuration is supplied. Never authenticates.
     from .launch_transition import register_launch_transition

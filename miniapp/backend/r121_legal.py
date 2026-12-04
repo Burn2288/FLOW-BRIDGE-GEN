@@ -32,7 +32,10 @@ def register_legal(app,pool,cfg,account):
 
     async def body(request,allowed):
         from .web import session_json
-        data=await request.json(loads=session_json)
+        # Legal Markdown alone has a larger finite budget; other APIs retain12KiB.
+        # JSON escaping can expand an otherwise valid100KiB UTF-8 document.
+        reader=request.clone(client_max_size=768*1024) if request.method=='POST' and request.path.endswith('/draft') else request
+        data=await reader.json(loads=session_json)
         if not isinstance(data,dict) or set(data)!=set(allowed):raise ValueError('Invalid fields')
         return data
 

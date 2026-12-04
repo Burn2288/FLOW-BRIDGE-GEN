@@ -53,10 +53,13 @@ async def test_http_publish_stale_session_exact_accept_export_restart(env):
     admin={'Host':'admin.flowgen.jcmir.ru','Origin':'https://admin.flowgen.jcmir.ru','Authorization':'Bearer '+'a'*43,'X-Contract-Version':'r1'}
     user={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru','Authorization':'Bearer '+'b'*43,'X-Request-ID':str(uuid4())}
     async with TestClient(TestServer(create_app(pool,cfg)),headers=admin) as client:
+        assert (await client.post('/api/v1/session',data='x'*13000,headers={'Content-Type':'application/json'})).status==413
         response=await client.get('/api/v1/legal/terms');assert response.status==200
         current=(await response.json())['data'];old=await svc.consent_documents()
         assert (await client.post('/api/v1/admin/legal/terms/draft',json={'markdown':'<script>bad</script>','expected_revision':current['revision'],'reason':'Synthetic unsafe'})).status==422
-        cancelled=(await (await client.post('/api/v1/admin/legal/terms/draft',json={'markdown':'# Cancelled synthetic draft','expected_revision':current['revision'],'reason':'Synthetic cancellation'})).json())['data']
+        # A legal draft may exceed the old12KiB API envelope; its own UTF8
+        # document budget remains100KiB even when JSON expands Cyrillic text.
+        cancelled=(await (await client.post('/api/v1/admin/legal/terms/draft',json={'markdown':'# Cancelled synthetic draft\n\n'+'Условия теста. '*1000,'expected_revision':current['revision'],'reason':'Synthetic cancellation'})).json())['data']
         response=await client.delete('/api/v1/admin/legal/terms/draft',json={'expected_revision':cancelled['revision'],'reason':'Synthetic explicit cancel'})
         assert response.status==200,await response.text()
         current=(await response.json())['data'];assert current['markdown']==old['terms']
