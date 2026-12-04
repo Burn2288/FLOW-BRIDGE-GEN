@@ -1791,7 +1791,7 @@
     "base_tree": "bf9223f193087752a7bfbdf5a902727bb9684b6e",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "IMPLEMENTING_WITH_EXPLICIT_DEPENDENCY_BLOCKERS",
+    "status": "PARTIAL_WITH_EXPLICIT_BLOCKERS",
     "active_streams": 0,
     "subagents": 0,
     "tasks": [
@@ -1802,8 +1802,8 @@
           "R1-04.05",
           "R1-21.05"
         ],
-        "implementation_status": "IMPLEMENTED_CANDIDATE",
-        "verification_status": "PENDING_COMBINED_QUALIFICATION",
+        "implementation_status": "PARTIAL_DEPENDENCY_BLOCKED",
+        "verification_status": "ISOLATED_HTTP_PG_BROWSER_PASS_DEPENDENCIES_REMAIN_OPEN",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -1814,8 +1814,8 @@
         "dependency_ids": [
           "R1-09.01"
         ],
-        "implementation_status": "IMPLEMENTED_CANDIDATE",
-        "verification_status": "PENDING_COMBINED_QUALIFICATION",
+        "implementation_status": "IMPLEMENTED_INDEPENDENT_SCOPE",
+        "verification_status": "ISOLATED_HTTP_PG_BROWSER_PASS_DEPENDENCIES_REMAIN_OPEN",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -1826,8 +1826,8 @@
         "dependency_ids": [
           "R1-09.02"
         ],
-        "implementation_status": "IMPLEMENTED_CANDIDATE",
-        "verification_status": "PENDING_COMBINED_QUALIFICATION",
+        "implementation_status": "PARTIAL_DEPENDENCY_BLOCKED",
+        "verification_status": "ISOLATED_HTTP_PG_BROWSER_PASS_DEPENDENCIES_REMAIN_OPEN",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -1838,8 +1838,8 @@
         "dependency_ids": [
           "R1-09.03"
         ],
-        "implementation_status": "IMPLEMENTED_CANDIDATE",
-        "verification_status": "PENDING_COMBINED_QUALIFICATION",
+        "implementation_status": "IMPLEMENTED_INDEPENDENT_SCOPE",
+        "verification_status": "ISOLATED_HTTP_PG_BROWSER_PASS_DEPENDENCIES_REMAIN_OPEN",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -1850,8 +1850,8 @@
         "dependency_ids": [
           "R1-09.04"
         ],
-        "implementation_status": "IMPLEMENTED_CANDIDATE",
-        "verification_status": "PENDING_COMBINED_QUALIFICATION",
+        "implementation_status": "IMPLEMENTED_INDEPENDENT_SCOPE",
+        "verification_status": "ISOLATED_HTTP_PG_BROWSER_PASS_DEPENDENCIES_REMAIN_OPEN",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -1869,6 +1869,27 @@
       "EC03_WHERE_APPLICABLE",
       "EC06_WHERE_APPLICABLE",
       "INDEPENDENT_ORDINARY_PAIR"
-    ]
+    ],
+    "engineering_progress_estimate_percent": 90,
+    "weighted_progress": [
+      16,
+      15,
+      19,
+      15,
+      25
+    ],
+    "runtime_head": "baaad8aa5b3238da9fb49db8993c87300a0ea073",
+    "runtime_tree": "6f84f78d7c88552ed7db67f31849f8ea95112afc",
+    "runtime_image": "sha256:9f15b8172de7f23f401f0a289447810f149e257a0d7cdb7144487a5ea3750680",
+    "verification": {
+      "combined_pg_tests_passed": 27,
+      "combined_skipped": 0,
+      "postgresql": "16.15",
+      "runtime_preserved_old_data_rowsets": 87,
+      "runtime_preserved_old_tables": 88,
+      "new_tables": 8,
+      "ci_authority": "latest exact-head R1-09 receipt in PR119",
+      "native": "NOT_RUN_NOT_REQUIRED_BY_R1_09_ORDER"
+    }
   }
 }
