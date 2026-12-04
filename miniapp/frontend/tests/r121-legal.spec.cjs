@@ -48,5 +48,30 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  await page.fill('#legal-markdown','<script>alert(1)</script>');await page.fill('#legal-reason','Unsafe synthetic fixture');await page.click('#legal-preview');await page.waitForFunction(()=>document.querySelector('#legal-status').textContent.includes('не подтверждена'));assert(await page.locator('#legal-review').isHidden());
  mode='denied';await page.click('#legal-reload');await page.waitForFunction(()=>document.querySelector('#admin-session-status').textContent.includes('отозван'));assert.equal(await page.inputValue('#legal-markdown'),'');assert.equal(await page.textContent('#legal-export-content'),'');assert.deepEqual(errors,[]);
  console.log('R121 synthetic ADMIN legal UI PASS: draft, safe preview, CAS, explicit publish/rollback, cancel, export, responsive, revoke clears data; no real publication');
+ const userContext=await browser.newContext({viewport:{width:390,height:900}}),userPage=await userContext.newPage(),userErrors=[];userPage.on('pageerror',e=>userErrors.push(e.message));
+ let edition=1,sessionPosts=0,consentPosts=0,expiredConsent=false;
+ const userBundle=()=>({version:String(edition).repeat(64),terms:'# User fixture v'+edition+'\n\nSynthetic terms only.',privacy:'# Synthetic privacy',documents:[{kind:'terms',version_id:'00000000-0000-4000-8000-00000000000'+edition,hash:String(edition).repeat(64)},{kind:'privacy',version_id:'00000000-0000-4000-8000-000000000009',hash:'9'.repeat(64)}]});
+ await userContext.route('**/*',async r=>{
+  const q=r.request(),u=new URL(q.url());
+  if(u.hostname==='telegram.org')return r.fulfill({contentType:'text/javascript',body:"window.Telegram={WebApp:{initData:'synthetic-user',ready(){},onEvent(){},BackButton:{show(){},hide(){},onClick(){}}}}"});
+  if(u.pathname==='/api/v1/legal')return r.fulfill({json:{data:userBundle()}});
+  if(u.pathname==='/api/v1/session'){
+   sessionPosts++;const b=q.postDataJSON();if(!b.documents)return r.fulfill({status:428,json:userBundle()});
+   assert.deepEqual(b.documents,userBundle().documents);if(edition===1){edition=2;return r.fulfill({status:409,json:{error:{code:'LEGAL_VERSION_CHANGED'}}});}
+   return r.fulfill({json:{token:'synthetic-user-token'}});
+  }
+  if(u.pathname==='/api/v1/consents'){assert.deepEqual(q.postDataJSON().documents,userBundle().documents);assert(q.headers()['authorization']);consentPosts++;expiredConsent=false;return r.fulfill({json:{data:{current:true}}});}
+  if(u.pathname==='/api/v1/wallet'&&expiredConsent)return r.fulfill({status:428,json:{error:{code:'CONSENT_REQUIRED'}}});
+  if(u.pathname.startsWith('/api/')){const values={'/api/v1/wallet':{available:17,reserved:0},'/api/v1/catalogue':{models:[],availability:{}},'/api/v1/settings':{theme:'dark'},'/api/v1/works':{works:[]},'/api/v1/jobs':{jobs:[]}};return r.fulfill({json:values[u.pathname]??{}});}
+  const file=u.pathname==='/'?'index.html':u.pathname.replace('/assets/','');if(!['index.html','app.js','style.css','shell.js','legal-view.js'].includes(file))return r.abort();return r.fulfill({path:path.join(__dirname,'..',file)});
+ });
+ await userPage.goto('https://flowgen.jcmir.ru/');await userPage.locator('#consent:not([hidden])').waitFor();
+ assert(await userPage.locator('#accept-consent').isDisabled());await userPage.check('#consent-terms-read');assert(await userPage.locator('#accept-consent').isDisabled());await userPage.check('#consent-privacy-read');await userPage.click('#accept-consent');
+ await userPage.waitForFunction(()=>document.querySelector('#consent-documents').textContent.includes('User fixture v2'));assert(await userPage.locator('#accept-consent').isDisabled());assert.equal(await userPage.locator('#consent-terms-read').isChecked(),false);
+ await userPage.check('#consent-terms-read');await userPage.check('#consent-privacy-read');await userPage.click('#accept-consent');await userPage.getByText('Подключено',{exact:true}).waitFor();assert.equal(sessionPosts,3);
+ edition=3;expiredConsent=true;await userPage.evaluate(()=>request('/api/v1/wallet').catch(()=>{}));await userPage.waitForFunction(()=>document.querySelector('#consent-documents').textContent.includes('User fixture v3'));
+ assert(await userPage.locator('#accept-consent').isDisabled());await userPage.check('#consent-terms-read');await userPage.check('#consent-privacy-read');await userPage.click('#accept-consent');await userPage.getByText('Подключено',{exact:true}).waitFor();assert.equal(consentPosts,1);assert.equal(sessionPosts,3,'existing session reconsents without replaying launch proof');
+ assert.deepEqual(userErrors,[]);console.log('R121 synthetic USER consent PASS: exact pair, two acknowledgements, stale409 refresh, active-session reconsent without launch replay');
+ await userContext.close();
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1);});
