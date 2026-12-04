@@ -1956,9 +1956,9 @@
     "r1_09_legal_dependency": "IMPLEMENTED_QUALIFIED_PENDING_AUDITOR_DISPOSITION",
     "poll_sources": "FUTURE_R1_10_UNAVAILABLE_NOT_FABRICATED",
     "engineering_progress_percent": 100,
-    "runtime_head": "638a5040a8b35a6256df3aac5485e449a390e804",
-    "runtime_tree": "5b0ba8208af738b48942ce50b309a9f8802aeca9",
-    "runtime_image": "sha256:2cf816c716f16eb420e6aa16b65e993b1164cdc2c579c91fd3e867077495abd9",
+    "runtime_head": "ea0927ccb490de5f1e3d8010c8a48a1bc1611b4b",
+    "runtime_tree": "a4baf842995a48b105619e400104d9896510df2e",
+    "runtime_image": "sha256:5f6e74b422ef26944a36bc97d497c2529ea137d1aba37195fd7fe4d94e56b666",
     "verification": {
       "authority": "exact-head PR119 delivery receipt for final CI",
       "product_identical_prior_pg_passed": 40,
@@ -1972,7 +1972,9 @@
       "new_tables": 8,
       "legacy_unknown_hash_rows": 3,
       "fabricated_consents": 0,
-      "native": "NOT_RUN_HTTP_PG_SCOPE"
+      "native": "NOT_RUN_HTTP_PG_SCOPE",
+      "source_refresh_preserved_table_rowsets": 104,
+      "compatibility_regression_passed": 7
     }
   }
 }
