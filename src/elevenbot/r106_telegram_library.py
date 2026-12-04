@@ -140,6 +140,9 @@ class TelegramLibrary:
         if page.kind not in TITLES or not page.work_id:
             raise Rejected('Работа не найдена.')
         work = await svc.library_work(user, page.kind, page.work_id)
+        model = work.get('modelidentity', work.get('model_identity', work.get('model', 'неизвестна')))
+        if isinstance(model, dict):
+            model = model.get('title') or model.get('model_id') or model.get('model') or 'неизвестна'
         parent = self.category(page)
         card = self.action(page, 'library-work', draft_id=None)
         if page.screen == 'library-prompt':
@@ -176,7 +179,9 @@ class TelegramLibrary:
             draft_page = self.action(page, 'library-draft')
             body = json.dumps(repeated['draft'], ensure_ascii=False, indent=2)
             warnings = '\n'.join(str(w) for w in repeated.get('warnings', []))
-            text = 'Новый черновик\nЗапуск и списание не выполнены. Нужен новый расчёт.\n' + body
+            text = ('Новый черновик\nМодель: ' + str(model) +
+                    '\nЗапуск и списание не выполнены. Нужен новый расчёт.\nПараметры:\n' +
+                    json.dumps(repeated['draft']['inputs'], ensure_ascii=False, indent=2))
             if warnings:
                 text += '\nПредупреждения:\n' + warnings
             text += notice
@@ -191,7 +196,7 @@ class TelegramLibrary:
 
         prompt = work.get('prompt') or ''
         details = ['Работа · ' + TITLES[page.kind], 'Дата: ' + str(work.get('date', work.get('created_at', 'неизвестна'))),
-                   'Модель: ' + str(work.get('modelidentity', work.get('model_identity', work.get('model', 'неизвестна')))),
+                   'Модель: ' + str(model),
                    'Статус: ' + str(work.get('status', 'неизвестен')),
                    'Историческая цена: ' + price_label(work['price'])]
         rows = []
