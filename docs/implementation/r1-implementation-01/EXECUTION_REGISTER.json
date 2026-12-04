@@ -1956,9 +1956,9 @@
     "r1_09_legal_dependency": "IMPLEMENTED_QUALIFIED_PENDING_AUDITOR_DISPOSITION",
     "poll_sources": "FUTURE_R1_10_UNAVAILABLE_NOT_FABRICATED",
     "engineering_progress_percent": 100,
-    "runtime_head": "ea0927ccb490de5f1e3d8010c8a48a1bc1611b4b",
-    "runtime_tree": "a4baf842995a48b105619e400104d9896510df2e",
-    "runtime_image": "sha256:5f6e74b422ef26944a36bc97d497c2529ea137d1aba37195fd7fe4d94e56b666",
+    "runtime_head": "56562263a2ab3d6c65afead30abf61140e431df8",
+    "runtime_tree": "821e127c638ce23d7bbfb072e82887125aa2b9b4",
+    "runtime_image": "sha256:8986d55646d54837acc07d5eb90dd64d0767a7edabc2495006c3586887c2bf2a",
     "verification": {
       "authority": "exact-head PR119 delivery receipt for final CI",
       "product_identical_prior_pg_passed": 40,
@@ -1974,7 +1974,11 @@
       "fabricated_consents": 0,
       "native": "NOT_RUN_HTTP_PG_SCOPE",
       "source_refresh_preserved_table_rowsets": 104,
-      "compatibility_regression_passed": 7
+      "compatibility_regression_passed": 7,
+      "op01_body_limit_consent_tests_passed": 3,
+      "body_limit_legal_integration_tests_passed": 2,
+      "overlapping_counts_not_added": true,
+      "runtime_original_session_limit_http": 413
     }
   }
 }
