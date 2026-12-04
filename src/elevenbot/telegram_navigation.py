@@ -40,6 +40,11 @@ class Page:
     screen: str
     page: int = 0
     cursor: str | None = None
+    kind: str | None = None
+    work_id: str | None = None
+    history: tuple = ()
+    snapshot: str | None = None
+    draft_id: str | None = None
 
 class ReadNavigation:
     """Process-local handles fail closed after restart; bounded per chat, 24h TTL.
@@ -62,8 +67,8 @@ class ReadNavigation:
             return None
         return value[1]
 
-    def render(self, owner, page, *, styles=True, error=False, admin=False):
-        text, parent, rows = SCREENS[page.screen]
+    def render(self, owner, page, *, styles=True, error=False, admin=False, content=None):
+        text, parent, rows = content if content is not None else SCREENS.get(page.screen, (UNAVAILABLE, 'library', []))
         if error:
             text = 'Не удалось загрузить данные. Попробуйте ещё раз.'
             rows = [[('Повторить', page, None)]]
