@@ -799,7 +799,7 @@ function providerFields(config,kind,title='',key=''){
  element('provider-key').value=key;element('provider-key').disabled=!!providerCurrent;element('provider-title').value=title;element('provider-kind').value=kind;
  element('provider-base').value=config.base_url;element('provider-secret').value=config.secret_ref??'';element('provider-auth').value=config.auth.scheme;
  element('provider-operations').value=JSON.stringify(config.operations,null,2);element('provider-timeout').value=config.limits.timeout_seconds;element('provider-size').value=config.limits.max_response_bytes;
- element('provider-reason').value='';element('provider-form').hidden=false;element('provider-validation').replaceChildren();element('provider-fixture').replaceChildren();invalidateProvider();providerDirty=false;
+ element('provider-reason').value='';element('provider-publish').textContent='Опубликовать подключение';element('provider-form').hidden=false;element('provider-validation').replaceChildren();element('provider-fixture').replaceChildren();invalidateProvider();providerDirty=false;
  element('provider-check').disabled=element('provider-test').disabled=!providerCurrent?.draft_version;
 }
 function providerConfig(){return {base_url:element('provider-base').value.trim(),secret_ref:element('provider-secret').value||null,auth:element('provider-auth').value==='header'?{scheme:'header',header:'X-Api-Key'}:{scheme:element('provider-auth').value},operations:JSON.parse(element('provider-operations').value),limits:{timeout_seconds:Number(element('provider-timeout').value),max_response_bytes:Number(element('provider-size').value)}};}
@@ -847,7 +847,7 @@ async function openProvider(key){
 async function providerCommand(action,extra={}){
  if(!providerCurrent||mutationPending||!adminToken)return;
  const reason=element('provider-reason').value.trim();if(!reason){element('provider-status').textContent='Укажите причину изменения.';return;}
- const seq=providerSequence,key=providerCurrent.provider_key;mutationPending=true;
+ const seq=providerSequence,key=providerCurrent.provider_key;mutationPending=true;element('provider-status').textContent='Сохранение изменения…';
  try{const dto=await adminRequest(providerPath()+'/'+action,{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({expected_revision:providerCurrent.revision,reason,...extra})});if(seq!==providerSequence||!adminToken)return;providerCurrent=dto;invalidateProvider();await openProvider(key);await loadProviders();element('provider-status').textContent='Изменение подтверждено сервером. Генерация не запускалась.';}
  catch(error){invalidateProvider();if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
 }
@@ -860,12 +860,12 @@ element('provider-new').onclick=()=>{if(!Object.keys(providerTemplates).length)r
 element('provider-kind').onchange=()=>{const config=providerTemplates[element('provider-kind').value];if(config){const key=element('provider-key').value,title=element('provider-title').value;providerFields(config,element('provider-kind').value,title,key);providerDirty=true;element('provider-check').disabled=element('provider-test').disabled=true;}};
 element('provider-form').addEventListener('input',event=>{if(['provider-reason','provider-approve'].includes(event.target.id))return;providerDirty=true;invalidateProvider();element('provider-check').disabled=element('provider-test').disabled=true;});
 element('provider-form').onsubmit=async event=>{
- event.preventDefault();if(mutationPending||!adminToken)return;const seq=providerSequence;mutationPending=true;
+ event.preventDefault();if(mutationPending||!adminToken)return;const seq=providerSequence;mutationPending=true;element('provider-status').textContent='Сохранение черновика…';
  try{const data={title:element('provider-title').value.trim(),template_kind:element('provider-kind').value,config:providerConfig(),reason:element('provider-reason').value.trim(),expected_revision:providerCurrent?.revision??'0'};if(!providerCurrent)data.provider_key=element('provider-key').value.trim();const dto=await adminRequest(providerCurrent?providerPath()+'/draft':'/api/v1/admin/providers',{method:providerCurrent?'PUT':'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(data)});if(seq!==providerSequence||!adminToken)return;providerCurrent=dto;providerDirty=false;invalidateProvider();element('provider-key').disabled=true;element('provider-check').disabled=element('provider-test').disabled=false;element('provider-status').textContent='Черновик сохранён. Версия '+dto.revision+'. Выполните проверку и fixture-тест.';}
  catch(error){if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
 };
 async function checkProvider(){
- if(!providerCurrent?.draft_version||providerDirty||mutationPending)return;const seq=providerSequence;mutationPending=true;invalidateProvider();
+ if(!providerCurrent?.draft_version||providerDirty||mutationPending)return;const seq=providerSequence;mutationPending=true;invalidateProvider();element('provider-status').textContent='Проверка конфигурации…';
  try{const r=await adminRequest(providerPath()+'/preview',{method:'POST',body:JSON.stringify({draft_version:providerCurrent.draft_version,expected_revision:providerCurrent.revision})});if(seq!==providerSequence||!adminToken)return;providerPreview=r.preview;providerJSON(element('provider-validation'),r);element('provider-status').textContent='Конфигурация проверена. Предпросмотр не выполнял запрос к провайдеру.';}
  catch(error){if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
 }
