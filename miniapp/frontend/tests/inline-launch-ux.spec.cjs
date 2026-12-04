@@ -42,7 +42,8 @@ const root=process.env.S4_FRONTEND_ROOT||path.resolve(__dirname,'..');
     if(admin){
      check((await page.locator(home).textContent()).includes('Управление и аналитика'),'approved subtitle');
      check(await page.locator(home+' .section-card[disabled]').count()===4,'future admin sections remain disabled');
-     check((await page.locator(home).textContent()).includes('недоступны'),'statistics unavailable without fake metrics');
+     check(await page.locator(home+' [data-route=statistics]').count()===1,'implemented statistics entry retained');
+     check(await page.locator(home+' .stats-value').count()===0,'home does not invent or preload statistics');
     }
     if(mode!=='ready'){
      check(!(await status.textContent()).includes('Подключено'),'no fake connected on unsupported/rejected proof');
