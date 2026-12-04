@@ -13,7 +13,10 @@ def register_clicks(app,pool,cfg,account):
             async with pool.acquire() as conn,conn.transaction():
                 url=await broadcasts.resolve_click(conn,request.match_info['token'])
                 if request.method!='HEAD':await broadcasts.record_click(conn,request.match_info['token'],uuid4())
-            raise web.HTTPFound(location=url)
+            # A redirect is a successful response; raising it sends it through
+            # the R1 error envelope and discards Location for R1 clients.
+            redirect=web.HTTPFound(location=url)
+            return web.Response(status=redirect.status,headers=redirect.headers,body=redirect.body)
         except broadcasts.BroadcastError as error:
             raise web.HTTPNotFound() from error
 
