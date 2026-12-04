@@ -609,6 +609,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             try:
                 media = await service.library_media(user,kind,request.match_info['id'])
             except LibraryError as error:
+                if error.status == 404:
+                    raise web.HTTPNotFound() from None
                 return web.json_response({'error':{'code':'MEDIA_UNAVAILABLE','message':str(error)}},status=error.status)
             # Keep the existing download filename contract for old callers.
             suffix = ({'result.jpg':'jpg','result.bin':'bin'}.get(media['filename'],'png')
