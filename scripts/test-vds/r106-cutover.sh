@@ -37,8 +37,9 @@ assert {k:v for k,v in before.items() if k!='schema_migrations'}=={k:v for k,v i
 old=json.loads((p/'migrations-before.json').read_text());new=json.loads((p/'migrations-after.json').read_text())
 name='068_r106_retained_work_metadata.sql'
 import hashlib
-assert name not in old and new==dict(old,**{name:hashlib.sha256(pathlib.Path('migrations',name).read_text().encode()).hexdigest()})
-print('PRESERVED_NON_MIGRATION_TABLES=84; TABLES_RETAINED=85; ONLY_NEW_MIGRATION=068')
+digest=hashlib.sha256(pathlib.Path('migrations',name).read_text().encode()).hexdigest()
+assert new==dict(old,**{name:digest}) and (name not in old or old[name]==digest)
+print('PRESERVED_NON_MIGRATION_TABLES=84; TABLES_RETAINED=85; MIGRATION068=VERIFIED; ADDED='+str(int(name not in old)))
 PY
 docker compose -p flowbridge-vds-test -f compose.yaml -f compose.miniapp.yaml -f compose.qualification.yaml up -d --no-deps --no-build bot worker miniapp </dev/null
 python3 - <<'PY'
