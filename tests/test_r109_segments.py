@@ -82,7 +82,7 @@ async def test_snapshot_revisions_queue_withdrawal_counters_and_authenticated_ca
     pool,cfg,svc,owner=env;b=await available(env)
     p=await snap(pool,cfg,owner,ALL)
     from uuid import UUID
-    assert p['unique_count']=='2' and p['legal_dependency_status']=='OPEN_R1_21_05'
+    assert p['unique_count']=='2' and p['legal_dependency_status']=='IMPLEMENTED_PENDING_AUDIT_R1_21_05'
     assert await pool.fetchval('SELECT count(*) FROM audience_preview_members WHERE preview_id=$1',UUID(p['preview_id']))==2
     async with pool.acquire() as conn,conn.transaction():
         campaign=await materialize(conn,cfg,owner,UUID(p['preview_id']),p['fingerprint'])
