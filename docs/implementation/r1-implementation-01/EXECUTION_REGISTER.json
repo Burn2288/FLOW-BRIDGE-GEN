@@ -1555,5 +1555,94 @@
     "ios": "NOT_RUN",
     "additional_private_auth_material_extracted": false,
     "ci_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7393385254"
+  },
+  "active_engineering_task": "R1-06-FUNCTIONAL-IMPLEMENTATION",
+  "r1_06": {
+    "task_id": "R1-06-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-06/OWNER_ORDER.md",
+    "behavior_contract": "../../engineering/FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT.md",
+    "base_head": "6755d91611ca614d1ccc64de57decdb97702e9ef",
+    "base_tree": "edbcb6695b850bb071f504a0a563cf51271313f1",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "IMPLEMENTED_PENDING_RUNTIME_DEMONSTRATION_AND_FINAL_CI",
+    "implementation_authorized": true,
+    "merge_authorized": false,
+    "previous_package_unchanged": true,
+    "denominator": 5,
+    "tasks": [
+      {
+        "task_id": "R1-06.01",
+        "dependency_ids": [
+          "R1-01.05"
+        ],
+        "criterion": "Единая projection четырёх категорий без нового media store; критерий: image/video/audio/music раздельны, исходные media IDs не меняются.",
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_CHECKS_PASS_PENDING_RUNTIME_AND_FINAL_CI",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-06.02",
+        "dependency_ids": [
+          "R1-06.01"
+        ],
+        "criterion": "Pagination 5 newest-first с устойчивым ID и возвратом страницы; критерий: 0/1/5/6/10/11, максимум 5, tie-break ID стабилен и Back сохраняет страницу.",
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_CHECKS_PASS_PENDING_RUNTIME_AND_FINAL_CI",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-06.03",
+        "dependency_ids": [
+          "R1-06.02"
+        ],
+        "criterion": "Label из prompt и исторической цены с Unicode-графемами; критерий: excerpt не разрывает графему; missing price показывает Цена неизвестна, не 0.",
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_CHECKS_PASS_PENDING_RUNTIME_AND_FINAL_CI",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-06.04",
+        "dependency_ids": [
+          "R1-06.03"
+        ],
+        "criterion": "Полная карточка, owned download и repeat через новую quote; критерий: чужой download denied, просмотр не создаёт job; repeat требует новую quote.",
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_CHECKS_PASS_PENDING_RUNTIME_AND_FINAL_CI",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-06.05",
+        "dependency_ids": [
+          "R1-06.04"
+        ],
+        "criterion": "Settlement/funding новых работ и честная неизвестная цена legacy; критерий: новая работа хранит settled price/funding, старый unknown не заполняется выдуманной ценой.",
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_CHECKS_PASS_PENDING_RUNTIME_AND_FINAL_CI",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "report": "../r1-06/REPORT.md",
+    "scope": "Four-category library over existing records/media/quote/settlement; R1-16/17 parity excluded; existing auth obligations remain open, no new protocol."
   }
 }

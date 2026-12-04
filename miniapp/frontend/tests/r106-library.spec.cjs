@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
+const shotDir = process.env.R106_SCREENSHOTS || require('node:os').tmpdir();
+fs.mkdirSync(shotDir,{recursive:true});
 const prompt = 'PRIVATE full prompt <img src=x onerror=alert(1)>\n' + 'Long original text 👩‍💻 '.repeat(250);
 const prices = [
  {amount:'9007199254740993.0001',unit:'credits',funding:'paid',source:'quote'},
@@ -128,7 +130,7 @@ const draft = {binding_id:'fixture:family:model:images.generate',category:'image
   for(const width of [320,1280]){
    await p.setViewportSize({width,height:900});
    check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout no overflow '+width);
-   await p.screenshot({path:'/tmp/r106-library-'+width+'.png',fullPage:true});
+   await p.screenshot({path:path.join(shotDir,'r106-library-'+width+'.png'),fullPage:true});
   }
   check(!f.state.requests.some(r=>r.path==='/api/v1/jobs'&&r.method==='POST'),'no job creation');
   check(f.errors.length===0,'no browser errors '+f.errors.join(';'));

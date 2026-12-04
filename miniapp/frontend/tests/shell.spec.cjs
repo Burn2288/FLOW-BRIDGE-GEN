@@ -27,6 +27,10 @@ const sdk = `window.fixtureBack={visible:false,callback:null};window.Telegram={W
     else if(u.pathname==='/api/v1/catalogue')data={models:[],availability:{}};
     else if(u.pathname==='/api/v1/settings')data={theme:'dark'};
     else if(u.pathname==='/api/v1/jobs')data={jobs:[]};
+    else if(u.pathname==='/api/v1/works' && u.searchParams.has('kind')){
+     const offset=Number(u.searchParams.get('cursor')||0),total=behavior.works||0;
+     data={items:Array.from({length:Math.max(0,Math.min(5,total-offset))},(_,i)=>({id:String(offset+i+1),kind:'image',excerpt:'Synthetic work '+(offset+i+1),prompt:'Synthetic work '+(offset+i+1),created_at:'2026-01-01T00:00:00Z',model:{model_id:'fixture',title:'Synthetic model'},status:'succeeded',inputs:{},price:{amount:null,unit:null,funding:'unknown',source:'legacy_unknown'},media:{state:'missing',download_path:null}})),next_cursor:offset+5<total?String(offset+5):null,as_of:'2026-01-01T00:00:00Z'};
+    }
     else if(u.pathname==='/api/v1/works'){ const offset=Number(u.searchParams.get('page')||0)*10; data={works:Array.from({length:Math.max(0,Math.min(10,(behavior.works||0)-offset))},(_,i)=>({id:String(offset+i+1),kind:'image',model:'Synthetic model',status:'succeeded',price:null,prompt:'Synthetic work '+(offset+i+1)}))}; }
     else if(u.pathname.startsWith('/api/v1/admin/')){
      if(behavior.revoked)return r.fulfill({status:401,json:{error:{code:'SESSION_EXPIRED'}}});
@@ -72,7 +76,7 @@ check(body.telegram_id==='456' || u.pathname.endsWith('/revoke'),'ID preserved a
    await p.getByRole('button',{name:'Открыть студию'}).click();check(await p.evaluate(()=>fixtureBack.visible),'native back adapter shows');
    await p.getByRole('button',{name:'Каталог моделей'}).click();check(await p.locator('#catalogue-empty').isVisible(),'empty catalogue');
    await p.evaluate(()=>fixtureBack.callback());check(await p.locator('#studio').isVisible(),'native back returns parent');
-   await p.getByRole('button',{name:'Мои работы',exact:true}).click();await p.getByText('Работ пока нет.').waitFor();
+   await p.getByRole('button',{name:'Мои работы',exact:true}).click();check(await p.locator('#work-library [data-library-kind]').count()===4,'four library categories');
    await screenshot(p,'user-synthetic-empty-library');
    check(await p.getByRole('button',{name:'Администрирование',exact:true}).count()===0,'no admin control on user surface');
    await p.getByRole('button',{name:'Главная'}).click();check(!await p.evaluate(()=>fixtureBack.visible),'back hidden on home');
@@ -123,14 +127,15 @@ check(body.telegram_id==='456' || u.pathname.endsWith('/revoke'),'ID preserved a
  for(const count of [0,1,5,6,10,11]){
   const f=await setup(false,{works:count});const p=f.page;
   await p.getByRole('button',{name:'Открыть студию'}).click();await p.getByRole('button',{name:'Мои работы',exact:true}).click();
+  await p.locator('[data-library-kind=image]').click();
   let seen=0;
   for(let displayPage=0;displayPage<3;displayPage++){
    const firstId=displayPage*5+1;
-   if(firstId<=count)await p.locator('#work-'+firstId).waitFor();
-   else await p.locator('#works').getByText('Работ пока нет.',{exact:true}).waitFor();
-   const items=await p.locator('#works > li[id^=work-]').count();check(items<=5,'library max5 count '+count);seen+=items;
-   if(await p.locator('#next').isDisabled())break;
-   await p.locator('#next').click();
+   if(firstId<=count)await p.locator('[data-work-id="'+firstId+'"]').waitFor();
+   else await p.locator('#work-list-status').getByText('Работ пока нет.',{exact:true}).waitFor();
+   const items=await p.locator('#work-list-items button[data-work-id]').count();check(items<=5,'library max5 count '+count);seen+=items;
+   if(await p.locator('#work-list-next').isHidden())break;
+   await p.locator('#work-list-next').click();
   }
   check(seen===count,'all works reachable '+count);await f.context.close();
  }

@@ -65,8 +65,8 @@ const sdk=`window.fixtureBack={visible:false,callback:null};window.Telegram={Web
      }
     }
     await p.evaluate(()=>fixtureBack.callback());check(await p.locator('#studio').isVisible(),'catalogue parent');
-    await p.locator('#studio [data-panel=library]').click();await p.getByText('Работ пока нет.',{exact:true}).waitFor();
-    check(await p.locator('#library').isVisible(),'nested library reachable');
+    await p.locator('#studio [data-panel=work-library]').click();await p.locator('#work-library').waitFor();
+    check(await p.locator('#work-library').isVisible(),'nested library reachable');
     await p.evaluate(()=>fixtureBack.callback());check(await p.locator('#studio').isVisible(),'library parent');
     await p.evaluate(()=>fixtureBack.callback());check(!await p.evaluate(()=>fixtureBack.visible),'Back hidden at home');
    }

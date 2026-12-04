@@ -646,9 +646,10 @@ function r106Price(price) {
   if (!price) return 'Цена неизвестна';
   const amount = typeof price.amount === 'string' ? price.amount : null;
   const exact = amount === null ? '' : amount + (price.unit ? ' ' + price.unit : '');
-  if (price.funding === 'grant') return exact ? exact + ' · Грант' : 'Грант';
+  if (price.funding === 'grant') return exact ? exact + ' · Грант' : 'Грант · Цена неизвестна';
   if (price.funding === 'free') return exact ? exact + ' · Бесплатно' : 'Бесплатно';
-  if (price.funding === 'unknown' || amount === null) return 'Цена неизвестна';
+  if (amount === null) return 'Цена неизвестна';
+  if (price.funding === 'unknown') return exact + ' · Источник финансирования неизвестен';
   return exact + (price.funding === 'mixed' ? ' · Смешанная оплата' : ' · Оплачено');
 }
 function clearR106Media() {
@@ -770,7 +771,9 @@ async function r106Deliver(downloadFile) {
     r106URLs.add(url);
     if (downloadFile) {
       const link = document.createElement('a'); link.href = url;
-      link.download = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || 'work';
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+      link.download = encodedName ? decodeURIComponent(encodedName) : disposition.match(/filename="([^"]+)"/)?.[1] || 'work';
       link.click();
     } else {
       const tag = work.kind === 'image' ? 'img' : work.kind === 'video' ? 'video' : 'audio';

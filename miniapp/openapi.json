@@ -872,17 +872,24 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "works": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "works": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "required": [
+                        "works"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/R106WorkPage"
                     }
-                  },
-                  "required": [
-                    "works"
                   ]
                 }
               }
@@ -896,6 +903,9 @@
           },
           "403": {
             "description": "Нет доступа или согласия"
+          },
+          "422": {
+            "description": "Invalid kind, limit or actor/category-bound cursor"
           }
         },
         "security": [
@@ -914,8 +924,38 @@
               "maximum": 10000,
               "default": 0
             }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "music"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "default": 5
+            }
           }
-        ]
+        ],
+        "description": "Legacy request without kind keeps page/{works}. With kind, R1-06 returns Page<Work>, maximum5, stable newest-first snapshot cursor bound to actor/category."
       }
     },
     "/api/v1/works/{kind}/{id}": {
@@ -4679,6 +4719,222 @@
           }
         ]
       }
+    },
+    "/api/v1/works/{kind}/{id}/metadata": {
+      "get": {
+        "summary": "Read own full R1-06 work card",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "music"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Existing opaque ID, including legacy namespaces; not necessarily UUID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owned result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/R106Work"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Current admission/consent denied"
+          },
+          "404": {
+            "description": "Unknown or foreign work"
+          },
+          "422": {
+            "description": "Invalid draft or current model/inputs unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/works/{kind}/{id}/repeat": {
+      "post": {
+        "summary": "Clone own work inputs into a new draft; no quote, dispatch or reserve",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "music"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Existing opaque ID, including legacy namespaces; not necessarily UUID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owned result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "draft",
+                    "warnings"
+                  ],
+                  "properties": {
+                    "draft": {
+                      "$ref": "#/components/schemas/R106RepeatDraft"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Current admission/consent denied"
+          },
+          "404": {
+            "description": "Unknown or foreign work"
+          },
+          "422": {
+            "description": "Invalid draft or current model/inputs unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/works/{kind}/{id}/repeat/quote": {
+      "post": {
+        "summary": "Explicit fresh estimate through existing guarded Pricing.quote; no job/reserve",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "music"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Existing opaque ID, including legacy namespaces; not necessarily UUID"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Owned result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "quote_id",
+                    "price"
+                  ],
+                  "properties": {
+                    "quote_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "price": {
+                      "type": "object",
+                      "description": "Existing price DTO from Pricing.quote"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Current admission/consent denied"
+          },
+          "404": {
+            "description": "Unknown or foreign work"
+          },
+          "422": {
+            "description": "Invalid draft or current model/inputs unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/R106RepeatDraft"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5187,6 +5443,207 @@
           "error",
           "request_id"
         ]
+      },
+      "R106Work": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "prompt",
+          "excerpt",
+          "created_at",
+          "model",
+          "status",
+          "inputs",
+          "price",
+          "media"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Existing opaque ID; legacy namespaces retained"
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "video",
+              "audio",
+              "music"
+            ]
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "First32 Unicode extended graphemes, optional ellipsis"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "model": {
+            "type": "object",
+            "required": [
+              "binding_id",
+              "provider",
+              "model_id",
+              "operation",
+              "title"
+            ],
+            "properties": {
+              "binding_id": {
+                "type": "string"
+              },
+              "provider": {
+                "type": "string"
+              },
+              "model_id": {
+                "type": "string"
+              },
+              "operation": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "status": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object",
+            "description": "Retained original prompt and available validated source parameters"
+          },
+          "price": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "amount",
+              "unit",
+              "funding",
+              "source"
+            ],
+            "properties": {
+              "amount": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Actual settled historical integer, never current tariff or invented zero"
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "funding": {
+                "enum": [
+                  "paid",
+                  "grant",
+                  "free",
+                  "mixed",
+                  "unknown"
+                ]
+              },
+              "source": {
+                "enum": [
+                  "quote",
+                  "ledger",
+                  "legacy_unknown"
+                ]
+              }
+            }
+          },
+          "media": {
+            "type": "object",
+            "required": [
+              "state",
+              "download_path"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "available",
+                  "expired",
+                  "missing"
+                ]
+              },
+              "download_path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "R106WorkPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "as_of"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/R106Work"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "R106RepeatDraft": {
+        "type": "object",
+        "required": [
+          "binding_id",
+          "category",
+          "inputs",
+          "upload_ids",
+          "mode"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "binding_id": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "image",
+              "video",
+              "audio",
+              "music"
+            ]
+          },
+          "inputs": {
+            "type": "object",
+            "description": "Original prompt and parameters; current capability validation on explicit quote"
+          },
+          "upload_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mode": {
+            "const": "live"
+          }
+        }
       }
     }
   }

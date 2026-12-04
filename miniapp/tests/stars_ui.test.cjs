@@ -12,7 +12,7 @@ test('closing either Stars invoice refreshes the wallet and payment history from
     });
     return elements.get(selector);
   }
-  const document = {querySelector: element, querySelectorAll: () => [], createElement: () => ({})};
+  const document = {querySelector: element, getElementById: element, querySelectorAll: () => [], createElement: () => ({})};
   const invoices = [];
   const reads = [];
   let paid = false;

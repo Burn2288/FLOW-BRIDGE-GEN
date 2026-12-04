@@ -536,6 +536,17 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
 
     async def history(request):
         user = await account(request)
+        if 'kind' in request.query:
+            from elevenbot.r106_library import LibraryError
+            try:
+                if set(request.query)-{'kind','cursor','limit'}:
+                    raise ValueError()
+                data = await service.library_page(user, request.query['kind'], request.query.get('cursor'), int(request.query.get('limit','5')))
+            except LibraryError as error:
+                return web.json_response({'error':{'code':'LIBRARY_ERROR','message':str(error)}},status=error.status)
+            except ValueError:
+                raise web.HTTPUnprocessableEntity() from None
+            return web.json_response(data)
         try:
             page = int(request.query.get('page', '0'))
             if not 0 <= page <= 10000:
@@ -545,6 +556,42 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         rows = await service.history(user, page * 10, include_pending_tasks=True,
                                      include_music=await music_access(user))
         return web.json_response({'works': [LibraryItem.from_history(row).as_dict() for row in rows]})
+
+    async def library_metadata(request):
+        from elevenbot.r106_library import LibraryError
+        user = await account(request)
+        try:
+            return web.json_response(await service.library_work(user,request.match_info['kind'],request.match_info['id']))
+        except LibraryError as error:
+            return web.json_response({'error':{'code':'LIBRARY_ERROR','message':str(error)}},status=error.status)
+
+    async def library_repeat(request):
+        from elevenbot.r106_library import LibraryError
+        user = await account(request)
+        try:
+            return web.json_response(await service.library_repeat(user,request.match_info['kind'],request.match_info['id']))
+        except LibraryError as error:
+            return web.json_response({'error':{'code':'LIBRARY_ERROR','message':str(error)}},status=error.status)
+
+    async def library_requote(request):
+        from elevenbot.r106_library import LibraryError
+        from elevenbot.r106_telegram_library import requote_library_draft
+        user = await account(request)
+        try:
+            work = await service.library_work(user,request.match_info['kind'],request.match_info['id'])
+            draft = await request.json()
+            if not isinstance(draft,dict) or draft.get('binding_id')!=work['model']['binding_id'] or draft.get('category')!=work['kind']:
+                raise ValueError()
+            external = await pool.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1",user)
+            estimate = await requote_library_draft(view,user,external,draft)
+            return web.json_response({'quote_id':str(estimate.id),'price':estimate.price},status=201)
+        except LibraryError as error:
+            return web.json_response({'error':{'code':'LIBRARY_ERROR','message':str(error)}},status=error.status)
+        except (ValueError,TypeError):
+            raise web.HTTPUnprocessableEntity() from None
+        except Rejected as error:
+            # An unsupported model/quote is not loss of the user's account access.
+            return web.json_response({'error':{'code':'REPEAT_UNAVAILABLE','message':str(error)}},status=422)
 
     async def timeline(request):
         user = await account(request)
@@ -557,6 +604,15 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     async def result(request):
         user = await account(request)
         kind = request.match_info['kind']
+        if kind in ('image','video','audio','music'):
+            from elevenbot.r106_library import LibraryError, media_type
+            try:
+                media = await service.library_media(user,kind,request.match_info['id'])
+            except LibraryError as error:
+                return web.json_response({'error':{'code':'MEDIA_UNAVAILABLE','message':str(error)}},status=error.status)
+            from urllib.parse import quote as encode_filename
+            return web.Response(body=media['data'],content_type=media_type(media['data']),
+                headers={'Content-Disposition':"attachment; filename*=UTF-8''"+encode_filename(media['filename'],safe='')})
         try:
             work_id = UUID(request.match_info['id'])
             if kind == 'music':
@@ -660,6 +716,9 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     app.router.add_get('/api/v1/settings', settings)
     app.router.add_put('/api/v1/settings', settings)
     app.router.add_get('/api/v1/works', history)
+    app.router.add_get('/api/v1/works/{kind}/{id}/metadata', library_metadata)
+    app.router.add_post('/api/v1/works/{kind}/{id}/repeat', library_repeat)
+    app.router.add_post('/api/v1/works/{kind}/{id}/repeat/quote', library_requote)
     app.router.add_get('/api/v1/works/{kind}/{id}/timeline', timeline)
     app.router.add_get('/api/v1/works/{kind}/{id}', result)
     from .image_commands import add_routes

@@ -17,6 +17,22 @@ def uid(value):
 class Service:
     def __init__(self,pool,config): self.pool,self.cfg=pool,config
 
+    async def library_page(self,user,kind,cursor=None,limit=5):
+        from .r106_library import library_page
+        return await library_page(self,user,kind,cursor,limit)
+
+    async def library_work(self,user,kind,ident):
+        from .r106_library import library_work
+        return await library_work(self,user,kind,ident)
+
+    async def library_repeat(self,user,kind,ident):
+        from .r106_library import library_repeat
+        return await library_repeat(self,user,kind,ident)
+
+    async def library_media(self,user,kind,ident):
+        from .r106_library import library_media
+        return await library_media(self,user,kind,ident)
+
     async def welcome_message(self,chat):
         return await self.pool.fetchval(
             "SELECT welcome_message_id FROM identities WHERE platform='telegram' AND external_id=$1",chat,
