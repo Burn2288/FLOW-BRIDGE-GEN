@@ -86,7 +86,16 @@ class TelegramLibrary:
     async def prompt_file(self, ext, prompt):
         await self.app.bot.send_document(ext, BufferedInputFile(prompt.encode('utf-8'), filename='prompt.txt'))
 
+    def media_access(self, ext, page, work):
+        if page.kind != 'music':
+            return True
+        provider=work.get('model',{}).get('provider')
+        return (self.app.music_access(ext) if provider==self.app.music.provider
+                else self.app.registered_pilot(ext,provider) is not None)
+
     async def media(self, user, ext, page, work):
+        if not self.media_access(ext,page,work):
+            raise Rejected('Файл музыкального пилота недоступен без действующего допуска. История сохранена.')
         if work.get('media', {}).get('state') not in ('available', 'ready'):
             raise Rejected('Файл недоступен. История работы сохранена.')
         resolver = getattr(self.app.svc, 'library_media', None)
@@ -140,6 +149,8 @@ class TelegramLibrary:
         if page.kind not in TITLES or not page.work_id:
             raise Rejected('Работа не найдена.')
         work = await svc.library_work(user, page.kind, page.work_id)
+        if work.get('media',{}).get('state')=='available' and not self.media_access(ext,page,work):
+            work['media']={'state':'restricted','download_path':None}
         model = work.get('modelidentity', work.get('model_identity', work.get('model', 'неизвестна')))
         if isinstance(model, dict):
             model = model.get('title') or model.get('model_id') or model.get('model') or 'неизвестна'

@@ -829,6 +829,11 @@ async def check_music(page, view, owner, client, base, token):
         assert not await view.music.miniapp_access(view.pool, 100)
         assert (await client.get(status_url, headers=headers)).status == 404
         assert (await client.get(base + '/api/v1/works/music/' + job, headers=headers)).status == 404
+        # New owned history must not bypass the existing music-pilot capability.
+        metadata=await (await client.get(base+'/api/v1/works/music/'+job+'/metadata',headers=headers)).json()
+        assert metadata['media']=={'state':'restricted','download_path':None}
+        page=await (await client.get(base+'/api/v1/works?kind=music',headers=headers)).json()
+        assert next(w for w in page['items'] if w['id']==job)['media']==metadata['media']
         assert (await client.post(base + '/api/v1/quotes', headers={**headers,'Origin':base},
                                   json={'model': MODEL, 'prompt': prompt})).status == 403
         catalogue_response = await client.get(base + '/api/v1/catalogue', headers=headers)

@@ -114,6 +114,9 @@ async def test_pages_card_and_back_same_snapshot(setup, count):
 async def test_four_categories_reach_owned_card_and_download(setup, screen, kind):
     application, bot, svc, records, click = setup
     records.append(work(1, kind))
+    if kind=='music':
+        records[0]['model']={'provider':'clodex','model_id':'old','title':'Historical music'}
+        application.music_access=lambda ext:True  # Existing pilot capability, not ownership alone.
     await application.r1_screen(100, Page(screen), user=svc.u)
     label = bot.sent[-1][1].inline_keyboard[0][0].text
     await click(label)
@@ -237,3 +240,21 @@ async def test_requote_bridge_denies_unavailable_or_incompatible_without_pricing
     application.pricing.quote.assert_not_awaited()
     application.pricing.confirm.assert_not_awaited()
     assert draft == original
+
+
+async def test_owned_music_bytes_still_require_existing_pilot_capability(setup):
+    application,bot,svc,records,click=setup
+    records.append(work(1,kind='music'))
+    records[0]['model']={'provider':'clodex','model_id':'old','title':'Historical music'}
+    application.music_access=lambda ext:False
+    await application.r1_screen(100,Page('library-music'),user=svc.u)
+    await click(bot.sent[-1][1].inline_keyboard[0][0].text)
+    assert 'история' in bot.sent[-1][0]
+    assert all(b.text not in ('Открыть','Скачать') for row in bot.sent[-1][1].inline_keyboard for b in row)
+    page=Page('library-download',kind='music',work_id=records[0]['id'])
+    with pytest.raises(Rejected):await application.r1_screen(100,page,user=svc.u)
+    svc.library_media.assert_not_awaited()
+    application.music_access=lambda ext:True
+    await application.r1_screen(100,page,user=svc.u)
+    svc.library_media.assert_awaited_once()
+    assert bot.documents[-1].data==b'owned fixture bytes'

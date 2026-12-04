@@ -5568,7 +5568,8 @@
                 "enum": [
                   "available",
                   "expired",
-                  "missing"
+                  "missing",
+                  "restricted"
                 ]
               },
               "download_path": {

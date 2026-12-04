@@ -471,6 +471,13 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         chat = await pool.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1", user)
         return await view.music.miniapp_access(pool, chat)
 
+    async def library_media_access(user, work):
+        # A USER library never inherits a legacy Admin Edition music capability.
+        if (work['kind']=='music' and work['media']['state']=='available'
+                and (work['model']['provider']!=view.music.provider or not await music_access(user))):
+            work['media']={'state':'restricted','download_path':None}
+        return work
+
     async def catalogue(request):
         user = await account(request)
         rows = []
@@ -542,6 +549,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                 if set(request.query)-{'kind','cursor','limit'}:
                     raise ValueError()
                 data = await service.library_page(user, request.query['kind'], request.query.get('cursor'), int(request.query.get('limit','5')))
+                data['items']=[await library_media_access(user,work) for work in data['items']]
             except LibraryError as error:
                 return web.json_response({'error':{'code':'LIBRARY_ERROR','message':str(error)}},status=error.status)
             except ValueError:
@@ -561,7 +569,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         from elevenbot.r106_library import LibraryError
         user = await account(request)
         try:
-            return web.json_response(await service.library_work(user,request.match_info['kind'],request.match_info['id']))
+            work=await service.library_work(user,request.match_info['kind'],request.match_info['id'])
+            return web.json_response(await library_media_access(user,work))
         except LibraryError as error:
             return web.json_response({'error':{'code':'LIBRARY_ERROR','message':str(error)}},status=error.status)
 
@@ -607,6 +616,10 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         if kind in ('image','video','audio','music'):
             from elevenbot.r106_library import LibraryError, media_type
             try:
+                if kind=='music':
+                    work=await service.library_work(user,kind,request.match_info['id'])
+                    if work['model']['provider']!=view.music.provider or not await music_access(user):
+                        raise web.HTTPNotFound()
                 media = await service.library_media(user,kind,request.match_info['id'])
             except LibraryError as error:
                 if error.status == 404:
