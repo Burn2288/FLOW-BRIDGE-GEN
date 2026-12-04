@@ -29,8 +29,9 @@ def roster_digest(values):
     return hashlib.sha256(json.dumps(sorted(set(values)), separators=(',', ':')).encode()).hexdigest()
 
 
-async def current_capabilities(conn, user):
-    await conn.execute('SELECT r1_lock_authority()')
+async def current_capabilities(conn, user, *, lock=True):
+    if lock:
+        await conn.execute('SELECT r1_lock_authority()')
     present = await conn.fetchval("""
         SELECT EXISTS(SELECT 1 FROM r1_authority_state s, r1_admin_members m
         JOIN identities i ON i.platform='telegram' AND i.external_id=m.telegram_id

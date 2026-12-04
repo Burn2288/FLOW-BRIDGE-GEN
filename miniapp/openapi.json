@@ -4935,6 +4935,83 @@
           }
         }
       }
+    },
+    "/api/v1/admin/statistics": {
+      "get": {
+        "summary": "Read-only audience, meaningful activity and provenance-aware financial statistics",
+        "operationId": "adminStatistics",
+        "x-contract-id": "API64",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "all"
+              ],
+              "default": "7d"
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Real aggregate snapshot; numeric counts/amounts are strings, unavailable values are null; no identifiers."
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Current ADMIN operations.read required"
+          },
+          "422": {
+            "description": "Unsupported filter or invalid interval/timezone"
+          },
+          "503": {
+            "description": "Source unavailable or query budget exceeded"
+          }
+        }
+      }
     }
   },
   "components": {

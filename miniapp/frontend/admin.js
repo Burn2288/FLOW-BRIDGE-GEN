@@ -7,6 +7,7 @@ const sessionKey = 'miniapp.admin.session';
 let adminToken;
 let adminActor;
 let sessionRevision = 0;
+let statisticsSequence = 0;
 let adminLaunch;
 let adminSignedOut = false;
 let logoutPending = false;
@@ -51,9 +52,12 @@ const cursorHistory = [];
 const resource = () => rosterKind === 'administrators' ? 'admins' : 'testers';
 const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
-const parents = {access:'home', administrators:'access', pilots:'access'};
+const parents = {statistics:'home', access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
   sessionRevision++;
+  statisticsSequence++;
+  element('stats-results')?.replaceChildren();
+  if (element('stats-status')) element('stats-status').textContent = '';
   pendingChange = undefined; unknownChange = undefined;
   nextCursor = currentCursor = undefined; cursorHistory.length = 0;
   for (const id of ['profile-status', 'confirm-summary', 'confirm-status', 'policy-current', 'roster-status']) element(id).textContent = '';
@@ -107,13 +111,13 @@ async function adminRequest(path, options = {}) {
   return body?.data ?? body;
 }
 function navigateAdmin(target) {
-  if (!['home','access','administrators','pilots'].includes(target)) return;
+  if (!['home','access','administrators','pilots','statistics'].includes(target)) return;
   if (dialog.open || mutationPending) return;
   lookupSequence++; selectedProfile = undefined;
   element('profile-result').replaceChildren(); element('profile-status').textContent = '';
   route = target;
   readSequence++;
-  for (const id of ['home','access','roster']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
+  for (const id of ['home','access','roster','statistics']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
   element('admin-back').hidden = target === 'home';
   if (target === 'home') adminTelegram?.BackButton?.hide(); else adminTelegram?.BackButton?.show();
   document.querySelector('[data-route=home]').setAttribute('aria-current',target === 'home' ? 'page' : 'false');
@@ -130,6 +134,7 @@ function navigateAdmin(target) {
     element('access-review').disabled = true;
     void loadRoster();
   }
+  if (target === 'statistics') void loadStatistics();
   const heading = document.querySelector('main > section:not([hidden]) h1');
   heading?.focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -398,3 +403,61 @@ async function startAdmin() {
 }
 element('admin-session-retry').onclick = () => void startAdmin();
 void startAdmin();
+
+// Aggregate-only dashboard. No polling, auth material, HTML interpolation or mutations.
+const statsLabels = {audience_total:'Общая аудитория',consent_current:'Согласие принято',new_users:'Новые пользователи',active_users:'Активные · все каналы',dau:'DAU · сегодня UTC',active_bot:'Telegram-бот',active_app:'Mini App',event_count:'Значимые события',paying_users:'Оплатившие · real'};
+function statsNode(tag,text,className) {
+  const node=document.createElement(tag); if (text!==undefined) node.textContent=text;
+  if(className) node.className=className; return node;
+}
+function statsTable(title,headers,rows) {
+  const section=statsNode('section',undefined,'card'); section.append(statsNode('h2',title));
+  if(!rows.length) { section.append(statsNode('p','За выбранный период записей нет.','muted')); return section; }
+  const scroll=statsNode('div',undefined,'stats-table-scroll'), table=statsNode('table');
+  const head=statsNode('tr'); for(const name of headers) head.append(statsNode('th',name));
+  const thead=statsNode('thead'); thead.append(head); table.append(thead);
+  const body=statsNode('tbody'); for(const row of rows) {const tr=statsNode('tr'); for(const value of row) tr.append(statsNode('td',value??'н/д')); body.append(tr);}
+  table.append(body); scroll.append(table); section.append(scroll); return section;
+}
+function statsChart(series) {
+  const section=statsNode('section',undefined,'card'); section.append(statsNode('h2','Активность по каналам'));
+  section.append(statsNode('p','Telegram · синий   Mini App · розовый   Все каналы · зелёный. Уникальные пользователи в каждом интервале. Неполные интервалы отмечены *; до начала учёта — н/д.','muted'));
+  const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 640 220');svg.setAttribute('role','img');svg.setAttribute('aria-label','График активности Telegram, Mini App и всех каналов');svg.classList.add('stats-chart');
+  let maximum=1;for(const point of series) for(const value of Object.values(point.observed)) maximum=Math.max(maximum,Number(value));
+  for(const [key,color] of [['active_bot','#7caaff'],['active_app','#f49ac2'],['active_users','#6dd6b6']]) {
+    let segment=[];const flush=()=>{if(!segment.length)return;const path=document.createElementNS(ns,'polyline');path.setAttribute('points',segment.join(' '));path.setAttribute('fill','none');path.setAttribute('stroke',color);path.setAttribute('stroke-width','3');svg.append(path);segment=[];};
+    series.forEach((point,index)=>{const value=point.values[key] ?? (point.partial?point.observed[key]:null);if(value===null){flush();return;}const x=20+index*600/Math.max(1,series.length-1),y=195-Number(value)/maximum*175;segment.push(x+','+y);const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r','3');dot.setAttribute('fill',color);svg.append(dot);});flush();
+  }
+  section.append(svg,statsNode('p','Шкала: 0 — '+maximum+' пользователей на интервал.','muted'));
+  const detail=statsNode('details');detail.append(statsNode('summary','Точные значения графика'));
+  detail.append(statsTable('Интервалы UTC',['Начало','Telegram','Mini App','Все каналы'],series.map(p=>[p.at+(p.partial?' *':''),...['active_bot','active_app','active_users'].map(k=>p.values[k]??(p.partial?'набл. '+p.observed[k]:'н/д'))])));section.append(detail);return section;
+}
+async function loadStatistics() {
+  const sequence=++statisticsSequence, status=element('stats-status'), results=element('stats-results');
+  results.replaceChildren();status.textContent='Загрузка показателей…';status.dataset.error='false';
+  if(!adminToken){status.textContent='Откройте административную панель заново через Telegram.';return;}
+  try {
+    const data=await adminRequest('/api/v1/admin/statistics?'+new URLSearchParams({period:element('stats-period').value,timezone:'UTC'}));
+    if(sequence!==statisticsSequence||route!=='statistics'||!adminToken)return;
+    if(!Array.isArray(data.values)||!Array.isArray(data.series)||!data.financial)throw Error('Неполный ответ статистики.');
+    const grid=statsNode('div',undefined,'stats-grid');
+    for(const metric of data.values){const card=statsNode('article',undefined,'card stats-metric');card.append(statsNode('h2',statsLabels[metric.metric]??metric.metric));card.append(statsNode('strong',metric.value??'н/д','stats-value'));
+      if(metric.value===null&&metric.observed!==null)card.append(statsNode('p','Наблюдалось: '+metric.observed+' · неполный период','muted'));
+      card.append(statsNode('p','Предыдущий: '+(metric.previous??'н/д')+' · изменение: '+(metric.delta_percent===null?'н/д':metric.delta_percent+'%'),'muted'));grid.append(card);}
+    results.append(grid,statsChart(data.series));
+    results.append(statsNode('p','Учёт активности с '+data.coverage_start+'. График: '+data.series_from+' — '+data.series_to+'. История до начала учёта неизвестна.','notice'));
+    const finance=data.financial; results.append(statsNode('p','Валюты не складываются. Платежи с неизвестным происхождением не считаются подтверждёнными real. Возвраты показаны накопительно по платежам периода; спорные суммы — н/д.','notice'));
+    if(finance.payment_groups_truncated||finance.funding_groups_truncated)results.append(statsNode('p','Финансовая детализация недоступна: превышен предел групп. Итоги не подменены частичными.','notice'));
+    results.append(statsTable('Платежи · валюты раздельно',['Происхождение / статус','Провайдер','Валюта','Записей','Пользователей','Сумма','Возврат','Нетто','Единица'],finance.payment_groups.map(r=>[r.classification,r.provider,r.currency,r.payment_count,r.paying_users,r.amount,r.refund_amount,r.net_amount,r.unit])));
+    results.append(statsTable('Начисления · не выручка',['Вид','Режим','Сумма','Единица'],finance.funding_groups.map(r=>[r.kind,r.mode,r.amount,r.unit])));
+    if(data.jobs) {
+      results.append(statsNode('p',data.jobs.note,'notice'));
+      results.append(statsTable('Задания · разрезы',['Провайдер','Модель','Тип','Статус','Режим','Количество'],data.jobs.groups.map(r=>[r.provider,r.model_id,r.category,r.status,r.mode,r.count])));
+    }
+    const definitions=statsNode('details');definitions.append(statsNode('summary','Определения и ограничения'));for(const text of Object.values(data.definitions))definitions.append(statsNode('p',text,'muted'));results.append(definitions);
+    status.textContent='Срез '+data.as_of+' · '+data.timezone+' · ['+data.from+', '+data.to+')';
+  } catch(error) {if(sequence!==statisticsSequence||!adminToken)return;results.replaceChildren();status.textContent='Статистика недоступна. '+error.message;status.dataset.error='true';}
+}
+if(element('stats-reload')) element('stats-reload').onclick=()=>void loadStatistics();
+if(element('stats-period')) element('stats-period').onchange=()=>void loadStatistics();

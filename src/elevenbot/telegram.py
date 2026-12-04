@@ -616,7 +616,15 @@ class TelegramApp:
         else:
             from .referrals import start_code
             referral = start_code(update.message.text) if update.message else None
-            u=await self.svc.identity(ext,referral_code=referral) if referral else await self.svc.identity(ext)
+            if self.pool is None:
+                u=await self.svc.identity(ext,referral_code=referral) if referral else await self.svc.identity(ext)
+            else:
+                from .r108_activity import record_event, bot_event_type
+                async with self.pool.acquire() as conn, conn.transaction():
+                    u=await self.svc.identity(ext,referral_code=referral,connection=conn)
+                    event_type=bot_event_type(update)
+                    if allowed and event_type:
+                        await record_event(conn,u,'bot',event_type,'bot:'+str(update.update_id))
         if self.pool is not None and chat_event:
             await self.broadcasts.queue.observe_private(ext)
         catalogue_callback = False

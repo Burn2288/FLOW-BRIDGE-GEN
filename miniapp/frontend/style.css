@@ -95,3 +95,12 @@ nav{padding-left:max(16px,var(--safe-left));padding-right:max(16px,var(--safe-ri
 
 /* Work text must wrap under the existing style-src 'self' policy. */
 #work-detail-prompt,#work-detail-inputs,#work-new-price{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-width:0}
+
+/* R1-08 read-only aggregate dashboard; no inline styles under MiniApp CSP. */
+.stats-filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
+.stats-metric{min-width:0}.stats-metric h2{font-size:15px}.stats-value{display:block;font-size:32px;overflow-wrap:anywhere}
+.stats-metric p{font-size:12px}.stats-chart{display:block;width:100%;height:auto;min-height:120px}
+.stats-table-scroll{overflow:auto;max-width:100%}.stats-table-scroll table{border-collapse:collapse;min-width:100%;font-size:13px}
+.stats-table-scroll th,.stats-table-scroll td{text-align:left;padding:10px;border-bottom:1px solid var(--border,#354252);white-space:nowrap}
+#stats-results>.card{margin-top:16px}#stats-status{overflow-wrap:anywhere;font-size:13px}#stats-results .notice{overflow-wrap:anywhere}

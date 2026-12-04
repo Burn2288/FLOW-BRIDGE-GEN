@@ -1556,7 +1556,7 @@
     "additional_private_auth_material_extracted": false,
     "ci_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7393385254"
   },
-  "active_engineering_task": "R1-06-FUNCTIONAL-IMPLEMENTATION",
+  "active_engineering_task": "R1-08-FUNCTIONAL-IMPLEMENTATION",
   "r1_06": {
     "task_id": "R1-06-FUNCTIONAL-IMPLEMENTATION",
     "owner_order": "../r1-06/OWNER_ORDER.md",
@@ -1581,7 +1581,7 @@
         "achieved_level": null,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
         "audit_2": "NOT_RUN",
         "merge_status": "NOT_MERGED"
       },
@@ -1595,7 +1595,7 @@
         "achieved_level": null,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
         "audit_2": "NOT_RUN",
         "merge_status": "NOT_MERGED"
       },
@@ -1609,7 +1609,7 @@
         "achieved_level": null,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
         "audit_2": "NOT_RUN",
         "merge_status": "NOT_MERGED"
       },
@@ -1623,7 +1623,7 @@
         "achieved_level": null,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
         "audit_2": "NOT_RUN",
         "merge_status": "NOT_MERGED"
       },
@@ -1637,7 +1637,7 @@
         "achieved_level": null,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
         "audit_2": "NOT_RUN",
         "merge_status": "NOT_MERGED"
       }
@@ -1669,6 +1669,93 @@
     "native_restricted_music_observation_window_utc": [
       "2026-12-04T10:57:08Z",
       "2026-12-04T11:00:02Z"
+    ],
+    "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
+    "audit_1_authority": "Owner/Chief Auditor R1-08 order; R1-06 scope only"
+  },
+  "r1_08": {
+    "task_id": "R1-08-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-08/OWNER_ORDER.md",
+    "report": "../r1-08/REPORT.md",
+    "base_head": "bcfe0c02e66ac2f506595fbc985b2d7b4c78a778",
+    "base_tree": "d6cda1b23cc6b48f4f6c3986cd91d22793479b31",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "IMPLEMENTING",
+    "subagents": 0,
+    "active_streams": 0,
+    "streams": {
+      "S1": "IDLE_CLOUD_UNAVAILABLE",
+      "S2": "IDLE_CLOUD_UNAVAILABLE",
+      "S3": "DELIVERED_IDLE",
+      "S4": "IDLE_CLOUD_UNAVAILABLE",
+      "S5": "IDLE_NOT_ACTIVATED"
+    },
+    "external_dependencies": {
+      "R1-03.05": "NOT_AUTOMATICALLY_ACCEPTED",
+      "R1-07.05": "NOT_AUTOMATICALLY_ACCEPTED",
+      "LX07": "OPEN",
+      "EC03": "OPEN_WHERE_APPLICABLE",
+      "EC06": "OPEN_WHERE_APPLICABLE",
+      "independent_ordinary_pair": "OPEN"
+    },
+    "tasks": [
+      {
+        "task_id": "R1-08.01",
+        "dependency_ids": [
+          "R1-03.05",
+          "R1-07.05"
+        ],
+        "implementation_status": "IMPLEMENTED_PENDING_VERIFICATION",
+        "achieved_level": null,
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-08.02",
+        "dependency_ids": [
+          "R1-08.01"
+        ],
+        "implementation_status": "IMPLEMENTED_PENDING_VERIFICATION",
+        "achieved_level": null,
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-08.03",
+        "dependency_ids": [
+          "R1-08.02"
+        ],
+        "implementation_status": "IMPLEMENTED_PENDING_VERIFICATION",
+        "achieved_level": null,
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-08.04",
+        "dependency_ids": [
+          "R1-08.03"
+        ],
+        "implementation_status": "IMPLEMENTED_PENDING_VERIFICATION",
+        "achieved_level": null,
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-08.05",
+        "dependency_ids": [
+          "R1-08.04"
+        ],
+        "implementation_status": "IMPLEMENTED_PENDING_VERIFICATION",
+        "achieved_level": null,
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      }
     ]
   }
 }

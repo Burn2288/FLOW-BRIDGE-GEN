@@ -54,6 +54,14 @@ function localRequest(url,request){
   await page.goto(origin);
   await page.getByText('Подключено · административная сессия',{exact:true}).waitFor();
   check(pageErrors.length===0,'real assets executed');
+  await page.click('[data-route=statistics]');await page.waitForSelector('.stats-value');
+  const metrics=await page.locator('.stats-metric').allTextContents();
+  check(metrics.some(text=>text.startsWith('Общая аудитория3')),'R108 audience matches fixture SQL: three distinct identities');
+  check(metrics.some(text=>text.startsWith('Согласие принято3')),'R108 consent matches fixture SQL');
+  check(metrics.some(text=>text.includes('Активные · все каналын/д')&&text.includes('Наблюдалось: 1')),'R108 new app launch one observed actor, unknown prior history');
+  check(await page.locator('svg.stats-chart').count()===1,'R108 real HTTP/PG chart rendered');
+  await page.click('[data-route=home]');
+
   await page.getByRole('button',{name:'Администраторы Администраторы и допуск пилота'}).click();
   await page.getByRole('button',{name:'Администраторы',exact:true}).click();
   await page.getByText('Список загружен',{exact:false}).waitFor();

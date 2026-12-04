@@ -188,6 +188,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                     await service.accept(user, body['terms_version'], connection=conn)
                 except Rejected:
                     raise web.HTTPForbidden() from None
+            from elevenbot.r108_activity import record_event
+            await record_event(conn,user,'app','app.launch','app:'+str(uuid4()))
         observe_owner_session(external, scope, authority)
         if r1:
             return web.json_response({'data': {
@@ -266,6 +268,29 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         except (asyncpg.PostgresError, OSError, TimeoutError):
             raise web.HTTPServiceUnavailable() from None
         return web.json_response(report)
+
+    async def statistics(request):
+        from elevenbot.admin_authority import current_capabilities, has_capability
+        from elevenbot.r108_statistics import read_statistics
+        from zoneinfo import ZoneInfoNotFoundError
+        user = await account(request)
+        async with pool.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
+            await conn.execute("SET LOCAL statement_timeout='5s'")
+            if not has_capability(await current_capabilities(conn,user,lock=False),'operations.read'):
+                raise web.HTTPForbidden()
+            # Current ADMIN membership itself admits this actor. Recheck session
+            # and consent in the same read-only snapshot as the aggregates.
+            from elevenbot.consent import is_current
+            live_session=await conn.fetchval('SELECT EXISTS(SELECT 1 FROM miniapp_sessions WHERE token_hash=$1 AND user_id=$2 AND expires_at>now() AND NOT revoked)',scoped_hash(session_token(request),'admin'),user)
+            if not live_session or not await is_current(conn,user):
+                raise web.HTTPForbidden()
+            try:
+                result = await read_statistics(conn,request.query)
+            except (ValueError,ZoneInfoNotFoundError):
+                raise web.HTTPUnprocessableEntity(text='INVALID_INPUT') from None
+            except (OverflowError,RuntimeError):
+                raise web.HTTPServiceUnavailable() from None
+        return web.json_response({'data':result,'request_id':request['r1_request_id']})
 
     async def operations_objects(request):
         import asyncpg
@@ -716,6 +741,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     from .r1_access import register_access_routes
     register_access_routes(app,pool,cfg,account)
     app.router.add_get('/api/v1/admin/capabilities', admin_capabilities)
+    app.router.add_get('/api/v1/admin/statistics', statistics)
     app.router.add_get('/api/v1/admin/model-visibility', admin_model_visibility)
     app.router.add_post('/api/v1/admin/model-visibility/{action:preview|confirm}', admin_model_visibility)
     app.router.add_get('/api/v1/admin/flux-tariff', admin_flux_tariff)

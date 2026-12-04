@@ -43,7 +43,7 @@ jobs:
           tests/test_wave03_access_management.py
           tests/test_wave03_enrollment_model.py tests/test_wave03_qualification_matrix.py
           tests/test_wave03_ec_lifecycle.py tests/test_wave03_ec_clients.py tests/test_wave03_ec_contract.py
-          tests/test_wave04_telegram_home.py tests/test_wave04_roster.py tests/test_inline_launch_authority.py tests/test_r106_kernel.py tests/test_r106_telegram_library.py
+          tests/test_wave04_telegram_home.py tests/test_wave04_roster.py tests/test_inline_launch_authority.py tests/test_r106_kernel.py tests/test_r106_telegram_library.py tests/test_r108_statistics.py tests/test_r108_finance.py
           tests/test_aggregator_menu.py::test_admin_aggregator_menu_routes_and_permissions
           tests/test_navigation.py tests/test_ui.py miniapp/tests/test_miniapp.py
       - name: Parse Windows-local SSH handoff without executing SSH
@@ -86,6 +86,7 @@ jobs:
           node miniapp/frontend/tests/inline-launch-ux.spec.cjs
           node miniapp/frontend/tests/final-access-state.spec.cjs
           node miniapp/frontend/tests/r106-library.spec.cjs
+          node miniapp/frontend/tests/r108-statistics.spec.cjs
       - name: WAVE04 confirmed roster selection, profile and history
         run: node miniapp/frontend/tests/wave04-roster.spec.cjs
       - name: Browser against real loopback HTTP and disposable PostgreSQL

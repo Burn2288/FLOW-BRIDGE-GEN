@@ -1,10 +1,15 @@
 # Совместная работа
 
+## Текущее разрешение — R1-08
+
+[Распоряжение R1-08](docs/implementation/r1-08/OWNER_ORDER.md) разрешает пять дочерних задач статистики FUNCTIONAL_TEST от bcfe0c0/d6cda1b. R1-06 первый аудит PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE сохранён; второй аудит/merge отдельно. R1-03.05/R1-07.05 и LX07/EC03/EC06/независимая обычная пара не закрываются новым кодом. Только реальные доступные агрегаты PostgreSQL, meaningful bot/app activity без polling, read-only finance real/manual/test/referral по отдельным валютам и административный dashboard. Нет fake истории/демонстрационных показателей как реальных. Использовать постоянный контракт уровней. Только необходимые существующие S1–S5, без новыхAI/субагентов/DeepSeek. Main/frozen118/merge/R1-09/STD/HIGH/реальные платежи/paidgen/broadcast запрещены. Перед build минимум4GiB и достаточность backup; не отключать guard/не удалять data/volumes/backups/необходимые rollback. После отчёта через PR119 stop до аудитора.
+
+
 ## Обязательный контракт уровней V1.0 — действует для всех новых заданий
 
 Исполнять [FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT](docs/engineering/FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT.md): сначала рабочий продукт FUNCTIONAL_TEST, затем только по разрешению STANDARD, затем HIGH_PRODUCTION. Использовать существующие реализации и минимально достаточные функциональные проверки, не создавать будущие frameworks/чрезмерные матрицы/повторные волны. Критические гарантии доступа/финансов/целостности/секретов и принятые критерии сохранять; два независимых аудита и разрешённый merge нужны для achieved_level. Эти правила включать в каждое новое задание существующим S1–S5. Субагенты/новые AI-сессии запрещены; DeepSeek IDLE. Перед разрешёнными build/deploy проверить свободное место для backup и сборки.
 
-Текущее разрешение: [R1-06-FUNCTIONAL-IMPLEMENTATION](docs/implementation/r1-06/OWNER_ORDER.md), все пять R1-06.01–.05. Общая библиотека image/video/audio/music из существующих records/media store,≤5 newest-first с ID tie-breaker,32 графемы prompt, точная historical price/funding/unknown, owned карточка/скачивание/новый draft повтора без запуска/оплаты. R1-16/17 parity целиком не переносить. Предыдущий checkpoint6755d91 сохраняется; LX07/EC03/06/независимая обычная пара остаются открытыми и не блокируют разрешённую независимую R1-06. Main/frozen118/merge/следующая задача/STD/HIGH/реальные платежи/платные генерации запрещены. Публикация через существующийPR119 и stop до аудитора.
+Предыдущее разрешение: [R1-06-FUNCTIONAL-IMPLEMENTATION](docs/implementation/r1-06/OWNER_ORDER.md), все пять R1-06.01–.05. Общая библиотека image/video/audio/music из существующих records/media store,≤5 newest-first с ID tie-breaker,32 графемы prompt, точная historical price/funding/unknown, owned карточка/скачивание/новый draft повтора без запуска/оплаты. R1-16/17 parity целиком не переносить. Предыдущий checkpoint6755d91 сохраняется; LX07/EC03/06/независимая обычная пара остаются открытыми и не блокируют разрешённую независимую R1-06. Main/frozen118/merge/следующая задача/STD/HIGH/реальные платежи/платные генерации запрещены. Публикация через существующийPR119 и stop до аудитора.
 
 
 ## РОЙ — решение владельца 03.12.2026
