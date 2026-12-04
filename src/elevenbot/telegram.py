@@ -1228,7 +1228,7 @@ class TelegramApp:
         if route == 'r1':
             await self.svc.conversation(u)  # current consent/ban/identity, no mutation
             page = self.read_navigation.resolve(data, ext)
-            await self.r1_screen(ext, page or Page('home'))
+            await self.r1_screen(ext, page or Page('home'), user=u)
             return
         if admin_callback(data) and not self.has_admin_session(ext):
             raise Rejected('Действие доступно только администратору.')
@@ -1529,13 +1529,21 @@ class TelegramApp:
         message = await self.bot.send_message(ext, text, reply_markup=unstyled(markup))
         self.r1_recovery[ext] = message.message_id
 
-    async def r1_screen(self, ext, page):
+    async def r1_screen(self, ext, page, *, user=None):
         try:
             await self.navigation.read(ext)
         except (PostgresError, OSError):
             await self.r1_read_error(ext, page)
             return
-        text, markup = self.read_navigation.render(ext, page,
+        content = None
+        if user is not None and page.screen.startswith('library-'):
+            from .r106_telegram_library import TelegramLibrary
+            if not hasattr(self, 'r106_library'):
+                self.r106_library = TelegramLibrary(self)
+            page, content = await self.r106_library.screen(user, ext, page)
+            if page is None:
+                return
+        text, markup = self.read_navigation.render(ext, page, content=content,
             admin=await self.current_menu_admin(ext) if page.screen == 'home' else False)
         animation = AGGREGATORS_ANIMATION if page.screen == 'home' else None
         try:
