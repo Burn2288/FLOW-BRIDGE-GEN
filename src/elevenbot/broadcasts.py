@@ -15,6 +15,7 @@ from aiogram.exceptions import (
     TelegramUnauthorizedError,
 )
 from aiogram.types import MessageEntity
+from .consent import CURRENT_VERSION
 
 from .core import Rejected
 
@@ -23,10 +24,11 @@ ROUTES = {'brlist', 'brnew', 'brview', 'brreplace', 'braudience', 'brself', 'bra
           'brconfirm', 'brcancel', 'brstop'}
 RECIPIENTS = """
     SELECT i.external_id FROM identities i
-    WHERE i.platform='telegram' AND i.telegram_private AND i.terms_version='1'
+    WHERE i.platform='telegram' AND i.telegram_private AND i.terms_version=$3
       AND i.accepted_at IS NOT NULL
       AND ($1='all' OR i.external_id=$2)
 """
+# CURRENT_VERSION is the existing versioned fallback, not an R1-21 legal hash.
 STALE = 'Кнопка рассылки устарела. Откройте «📣 Рассылки».'
 TITLE = 'Системные уведомления'
 ALL_USERS = 'Всем пользователям бота'
@@ -35,6 +37,7 @@ VISUAL_MEDIA = ('photo', 'animation', 'video')
 MEDIA = (*CAPTION_MEDIA, 'sticker', 'video_note')
 # PostgreSQL's two-integer key space is separate from the project's bigint locks.
 BROADCAST_LOCK = (921190, 0)
+SEND_TIMEOUT = 60
 
 
 async def send_post(bot, chat, row, markup=None):
@@ -54,8 +57,11 @@ async def send_post(bot, chat, row, markup=None):
 
 
 class Broadcasts:
-    def __init__(self, pool):
+    def __init__(self, pool, *, test_transport=False, cfg=None):
         self.pool = pool
+        self.test_transport = test_transport
+        from .config import Config
+        self.cfg = cfg if cfg is not None else Config()
 
     async def require_actor(self,conn,chat):
         from .admin_authority import is_admin_telegram
@@ -140,10 +146,10 @@ class Broadcasts:
             await self.require_actor(conn,chat)
             row = await conn.fetchrow(f"""
                 UPDATE telegram_broadcasts SET audience=$1,revision=revision+1,
-                    expected_count=(SELECT count(*) FROM ({RECIPIENTS}) recipients)
+                    expected_count=(SELECT count(*) FROM ({RECIPIENTS.replace('$3', '$5')}) recipients)
                 WHERE id=$3 AND owner_chat=$2 AND revision=$4 AND state='draft' AND NOT awaiting_post
                 RETURNING *
-                """, audience, chat, id, revision)
+                """, audience, chat, id, revision, CURRENT_VERSION)
             if not row:
                 raise Rejected(STALE)
             return row
@@ -160,7 +166,7 @@ class Broadcasts:
                 return row
             if row['awaiting_post'] or not row['audience'] or not row['expected_count']:
                 raise Rejected('Сначала выберите получателей.')
-            recipients = await conn.fetch(RECIPIENTS, row['audience'], chat)
+            recipients = await conn.fetch(RECIPIENTS, row['audience'], chat, CURRENT_VERSION)
             if len(recipients) != row['expected_count']:
                 return await conn.fetchrow("""
                     UPDATE telegram_broadcasts SET expected_count=$2,revision=revision+1
@@ -195,19 +201,30 @@ class Broadcasts:
                 raise Rejected(STALE)
             if row['state'] == 'running':
                 await conn.execute("UPDATE telegram_broadcast_deliveries SET status='stopped' "
-                                   "WHERE broadcast_id=$1 AND status='pending'", id)
+                                   "WHERE broadcast_id=$1 AND status IN ('pending','claimed')", id)
                 await conn.execute("UPDATE telegram_broadcasts SET state='stopped',changed_at=clock_timestamp() "
                                    "WHERE id=$1", id)
 
     async def claim(self):
+        await self.recover()  # Expiry also progresses while the process stays alive.
         async with self.pool.acquire() as conn, conn.transaction():
+            # A RetryAfter may not extend the original delivery's 24h budget.
+            expired = await conn.fetch("""UPDATE telegram_broadcast_deliveries d
+                SET status='error',safe_error='RETRY_BUDGET_EXHAUSTED'
+                FROM telegram_broadcasts b WHERE b.id=d.broadcast_id AND b.r109_test_only=$1
+                  AND d.status='pending' AND (d.retry_deadline<=clock_timestamp() OR d.attempt>=4)
+                RETURNING d.broadcast_id
+                """,self.test_transport)
+            for id in {item['broadcast_id'] for item in expired}:
+                await self.finish_if_empty(conn,id)
             row = await conn.fetchrow("""
                 SELECT b.* FROM telegram_broadcasts b WHERE b.state='running'
+                  AND b.r109_test_only=$1
                   AND (SELECT resume_at<=now() FROM telegram_broadcast_throttle)
                   AND EXISTS (SELECT 1 FROM telegram_broadcast_deliveries d
                               WHERE d.broadcast_id=b.id AND d.status='pending' AND d.retry_at<=now())
-                ORDER BY b.created_at LIMIT 1 FOR UPDATE OF b
-                """)
+                ORDER BY b.created_at LIMIT 1 FOR UPDATE OF b SKIP LOCKED
+                """,self.test_transport)
             if not row:
                 return None
             chat = await conn.fetchval("""
@@ -216,32 +233,99 @@ class Broadcasts:
                 """, row['id'])
             if chat is None:
                 return None
+            fence = uuid4()
             await conn.execute("""
-                UPDATE telegram_broadcast_deliveries SET status='sending' WHERE broadcast_id=$1 AND chat_id=$2
-                """, row['id'], chat)
-            return row, chat
+                UPDATE telegram_broadcast_deliveries SET status='claimed',claim_token=$3,
+                  lease_until=clock_timestamp()+interval '120 seconds',dispatched_at=NULL
+                WHERE broadcast_id=$1 AND chat_id=$2 AND status='pending'
+                """, row['id'], chat, fence)
+            return {**dict(row),'_claim_token':fence}, chat
+
+    async def dispatch(self, id, chat, fence):
+        """Durable pre-send marker plus current shared eligibility, no network in tx."""
+        from .core import Service
+        from .consent import is_current
+        async with self.pool.acquire() as conn, conn.transaction():
+            campaign = await conn.fetchrow('SELECT * FROM telegram_broadcasts WHERE id=$1 FOR UPDATE',id)
+            if not campaign or campaign['r109_test_only'] != self.test_transport:
+                return False
+            row = await conn.fetchrow("""SELECT * FROM telegram_broadcast_deliveries
+                WHERE broadcast_id=$1 AND chat_id=$2 AND status='claimed' AND claim_token=$3
+                  AND lease_until>clock_timestamp() FOR UPDATE""",id,chat,fence)
+            if not row:
+                await self.finish_if_empty(conn,id)
+                return False
+            status, reason = None, None
+            if campaign['state']!='running':
+                status,reason='stopped','CAMPAIGN_STOPPED'
+            elif row['retry_deadline']<=await conn.fetchval('SELECT clock_timestamp()') or row['attempt']>=4:
+                status,reason='error','RETRY_BUDGET_EXHAUSTED'
+            else:
+                recipient = await conn.fetchrow("""SELECT i.user_id,i.telegram_private,u.blocked
+                    FROM identities i JOIN users u ON u.id=i.user_id
+                    WHERE i.platform='telegram' AND i.external_id=$1""",chat)
+                if not recipient or not recipient['telegram_private']:
+                    status,reason='unavailable','PRIVATE_CHAT_UNAVAILABLE'
+                elif recipient['blocked']:
+                    status,reason='suppressed','ACCOUNT_BLOCKED'
+                elif not await is_current(conn,recipient['user_id']):
+                    status,reason='opted_out','CONSENT_WITHDRAWN'
+                else:
+                    try:
+                        await Service(self.pool,self.cfg).authorize(conn,recipient['user_id'])
+                    except Rejected:
+                        status,reason='suppressed','ADMISSION_DENIED'
+            if status:
+                await conn.execute("""UPDATE telegram_broadcast_deliveries SET status=$4,safe_error=$5,
+                    claim_token=NULL,lease_until=NULL WHERE broadcast_id=$1 AND chat_id=$2 AND claim_token=$3""",
+                    id,chat,fence,status,reason)
+                await self.finish_if_empty(conn,id)
+                return False
+            await conn.execute("""UPDATE telegram_broadcast_deliveries SET status='sending',
+                dispatched_at=clock_timestamp(),attempt=attempt+1 WHERE broadcast_id=$1 AND chat_id=$2 AND claim_token=$3""",id,chat,fence)
+            return True
 
     async def finish_if_empty(self, conn, id):
         await conn.execute("""
             UPDATE telegram_broadcasts SET changed_at=clock_timestamp(),
                 state=CASE WHEN state='running' AND NOT EXISTS (
                     SELECT 1 FROM telegram_broadcast_deliveries WHERE broadcast_id=$1
-                      AND status IN ('pending','sending')
+                      AND status IN ('pending','claimed','sending')
                 ) THEN 'done' ELSE state END WHERE id=$1
             """, id)
 
-    async def complete(self, id, chat, status, message_id=None, retry_after=None):
+    async def complete(self, id, chat, status, message_id=None, retry_after=None, *, claim_token=None):
         async with self.pool.acquire() as conn, conn.transaction():
-            state = await conn.fetchval('SELECT state FROM telegram_broadcasts WHERE id=$1 FOR UPDATE', id)
+            campaign = await conn.fetchrow('SELECT state,r109_test_only FROM telegram_broadcasts WHERE id=$1 FOR UPDATE', id)
+            if not campaign or campaign['r109_test_only']!=self.test_transport:
+                return False
+            row = await conn.fetchrow("""SELECT * FROM telegram_broadcast_deliveries
+                WHERE broadcast_id=$1 AND chat_id=$2 AND status='sending' AND claim_token=$3
+                FOR UPDATE""",id,chat,claim_token)
+            if not row:
+                return False
+            now = await conn.fetchval('SELECT clock_timestamp()')
+            reason = None
+            if row['lease_until'] is None or row['lease_until']<=now:
+                status,retry_after,reason,message_id='unknown',None,'LEASE_EXPIRED',None
             if retry_after is not None:
-                await self.pause(conn, retry_after)
-                status = 'pending' if state == 'running' else 'stopped'
+                retry_after = max(1,retry_after)
+                if campaign['state']!='running':
+                    status,retry_after='stopped',None
+                elif row['attempt']>=4 or (row['retry_deadline']-now).total_seconds()<=retry_after:
+                    status,retry_after,reason='error',None,'RETRY_BUDGET_EXHAUSTED'
+                else:
+                    if not self.test_transport:
+                        await self.pause(conn, retry_after)
+                    status='pending'
             await conn.execute("""
                 UPDATE telegram_broadcast_deliveries SET status=$3,message_id=$4,
-                    retry_at=now()+make_interval(secs=>$5)
-                WHERE broadcast_id=$1 AND chat_id=$2 AND status='sending'
-                """, id, chat, status, message_id, retry_after or 0)
+                    retry_at=clock_timestamp()+make_interval(secs=>$5),safe_error=$7,
+                    claim_token=NULL,lease_until=NULL
+                WHERE broadcast_id=$1 AND chat_id=$2 AND status='sending' AND claim_token=$6
+                """, id, chat, status, message_id, retry_after or 0,claim_token,reason)
             await self.finish_if_empty(conn, id)
+            return True
 
     @staticmethod
     async def pause(conn, seconds):
@@ -253,9 +337,15 @@ class Broadcasts:
     async def recover(self):
         async with self.pool.acquire() as conn, conn.transaction():
             rows = await conn.fetch("""
-                UPDATE telegram_broadcast_deliveries SET status='unknown'
-                WHERE status='sending' RETURNING broadcast_id
-                """)
+                UPDATE telegram_broadcast_deliveries d SET
+                  status=CASE WHEN d.status='sending' THEN 'unknown'
+                    WHEN b.state='running' THEN 'pending' ELSE 'stopped' END,
+                  safe_error=CASE WHEN d.status='sending' THEN 'LEASE_EXPIRED' ELSE d.safe_error END,
+                  claim_token=NULL,lease_until=NULL
+                FROM telegram_broadcasts b WHERE d.broadcast_id=b.id AND b.r109_test_only=$1
+                  AND d.status IN ('sending','claimed') AND (d.lease_until IS NULL OR d.lease_until<=clock_timestamp())
+                RETURNING d.broadcast_id
+                """,self.test_transport)
             for id in {row['broadcast_id'] for row in rows}:
                 await self.finish_if_empty(conn, id)
 
@@ -274,11 +364,12 @@ class Broadcasts:
     async def next_report(self):
         return await self.pool.fetchrow("""
             SELECT * FROM telegram_broadcasts WHERE report_id IS NOT NULL
+              AND r109_test_only=$1
               AND (SELECT resume_at<=now() FROM telegram_broadcast_throttle)
               AND (report_at IS NULL OR (report_at<changed_at
                 AND (state<>'running' OR report_at<now()-interval '5 seconds')))
             ORDER BY changed_at LIMIT 1
-            """)
+            """,self.test_transport)
 
     async def reported(self, row):
         await self.pool.execute("""
@@ -298,26 +389,38 @@ def report_text(counts):
 
 class BroadcastWorker:
     def __init__(self, queue, bot, buttons):
+        from aiogram import Bot
+        if queue.test_transport and isinstance(bot,Bot):
+            raise ValueError('Test-only campaigns require an isolated fake transport, not Telegram Bot')
         self.queue, self.bot, self.buttons = queue, bot, buttons
 
     async def deliver(self, claim):
         row, chat = claim
         id = row['id']
+        fence = row.get('_claim_token')
+        if not await self.queue.dispatch(id,chat,fence):
+            return
+        async def complete(status, **fields):
+            return await self.queue.complete(id,chat,status,claim_token=fence,**fields)
         try:
-            message = await send_post(self.bot, chat, row)
+            async with asyncio.timeout(SEND_TIMEOUT):
+                message = await send_post(self.bot, chat, row)
         except TelegramRetryAfter as error:
-            await self.queue.complete(id, chat, 'pending', retry_after=max(1, error.retry_after))
+            await complete('pending', retry_after=max(1, error.retry_after))
         except (TelegramForbiddenError, TelegramNotFound):
-            await self.queue.complete(id, chat, 'unavailable')
+            await complete('unavailable')
         except TelegramBadRequest as error:
             status = 'unavailable' if 'chat not found' in str(error).lower() else 'error'
-            await self.queue.complete(id, chat, status)
+            await complete(status)
         except TelegramUnauthorizedError:
-            await self.queue.complete(id, chat, 'error')
+            await complete('error')
         except (ClientDecodeError, TelegramAPIError, TimeoutError, OSError):
-            await self.queue.complete(id, chat, 'unknown')
+            await complete('unknown')
+        except asyncio.CancelledError:
+            await complete('unknown')
+            raise
         else:
-            await self.queue.complete(id, chat, 'sent', message_id=message.message_id)
+            await complete('sent', message_id=message.message_id)
 
     def report_buttons(self, row):
         rows = [[('Остановить рассылку', f"brstop:{row['id']}")]] if row['state'] == 'running' else []
