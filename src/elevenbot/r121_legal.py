@@ -44,6 +44,8 @@ history for a transport-authorized ADMIN; user UUID exports own evidence and
 referenced published versions only. Transport authenticates subject/scope.
 Protected operations/segment SQL must use legal_document_heads current pair,
 legal_consents exact hashes, latest legal_consent_events.action='accepted'.
+CURRENT_SQL is that EXISTS expression, with $1=user UUID (trusted SQL callers
+may substitute a fixed column expression); is_current uses the same predicate.
 
 LegalError exposes .status, .code, .message. 422 INVALID_INPUT/UNSAFE_MARKDOWN;
 403 ADMIN_REQUIRED; 404 NOT_FOUND; 409 STALE_REVISION/PREVIEW_STALE/
@@ -66,6 +68,19 @@ from .admin_authority import AuthorityDenied, require_admin
 
 KINDS = ('terms', 'privacy')
 MAX_BYTES = 100 * 1024
+CURRENT_SQL = """EXISTS (
+ SELECT 1 FROM legal_document_heads lt
+ JOIN legal_document_versions ltv ON ltv.id=lt.published_id AND ltv.kind='terms' AND ltv.state='published'
+ JOIN legal_document_heads lp ON lp.kind='privacy'
+ JOIN legal_document_versions lpv ON lpv.id=lp.published_id AND lpv.kind='privacy' AND lpv.state='published'
+ JOIN legal_consents lct ON lct.user_id=$1 AND lct.document_version_id=ltv.id AND lct.content_hash=ltv.content_hash
+ JOIN legal_consents lcp ON lcp.user_id=$1 AND lcp.document_version_id=lpv.id AND lcp.content_hash=lpv.content_hash
+ JOIN legal_consent_events lce ON lce.id=(SELECT latest.id FROM legal_consent_events latest
+     WHERE latest.user_id=$1 ORDER BY latest.id DESC LIMIT 1)
+ WHERE lt.kind='terms' AND lce.action='accepted'
+   AND lce.terms_id=ltv.id AND lce.terms_hash=ltv.content_hash
+   AND lce.privacy_id=lpv.id AND lce.privacy_hash=lpv.content_hash
+)"""
 
 
 class LegalError(Exception):
@@ -447,7 +462,8 @@ def _matches(event, rows):
 async def is_current(conn, user):
     async with conn.transaction():
         await _lock(conn)
-        return _matches(await _latest(conn,user),await _published(conn))
+        await _published(conn)  # Absent authority is unavailable, never legacy fallback.
+        return bool(await conn.fetchval('SELECT '+CURRENT_SQL,_uuid(user)))
 
 
 def _documents(documents):
