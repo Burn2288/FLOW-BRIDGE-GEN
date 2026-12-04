@@ -199,7 +199,11 @@ async def test_broadcast_bulk_snapshot_restart_and_stop(env):
 
     await BroadcastWorker(queue, bot, buttons).deliver(await queue.claim())
     # Neither a known success nor an in-flight send with an unknown response is retried.
-    assert (await queue.claim())[1] == 101
+    abandoned = await queue.claim()
+    assert abandoned[1] == 101
+    assert await queue.dispatch(abandoned[0]['id'],101,abandoned[0]['_claim_token'])
+    # Simulate the documented crash after dispatch, with the old lease expired.
+    await pool.execute("UPDATE telegram_broadcast_deliveries SET lease_until=now()-interval '1 second' WHERE chat_id=101")
     restarted = Broadcasts(pool)
     await restarted.recover()
     worker = BroadcastWorker(restarted, bot, buttons)
