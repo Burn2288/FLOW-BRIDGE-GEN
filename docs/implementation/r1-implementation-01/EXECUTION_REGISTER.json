@@ -1565,7 +1565,7 @@
     "base_tree": "edbcb6695b850bb071f504a0a563cf51271313f1",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "IMPLEMENTED_PENDING_RUNTIME_DEMONSTRATION_AND_FINAL_CI",
+    "status": "IMPLEMENTED_AND_FOCUSED_QUALIFIED_PENDING_EXACT_RESULT_CI_AND_AUDIT",
     "implementation_authorized": true,
     "merge_authorized": false,
     "previous_package_unchanged": true,
@@ -1580,7 +1580,7 @@
         "target_level": "FUNCTIONAL_TEST",
         "achieved_level": null,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "FOCUSED_FUNCTIONAL_CHECKS_PASS_PENDING_RUNTIME_AND_FINAL_CI",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "merge_status": "NOT_MERGED"
@@ -1594,7 +1594,7 @@
         "target_level": "FUNCTIONAL_TEST",
         "achieved_level": null,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "FOCUSED_FUNCTIONAL_CHECKS_PASS_PENDING_RUNTIME_AND_FINAL_CI",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "merge_status": "NOT_MERGED"
@@ -1608,7 +1608,7 @@
         "target_level": "FUNCTIONAL_TEST",
         "achieved_level": null,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "FOCUSED_FUNCTIONAL_CHECKS_PASS_PENDING_RUNTIME_AND_FINAL_CI",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "merge_status": "NOT_MERGED"
@@ -1622,7 +1622,7 @@
         "target_level": "FUNCTIONAL_TEST",
         "achieved_level": null,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "FOCUSED_FUNCTIONAL_CHECKS_PASS_PENDING_RUNTIME_AND_FINAL_CI",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "merge_status": "NOT_MERGED"
@@ -1636,13 +1636,22 @@
         "target_level": "FUNCTIONAL_TEST",
         "achieved_level": null,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "FOCUSED_FUNCTIONAL_CHECKS_PASS_PENDING_RUNTIME_AND_FINAL_CI",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "merge_status": "NOT_MERGED"
       }
     ],
     "report": "../r1-06/REPORT.md",
-    "scope": "Four-category library over existing records/media/quote/settlement; R1-16/17 parity excluded; existing auth obligations remain open, no new protocol."
+    "scope": "Four-category library over existing records/media/quote/settlement; R1-16/17 parity excluded; existing auth obligations remain open, no new protocol.",
+    "runtime_head": "9f8d303abda2a45c1b8ce874e6f308bd30424102",
+    "runtime_tree": "33502184309ac908e348e3f751a2472e841843bb",
+    "native": "NOT_RUN_WINDOW_GEOMETRY",
+    "evidence_classifications": [
+      "DISPOSABLE_PG_HTTP_SYNTHETIC_ACTORS",
+      "SYNTHETIC_TELEGRAM_TRANSPORT",
+      "SYNTHETIC_HTTP_SDK_BROWSER",
+      "DEPLOYED_SERVICE_PG_WITH_LABELED_FIXTURES"
+    ]
   }
 }

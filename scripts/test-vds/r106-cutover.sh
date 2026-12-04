@@ -5,7 +5,7 @@ head=$(python3 -c "import json;print(json.load(open('/root/flowbridge-wave04-man
 release=/root/apps/releases/$head
 active_release=$(docker inspect flowbridge-vds-test-bot-1 --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')
 [[ $active_release =~ ^/root/apps/releases/[0-9a-f]{40}$ && $active_release != "$release" ]] || exit 78
-backup=/root/flowbridge-qualification/r106-pre-${head:0:12}
+backup=/root/flowbridge-qualification/r106-pre-${head:0:12}-$(date -u +%Y%m%dT%H%M%SZ)
 [[ ! -e $backup ]] || exit 79
 free=$(df --output=avail -B1 /root/apps/releases | tail -1)
 db_size=$(docker exec -u postgres flowbridge-vds-test-db-1 psql -X -At -U elevenbot -d elevenbot -c 'SELECT pg_database_size(current_database())')
@@ -23,7 +23,7 @@ docker exec -i -u postgres flowbridge-vds-test-db-1 psql -X -v ON_ERROR_STOP=1 -
 docker exec -u postgres flowbridge-vds-test-db-1 psql -X -At -U elevenbot -d elevenbot -c "SELECT jsonb_object_agg(version,sha256) FROM schema_migrations" > "$backup/migrations-before.json"
 cd "$release"
 # Migration command returns before application/bootstrap startup. Only 068 is new.
-docker compose -p flowbridge-vds-test -f compose.yaml -f compose.miniapp.yaml -f compose.qualification.yaml run --rm --no-deps --no-build migrate </dev/null
+docker compose -p flowbridge-vds-test -f compose.yaml -f compose.miniapp.yaml -f compose.qualification.yaml run --rm --no-deps --pull never migrate </dev/null
 docker exec -u postgres flowbridge-vds-test-db-1 psql -X -At -U elevenbot -d elevenbot -c "SELECT jsonb_object_agg(version,sha256) FROM schema_migrations" > "$backup/migrations-after.json"
 # No roster/bootstrap, config editing or expiry renewal.
 docker exec -i -u postgres flowbridge-vds-test-db-1 psql -X -v ON_ERROR_STOP=1 -U elevenbot -d elevenbot < /root/flowbridge-preservation.sql > "$backup/after.txt" 2>&1
