@@ -17,7 +17,7 @@ def register_providers(app,pool,cfg,account,registry):
         registry=ProviderRegistry()
     async def body(request,allowed,required=None):
         from .web import session_json
-        if request.path=='/api/v1/admin/providers' or request.path.endswith('/draft'):
+        if request.method in ('POST','PUT') and (request.path=='/api/v1/admin/providers' or request.path.endswith('/draft')):
             request=request.clone(client_max_size=64*1024)
         data=await request.json(loads=session_json)
         if not isinstance(data,dict) or set(data)-set(allowed) or not set(required if required is not None else allowed)<=data.keys(): raise ValueError()
@@ -110,7 +110,7 @@ def register_providers(app,pool,cfg,account,registry):
                 if replay is not None: return web.json_response({'data':replay,'request_id':request.get('r1_request_id')},status=202)
                 await core._head(conn,key,data['expected_revision']);binding=await registry.configured_binding(conn,key)
             try: result=await probe(binding['config'],binding['template_kind'],kind)
-            except EgressError as error: result={'state':'unavailable','amount':None,'currency':None,'models':None,'error_code':error.code}
+            except TemplateError as error: result={'state':'unavailable','amount':None,'currency':None,'models':None,'error_code':error.code}
             async with pool.acquire() as conn,conn.transaction():
                 if await account(request,conn)!=actor: raise web.HTTPForbidden()
                 digest,replay=await core._operation(conn,actor,op,command)

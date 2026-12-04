@@ -121,6 +121,7 @@ async def test_timeout_size_compression_bounds_and_result_guard():
 
 
 async def test_server_ref_never_echoes_in_preview_api_or_exception(monkeypatch,caplog):
+    caplog.set_level('INFO',logger='httpx')
     secret='synthetic-private-value-not-a-real-key';monkeypatch.setenv('CLODEX_API_KEY',secret)
     c=configured();c['secret_ref']='CLODEX_API_KEY';c['auth']={'scheme':'bearer'}
     assert secret not in json.dumps(preview_template(c,'sync_json'))
@@ -131,7 +132,15 @@ async def test_server_ref_never_echoes_in_preview_api_or_exception(monkeypatch,c
     h=GuardedHTTP(resolver=public,transport=httpx.MockTransport(handle))
     r=await probe(c,'sync_json','balance',http=h)
     assert r['amount']=='0' and secret not in json.dumps(r) and secret not in caplog.text
+    reflected=GuardedHTTP(resolver=public,transport=httpx.MockTransport(lambda req:reply(payload={'items':[{'id':'fixture','name':secret}]})))
+    with pytest.raises(EgressError,match='SECRET_RESPONSE_DENIED'): await probe(c,'sync_json','catalog',http=reflected)
+    assert secret not in caplog.text
     c['base_url']='https://anymodel.org'
     with pytest.raises(TemplateError,match='SECRET_ORIGIN_DENIED'): validate_template(c,'sync_json')
     assert len(requests)==1
     with pytest.raises(EgressError,match='PROBE_UNSUPPORTED'): await probe(configured(),'sync_json','generate',http=h)
+    # No injected mock => only established read-only discovery routes. A draft
+    # cannot disguise an arbitrary generation GET as catalogue or balance.
+    c=configured();c['operations']['catalog']['path']='/generate'
+    assert (await probe(c,'sync_json','catalog'))['error_code']=='PROBE_ENDPOINT_NOT_APPROVED'
+    assert (await probe(c,'sync_json','balance'))['amount'] is None

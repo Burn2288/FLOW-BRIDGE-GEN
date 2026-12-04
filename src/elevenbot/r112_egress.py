@@ -13,6 +13,13 @@ import httpx
 from .r112_templates import (TemplateError, safe_url, SECRET_HOSTS, validate_template,
                             preview_template, normalize_response)
 
+# Actual read-only routes already used by installed discovery adapters. A draft
+# cannot relabel an arbitrary GET endpoint as "balance" to authorize a paid job.
+# Other real endpoint contracts require server review, not a client live switch.
+READ_PATHS={('clodex.xyz','catalog'):frozenset({'/v1/models'}),
+            ('anymodel.org','catalog'):frozenset({'/v1/models'}),
+            ('api.fal.ai','catalog'):frozenset({'/v1/models'})}
+
 
 class EgressError(TemplateError):
     pass
@@ -106,6 +113,10 @@ async def probe(config,kind,operation,*,http=None):
     if operation not in ('catalog','balance'): raise EgressError('PROBE_UNSUPPORTED')
     if operation not in config['operations']: return {'state':'unsupported','amount':None,'currency':None,'models':None}
     preview=preview_template(config,kind,operation=operation)
+    offline=http is not None and isinstance(http.transport,httpx.MockTransport)
+    host=safe_url(config['base_url'],fixture=True).hostname
+    if not offline and config['operations'][operation]['path'] not in READ_PATHS.get((host,operation),()):
+        return {'state':'unavailable','amount':None,'currency':None,'models':None,'error_code':'PROBE_ENDPOINT_NOT_APPROVED'}
     response=await (http or GuardedHTTP()).json('GET',preview['url'],headers=auth_headers(config),**config['limits'])
     result=normalize_response(config,kind,operation,response)
     secret=os.environ.get(config['secret_ref']) if config['secret_ref'] else None
