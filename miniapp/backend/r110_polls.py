@@ -92,8 +92,10 @@ def register_polls(app,pool,cfg,account):
         return await polls.get(conn,UUID(request.match_info['id']))
 
     async def results(request,conn,actor):
-        if request.query:raise ValueError('INVALID_QUERY')
-        return await result_data(conn,actor,UUID(request.match_info['id']),isolated=True)
+        if set(request.query)-{'source'} or len(request.query.getall('source',[]))>1:raise ValueError('INVALID_QUERY')
+        source=request.query.get('source','isolated')
+        if source not in ('isolated','telegram'):raise ValueError('INVALID_SOURCE')
+        return await result_data(conn,actor,UUID(request.match_info['id']),isolated=source=='isolated')
 
     async def answers(request,conn,actor):
         cursor,limit=paging(request,{'respondent_user_id','option_id'})

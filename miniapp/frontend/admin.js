@@ -9,7 +9,7 @@ let adminActor;
 let sessionRevision = 0;
 let statisticsSequence = 0;
 let communicationsSequence = 0;
-let pollSequence=0,pollSegments=[],pollDraft,pollPreview,pollCursor,pollSaveOperation;
+let pollSequence=0,pollSegments=[],pollDraft,pollPreview,pollCursor,pollSaveOperation,pollResultId;
 
 let communicationSources;
 let communicationPreview;
@@ -635,7 +635,7 @@ element('legal-export').onclick=async()=>{try{const data=await adminRequest('/ap
 
 // R1-10 uses the same scoped ADMIN session and saved R1-09 audiences.
 function resetPolls(){
- pollSequence++;pollDraft=pollPreview=pollCursor=pollSaveOperation=undefined;pollSegments=[];
+ pollSequence++;pollDraft=pollPreview=pollCursor=pollSaveOperation=pollResultId=undefined;pollSegments=[];
  for(const id of ['poll-history','poll-preview','poll-results'])element(id)?.replaceChildren();
  for(const id of ['poll-title','poll-question','poll-options'])if(element(id))element(id).value='';
  if(element('poll-form'))element('poll-form').hidden=true;
@@ -658,6 +658,7 @@ async function loadPolls(more=false){
  }catch(error){if(seq===pollSequence)pollError(error);}
 }
 function renderPollResults(data){
+ pollResultId=data.id;
  const card=statsNode('section',undefined,'card');card.append(statsNode('h2',data.title??data.question??'Результаты опроса'),statsNode('p','Состояние: '+data.state),statsNode('p','Срез: '+(data.as_of??'н/д'),'muted'));
  card.append(statsNode('p','Принято Telegram: '+(data.platform_accepted??'н/д')+' · принято изолированным транспортом: '+(data.test_transport_accepted??'н/д')+' · прочтение: н/д'));
  card.append(statsNode('p','Ответивших: '+(data.answered_users??'н/д')+' · доля ответивших: '+(data.response_rate_percent===null||data.response_rate_percent===undefined?'н/д':data.response_rate_percent+'%')));
@@ -665,7 +666,7 @@ function renderPollResults(data){
  card.append(statsNode('p',data.definitions??'Распределение — по актуальным сохранённым ответам. При нескольких вариантах сумма долей может превышать 100%. Время ответа Telegram неизвестно; показывается время получения.','muted'));
  element('poll-results').replaceChildren(card);
 }
-async function showPoll(id){const seq=++pollSequence;try{const data=await adminRequest('/api/v1/admin/campaigns/'+id+'/results');if(seq===pollSequence&&adminToken)renderPollResults(data);}catch(error){if(seq===pollSequence)pollError(error);}}
+async function showPoll(id){const seq=++pollSequence;try{const data=await adminRequest('/api/v1/admin/campaigns/'+id+'/results?source='+element('poll-result-source').value);if(seq===pollSequence&&adminToken)renderPollResults(data);}catch(error){if(seq===pollSequence)pollError(error);}}
 element('poll-new').onclick=()=>{pollDraft=pollPreview=pollSaveOperation=undefined;element('poll-preview').replaceChildren();element('poll-form').hidden=false;element('poll-question').focus();};
 element('poll-refresh').onclick=()=>void loadPolls();element('poll-more').onclick=()=>void loadPolls(true);
 element('poll-cancel').onclick=()=>{pollSequence++;pollDraft=pollPreview=undefined;element('poll-preview').replaceChildren();element('poll-form').hidden=true;};
@@ -682,7 +683,7 @@ element('poll-form').addEventListener('submit',async event=>{
   const card=statsNode('section',undefined,'card'),rendered=data.rendered??body.content;card.append(statsNode('h2','Предпросмотр'),statsNode('h3',rendered.question));for(const option of rendered.options)card.append(statsNode('p','○ '+option.text));card.append(statsNode('p',rendered.multiple_answers?'Можно выбрать несколько вариантов':'Один вариант'),statsNode('p','Неанонимный опрос. Ответы видны администратору и используются для сегментов.','notice'),statsNode('p','Уникальных получателей: '+data.audience.unique_count),statsNode('p','Ревизия: '+saved.revision+' · действует до '+data.preview.expires_at,'muted'));
   const label=statsNode('label'),check=document.createElement('input');check.type='checkbox';check.id='poll-test-confirm';label.append(check,document.createTextNode(' Подтверждаю только изолированную тестовую доставку. Telegram не вызывается.'));card.append(label);
   const send=statsNode('button','Выполнить изолированный тест');send.type='button';send.disabled=true;check.onchange=()=>send.disabled=!check.checked;
-  send.onclick=async()=>{if(!check.checked||pollPreview!==data)return;send.disabled=true;try{const result=await adminRequest('/api/v1/admin/campaigns/'+saved.id+'/test-send',{method:'POST',body:JSON.stringify({preview_id:data.preview.preview_id,fingerprint:data.preview.fingerprint,expected_revision:saved.revision,reason:'Подтверждённый изолированный тест',isolated:true})});if(seq!==pollSequence||!adminToken)return;pollPreview=undefined;renderPollResults(result);element('poll-status').textContent='Изолированная доставка завершена. Отправки Telegram не было.';element('poll-form').hidden=true;element('poll-preview').replaceChildren();}catch(error){pollPreview=undefined;element('poll-preview').replaceChildren();pollError(error);}};
+  send.onclick=async()=>{if(!check.checked||pollPreview!==data)return;send.disabled=true;try{const result=await adminRequest('/api/v1/admin/campaigns/'+saved.id+'/test-send',{method:'POST',body:JSON.stringify({preview_id:data.preview.preview_id,fingerprint:data.preview.fingerprint,expected_revision:saved.revision,reason:'Подтверждённый изолированный тест',isolated:true})});if(seq!==pollSequence||!adminToken)return;element('poll-result-source').value='isolated';renderPollResults(result);if(result.state==='r109_queued'){check.checked=false;send.disabled=true;element('poll-status').textContent='Обработано до 50 получателей. Остаток ждёт следующего подтверждения изолированного теста. Отправки Telegram не было.';}else{pollPreview=undefined;element('poll-status').textContent='Изолированная доставка завершена. Отправки Telegram не было.';element('poll-form').hidden=true;element('poll-preview').replaceChildren();}}catch(error){pollPreview=undefined;element('poll-preview').replaceChildren();pollError(error);}};
   card.append(send);element('poll-preview').replaceChildren(card);element('poll-status').textContent='Проверьте вопрос, варианты и аудиторию. Тест требует подтверждения.';
  }catch(error){if(seq===pollSequence)pollError(error);}finally{button.disabled=!adminToken;}
 });
@@ -697,3 +698,5 @@ function renderPollChoices(polls){
 }
 
 async function openPollDraft(id){const seq=++pollSequence;try{const data=await adminRequest('/api/v1/admin/campaigns/'+id);if(seq!==pollSequence||!adminToken)return;pollDraft=data;pollPreview=pollSaveOperation=undefined;element('poll-title').value=data.title;element('poll-question').value=data.content.question;element('poll-options').value=data.content.options.map(o=>o.text).join('\n');element('poll-multiple').checked=data.content.multiple_answers;element('poll-segment').value=data.segment_id;element('poll-form').hidden=false;element('poll-preview').replaceChildren();element('poll-status').textContent='Черновик загружен. Сохранение создаст новую неизменяемую версию.';}catch(error){if(seq===pollSequence)pollError(error);}}
+
+element('poll-result-source').onchange=()=>{if(pollResultId)void showPoll(pollResultId);};

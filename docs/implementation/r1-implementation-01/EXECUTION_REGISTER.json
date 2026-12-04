@@ -1991,16 +1991,16 @@
     "base_tree": "9611139c28b5511919919b23974f5abb0e7488a1",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "IN_PROGRESS",
-    "active_streams": 1,
+    "status": "IMPLEMENTED_PENDING_FINAL_CI_AND_RUNTIME",
+    "active_streams": 0,
     "subagents": 0,
     "deepseek": "IDLE",
     "tasks": [
       {
         "task_id": "R1-10.01",
         "weight_percent": 20,
-        "implementation_status": "IN_PROGRESS",
-        "verification_status": "PENDING_INTEGRATION",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_PENDING",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2009,8 +2009,8 @@
       {
         "task_id": "R1-10.02",
         "weight_percent": 15,
-        "implementation_status": "IN_PROGRESS",
-        "verification_status": "PENDING_INTEGRATION",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_PENDING",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2019,8 +2019,8 @@
       {
         "task_id": "R1-10.03",
         "weight_percent": 25,
-        "implementation_status": "IN_PROGRESS",
-        "verification_status": "PENDING_INTEGRATION",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_PENDING",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2029,8 +2029,8 @@
       {
         "task_id": "R1-10.04",
         "weight_percent": 20,
-        "implementation_status": "IN_PROGRESS",
-        "verification_status": "PENDING_INTEGRATION",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_PENDING",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2039,8 +2039,8 @@
       {
         "task_id": "R1-10.05",
         "weight_percent": 20,
-        "implementation_status": "IN_PROGRESS",
-        "verification_status": "PENDING_INTEGRATION",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_PENDING",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2051,9 +2051,11 @@
       "R1-07.05",
       "R1-09.05"
     ],
-    "blockers": [
-      "VDS_FREE_BYTES_3130187776_BELOW_4_GIB"
-    ],
-    "delivery_policy": "ISOLATED_ONLY_NO_APPROVED_REAL_ALLOWLIST"
+    "blockers": [],
+    "delivery_policy": "ISOLATED_ONLY_NO_APPROVED_REAL_ALLOWLIST",
+    "engineering_progress_percent": 85,
+    "cleanup_permission": "OWNER_EXPLICIT_ONLY_EA0927CCB490_AND_638A5040A8B3",
+    "runtime_head": "56562263a2ab3d6c65afead30abf61140e431df8",
+    "final_ci_authority": "PR119 delivery receipt pending"
   }
 }

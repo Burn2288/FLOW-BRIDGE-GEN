@@ -41,6 +41,9 @@ async def test_http_poll_preview_explicit_isolated_send_history_and_scope(env):
         history=(await (await client.get(path+'?kind=poll')).json())['data'];assert history['items'][0]['id']==id
         result=(await (await client.get(path+'/'+id+'/results')).json())['data'];assert result['options'][0]['count']=='0'
         assert (await client.get(path+'/'+id+'/answers')).status==200
+        native=(await (await client.get(path+'/'+id+'/results?source=telegram')).json())['data']
+        assert native['platform_accepted'] is None and native['answered_users'] is None and native['options'][0]['count'] is None
+        assert (await client.get(path+'/'+id+'/results?source=other')).status==422
         assert (await client.get(path+'?kind=broadcast')).status==422
         assert (await client.post(path,json=body|{'content':body['content']|{'anonymous':True}},headers={'Idempotency-Key':str(uuid4())})).status==422
 
