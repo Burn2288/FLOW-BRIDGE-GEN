@@ -26,20 +26,24 @@ _IDS=count(1)
 
 class IsolatedBroadcastTransport:
     """No token/client/network; subclasses may simulate known/ambiguous failures."""
-    def __init__(self):self.calls=[]
+    def __init__(self,*,record_calls=True):self.calls=[];self.record_calls=record_calls
     def _message(self,chat):return SimpleNamespace(message_id=next(_IDS),chat=SimpleNamespace(id=chat))
     async def send_message(self,chat_id,**payload):
         SendMessage(chat_id=chat_id,**payload)  # Actual SDK schema, no Bot/network.
-        self.calls.append(('message',chat_id,payload));return self._message(chat_id)
+        if self.record_calls:self.calls.append(('message',chat_id,payload))
+        return self._message(chat_id)
     async def send_photo(self,chat_id,**payload):
         SendPhoto(chat_id=chat_id,**payload)  # Actual SDK schema, no Bot/network.
-        self.calls.append(('photo',chat_id,payload));return self._message(chat_id)
+        if self.record_calls:self.calls.append(('photo',chat_id,payload))
+        return self._message(chat_id)
     async def send_video(self,chat_id,**payload):
         SendVideo(chat_id=chat_id,**payload)  # Actual SDK schema, no Bot/network.
-        self.calls.append(('video',chat_id,payload));return self._message(chat_id)
+        if self.record_calls:self.calls.append(('video',chat_id,payload))
+        return self._message(chat_id)
     async def send_media_group(self,chat_id,**payload):
         SendMediaGroup(chat_id=chat_id,**payload)  # Actual SDK schema, no Bot/network.
-        self.calls.append(('album',chat_id,payload));return [self._message(chat_id) for _ in payload['media']]
+        if self.record_calls:self.calls.append(('album',chat_id,payload))
+        return [self._message(chat_id) for _ in payload['media']]
 
 
 async def _event(conn,campaign,chat,stage,status,fence,ids,error):
@@ -169,7 +173,7 @@ async def deliver_claim(queue,transport,row,chat):
 async def run_isolated(pool,cfg,queue_id):
     async with pool.acquire() as conn:
         if await delivery_plan(conn,queue_id) is None:raise ValueError('BROADCAST_NOT_FOUND')
-    queue=Broadcasts(pool,test_transport=True,cfg=cfg);transport=IsolatedBroadcastTransport()
+    queue=Broadcasts(pool,test_transport=True,cfg=cfg);transport=IsolatedBroadcastTransport(record_calls=False)
     for _ in range(50):
         claim=await queue.claim(uid(queue_id))
         if claim is None:break

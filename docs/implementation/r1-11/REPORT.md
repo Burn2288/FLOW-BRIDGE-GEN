@@ -2,7 +2,7 @@
 
 Owner order and separate permission: [OWNER_ORDER](OWNER_ORDER.md). Permanent [behavior contract](../../engineering/FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT.md).
 
-IN_PROGRESS. BASE_HEAD `5af49ec014833990b5614fe8ececd28013cc8ebf`, BASE_TREE `46de739ae063f430cb7d9112a36e5ea08ef49c0e`; baseline102/102 checks and90/90 workflow runs verified SUCCESS. R1-10 first-auditor PASS_FOR_R1_10_IMPLEMENTED_SCOPE recorded, achieved_level remains null.
+IMPLEMENTED_PENDING_FINAL_CI_AND_RUNTIME. BASE_HEAD `5af49ec014833990b5614fe8ececd28013cc8ebf`, BASE_TREE `46de739ae063f430cb7d9112a36e5ea08ef49c0e`; baseline102/102 checks and90/90 workflow runs verified SUCCESS. R1-10 first-auditor PASS_FOR_R1_10_IMPLEMENTED_SCOPE recorded, achieved_level remains null.
 
 | Criterion | Weight | Current work |
 | --- | --- | --- |
@@ -24,4 +24,8 @@ S3 core commit3cd9d169e875989f549666a034624cbbb5a31a58:12 passed/14.23s, Postgre
 
 Click landing uses only an already existing USER session for attributed capture; no bootstrap or ADMIN session sharing. Without verified proof, redirect is an unverified visit and excluded from total/unique human clicks and CTR. Target is saved server-side and restricted to canonical HTTPS app hosts; no caller URL/redirect parameter. Known isolated delivery and verified attributed counters are named explicitly; read/block statistics remain unavailable.
 
-Local new editor and landing browser fixtures passed. Existing R110 UI and inline-launch UX251 assertions passed. The landing fixture initially attempted sessionStorage on about:blank; fixture origin guard corrected, product flow unchanged. Existing OpenAPI route parity passed after adding typed broadcast operations. Only campaign draft POST/PUT has bounded128KiB JSON envelope; session and other existing12KiB budgets are preserved. Next: integrated real HTTP/PG and minimal regression, runtime/CI, final receipt.
+Local new editor and landing browser fixtures passed. Existing R110 UI and inline-launch UX251 assertions passed. The landing fixture initially attempted sessionStorage on about:blank; fixture origin guard corrected, product flow unchanged. Existing OpenAPI route parity passed after adding typed broadcast operations. Only campaign draft POST/PUT has bounded128KiB JSON envelope; session and other existing12KiB budgets are preserved. Integrated HTTP/PG and minimal regression completed as recorded below; runtime/CI and final receipt pending.
+
+Integration qualification on66c68251312a4a1077c2bcab469f7b072e89b3ac/TREE714ac832598a4d9cf51378a48efd61890936ea54:67 passed/1 failed/62.09s. GET redirect lost Location through the existing exception envelope; new handler now returns a redirect response. Fixture filename changed to existing allowed test.png; no file/URL policy relaxed. Minimal fixb555dd2b5ba58836276e998f759874755f292e72:3 R111 integration tests passed/7.00s; final real HTTP/PG browser54 assertions PASS. Two prior aiohttp warnings/no skips. Overlapping focused counts are not added into a fictitious68-pass run. Disposable schemas/roles/DB/container cleaned and fixture stopped.
+
+The runtime isolated factory discards in-memory raw transport call payload history (unit fixtures may retain it), preventing one batch from retaining repeated media bytes. Preview blob URLs are revoked on completion/error/logout. No additional persistence/queue/cache framework introduced.

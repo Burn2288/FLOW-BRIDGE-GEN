@@ -2077,7 +2077,7 @@
     "base_tree": "46de739ae063f430cb7d9112a36e5ea08ef49c0e",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "IN_PROGRESS",
+    "status": "IMPLEMENTED_PENDING_FINAL_CI_AND_RUNTIME",
     "active_streams": 0,
     "subagents": 0,
     "deepseek": "IDLE",
@@ -2085,8 +2085,8 @@
       {
         "task_id": "R1-11.01",
         "weight_percent": 20,
-        "implementation_status": "IMPLEMENTED_PENDING_TEST",
-        "verification_status": "PRODUCER_AND_SYNTHETIC_UI_PASS_INTEGRATION_PENDING",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_PENDING",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2095,8 +2095,8 @@
       {
         "task_id": "R1-11.02",
         "weight_percent": 20,
-        "implementation_status": "IMPLEMENTED_PENDING_TEST",
-        "verification_status": "PRODUCER_AND_SYNTHETIC_UI_PASS_INTEGRATION_PENDING",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_PENDING",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2105,8 +2105,8 @@
       {
         "task_id": "R1-11.03",
         "weight_percent": 20,
-        "implementation_status": "IMPLEMENTED_PENDING_TEST",
-        "verification_status": "PRODUCER_AND_SYNTHETIC_UI_PASS_INTEGRATION_PENDING",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_PENDING",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2115,8 +2115,8 @@
       {
         "task_id": "R1-11.04",
         "weight_percent": 20,
-        "implementation_status": "IMPLEMENTED_PENDING_TEST",
-        "verification_status": "PRODUCER_AND_SYNTHETIC_UI_PASS_INTEGRATION_PENDING",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_PENDING",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2125,8 +2125,8 @@
       {
         "task_id": "R1-11.05",
         "weight_percent": 20,
-        "implementation_status": "IMPLEMENTED_PENDING_TEST",
-        "verification_status": "PRODUCER_AND_SYNTHETIC_UI_PASS_INTEGRATION_PENDING",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_PENDING",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2139,6 +2139,6 @@
     ],
     "blockers": [],
     "delivery_policy": "ISOLATED_ONLY_NO_REAL_MESSAGES",
-    "engineering_progress_percent": 65
+    "engineering_progress_percent": 85
   }
 }
