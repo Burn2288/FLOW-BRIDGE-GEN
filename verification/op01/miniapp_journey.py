@@ -327,7 +327,7 @@ async def check_consent_journey(browser, telegram, base, client):
     launch_url = base + '/'
     session_url = base + '/api/v1/session'
     launch_data = signed(telegram.cfg.token, subject, query_id='sl03-consent')
-    docs = telegram.svc.get_consent_documents()
+    docs = await telegram.svc.consent_documents()
     stale = await client.post(session_url, headers={'Origin':base}, json={'initData': launch_data, 'terms_version': 'previous'})
     assert stale.status == 428 and await stale.json() == docs
     async with telegram.pool.acquire() as conn:
@@ -350,9 +350,14 @@ async def check_consent_journey(browser, telegram, base, client):
         await expect(page.locator('#consent details[open] pre')).to_have_text(docs['terms'].strip())
         await page.get_by_text('Обработка данных', exact=True).click()
         await expect(page.locator('#consent details[open] pre').last).to_have_text(docs['privacy'].strip())
+        await expect(page.get_by_role('button',name='Принять условия и продолжить')).to_be_disabled()
+        await page.locator('#consent-terms-read').check()
+        await expect(page.get_by_role('button',name='Принять условия и продолжить')).to_be_disabled()
+        await page.locator('#consent-privacy-read').check()
         async with page.expect_response(session_url) as accepted:
             await page.get_by_role('button', name='Принять условия и продолжить').click()
         assert (await accepted.value).status == 200
+        assert (await accepted.value).request.post_data_json['documents']==docs['documents']
         await expect(page.get_by_role('heading', name='Ваше пространство идей')).to_be_visible()
         await open_panel(page, 'profile')
         await expect(page.locator('#profile-status')).to_have_text('Telegram ID: 103 · Условия приняты')
