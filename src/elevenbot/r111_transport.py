@@ -10,6 +10,9 @@ from itertools import count
 from types import SimpleNamespace
 from uuid import uuid4
 
+from aiogram.types import BufferedInputFile,InputMediaPhoto,InputMediaVideo,InlineKeyboardMarkup,MessageEntity
+from aiogram.methods import SendMessage,SendPhoto,SendVideo,SendMediaGroup
+
 from aiogram.exceptions import (TelegramRetryAfter,TelegramBadRequest,TelegramForbiddenError,
     TelegramNotFound,TelegramUnauthorizedError)
 
@@ -26,12 +29,16 @@ class IsolatedBroadcastTransport:
     def __init__(self):self.calls=[]
     def _message(self,chat):return SimpleNamespace(message_id=next(_IDS),chat=SimpleNamespace(id=chat))
     async def send_message(self,chat_id,**payload):
+        SendMessage(chat_id=chat_id,**payload)  # Actual SDK schema, no Bot/network.
         self.calls.append(('message',chat_id,payload));return self._message(chat_id)
     async def send_photo(self,chat_id,**payload):
+        SendPhoto(chat_id=chat_id,**payload)  # Actual SDK schema, no Bot/network.
         self.calls.append(('photo',chat_id,payload));return self._message(chat_id)
     async def send_video(self,chat_id,**payload):
+        SendVideo(chat_id=chat_id,**payload)  # Actual SDK schema, no Bot/network.
         self.calls.append(('video',chat_id,payload));return self._message(chat_id)
     async def send_media_group(self,chat_id,**payload):
+        SendMediaGroup(chat_id=chat_id,**payload)  # Actual SDK schema, no Bot/network.
         self.calls.append(('album',chat_id,payload));return [self._message(chat_id) for _ in payload['media']]
 
 
@@ -120,15 +127,17 @@ async def deliver_claim(queue,transport,row,chat):
             await complete(status);return True
         ids=[]
         try:
-            payload={'caption':s['text'],'caption_entities':s['parse_entities']}
+            entities=[MessageEntity.model_validate(e) for e in s['parse_entities']]
+            payload={'caption':s['text'],'caption_entities':entities}
+            markup=InlineKeyboardMarkup(inline_keyboard=prepared['markup']) if prepared['markup'] else None
             if s['stage']=='album':
-                media=[{'type':m['type'],'data':f['data'],'filename':f['filename'],**(payload if i==0 else {})} for i,(m,f) in enumerate(zip(s['media'],prepared['files']))]
+                media=[(InputMediaPhoto if m['type']=='photo' else InputMediaVideo)(media=BufferedInputFile(f['data'],filename=f['filename']),**(payload if i==0 else {})) for i,(m,f) in enumerate(zip(s['media'],prepared['files']))]
                 response=await transport.send_media_group(chat_id=chat,media=media)
             elif s['media']:
                 response=await getattr(transport,'send_'+s['media'][0]['type'])(chat_id=chat,
-                    **{s['media'][0]['type']:prepared['files'][0]['data']},**payload,reply_markup=prepared['markup'])
+                    **{s['media'][0]['type']:BufferedInputFile(prepared['files'][0]['data'],filename=prepared['files'][0]['filename'])},**payload,reply_markup=markup)
             else:
-                response=await transport.send_message(chat_id=chat,text=s['text'],entities=s['parse_entities'],reply_markup=prepared['markup'])
+                response=await transport.send_message(chat_id=chat,text=s['text'],entities=entities,reply_markup=markup)
             messages=response if isinstance(response,list) else [response]
             ids=[m.message_id for m in messages if type(getattr(m,'message_id',None)) is int and m.message_id>0 and getattr(getattr(m,'chat',None),'id',None)==chat]
             if len(messages)!=(len(s['media']) if s['stage']=='album' else 1) or len(ids)!=len(messages) or len(set(ids))!=len(ids):

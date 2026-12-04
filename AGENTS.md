@@ -1,6 +1,11 @@
 # Работа над Flow-Bridge-Gen в Codex
 
-## Текущее разрешение — R1-10
+## Текущее разрешение — R1-11
+
+[Распоряжение R1-11](docs/implementation/r1-11/OWNER_ORDER.md) и отдельное «разрешаю» владельца разрешают пять частей broadcast-прототипа FUNCTIONAL_TEST от5af49ec/46de739. Versioned message editor, safe Telegram formatting, owned media/library refs и media groups, inline buttons, snapshot preview/explicit confirmation, staged album/companion без повторения принятого album, opaque clicks/counters/history/stop/retry. Переиспользовать R1-09/R1-10/R1-21, без второй очереди/сегментатора/CMS. Только изолированная доставка, без реальных сообщений/денег/paidgen. R1-10 first-auditor PASS_FOR_R1_10_IMPLEMENTED_SCOPE сохранён; R1-07.05/R1-09.05 и прежние функциональные blockers не закрывать автоматически. Только необходимые существующие S1–S5, без новых AI/субагентов/DeepSeek. Не читать owner untracked native-copied-proof-check.ps1. Main/frozen118/merge/R1-12/STD/HIGH запрещены. Перед build минимум4GiB и достаточность backup; не обходить guard/не удалять data/volumes/backups/current/необходимые rollback. Исторические разрешения очистки не постоянные. Итог через PR119 и stop до аудитора.
+
+
+## Предыдущее разрешение — R1-10
 
 [Распоряжение R1-10](docs/implementation/r1-10/OWNER_ORDER.md) и отдельное «Разрешаю начинай» разрешают пять частей Telegram-опросов FUNCTIONAL_TEST от 2c04838/9611139. Конструктор nonanonymous poll, immutable options, preview и изолированная доставка через существующие R1-09 сегментатор и очередь, verified Telegram answers/current projection, история/графики и ALL/ANY по реальным ответам. Реальная тестовая отправка только после отдельного allowlist; сейчас его нет. R1-21 PASS первого аудитора сохранён, полная R1-09 и зависимости R1-07.05/R1-09.05 не закрыты автоматически. Только необходимые существующие S1–S5; без новых AI/субагентов/DeepSeek. Не читать owner untracked native-copied-proof-check.ps1. Main/frozen118/merge/R1-11/STD/HIGH/реальные деньги/paidgen/массовые отправки запрещены. Перед build минимум 4 GiB и достаточность backup; не удалять data/volumes/backups/необходимые rollback. Предыдущее разрешение на два образа не является разрешением новых удалений. Итог через PR119, затем stop до аудитора.
 

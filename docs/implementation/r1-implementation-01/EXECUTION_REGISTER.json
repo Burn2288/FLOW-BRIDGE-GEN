@@ -2001,7 +2001,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2011,7 +2011,7 @@
         "weight_percent": 15,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2021,7 +2021,7 @@
         "weight_percent": 25,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2031,7 +2031,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2041,7 +2041,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2065,6 +2065,80 @@
       "Two independent functional audits and owner-authorized merge for achieved_level",
       "Separately approved allowlist plus current consent before any real test delivery",
       "Preserved R1-07.05/R1-09.05 and existing functional blocker registry not automatically closed"
-    ]
+    ],
+    "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
+    "audit_source": "../r1-11/OWNER_ORDER.md"
+  },
+  "r1_11": {
+    "task_id": "R1-11-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-11/OWNER_ORDER.md",
+    "report": "../r1-11/REPORT.md",
+    "base_head": "5af49ec014833990b5614fe8ececd28013cc8ebf",
+    "base_tree": "46de739ae063f430cb7d9112a36e5ea08ef49c0e",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "IN_PROGRESS",
+    "active_streams": 0,
+    "subagents": 0,
+    "deepseek": "IDLE",
+    "tasks": [
+      {
+        "task_id": "R1-11.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": "PRODUCER_AND_SYNTHETIC_UI_PASS_INTEGRATION_PENDING",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-11.02",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": "PRODUCER_AND_SYNTHETIC_UI_PASS_INTEGRATION_PENDING",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-11.03",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": "PRODUCER_AND_SYNTHETIC_UI_PASS_INTEGRATION_PENDING",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-11.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": "PRODUCER_AND_SYNTHETIC_UI_PASS_INTEGRATION_PENDING",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-11.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": "PRODUCER_AND_SYNTHETIC_UI_PASS_INTEGRATION_PENDING",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "preserved_dependencies": [
+      "R1-07.05",
+      "R1-09.05"
+    ],
+    "blockers": [],
+    "delivery_policy": "ISOLATED_ONLY_NO_REAL_MESSAGES",
+    "engineering_progress_percent": 65
   }
 }

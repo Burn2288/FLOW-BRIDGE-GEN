@@ -49,3 +49,11 @@ async def apply_runtime_acl(conn, runtime):
         await conn.execute('GRANT SELECT,INSERT ON '+','.join(f'{schema}.{name}' for name in (*poll_immutable,*poll_mutable))+f' TO {role}')
         await conn.execute(f'GRANT UPDATE(revision,version_id,queue_campaign_id) ON {schema}.r110_polls TO {role}')
         await conn.execute(f'GRANT UPDATE ON {schema}.poll_current_answers,{schema}.r110_isolated_poll_current_answers TO {role}')
+
+        broadcast_immutable=('r111_broadcast_versions','r111_broadcast_operations','r111_broadcast_previews',
+            'r111_stage_events','r111_button_tokens','r111_click_events')
+        broadcast_mutable=('r111_broadcasts','r111_delivery_stages')
+        await conn.execute('REVOKE ALL ON '+','.join(f'{schema}.{name}' for name in (*broadcast_immutable,*broadcast_mutable))+f' FROM {role}')
+        await conn.execute('GRANT SELECT,INSERT ON '+','.join(f'{schema}.{name}' for name in (*broadcast_immutable,*broadcast_mutable))+f' TO {role}')
+        await conn.execute(f'GRANT UPDATE(revision,version_id,queue_campaign_id) ON {schema}.r111_broadcasts TO {role}')
+        await conn.execute(f'GRANT UPDATE(status,dispatch_fence,attempts,message_ids,safe_error,changed_at) ON {schema}.r111_delivery_stages TO {role}')

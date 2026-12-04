@@ -85,6 +85,16 @@ function localRequest(url,request){
   await page.click('#poll-refresh');await page.getByRole('button',{name:/R110 isolated HTTP\/PG poll · done/}).click();
   check((await page.textContent('#poll-results')).includes('Ответивших: 0'),'R110 current recorded answers agree with empty isolated answer set');
   await page.screenshot({path:path.join(output,'synthetic-real-http-pg-r110-poll.png'),fullPage:true});
+  await page.click('[data-route=home]');await page.click('[data-route=communications]');await page.click('[data-route=broadcasts]');await page.waitForFunction(()=>document.querySelector('#broadcast-status').textContent.includes('Данные загружены'));
+  await page.click('#broadcast-new');await page.fill('#broadcast-title','R111 isolated HTTP/PG message');await page.fill('#broadcast-text','Hello — сообщение с альбомом');await page.locator('#broadcast-text').evaluate(e=>e.setSelectionRange(0,5));await page.click('[data-format=bold]');
+  await page.click('#broadcast-media-load');await page.waitForSelector('#broadcast-library button');await page.locator('#broadcast-library button').nth(0).click();await page.locator('#broadcast-library button').nth(1).click();await page.click('#broadcast-add-button');await page.fill('[data-button-field=label]','Открыть');await page.fill('[data-button-field=url]','https://flowgen.jcmir.ru/');
+  await page.click('#broadcast-preview-button');await page.waitForSelector('#broadcast-test-confirm');
+  check(await page.textContent('#broadcast-preview strong')==='Hello','R111 typed entities render formatted text');check(await page.locator('#broadcast-preview img').count()===2,'R111 owned PG media renders both album items');check((await page.textContent('#broadcast-preview')).includes('Уникальных получателей: 3'),'R111 same R109 audience snapshot');check(await page.getByRole('button',{name:'Выполнить изолированную доставку',exact:true}).isDisabled(),'R111 requires explicit confirmation');
+  await page.check('#broadcast-test-confirm');await page.getByRole('button',{name:'Выполнить изолированную доставку',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#broadcast-status').textContent.includes('доставка завершена'));
+  check((await page.textContent('#broadcast-results')).includes('изолированным транспортом: 3'),'R111 accepted isolated album/companion for three recipients');check((await page.textContent('#broadcast-results')).includes('Сообщение с кнопками: Принято транспортом · 3'),'R111 stage receipts persisted separately');check((await page.textContent('#broadcast-results')).includes('Принято Telegram: н/д'),'R111 never claims native acceptance');
+  await page.click('#broadcast-refresh');await page.getByRole('button',{name:/R111 isolated HTTP\/PG message · Очередь завершена|R111 isolated HTTP\/PG message · Завершена/}).click();
+  await page.screenshot({path:path.join(output,'synthetic-real-http-pg-r111-broadcast.png'),fullPage:true});
+
 
   await page.click('[data-route=home]');
 

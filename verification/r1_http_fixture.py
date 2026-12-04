@@ -31,6 +31,10 @@ async def main():
    await conn.execute("UPDATE identities SET telegram_private=true WHERE platform='telegram'")
    await bootstrap_authority(conn,100,[101],approval='synthetic browser approved roster')
    await import_pilots(conn,actor=actors[100],telegram_ids=[102],approval='synthetic browser approved testers')
+   from elevenbot.interaction import MOCK_IMAGE
+   for index in range(2):
+    await conn.execute("INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename) VALUES($1,$2,$3,'synthetic-image','Owned HTTP browser fixture',$4,'fixture.png')",uuid.uuid4(),-777100-index,actors[100],MOCK_IMAGE)
+
   runner=web.AppRunner(create_app(pool,replace(cfg,access_mode='private')));await runner.setup()
   await web.TCPSite(runner,'127.0.0.1',39119).start()
   print('READY synthetic HTTP/PG fixture on127.0.0.1:39119',flush=True)

@@ -407,6 +407,8 @@ class BroadcastWorker:
             return await self.queue.complete(id,chat,status,claim_token=fence,**fields)
         try:
             async with asyncio.timeout(SEND_TIMEOUT):
+                from .r111_transport import deliver_claim
+                if await deliver_claim(self.queue,self.bot,row,chat):return
                 from .r110_transport import send_claim
                 poll_message=await send_claim(self.queue,self.bot,row,chat)
                 markup = None

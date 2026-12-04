@@ -727,6 +727,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         mime = {'index.html': ('index.html', 'text/html'), 'admin.html': ('admin.html', 'text/html'),
                 'admin.js': ('admin.js', 'text/javascript'), 'shell.js': ('shell.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
                 'style.css': ('style.css', 'text/css'), 'legal-view.js': ('legal-view.js','text/javascript'),
+                'campaign-click.js': ('campaign-click.js','text/javascript'),
                 'darkflow-banner.png': ('assets/darkflow-banner.png', 'image/png')}
         if name not in mime:
             raise web.HTTPNotFound()
@@ -751,6 +752,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     register_communications(app,pool,cfg,account)
     from .r110_polls import register_polls
     register_polls(app,pool,cfg,account)
+    from .r111_campaigns import register_clicks
+    register_clicks(app,pool,cfg,account)
     from .r121_legal import register_legal
     register_legal(app,pool,cfg,account)
     app.router.add_get('/api/v1/admin/capabilities', admin_capabilities)

@@ -297,16 +297,27 @@ async def history(conn,actor,cursor=None,limit=20):
     async with conn.transaction():
         await admin(conn,actor);anchor=await row(conn,cursor) if cursor else None
         rows=await conn.fetch('SELECT id FROM r111_broadcasts WHERE $1::timestamptz IS NULL OR (created_at,id)<($1,$2) ORDER BY created_at DESC,id DESC LIMIT $3',anchor['created_at'] if anchor else None,anchor['id'] if anchor else None,limit+1)
-        return {'items':[await get(conn,r['id']) for r in rows[:limit]],'next_cursor':str(rows[limit-1]['id']) if len(rows)>limit else None,'as_of':(await conn.fetchval('SELECT transaction_timestamp()')).isoformat()}
+        items=[]
+        for r in rows[:limit]:
+            dto=await get(conn,r['id'])
+            if dto['queue_campaign_id']:
+                metrics=await results(conn,actor,r['id'])
+                dto.update(state=metrics['state'],counts=metrics['counts'],stage_counts=metrics['stage_counts'],delivered=metrics['delivered'])
+            items.append(dto)
+        return {'items':items,'next_cursor':str(rows[limit-1]['id']) if len(rows)>limit else None,'as_of':(await conn.fetchval('SELECT transaction_timestamp()')).isoformat()}
+
+
+async def stage_rows(conn,queue):
+    return await conn.fetch('''SELECT s.*,CASE WHEN s.status='sending' AND (d.status<>'sending' OR d.claim_token IS DISTINCT FROM s.dispatch_fence OR d.lease_until<=clock_timestamp()) THEN 'unknown'
+            WHEN s.status='pending' AND d.status IN ('stopped','opted_out','suppressed','error','unavailable') THEN 'stopped' ELSE s.status END AS effective_status
+            FROM r111_delivery_stages s JOIN telegram_broadcast_deliveries d ON d.broadcast_id=s.campaign_id AND d.chat_id=s.chat_id WHERE s.campaign_id=$1''',queue)
 
 
 async def results(conn,actor,id):
     async with conn.transaction():
         await admin(conn,actor);dto=await get(conn,id);queue=uid(dto['queue_campaign_id']) if dto['queue_campaign_id'] else None
         counts={r['status']:r['n'] for r in await conn.fetch('SELECT status,count(*) AS n FROM telegram_broadcast_deliveries WHERE broadcast_id=$1 GROUP BY status',queue)}
-        stages=await conn.fetch('''SELECT s.*,CASE WHEN s.status='sending' AND (d.status<>'sending' OR d.claim_token IS DISTINCT FROM s.dispatch_fence OR d.lease_until<=clock_timestamp()) THEN 'unknown'
-            WHEN s.status='pending' AND d.status IN ('stopped','opted_out','suppressed','error','unavailable') THEN 'stopped' ELSE s.status END AS effective_status
-            FROM r111_delivery_stages s JOIN telegram_broadcast_deliveries d ON d.broadcast_id=s.campaign_id AND d.chat_id=s.chat_id WHERE s.campaign_id=$1''',queue)
+        stages=await stage_rows(conn,queue)
         per_recipient={};stage_counts={}
         for s in stages:
             p=per_recipient.setdefault(s['chat_id'],{'all':True,'any':False});p['all'] &= s['effective_status']=='sent';p['any'] |= bool(s['message_ids'])
@@ -320,9 +331,15 @@ async def results(conn,actor,id):
             for b in line:
                 v=await conn.fetchrow('''SELECT count(*) AS total,count(DISTINCT t.user_id) AS unique FROM r111_button_tokens t JOIN r111_click_events e USING(token_hash)
                     WHERE t.campaign_id=$1 AND t.button_id=$2 AND e.attribution='verified_subject' ''',queue,uid(b['id']))
-                buttons.append({'button_id':b['id'],'total':str(v['total']),'unique':str(v['unique']),'ctr':str(round(v['unique']*100/delivered,2)) if delivered else None})
+                buttons.append({'button_id':b['id'],'label':b['label'],'total':str(v['total']),'unique':str(v['unique']),'ctr':str(round(v['unique']*100/delivered,2)) if delivered else None})
         errors=[{'stage':s['stage'],'status':s['effective_status'],'safe_error':s['safe_error'],'message_ids':s['message_ids']} for s in stages if s['effective_status'] in ('error','unknown','stopped')][:100]
-        return {'id':dto['id'],'state':'partial' if partial else dto['state'],'queue_state':dto['state'],'queue_campaign_id':dto['queue_campaign_id'],
+        summary={}
+        for s in stages:
+            key=(s['stage'],s['effective_status']);summary[key]=summary.get(key,0)+1
+        return {'revision':dto['revision'],'title':dto['title'],'recipient_count':str(len(per_recipient)),
+            'stages':[{'stage':stage,'status':status,'count':str(count)} for (stage,status),count in sorted(summary.items())],
+            'definitions':'Подтверждённые события с проверенной привязкой к получателю. Обычные GET-посещения учтены отдельно и не считаются человеческими кликами. CTR — уникальные получатели / получатели с принятыми обязательными этапами. Прочтение и блокировки недоступны.',
+            'id':dto['id'],'state':'partial' if partial else dto['state'],'queue_state':dto['state'],'queue_campaign_id':dto['queue_campaign_id'],
             'snapshot_users':str(len(per_recipient)),'delivered':str(delivered),'test_transport_accepted':str(delivered),'platform_accepted':None,
             'partial_recipients':str(partial),'counts':{k:str(v) for k,v in counts.items()},'stage_counts':{k:str(v) for k,v in stage_counts.items()},
             'stage_errors':errors,'stage_errors_truncated':sum(s['effective_status'] in ('error','unknown','stopped') for s in stages)>100,
