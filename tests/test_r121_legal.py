@@ -25,6 +25,7 @@ async def env(synthetic_package,monkeypatch):
     dsn=require_disposable_dsn(os.environ);schema='test_'+uuid4().hex
     control=await asyncpg.connect(dsn);pool=None
     try:
+        await control.execute("DO $$ BEGIN IF to_regrole('elevenbot_app') IS NULL THEN CREATE ROLE elevenbot_app NOLOGIN; END IF; END $$")
         await control.execute(f'CREATE SCHEMA {schema}')
         pool=await asyncpg.create_pool(dsn,min_size=1,max_size=5,server_settings={'search_path':schema})
         with monkeypatch.context() as patch:
