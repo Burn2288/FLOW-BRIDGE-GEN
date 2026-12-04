@@ -1,5 +1,12 @@
 # Работа над Flow-Bridge-Gen в Codex
 
+## Обязательный контракт уровней V1.0 — действует для всех новых заданий
+
+Исполнять [FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT](docs/engineering/FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT.md): сначала рабочий продукт FUNCTIONAL_TEST, затем только по разрешению STANDARD, затем HIGH_PRODUCTION. Использовать существующие реализации и минимально достаточные функциональные проверки, не создавать будущие frameworks/чрезмерные матрицы/повторные волны. Критические гарантии доступа/финансов/целостности/секретов и принятые критерии сохранять; два независимых аудита и разрешённый merge нужны для achieved_level. Эти правила включать в каждое новое задание существующим S1–S5. Субагенты/новые AI-сессии запрещены; DeepSeek IDLE. Перед разрешёнными build/deploy проверить свободное место для backup и сборки.
+
+Текущее разрешение: [R1-06-FUNCTIONAL-IMPLEMENTATION](docs/implementation/r1-06/OWNER_ORDER.md), все пять R1-06.01–.05. Общая библиотека image/video/audio/music из существующих records/media store,≤5 newest-first с ID tie-breaker,32 графемы prompt, точная historical price/funding/unknown, owned карточка/скачивание/новый draft повтора без запуска/оплаты. R1-16/17 parity целиком не переносить. Предыдущий checkpoint6755d91 сохраняется; LX07/EC03/06/независимая обычная пара остаются открытыми и не блокируют разрешённую независимую R1-06. Main/frozen118/merge/следующая задача/STD/HIGH/реальные платежи/платные генерации запрещены. Публикация через существующийPR119 и stop до аудитора.
+
+
 ## R1-FUNCTIONAL-FINAL-QUALIFICATION-02 — текущий минимальный остаток
 
 - [Распоряжение](docs/implementation/r1-implementation-01/sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_02.md): предыдущий implemented scope принят. Только штатный logout/relogin USER/ADMIN на доступных A/X/Desktop и индивидуальная квалификация существующих25 задач/12LX. Не извлекать/передавать дополнительные proofs/tokens/credentials. Android/iOS NOT_RUN; дополнительные аккаунты/устройства не запрашивать.
