@@ -1,4 +1,9 @@
 -- Extend the existing queue; no second sender or runtime activation.
+-- Migration 030 removed 029's opt-out; restore it for current dispatch checks.
+ALTER TABLE identities ADD COLUMN IF NOT EXISTS broadcast_opt_out boolean NOT NULL DEFAULT false;
+ALTER TABLE telegram_broadcasts DROP CONSTRAINT telegram_broadcasts_state_check;
+ALTER TABLE telegram_broadcasts ADD CONSTRAINT telegram_broadcasts_state_check
+ CHECK(state IN ('draft','cancelled','running','done','stopped','r109_queued'));
 ALTER TABLE telegram_broadcasts
  ADD COLUMN r109_test_only boolean NOT NULL DEFAULT false;
 ALTER TABLE telegram_broadcast_deliveries

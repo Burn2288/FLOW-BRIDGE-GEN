@@ -27,8 +27,9 @@ async def campaign(env, *, test=True):
     queue=Broadcasts(pool,test_transport=test)
     await queue.observe_private(101)
     id=uuid4()
-    await pool.execute("""INSERT INTO telegram_broadcasts(id,owner_chat,state,awaiting_post,body,r109_test_only)
-        VALUES($1,100,'running',false,'synthetic text only',$2)""",id,test)
+    await pool.execute("""INSERT INTO telegram_broadcasts(id,owner_chat,state,awaiting_post,body,r109_test_only,expected_count)
+        VALUES($1,$3,$4,false,'synthetic text only',$2,1)""",id,test,
+        0 if test else 100,'r109_queued' if test else 'running')
     await pool.execute('INSERT INTO telegram_broadcast_deliveries(broadcast_id,chat_id) VALUES($1,101)',id)
     return queue,id,user
 
@@ -92,6 +93,13 @@ async def test_delivery_opt_out_and_current_admission_before_send(env):
     assert bot.calls==[] and await queue.counts(id)=={'opted_out':1}
     queue,id,_=await campaign(env)
     claim=await queue.claim()
+    await pool.execute("UPDATE identities SET broadcast_opt_out=true WHERE platform='telegram' AND external_id=101")
+    await worker(queue,bot).deliver(claim)
+    assert bot.calls==[] and await queue.counts(id)=={'opted_out':1}
+    assert await pool.fetchval('SELECT safe_error FROM telegram_broadcast_deliveries WHERE broadcast_id=$1',id)=='BROADCAST_OPT_OUT'
+    await pool.execute("UPDATE identities SET broadcast_opt_out=false WHERE platform='telegram' AND external_id=101")
+    queue,id,_=await campaign(env)
+    claim=await queue.claim()
     async with pool.acquire() as conn:
         await set_policy(conn,actor=owner,mode='private',expected_revision=0,
                          operation_id=uuid4(),reason='synthetic private policy')
@@ -126,10 +134,22 @@ async def test_stop_prevents_dispatch_and_expired_sending_is_unknown_without_rep
     pool,*_=env
     queue,id,_=await campaign(env)
     claim=await queue.claim()
-    await queue.stop(100,id)
+    # Root's ADMIN stop endpoint owns this update; owner0 is never a Telegram actor.
+    async with pool.acquire() as conn, conn.transaction():
+        await conn.execute("SELECT id FROM telegram_broadcasts WHERE id=$1 FOR UPDATE",id)
+        await conn.execute("UPDATE telegram_broadcasts SET state='stopped' WHERE id=$1",id)
+        await conn.execute("UPDATE telegram_broadcast_deliveries SET status='stopped' WHERE broadcast_id=$1 AND status IN ('pending','claimed')",id)
     bot=FakeBot()
     await worker(queue,bot).deliver(claim)
     assert bot.calls==[] and await queue.counts(id)=={'stopped':1}
+    queue,id,_=await campaign(env)
+    claim=await queue.claim()
+    assert await queue.dispatch(id,101,claim[0]['_claim_token'])
+    await pool.execute("UPDATE telegram_broadcasts SET state='stopped' WHERE id=$1",id)
+    # RetryAfter arriving after ADMIN stop cannot resurrect a test campaign.
+    assert await queue.complete(id,101,'pending',retry_after=1,claim_token=claim[0]['_claim_token'])
+    assert await queue.counts(id)=={'stopped':1}
+    assert await queue.claim() is None
     queue,id,_=await campaign(env)
     claim=await queue.claim()
     assert await queue.dispatch(id,101,claim[0]['_claim_token'])
@@ -143,3 +163,20 @@ async def test_stop_prevents_dispatch_and_expired_sending_is_unknown_without_rep
     await worker(queue,bot).deliver(await queue.claim())
     assert len(bot.calls)==1 and await queue.counts(id)=={'unknown':1}
     assert await queue.claim() is None
+
+
+async def test_root_campaign_shape_is_invisible_to_rollback_worker_and_fake_finishes(env):
+    pool,*_=env
+    queue,id,_=await campaign(env)
+    row=await pool.fetchrow('SELECT owner_chat,state,r109_test_only,expected_count FROM telegram_broadcasts WHERE id=$1',id)
+    assert tuple(row)==(0,'r109_queued',True,1)
+    # Old worker at rollback e321 selects only running, with no flag awareness.
+    assert await pool.fetchval("SELECT count(*) FROM telegram_broadcasts WHERE state='running'")==0
+    assert await Broadcasts(pool).claim() is None
+    bot=FakeBot()
+    claim=await queue.claim()
+    assert claim[0]['state']=='r109_queued'
+    await worker(queue,bot).deliver(claim)
+    assert bot.calls==[(101,'synthetic text only')]
+    assert await queue.counts(id)=={'sent':1}
+    assert await pool.fetchval('SELECT state FROM telegram_broadcasts WHERE id=$1',id)=='done'
