@@ -313,8 +313,10 @@ async def test_upgrade_preserves_pre067_receipts_and_replay_fails_closed(tmp_pat
             patch.setattr(db,'__file__',str(tmp_path/'src/elevenbot/db.py'))
             await migrate(pool)
         service=Service(pool,uninitialized_config())
-        a=await service.identity(100);await service.accept(a)
-        b=await service.identity(101);await service.accept(b)
+        # Genuine pre072 schema: seed only the historical version evidence.
+        a=await service.identity(100)
+        b=await service.identity(101)
+        await pool.execute("UPDATE identities SET terms_version='1',accepted_at=now() WHERE user_id=ANY($1::uuid[])",[a,b])
         async with pool.acquire() as conn:
             await bootstrap_authority(conn,100,[101],approval='synthetic upgrade roster')
             await import_pilots(conn,actor=a,telegram_ids=[],approval='synthetic upgrade pilots')
@@ -340,6 +342,8 @@ async def test_upgrade_preserves_pre067_receipts_and_replay_fails_closed(tmp_pat
             assert not await conn.fetchval('SELECT has_function_privilege($1,$2,\'EXECUTE\')',role,f'{schema}.r1_mutate_pilot(uuid,bigint,boolean,bigint,uuid,text)')
             assert await conn.fetchval('SELECT has_function_privilege($1,$2,\'EXECUTE\')',role,f'{schema}.r1_mutate_pilot_member(uuid,bigint,boolean,bigint,uuid,text)')
             assert not await conn.fetchval('SELECT has_table_privilege($1,$2,\'SELECT\')',role,f'{schema}.r1_pilot_member_receipts')
+        # Fresh explicit acceptance after upgrade; migration did not fabricate it.
+        await service.accept(a,(await service.consent_documents())['documents'])
         cfg=uninitialized_config()
         async with TestClient(TestServer(create_app(pool,cfg))) as client:
             h=await login(client,cfg,100)
