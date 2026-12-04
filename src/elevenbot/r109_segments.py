@@ -1,7 +1,7 @@
 """Finite ALL/ANY segments over existing sources; no SQL from a client.
 
-Current versioned test consent is the available authority. Published legal-hash
-consent (R1-21.05) remains open; these snapshots never authorize real delivery.
+Published PostgreSQL legal versions and exact pair consent are shared with
+both clients. These isolated snapshots never authorize real delivery.
 """
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -9,11 +9,12 @@ import json
 import re
 from uuid import UUID, uuid4
 
-from .consent import CURRENT_VERSION
+from .r121_legal import bundle as legal_bundle
 from .r108_finance import _FACTS
 
 MAX_AUDIENCE = 5000
-CONSENT_BASIS = 'existing_terms_version:' + CURRENT_VERSION
+async def consent_basis(conn):
+    return 'published_legal_pair:' + (await legal_bundle(conn))['version']
 
 
 class SegmentConflict(Exception):
@@ -136,16 +137,22 @@ async def clause_members(conn,c,rows,now):
 
 
 async def evaluate(conn,cfg,predicate):
+    async with conn.transaction():
+        return await _evaluate(conn,cfg,predicate)
+
+
+async def _evaluate(conn,cfg,predicate):
+    basis=await consent_basis(conn)
     validate(predicate)
     now=await conn.fetchval('SELECT transaction_timestamp()')
     rows=await conn.fetch('''SELECT DISTINCT ON(u.id) u.id AS user_id,u.blocked,u.created_at,i.external_id AS telegram_id,
       i.telegram_private,i.broadcast_opt_out,
-      EXISTS(SELECT 1 FROM identities c WHERE c.user_id=u.id AND c.terms_version=$2 AND c.accepted_at IS NOT NULL) AS consent_current,
+      r121_consent_current(u.id) AS consent_current,
       coalesce((SELECT mode FROM r1_pilot_state WHERE id=1),$1)='public' OR
        EXISTS(SELECT 1 FROM r1_pilot_state ps,r1_pilot_members m WHERE ps.id=1 AND m.telegram_id=i.external_id AND m.active) OR
        EXISTS(SELECT 1 FROM r1_authority_state a,r1_admin_members m WHERE a.id=1 AND m.telegram_id=i.external_id AND m.active) AS admitted
       FROM users u JOIN identities i ON i.user_id=u.id AND i.platform='telegram'
-      ORDER BY u.id,admitted DESC,i.broadcast_opt_out,i.telegram_private DESC,i.external_id LIMIT 5001''',cfg.access_mode,CURRENT_VERSION)
+      ORDER BY u.id,admitted DESC,i.broadcast_opt_out,i.telegram_private DESC,i.external_id LIMIT 5001''',cfg.access_mode)
     if len(rows)>MAX_AUDIENCE:raise SourceUnavailable('AUDIENCE_TOO_LARGE')
     exclusions={k:0 for k in ('no_consent','no_admission','unreachable','opted_out','not_matching')}
     eligible={}
@@ -160,7 +167,7 @@ async def evaluate(conn,cfg,predicate):
     exclusions['not_matching']=len(eligible)-len(selected)
     members=[(u,eligible[u]['telegram_id']) for u in sorted(selected,key=str)]
     fp=digest({'predicate':predicate,'members':[(str(u),str(t)) for u,t in members],
-      'exclusions':exclusions,'consent_basis':CONSENT_BASIS})
+      'exclusions':exclusions,'consent_basis':basis})
     return members,exclusions,fp,now
 
 
@@ -195,11 +202,11 @@ async def preview(conn,cfg,actor,segment_id,rev):
     row=await conn.fetchrow('SELECT v.predicate FROM audience_segment_versions v JOIN audience_segments s ON s.id=v.segment_id AND s.revision=v.revision WHERE v.segment_id=$1 AND v.revision=$2 AND NOT s.archived',segment_id,rev)
     if row is None:raise SegmentConflict('SEGMENT_REVISION_NOT_FOUND')
     predicate=json.loads(row['predicate'])
-    members,excluded,fp,now=await evaluate(conn,cfg,predicate);id=uuid4()
+    members,excluded,fp,now=await evaluate(conn,cfg,predicate);id=uuid4();basis=await consent_basis(conn)
     saved=await conn.fetchrow('''INSERT INTO audience_previews(id,segment_id,revision,actor_id,fingerprint,unique_count,exclusions,consent_basis)
-      VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8) RETURNING expires_at''',id,segment_id,rev,actor,fp,len(members),canonical(excluded),CONSENT_BASIS)
+      VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8) RETURNING expires_at''',id,segment_id,rev,actor,fp,len(members),canonical(excluded),basis)
     await conn.executemany('INSERT INTO audience_preview_members VALUES($1,$2,$3)',[(id,u,t) for u,t in members])
     return {'preview_id':str(id),'segment_id':str(segment_id),'revision':str(rev),'fingerprint':fp,
       'unique_count':str(len(members)),'exclusions':[{'reason':k,'count':str(v)} for k,v in excluded.items()],
       'as_of':now.isoformat(),'expires_at':saved['expires_at'].isoformat(),'predicate':predicate,
-      'consent_basis':CONSENT_BASIS,'legal_dependency_status':'OPEN_R1_21_05','delivery_mode':'isolated_only'}
+      'consent_basis':basis,'legal_dependency_status':'IMPLEMENTED_PENDING_AUDIT_R1_21_05','delivery_mode':'isolated_only'}

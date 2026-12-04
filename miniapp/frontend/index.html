@@ -6,7 +6,7 @@
   <title>FLOW BRIDGE — Студия</title>
   <link rel="stylesheet" href="/assets/style.css">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="/assets/app.js" defer></script>
+  <script src="/assets/legal-view.js" defer></script><script src="/assets/app.js" defer></script>
   <script src="/assets/shell.js" defer></script>
 </head>
 <body>
@@ -28,7 +28,9 @@
   <section id="consent" aria-labelledby="consent-title" hidden>
     <h1 id="consent-title">Условия доступа</h1>
     <div id="consent-documents"></div>
-    <button id="accept-consent" type="button">Принять условия и продолжить</button>
+    <label><input id="consent-terms-read" type="checkbox"> Я ознакомился с пользовательским соглашением</label>
+    <label><input id="consent-privacy-read" type="checkbox"> Я ознакомился с политикой обработки данных</label>
+    <button id="accept-consent" type="button" disabled>Принять условия и продолжить</button>
   </section>
   <section id="catalogue" hidden aria-labelledby="catalogue-title">
     <h1 id="catalogue-title">Каталог</h1>

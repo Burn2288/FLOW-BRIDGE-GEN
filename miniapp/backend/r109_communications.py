@@ -9,7 +9,7 @@ from aiohttp import web
 from .session_security import bearer
 
 from elevenbot.admin_authority import current_capabilities
-from elevenbot.consent import CURRENT_VERSION
+from elevenbot.r121_legal import bundle as legal_bundle
 from elevenbot.r109_segments import SegmentConflict, SourceUnavailable, save_segment, preview, revision
 from elevenbot import r109_campaigns
 
@@ -56,9 +56,9 @@ def register_communications(app,pool,cfg,account):
         polls=bool(await conn.fetchval("SELECT to_regclass('campaign_polls') IS NOT NULL AND to_regclass('poll_current_answers') IS NOT NULL"))
         coverage=await conn.fetchval('SELECT started_at FROM r108_activity_coverage WHERE id=1')
         return {'poll_source_available':polls,'activity_coverage_start':coverage.isoformat() if coverage else None,
-          'consent_version':CURRENT_VERSION,
-          'legal_dependency_status':'OPEN_R1_21_05','delivery_mode':'isolated_only',
-          'notice':'Проверка опубликованной редакции соглашения ещё недоступна. Реальная отправка отключена.'}
+          'consent_version':(await legal_bundle(conn))['version'],
+          'legal_dependency_status':'IMPLEMENTED_PENDING_AUDIT_R1_21_05','delivery_mode':'isolated_only',
+          'notice':'Согласие проверяется по точной опубликованной паре документов в PostgreSQL. Реальная отправка отключена.'}
 
     async def segments(request,conn,actor):
         cursor,limit=page(request)

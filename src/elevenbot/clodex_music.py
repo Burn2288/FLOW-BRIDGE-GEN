@@ -188,8 +188,7 @@ class MusicPilot:
             amount = await conn.fetchval("""
                 SELECT (q.price->>'total')::bigint FROM task_price_quotes q
                 JOIN identities i ON i.user_id=q.user_id AND i.platform='telegram'
-                WHERE q.id=$1 AND q.user_id=$2 AND i.external_id=$3 AND i.terms_version='1'
-                  AND i.accepted_at IS NOT NULL AND q.state='pending' AND q.expires_at>now()
+                WHERE q.id=$1 AND q.user_id=$2 AND i.external_id=$3 AND r121_consent_current(i.user_id) AND q.state='pending' AND q.expires_at>now()
                   AND q.provider=$6 AND q.model_id=$4 AND q.operation=$5
                 """, quote_id,user,chat,self.model,OPERATION,self.provider)
             if not amount or amount < 0:

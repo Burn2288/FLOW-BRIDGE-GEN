@@ -333,7 +333,7 @@ async def test_upgrade_preserves_pre067_receipts_and_replay_fails_closed(tmp_pat
             assert await conn.fetch('SELECT * FROM http_admin_role_events ORDER BY revision')==history
             current_hashes=await conn.fetch('SELECT * FROM schema_migrations ORDER BY version')
             assert [r for r in current_hashes if int(r['version'][:3])<=66]==hashes
-            assert {r['version'] for r in current_hashes}-{r['version'] for r in hashes}=={'067_r1_authority_member_receipts.sql','068_r106_retained_work_metadata.sql','069_meaningful_activity.sql','070_r109_communication_queue.sql','071_r109_segments.sql'}
+            assert {r['version'] for r in current_hashes}-{r['version'] for r in hashes}=={'067_r1_authority_member_receipts.sql','068_r106_retained_work_metadata.sql','069_meaningful_activity.sql','070_r109_communication_queue.sql','071_r109_segments.sql','072_r121_legal.sql','073_r121_compatibility.sql'}
             assert not await conn.fetchval('SELECT has_function_privilege($1,$2,\'EXECUTE\')',role,f'{schema}.r1_mutate_authority(uuid,bigint,boolean,bigint,uuid,text)')
             assert await conn.fetchval('SELECT has_function_privilege($1,$2,\'EXECUTE\')',role,f'{schema}.r1_mutate_authority_member(uuid,bigint,boolean,bigint,uuid,text)')
             assert not await conn.fetchval('SELECT has_table_privilege($1,$2,\'SELECT\')',role,f'{schema}.r1_authority_member_receipts')

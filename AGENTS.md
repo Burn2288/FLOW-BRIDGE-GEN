@@ -1,6 +1,11 @@
 # Работа над Flow-Bridge-Gen в Codex
 
-## Текущее разрешение — R1-09
+## Текущее разрешение — R1-21
+
+[Распоряжение R1-21](docs/implementation/r1-21/OWNER_ORDER.md) и отдельное «Даю разрешение» владельца разрешают пять legal/consent критериев FUNCTIONAL_TEST от82e0cbb/4d972bc. PostgreSQL published authority из неизменённых package MD, safe draft/preview/diff, явный publish/rollback новой версией, exact hash consent обоих клиентов, история/export/upgrade и узкая интеграция R1-09. Не публиковать изменённые реальные юридические тексты; тесты на synthetic docs. R1-09 независимый scope получил PASS первого аудитора; poll sources остаются R1-10, полного принятия R1-09 не объявлять. Только необходимые существующие S1–S5, без новыхAI/субагентов/DeepSeek. Не читать owner untracked native-copied-proof-check.ps1. Main/frozen118/merge/R1-10/STD/HIGH/реальные деньги/paidgen/broadcast запрещены. Перед build минимум4GiB и достаточность backup, не удалять data/volumes/backups/необходимые rollback. Итог через PR119, затем stop до аудитора.
+
+
+## Предыдущее разрешение — R1-09
 
 [Распоряжение R1-09](docs/implementation/r1-09/OWNER_ORDER.md) разрешает независимые пять частей коммуникаций FUNCTIONAL_TEST от83a1696/bf9223f. Сохранять R1-06/R1-08 PASS первого аудитора и достигнутый уровень null. R1-03.05/R1-04.05/R1-21.05 не закрыты автоматически; existing consent version не объявлять published legal hash. Сегменты ALL/ANY, уникальный preview/snapshot, существующая durable очередь, fencing/RetryAfter/stop/unknown, честные счётчики и минимальный ADMIN UI. Только синтетическая/изолированная доставка, никакой реальной аудитории, полного R1-10/11/21, массовой рассылки, денег/paidgen. Root интегратор; только нужные существующие S1–S5, без новыхAI/субагентов/DeepSeek. Не читать/редактировать owner untracked native-copied-proof-check.ps1. Main/frozen118/merge/R1-10/STD/HIGH запрещены. Перед build минимум4GiB с backup, не удалять продуктовые volumes/data/backups/необходимые rollback. Итог через PR119, затем stop.
 

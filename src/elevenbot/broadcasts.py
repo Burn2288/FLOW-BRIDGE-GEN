@@ -15,7 +15,6 @@ from aiogram.exceptions import (
     TelegramUnauthorizedError,
 )
 from aiogram.types import MessageEntity
-from .consent import CURRENT_VERSION
 
 from .core import Rejected
 
@@ -24,11 +23,10 @@ ROUTES = {'brlist', 'brnew', 'brview', 'brreplace', 'braudience', 'brself', 'bra
           'brconfirm', 'brcancel', 'brstop'}
 RECIPIENTS = """
     SELECT i.external_id FROM identities i
-    WHERE i.platform='telegram' AND i.telegram_private AND i.terms_version=$3
-      AND i.accepted_at IS NOT NULL
+    WHERE i.platform='telegram' AND i.telegram_private AND r121_consent_current(i.user_id)
       AND ($1='all' OR i.external_id=$2)
 """
-# CURRENT_VERSION is the existing versioned fallback, not an R1-21 legal hash.
+# Current exact published pair consent is mandatory for every recipient.
 STALE = 'Кнопка рассылки устарела. Откройте «📣 Рассылки».'
 TITLE = 'Системные уведомления'
 ALL_USERS = 'Всем пользователям бота'
@@ -147,10 +145,10 @@ class Broadcasts:
             await self.require_actor(conn,chat)
             row = await conn.fetchrow(f"""
                 UPDATE telegram_broadcasts SET audience=$1,revision=revision+1,
-                    expected_count=(SELECT count(*) FROM ({RECIPIENTS.replace('$3', '$5')}) recipients)
+                    expected_count=(SELECT count(*) FROM ({RECIPIENTS}) recipients)
                 WHERE id=$3 AND owner_chat=$2 AND revision=$4 AND state='draft' AND NOT awaiting_post
                 RETURNING *
-                """, audience, chat, id, revision, CURRENT_VERSION)
+                """, audience, chat, id, revision)
             if not row:
                 raise Rejected(STALE)
             return row
@@ -167,7 +165,7 @@ class Broadcasts:
                 return row
             if row['awaiting_post'] or not row['audience'] or not row['expected_count']:
                 raise Rejected('Сначала выберите получателей.')
-            recipients = await conn.fetch(RECIPIENTS, row['audience'], chat, CURRENT_VERSION)
+            recipients = await conn.fetch(RECIPIENTS, row['audience'], chat)
             if len(recipients) != row['expected_count']:
                 return await conn.fetchrow("""
                     UPDATE telegram_broadcasts SET expected_count=$2,revision=revision+1

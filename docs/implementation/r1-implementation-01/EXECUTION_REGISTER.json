@@ -1890,6 +1890,69 @@
       "new_tables": 8,
       "ci_authority": "latest exact-head R1-09 receipt in PR119",
       "native": "NOT_RUN_NOT_REQUIRED_BY_R1_09_ORDER"
-    }
+    },
+    "audit_1": "PASS_FOR_R1_09_INDEPENDENT_FUNCTIONAL_SCOPE",
+    "audit_1_authority": "Owner/Chief Auditor R1-21 order"
+  },
+  "r1_21": {
+    "task_id": "R1-21-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-21/OWNER_ORDER.md",
+    "report": "../r1-21/REPORT.md",
+    "base_head": "82e0cbbf632c19160d41bcadad8f3b8ef3de5358",
+    "base_tree": "4d972bc8f41f775d9ff9e47a1cfda8fcdf787d4a",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "IMPLEMENTING_FINAL_QUALIFICATION_PENDING",
+    "active_streams": 0,
+    "subagents": 0,
+    "tasks": [
+      {
+        "task_id": "R1-21.01",
+        "implementation_status": "IMPLEMENTED_CANDIDATE",
+        "verification_status": "PENDING_COMBINED_QUALIFICATION",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-21.02",
+        "implementation_status": "IMPLEMENTED_CANDIDATE",
+        "verification_status": "PENDING_COMBINED_QUALIFICATION",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-21.03",
+        "implementation_status": "IMPLEMENTED_CANDIDATE",
+        "verification_status": "PENDING_COMBINED_QUALIFICATION",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-21.04",
+        "implementation_status": "IMPLEMENTED_CANDIDATE",
+        "verification_status": "PENDING_COMBINED_QUALIFICATION",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-21.05",
+        "implementation_status": "IMPLEMENTED_CANDIDATE",
+        "verification_status": "PENDING_COMBINED_QUALIFICATION",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "r1_09_legal_dependency": "IMPLEMENTED_CANDIDATE_PENDING_QUALIFICATION_AND_AUDIT",
+    "poll_sources": "FUTURE_R1_10_UNAVAILABLE_NOT_FABRICATED"
   }
 }

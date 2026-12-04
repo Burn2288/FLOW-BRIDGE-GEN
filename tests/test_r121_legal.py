@@ -15,6 +15,31 @@ from elevenbot.db import migrate
 from scripts.disposable_test_db import require_disposable_dsn
 
 
+@pytest_asyncio.fixture
+async def env(synthetic_package,monkeypatch):
+    """Test the separate schema/import phases without an explicit user accept."""
+    from unittest.mock import AsyncMock
+    from elevenbot.core import Service
+    from elevenbot.config import Config
+    from elevenbot.admin_authority import bootstrap_authority
+    dsn=require_disposable_dsn(os.environ);schema='test_'+uuid4().hex
+    control=await asyncpg.connect(dsn);pool=None
+    try:
+        await control.execute(f'CREATE SCHEMA {schema}')
+        pool=await asyncpg.create_pool(dsn,min_size=1,max_size=5,server_settings={'search_path':schema})
+        with monkeypatch.context() as patch:
+            patch.setattr(legal,'bootstrap',AsyncMock())
+            await migrate(pool)
+        cfg=Config(access_mode='public');svc=Service(pool,cfg);owner=await svc.identity(100)
+        await pool.execute("UPDATE identities SET terms_version='1',accepted_at=now() WHERE user_id=$1",owner)
+        async with pool.acquire() as conn:
+            await bootstrap_authority(conn,100,[],approval='synthetic legal fixture owner')
+        yield pool,cfg,svc,owner
+    finally:
+        if pool:await pool.close()
+        await control.execute(f'DROP SCHEMA IF EXISTS {schema} CASCADE');await control.close()
+
+
 @pytest.fixture
 def synthetic_package(tmp_path, monkeypatch):
     root = tmp_path/'synthetic_package'
@@ -263,7 +288,7 @@ async def test_additive_upgrade_preserves_unknown_legacy_evidence_and_missing_sc
             for path in sorted(Path('migrations').glob('*.sql')):
                 if path.name>='072':
                     break
-                sql = path.read_text()
+                sql = path.read_text(encoding='utf-8')
                 await conn.execute(sql)
                 await conn.execute('INSERT INTO schema_migrations VALUES($1,$2)',path.name,hashlib.sha256(sql.encode()).hexdigest())
             user = uuid4()
@@ -276,6 +301,9 @@ async def test_additive_upgrade_preserves_unknown_legacy_evidence_and_missing_sc
             assert await conn.fetch('SELECT * FROM identities')==before
             assert not await legal.is_current(conn,user)
             assert await conn.fetchval('SELECT count(*) FROM legal_consents')==0
+            legacy=await conn.fetchrow('SELECT terms_version,accepted_at,evidence_kind FROM legacy_legal_consents WHERE user_id=$1',user)
+            assert legacy['terms_version']==before[0]['terms_version'] and legacy['accepted_at']==before[0]['accepted_at']
+            assert legacy['evidence_kind']=='legacy_version_hash_unknown'
             initial = await legal.bundle(conn)
         await migrate(pool)
         async with pool.acquire() as conn:

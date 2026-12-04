@@ -90,31 +90,53 @@ class Service:
             raise ConsentRequired('Сначала примите условия через /start.')
 
     def get_consent_documents(self):
+        # Package bootstrap/demo compatibility only; runtime clients use DB below.
         from .consent import documents
         return documents()
+
+    async def consent_documents(self, connection=None):
+        from .r121_legal import bundle
+        if connection is not None:
+            return await bundle(connection)
+        async with self.pool.acquire() as conn:
+            return await bundle(conn)
 
     async def has_current_consent(self,c,u):
         from .consent import is_current
         return await is_current(c,u)
 
-    async def accept(self,u,presented_version=None,*,connection=None):
-        from . import consent
-        # Existing Telegram callback has no version; never carry that fallback to a new version.
-        if presented_version is None and consent.CURRENT_VERSION == consent.LEGACY_VERSION:
-            presented_version = consent.LEGACY_VERSION
-        if presented_version != consent.CURRENT_VERSION:
-            raise ConsentRequired('Условия изменились. Откройте их заново.')
+    async def accept(self,u,presented_version=None,*,connection=None,channel='bot'):
         if connection is None:
             async with self.pool.acquire() as c,c.transaction():
-                await self._store_consent(c,u,presented_version)
+                await self._store_consent(c,u,presented_version,channel)
             return
         if not connection.is_in_transaction():
             raise RuntimeError('Consent must be saved in a transaction')
-        await self._store_consent(connection,u,presented_version)
+        await self._store_consent(connection,u,presented_version,channel)
 
-    async def _store_consent(self,connection,u,presented_version):
+    async def _store_consent(self,connection,u,presented_version,channel):
+        from . import r121_legal as legal
         await self.authorize(connection,u,False)
-        await connection.execute("UPDATE identities SET terms_version=$2,accepted_at=now() WHERE user_id=$1",u,presented_version)
+        shown = await legal.bundle(connection)
+        # Legacy internal callers may accept only the unmodified bootstrap pair.
+        # New clients carry exact versions/hashes or the exact pair fingerprint.
+        if not isinstance(presented_version,list):
+            package = await connection.fetchval("SELECT bool_and(v.source_kind='package_import') FROM legal_document_heads h JOIN legal_document_versions v ON v.id=h.published_id")
+            if presented_version != shown['version'] and not (package and presented_version in (None,'1')):
+                raise ConsentRequired('Условия изменились. Откройте их заново.')
+            presented_version = shown['documents']
+        try:
+            await legal.accept(connection,u,presented_version,channel,uuid.uuid4())
+        except legal.LegalError as error:
+            raise ConsentRequired('Условия изменились. Откройте их заново.') from error
+        await self.project_consent(connection,u)
+
+    async def project_consent(self,connection,u):
+        from .r121_legal import bundle,is_current
+        if not await is_current(connection,u):return
+        shown=await bundle(connection)
+        package=await connection.fetchval("SELECT bool_and(v.source_kind='package_import') FROM legal_document_heads h JOIN legal_document_versions v ON v.id=h.published_id")
+        await connection.execute('UPDATE identities SET terms_version=$2,accepted_at=(SELECT recorded_at FROM legal_consent_events WHERE user_id=$1 ORDER BY id DESC LIMIT 1) WHERE user_id=$1',u,'1' if package else shown['version'])
         if self.cfg.balance_wallet_mode=='demo':
             await self.movement(connection,u,'demo',f'demo:{u}','demo_grant',10000,0)
 

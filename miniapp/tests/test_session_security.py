@@ -148,6 +148,7 @@ async def test_real_session_routes_scope_replay_logout_revoke_and_failure(monkey
 
     service = SimpleNamespace(authorize=AsyncMock(), has_current_consent=AsyncMock(return_value=True),
         identity=AsyncMock(side_effect=identify), accept=AsyncMock(),
+        consent_documents=AsyncMock(return_value={'version':'1','terms':'synthetic','privacy':'synthetic'}),
         get_consent_documents=lambda: {'version': '1', 'terms': 'synthetic', 'privacy': 'synthetic'})
     monkeypatch.setattr(routes, 'Service', lambda *args: service)
     monkeypatch.setattr(admission, 'is_admitted', admitted, raising=False)
@@ -230,7 +231,7 @@ async def test_real_session_routes_scope_replay_logout_revoke_and_failure(monkey
             json={'initData': fresh, 'terms_version': '1'})
         assert response.status == 200 and state['known']
         service.identity.assert_awaited_once()
-        service.accept.assert_awaited_once_with(user, '1', connection=service.identity.await_args.kwargs['connection'])
+        service.accept.assert_awaited_once_with(user, '1', connection=service.identity.await_args.kwargs['connection'],channel='user_app')
         assert (await client.post('/api/v1/session', headers=headers(),
             json={'initData': fresh, 'terms_version': '1'})).status == 401
         assert service.identity.await_count == 1

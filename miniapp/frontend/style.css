@@ -110,3 +110,5 @@ nav{padding-left:max(16px,var(--safe-left));padding-right:max(16px,var(--safe-ri
 #admin-communications input:not([type=checkbox]){width:100%;max-width:100%;box-sizing:border-box}
 #comm-segments,#comm-campaigns{display:grid;gap:10px}#comm-preview,#comm-detail{margin:20px 0}
 #comm-status,#comm-preview p,#comm-detail p{overflow-wrap:anywhere}#admin-communications input[type=checkbox]{width:auto}
+
+.legal-copy,.legal-copy pre,#legal-diff,#legal-export-content {overflow-wrap:anywhere;white-space:pre-wrap;max-width:100%;} #legal-markdown {width:100%;box-sizing:border-box;font:inherit;min-height:18rem;} #admin-consent label {display:block;margin:1rem 0;} #legal-history article {border-top:1px solid var(--border,#344767);padding:1rem 0;}

@@ -12,6 +12,7 @@ let communicationsSequence = 0;
 let communicationSources;
 let communicationPreview;
 let communicationSaveOperation;
+let legalSequence=0,legalCurrent,legalPreview,legalSource,adminConsent;
 let adminLaunch;
 let adminSignedOut = false;
 let logoutPending = false;
@@ -56,8 +57,15 @@ const cursorHistory = [];
 const resource = () => rosterKind === 'administrators' ? 'admins' : 'testers';
 const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
-const parents = {communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
+const parents = {legal:'home',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
+  legalSequence++;legalCurrent=legalPreview=legalSource=adminConsent=undefined;
+  for(const id of ['legal-current','legal-history','legal-preview-content','admin-consent-docs'])element(id)?.replaceChildren();
+  for(const id of ['legal-markdown','legal-reason'])if(element(id))element(id).value='';
+  for(const id of ['legal-diff','legal-export-content'])if(element(id))element(id).textContent='';
+  if(element('admin-consent'))element('admin-consent').hidden=true;
+  if(element('legal-review'))element('legal-review').hidden=true;
+  if(element('legal-preview'))element('legal-preview').disabled=true;
   sessionRevision++;
   statisticsSequence++;
   communicationsSequence++; communicationPreview=undefined; communicationSaveOperation=undefined; communicationSources=undefined;
@@ -112,6 +120,11 @@ async function adminRequest(path, options = {}) {
       throw Object.assign(Error(sessionStatus.textContent), {status:response.status});
     } else throw Error('Сервер вернул неподдерживаемый ответ.');
   }
+  if(response.status===428||(response.status===409&&['LEGAL_VERSION_STALE','LEGAL_VERSION_CHANGED'].includes(body?.error?.code))){
+    let docs=body?.data??body;
+    if(!docs?.documents){const res=await fetch('/api/v1/legal');if(!res.ok)throw Error('Актуальные документы недоступны.');const value=await res.json();docs=value.data??value;}
+    offerAdminConsent(docs);throw Object.assign(Error('Подтвердите актуальное согласие.'),{status:428,documents:docs});
+  }
   const accessDenied = response.status === 401 || (response.status === 403 && !['PROTECTED_OWNER','REPORT_BANNED'].includes(body?.error?.code));
   if (accessDenied) sessionFailure('Доступ недоступен или отозван. Войдите заново через Telegram.');
   if (!response.ok) {
@@ -121,13 +134,15 @@ async function adminRequest(path, options = {}) {
   return body?.data ?? body;
 }
 function navigateAdmin(target) {
-  if (!['home','access','administrators','pilots','statistics','communications'].includes(target)) return;
+  if(adminConsent)return;
+  if (!['home','access','administrators','pilots','statistics','communications','legal'].includes(target)) return;
   if (dialog.open || mutationPending) return;
   lookupSequence++; selectedProfile = undefined;
   element('profile-result').replaceChildren(); element('profile-status').textContent = '';
   route = target;
   readSequence++;
-  for (const id of ['home','access','roster','statistics','communications']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
+  for (const id of ['home','access','roster','statistics','communications','legal']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
+  if(element('admin-consent')&&!adminConsent)element('admin-consent').hidden=true;
   element('admin-back').hidden = target === 'home';
   if (target === 'home') adminTelegram?.BackButton?.hide(); else adminTelegram?.BackButton?.show();
   document.querySelector('[data-route=home]').setAttribute('aria-current',target === 'home' ? 'page' : 'false');
@@ -146,6 +161,7 @@ function navigateAdmin(target) {
   }
   if (target === 'statistics') void loadStatistics();
   if (target === 'communications') void loadCommunications();
+  if (target === 'legal') void loadLegal();
   const heading = document.querySelector('main > section:not([hidden]) h1');
   heading?.focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -369,7 +385,7 @@ element('confirm-submit').onclick = async () => {
     dialog.removeAttribute('aria-busy');
   }
 };
-async function startAdmin() {
+async function startAdmin(documents) {
   if (adminSignedOut || logoutPending) return;
   adminTelegram?.ready();
   element('admin-session-retry').hidden = true;
@@ -389,7 +405,7 @@ async function startAdmin() {
   if (saved?.launch === launch) adminToken = saved.token;
   try {
     if (!adminToken) {
-      const data = await adminRequest('/api/v1/session',{method:'POST',headers:{'X-Contract-Version':'r1'},body:JSON.stringify({launch_proof:adminTelegram.initData,requested_scope:'admin',origin:location.origin})});
+      const data = await adminRequest('/api/v1/session',{method:'POST',headers:{'X-Contract-Version':'r1'},body:JSON.stringify({launch_proof:adminTelegram.initData,requested_scope:'admin',origin:location.origin,...(documents ? {documents:documents.documents.map(({kind,version_id,hash})=>({kind,version_id,hash}))}: {})})});
       if (data.scope !== 'admin' || !data.token) { sessionFailure('Административная сессия не подтверждена.'); throw Error(sessionStatus.textContent); }
       adminToken = data.token;
       sessionStorage.setItem(sessionKey,JSON.stringify({launch,token:adminToken}));
@@ -398,6 +414,7 @@ async function startAdmin() {
     if (identity.scope !== 'admin') { sessionFailure('Неверная область сессии. Войдите заново.'); throw Error(sessionStatus.textContent); }
     if (!adminToken) throw Error('Войдите заново через Telegram.');
     adminActor = identity;
+    adminConsent=undefined;element('admin-consent').hidden=true;
     element('profile-find').disabled = false;
     element('comm-preview-button').disabled=false; element('comm-refresh').disabled=false;
     sessionStatus.textContent = 'Подключено · административная сессия';
@@ -534,3 +551,71 @@ element('comm-form')?.addEventListener('submit',async event=>{
 if(element('comm-refresh'))element('comm-refresh').onclick=()=>void loadCommunications();
 
 element('comm-form')?.addEventListener('input',()=>{communicationsSequence++;communicationPreview=undefined;communicationSaveOperation=undefined;element('comm-preview').replaceChildren();});
+
+
+function legalNode(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
+function showLegalDocument(container,doc){
+ container.replaceChildren(legalNode('p',(doc.kind==='terms'?'Пользовательское соглашение':'Политика обработки данных')+' · версия '+(doc.version_revision??doc.revision??doc.version_id)+' · SHA-256 '+doc.hash));
+ container.append(legalNode('p','Опубликовано: '+(doc.published_at??doc.created_at??'н/д')+' · Автор: '+(doc.actor_id??doc.created_by??'импорт исходного документа')));
+ const content=document.createElement('div');content.className='legal-copy';
+ if(window.renderLegal)window.renderLegal(content,doc);else content.textContent=doc.markdown;
+ container.append(content);
+}
+function offerAdminConsent(docs){
+ adminConsent=docs;legalSequence++;legalPreview=undefined;element('legal-review').hidden=true;element('legal-preview').disabled=true;
+ element('admin-consent-docs').replaceChildren();
+ for(const field of ['terms','privacy']){const detail=document.createElement('details');detail.append(legalNode('summary',field==='terms'?'Пользовательское соглашение':'Политика обработки данных'));const doc=docs.documents?.find(d=>d.kind===field);const view=document.createElement('div');showLegalDocument(view,{...doc,kind:field,markdown:docs[field]});detail.append(view);element('admin-consent-docs').append(detail);}
+ element('admin-terms-read').checked=element('admin-privacy-read').checked=false;element('admin-accept-consent').disabled=true;
+ for(const id of ['home','access','roster','statistics','communications','legal'])element('admin-'+id).hidden=true;
+ element('admin-consent').hidden=false;sessionStatus.textContent='Необходимо актуальное согласие с обоими опубликованными документами.';
+}
+for(const id of ['admin-terms-read','admin-privacy-read'])element(id).onchange=()=>{element('admin-accept-consent').disabled=!element('admin-terms-read').checked||!element('admin-privacy-read').checked;};
+element('admin-accept-consent').onclick=async()=>{
+ if(!adminConsent||element('admin-accept-consent').disabled)return;
+ const docs=adminConsent;element('admin-accept-consent').disabled=true;
+ try{
+  if(adminToken)await adminRequest('/api/v1/consents',{method:'POST',body:JSON.stringify({documents:docs.documents.map(({kind,version_id,hash})=>({kind,version_id,hash}))})});
+  await startAdmin(docs);if(adminToken&&!adminConsent)navigateAdmin(route);
+ }catch(error){sessionStatus.textContent=error.message;}finally{element('admin-accept-consent').disabled=!element('admin-terms-read').checked||!element('admin-privacy-read').checked;}
+};
+let legalCursor;
+async function loadLegal(append=false){
+ if(!adminToken)return;
+ const seq=++legalSequence,kind=element('legal-kind').value;element('legal-status').textContent='Загрузка документов…';element('legal-preview').disabled=true;
+ if(!append){legalCurrent=legalPreview=legalSource=undefined;legalCursor=undefined;element('legal-review').hidden=true;element('legal-history').replaceChildren();element('legal-current').replaceChildren();element('legal-markdown').value='';element('legal-reason').value='';element('legal-export-content').textContent='';}
+ try{
+  const doc=await adminRequest('/api/v1/legal/'+kind);
+  const history=await adminRequest('/api/v1/admin/legal/'+kind+'/versions?limit=20'+(append&&legalCursor?'&cursor='+encodeURIComponent(legalCursor):''));
+  if(seq!==legalSequence||!adminToken)return;
+  legalCurrent=doc;showLegalDocument(element('legal-current'),doc);if(!append)element('legal-markdown').value=doc.markdown;
+  for(const old of history.items){const item=document.createElement('article');item.append(legalNode('p','Версия '+(old.version_revision??old.revision)+' · '+old.state+' · SHA-256 '+old.hash+' · '+(old.published_at??old.created_at??'')+' · '+(old.reason??'')));const details=document.createElement('details');details.append(legalNode('summary','Просмотреть текст'));const pre=document.createElement('pre');pre.textContent=old.markdown;details.append(pre);item.append(details);if(old.effective_at!=null||old.state==='published'){const rollback=legalNode('button','Подготовить откат версией '+(old.version_revision??old.revision));rollback.onclick=()=>void reviewLegal(old.id);item.append(rollback);}element('legal-history').append(item);}
+  legalCursor=history.next_cursor;element('legal-more').hidden=!legalCursor;element('legal-status').textContent='Опубликованная версия загружена. Черновик не меняет согласие.';element('legal-preview').disabled=false;
+ }catch(error){if(seq===legalSequence)element('legal-status').textContent=error.message;}
+}
+function invalidateLegalPreview(){legalPreview=legalSource=undefined;element('legal-review').hidden=true;element('legal-publish').disabled=true;}
+element('legal-markdown').oninput=invalidateLegalPreview;element('legal-reason').oninput=invalidateLegalPreview;
+element('legal-form').onsubmit=event=>{event.preventDefault();void reviewLegal();};
+async function reviewLegal(source){
+ if(!legalCurrent||!adminToken||mutationPending)return;
+ const seq=legalSequence,kind=element('legal-kind').value,expected=legalCurrent.revision;
+ const reason=element('legal-reason').value.trim();if(!reason){element('legal-status').textContent='Укажите описание изменения, в том числе для отката.';element('legal-reason').focus();return;}
+ if(new TextEncoder().encode(element('legal-markdown').value).length>102400){element('legal-status').textContent='Документ превышает 100 KiB UTF-8.';return;}
+ mutationPending=true;element('legal-preview').disabled=true;invalidateLegalPreview();
+ try{
+  const draft=source?{id:source}:await adminRequest('/api/v1/admin/legal/'+kind+'/draft',{method:'POST',body:JSON.stringify({markdown:element('legal-markdown').value,expected_revision:expected,reason})});
+  if(!source)legalCurrent={...legalCurrent,revision:draft.revision};
+  const result=await adminRequest('/api/v1/admin/legal/'+kind+'/preview',{method:'POST',body:JSON.stringify({draft_version:draft.id,expected_revision:legalCurrent.revision})});
+  if(seq!==legalSequence||!adminToken)return;
+  legalPreview=result.preview;legalSource=source;showLegalDocument(element('legal-preview-content'),result.document);element('legal-diff').textContent=typeof result.diff==='string'?result.diff:'Было:\n'+result.diff.before+'\n\nСтанет:\n'+result.diff.after;element('legal-approve').checked=false;element('legal-publish').disabled=true;element('legal-review').hidden=false;element('legal-publish').textContent=source?'Опубликовать откат новой версией':'Опубликовать новую версию';element('legal-status').textContent='Проверьте текст, изменения и необходимость нового согласия.';
+ }catch(error){element('legal-status').textContent=error.message;}finally{mutationPending=false;element('legal-preview').disabled=!adminToken;}
+}
+element('legal-approve').onchange=()=>{element('legal-publish').disabled=!legalPreview||!element('legal-approve').checked;};
+element('legal-publish').onclick=async()=>{
+ if(!legalPreview||!legalCurrent||!element('legal-approve').checked||mutationPending)return;
+ const kind=element('legal-kind').value,action=legalSource?'rollback':'publish';const body={expected_revision:legalPreview.revision??legalCurrent.revision,preview_id:legalPreview.id,fingerprint:legalPreview.fingerprint,reason:element('legal-reason').value.trim(),...(legalSource?{source_version:legalSource}:{})};
+ mutationPending=true;element('legal-publish').disabled=true;
+ try{await adminRequest('/api/v1/admin/legal/'+kind+'/'+action,{method:'POST',body:JSON.stringify(body)});invalidateLegalPreview();element('legal-status').textContent='Новая версия опубликована. Требуется актуальное согласие.';await loadLegal();}catch(error){invalidateLegalPreview();element('legal-status').textContent=error.message+' Публикацию автоматически не повторяем: обновите историю.';}finally{mutationPending=false;}
+};
+element('legal-kind').onchange=()=>void loadLegal();element('legal-reload').onclick=()=>void loadLegal();element('legal-more').onclick=()=>void loadLegal(true);
+element('legal-cancel').onclick=()=>{invalidateLegalPreview();element('legal-markdown').value=legalCurrent?.markdown??'';element('legal-reason').value='';element('legal-status').textContent='Изменения отменены. Опубликованная версия сохранена.';};
+element('legal-export').onclick=async()=>{try{const data=await adminRequest('/api/v1/legal/export');if(!adminToken)return;element('legal-export-content').textContent=JSON.stringify(data,null,2);element('legal-export-content').hidden=false;element('legal-status').textContent='Воспроизводимый экспорт документов и собственных согласий.';}catch(error){element('legal-status').textContent=error.message;}};

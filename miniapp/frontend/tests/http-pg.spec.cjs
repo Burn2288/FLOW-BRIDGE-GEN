@@ -133,6 +133,24 @@ function localRequest(url,request){
   await page.locator('#confirm-submit').click();await page.getByText('Данные изменились или запись защищена.',{exact:false}).waitFor();check(await page.locator('#confirm-submit').isDisabled(),'stale CAS blocks repeat');
   await page.screenshot({path:path.join(output,'synthetic-real-http-pg-stale-error.png'),fullPage:true});
   check(pageErrors.length===0,'no page errors');check(traffic.some(x=>x.status===409),'real HTTP409 recorded');
+  // R1-21 publication only in this guarded disposable fixture, never VDS legal text.
+  await page.keyboard.press('Escape');await page.locator('[data-route=home]').click();await page.locator('[data-route=legal]').click();
+  await page.getByText('Опубликованная версия загружена.',{exact:false}).waitFor();
+  const original=await page.locator('#legal-markdown').inputValue();
+  await page.locator('#legal-markdown').fill(original+'\n\nSynthetic HTTP/PG browser legal edition.\n');
+  await page.locator('#legal-reason').fill('Disposable synthetic legal publication');await page.locator('#legal-preview').click();
+  await page.locator('#legal-review:not([hidden])').waitFor();
+  check(await page.locator('#legal-publish').isDisabled(),'R121 publication requires explicit confirmation');
+  check((await page.locator('#legal-diff').textContent()).includes('Synthetic HTTP/PG browser legal edition.'),'R121 saved preview shows exact change');
+  await page.locator('#legal-approve').check();await page.locator('#legal-publish').click();
+  await page.locator('#admin-consent:not([hidden])').waitFor();
+  check(await page.locator('#admin-accept-consent').isDisabled(),'R121 changed authority requires both document acknowledgements');
+  await page.locator('#admin-terms-read').check();await page.locator('#admin-privacy-read').check();await page.locator('#admin-accept-consent').click();
+  await page.getByText('Опубликованная версия загружена.',{exact:false}).waitFor();
+  check((await page.locator('#legal-current').textContent()).includes('Synthetic HTTP/PG browser legal edition.'),'R121 publish persisted, exact new consent restores ADMIN');
+  await page.locator('#legal-export').click();await page.locator('#legal-export-content:not([hidden])').waitFor();
+  check((await page.locator('#legal-export-content').textContent()).includes('legal_consent_events'),'R121 export contains persisted consent history');
+  await page.screenshot({path:path.join(output,'synthetic-real-http-pg-r121-publication-consent.png'),fullPage:true});
   fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({status:'PASS',assertions:checks,traffic,evidence:'SYNTHETIC_IDENTITIES_REAL_LOOPBACK_HTTP_DISPOSABLE_PG_NATIVE_NOT_RUN'},null,2));
   console.log(JSON.stringify({status:'PASS',assertions:checks,output,evidence:'SYNTHETIC_IDENTITIES_REAL_LOOPBACK_HTTP_DISPOSABLE_PG_NATIVE_NOT_RUN'}));
   await context.close();

@@ -88,8 +88,16 @@ async function request(path, options = {}) {
     }
     throw error;
   }
-  if (response.status === 428 && path === '/api/v1/session') {
-    throw Object.assign(Error('Прочитайте документы и подтвердите согласие.'), {documents: await response.json()});
+  if (response.status === 428 || (response.status===409 && ['/api/v1/session','/api/v1/consents'].includes(path))) {
+    let documents;
+    if (path === '/api/v1/session' && response.status===428) documents = await response.json();
+    else {
+      const currentDocuments = await fetch('/api/v1/legal');
+      if (!currentDocuments.ok) throw Error('Актуальные документы недоступны. Повторите позже.');
+      const data = await currentDocuments.json(); documents = data.data ?? data;
+    }
+    offerConsent(documents);
+    throw Object.assign(Error('Прочитайте документы и подтвердите согласие.'), {documents});
   }
   if (!response.ok) throw Object.assign(Error('Не удалось получить данные.'), { status: response.status });
   // A denial from another concurrent request also invalidates bodies already
@@ -422,6 +430,19 @@ const consentAccept = document.querySelector('#accept-consent');
 const navigation = document.querySelector('nav');
 let presentedTerms;
 
+function offerConsent(docs) {
+  presentedTerms = docs;
+  selectPanel('consent'); navigation.hidden = true; consentPanel.hidden = false;
+  showDocuments(document.querySelector('#consent-documents'),docs);
+  document.querySelector('#consent-terms-read').checked = false;
+  document.querySelector('#consent-privacy-read').checked = false;
+  consentAccept.disabled = true;
+  status.textContent = 'Прочитайте оба документа и подтвердите актуальное согласие.';
+}
+for (const id of ['consent-terms-read','consent-privacy-read']) document.querySelector('#'+id).onchange = () => {
+  consentAccept.disabled = !document.querySelector('#consent-terms-read').checked || !document.querySelector('#consent-privacy-read').checked;
+};
+
 function showDocuments(container, docs) {
   const version = document.createElement('p');
   version.textContent = 'Версия документов ' + docs.version + (docs.test_only ? ' · Тестовые документы' : '');
@@ -429,9 +450,11 @@ function showDocuments(container, docs) {
   for (const [field, label] of [['terms', 'Условия использования'], ['privacy', 'Обработка данных']]) {
     const details = document.createElement('details');
     const title = document.createElement('summary');
-    const text = document.createElement('pre');
+    const text = document.createElement('div'); text.className='legal-copy';
     title.textContent = label;
-    text.textContent = docs[field];
+    const meta = docs.documents?.find(d => d.kind === field);
+    if (window.renderLegal) window.renderLegal(text,{...meta,markdown:docs[field]}); else text.textContent = docs[field];
+    if (meta) { const hash = document.createElement('p'); hash.textContent = 'Версия '+meta.version_id+' · SHA-256 '+meta.hash; details.append(hash); }
     details.append(title, text);
     container.append(details);
   }
@@ -481,7 +504,7 @@ async function start(termsVersion) {
     try {
       const session = await request('/api/v1/session', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({initData: telegram.initData, requested_scope: 'user', origin: location.origin, terms_version: termsVersion ?? null}),
+        body: JSON.stringify({initData: telegram.initData, requested_scope: 'user', origin: location.origin, terms_version: termsVersion?.version ?? termsVersion ?? null, ...(termsVersion?.documents ? {documents:termsVersion.documents.map(({kind,version_id,hash})=>({kind,version_id,hash}))} : {})}),
       });
       const identity = await session.json();
       if (accessFailure) throw accessFailure;
@@ -493,7 +516,7 @@ async function start(termsVersion) {
       status.textContent = error.message;
       consentPanel.hidden = false;
       showDocuments(document.querySelector('#consent-documents'), error.documents);
-      presentedTerms = error.documents.version;
+      offerConsent(error.documents);
       return;
     }
     sessionStorage.setItem('miniapp.user.session', JSON.stringify({ launch, token }));
@@ -1726,14 +1749,15 @@ document.querySelector('#next').onclick = () => showWorks(page + 1).catch(showEr
 const retryStartup = document.querySelector('#retry-startup');
 retryStartup.onclick = () => location.reload();
 consentAccept.onclick = async () => {
-  if (!presentedTerms || consentAccept.disabled) return;
+  if (!presentedTerms || consentAccept.disabled || !document.querySelector('#consent-terms-read').checked || !document.querySelector('#consent-privacy-read').checked) return;
   consentAccept.disabled = true;
   try {
+    if (token) await request('/api/v1/consents',{method:'POST',headers:{'Content-Type':'application/json','X-Request-ID':crypto.randomUUID()},body:JSON.stringify({documents:presentedTerms.documents.map(({kind,version_id,hash})=>({kind,version_id,hash}))})});
     await start(presentedTerms);
   } catch (error) {
     showError(error);
   } finally {
-    consentAccept.disabled = false;
+    consentAccept.disabled = !document.querySelector('#consent-terms-read').checked || !document.querySelector('#consent-privacy-read').checked;
   }
 };
 start().catch(error => {

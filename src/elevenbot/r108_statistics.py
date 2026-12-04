@@ -7,7 +7,6 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from .consent import CURRENT_VERSION
 from .r108_finance import read_statistics_finance
 
 UTC = timezone.utc
@@ -90,9 +89,8 @@ async def read_statistics(conn, query):
     beginning = await conn.fetchval('SELECT coalesce(min(created_at),$1) FROM users', coverage)
     period, start, end, zone = window(query, now, min(beginning, coverage))
     current = await conn.fetchrow('''SELECT count(*) AS audience,
-      count(*) FILTER(WHERE EXISTS(SELECT 1 FROM identities i WHERE i.user_id=u.id
-         AND i.terms_version=$1 AND i.accepted_at IS NOT NULL)) AS consent
-      FROM users u WHERE EXISTS(SELECT 1 FROM identities i WHERE i.user_id=u.id)''', CURRENT_VERSION)
+      count(*) FILTER(WHERE r121_consent_current(u.id)) AS consent
+      FROM users u WHERE EXISTS(SELECT 1 FROM identities i WHERE i.user_id=u.id)''')
     new = await conn.fetchval('SELECT count(*) FROM users WHERE created_at >= $1 AND created_at < $2', start, end)
     old_start = start-(end-start)
     prev_new = None if period=='all' else await conn.fetchval('SELECT count(*) FROM users WHERE created_at >= $1 AND created_at < $2', old_start, start)

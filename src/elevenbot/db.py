@@ -18,3 +18,6 @@ async def migrate(pool):
             if not old:
                 await c.execute(sql)
                 await c.execute('INSERT INTO schema_migrations VALUES($1,$2)',f.name,digest)
+        if any(f.name == '072_r121_legal.sql' for f in files):
+            from .r121_legal import bootstrap
+            await bootstrap(c)

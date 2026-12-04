@@ -17,7 +17,7 @@ from aiohttp import web
 
 from elevenbot.model_capabilities import FLUX_MODEL, flux_card, veo_card
 from elevenbot.providers import catalog
-from elevenbot.core import Rejected, Service
+from elevenbot.core import Rejected, ConsentRequired, Service
 from elevenbot.library import LibraryItem
 from elevenbot.job_timeline import get_timeline
 
@@ -94,7 +94,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     service = Service(pool, cfg)
     from elevenbot.telegram import TelegramApp, STORE_SECTIONS, anymodel_available
     view = view if view is not None else TelegramApp(pool, cfg, None)
-    app = web.Application(client_max_size=12 * 1024, middlewares=[headers])
+    app = web.Application(client_max_size=128 * 1024, middlewares=[headers])
     # Research-only named-app transition: no routes unless explicit confirmed,
     # expiring private/unpaid configuration is supplied. Never authenticates.
     from .launch_transition import register_launch_transition
@@ -125,13 +125,11 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     app.middlewares.extend([r1_errors,origin_guard])
 
     async def login(request):
-        from elevenbot.consent import CURRENT_VERSION
-
         try:
             body = await request.json(loads=session_json)
             r1 = request.headers.get('X-Contract-Version') == 'r1'
             proof_key = 'launch_proof' if r1 else 'initData'
-            allowed = {proof_key, 'terms_version', 'requested_scope', 'origin'}
+            allowed = {proof_key, 'terms_version', 'documents', 'requested_scope', 'origin'}
             if not isinstance(body, dict) or set(body) - allowed:
                 raise ValueError('Invalid session fields')
             scope = request['session_scope']
@@ -151,7 +149,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             # No shared admission lock may precede a new-identity writer lock:
             # two concurrent signed first logins would otherwise upgrade-deadlock.
             known=await conn.fetchval("SELECT user_id FROM identities WHERE platform='telegram' AND external_id=$1",external)
-            if known is None and body.get('terms_version') == CURRENT_VERSION:
+            if known is None and (body.get('documents') is not None or body.get('terms_version') is not None):
                 await conn.execute('SELECT r1_lock_identity()')
             if not await is_admitted(conn, cfg, external):
                 raise web.HTTPForbidden(text='Доступ к закрытому пилоту ограничен.')
@@ -162,8 +160,11 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             # Consent can be presented without creating a phantom account or
             # consuming its signed launch proof. The same proof is then exchanged
             # atomically with identity creation and versioned consent acceptance.
-            if needs_consent and body.get('terms_version') != CURRENT_VERSION:
-                return web.json_response(service.get_consent_documents(), status=428)
+            if needs_consent:
+                shown = await service.consent_documents(conn)
+                offered = body.get('documents',body.get('terms_version'))
+                if offered is None or (not isinstance(offered,list) and offered not in (shown['version'],'1')):
+                    return web.json_response(shown, status=428)
             try:
                 if user is None:
                     user = await service.identity(external, connection=conn)
@@ -185,9 +186,10 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                 raise web.HTTPUnauthorized(text='Откройте приложение заново из Telegram.')
             if needs_consent:
                 try:
-                    await service.accept(user, body['terms_version'], connection=conn)
+                    await service.accept(user, offered, connection=conn, channel='user_app')
                 except Rejected:
-                    raise web.HTTPForbidden() from None
+                    # The transaction must roll back identity/session creation on stale proof.
+                    raise web.HTTPConflict(text='LEGAL_VERSION_CHANGED') from None
             from elevenbot.r108_activity import record_event
             await record_event(conn,user,'app','app.launch','app:'+str(uuid4()))
         observe_owner_session(external, scope, authority)
@@ -228,7 +230,9 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         if request['session_scope'] == 'admin' and await current_capabilities(conn, user) is None:
             raise web.HTTPForbidden(text='SCOPE_DENIED')
         try:
-            await service.authorize(conn, user)
+            await service.authorize(conn, user,terms=request.path not in ('/api/v1/consents', '/api/v1/consents/revoke', '/api/v1/legal/export'))
+        except ConsentRequired:
+            raise web.HTTPPreconditionRequired(text='CONSENT_REQUIRED') from None
         except Rejected:
             raise web.HTTPForbidden() from None
         return user
@@ -466,10 +470,11 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             subject = await conn.fetchval(
                 "SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1", user
             )
+            documents = await service.consent_documents(conn)
         return web.json_response({
             'telegram_id': str(subject),
             'terms_accepted': True,
-            'documents': service.get_consent_documents(),
+            'documents': documents,
         })
 
     async def referral(request):
@@ -719,7 +724,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             raise web.HTTPNotFound()
         mime = {'index.html': ('index.html', 'text/html'), 'admin.html': ('admin.html', 'text/html'),
                 'admin.js': ('admin.js', 'text/javascript'), 'shell.js': ('shell.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
-                'style.css': ('style.css', 'text/css'),
+                'style.css': ('style.css', 'text/css'), 'legal-view.js': ('legal-view.js','text/javascript'),
                 'darkflow-banner.png': ('assets/darkflow-banner.png', 'image/png')}
         if name not in mime:
             raise web.HTTPNotFound()
@@ -742,6 +747,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     register_access_routes(app,pool,cfg,account)
     from .r109_communications import register_communications
     register_communications(app,pool,cfg,account)
+    from .r121_legal import register_legal
+    register_legal(app,pool,cfg,account)
     app.router.add_get('/api/v1/admin/capabilities', admin_capabilities)
     app.router.add_get('/api/v1/admin/statistics', statistics)
     app.router.add_get('/api/v1/admin/model-visibility', admin_model_visibility)

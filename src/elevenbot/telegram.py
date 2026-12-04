@@ -169,7 +169,7 @@ class TelegramApp:
     async def consent_files(self, user, chat, names, *, offer=False):
         if offer:
             self.consent_offers.pop(user, None)
-        bundle = self.svc.get_consent_documents()
+        bundle = await self.svc.consent_documents() if hasattr(self.svc,'consent_documents') else self.svc.get_consent_documents()
         try:
             for name in names:
                 file = BufferedInputFile(bundle[name].encode('utf-8'), filename=name + '.md')
@@ -182,7 +182,7 @@ class TelegramApp:
             title = 'Тестовые документы' if bundle['test_only'] else 'Документы'
             await self.say(chat, f'{self.cfg.brand} · {title}. Принять показанные условия и политику?',
                            buttons([[('Принять', key)]]))
-            self.consent_offers[user] = (key, bundle['version'])
+            self.consent_offers[user] = (key, bundle.get('documents',bundle['version']))
 
     @staticmethod
     def balance_label(row):
