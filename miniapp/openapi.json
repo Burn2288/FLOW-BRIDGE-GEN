@@ -5048,7 +5048,7 @@
             "description": "Source unavailable; never fake zero"
           }
         },
-        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending",
+        "x-legal-dependency": "Published PostgreSQL exact-pair consent implemented and first-auditor qualified in R1-21; dependencies not formally auto-closed",
         "x-contract-id": "API65"
       },
       "post": {
@@ -5123,7 +5123,7 @@
             "description": "Source unavailable; never fake zero"
           }
         },
-        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending"
+        "x-legal-dependency": "Published PostgreSQL exact-pair consent implemented and first-auditor qualified in R1-21; dependencies not formally auto-closed"
       }
     },
     "/api/v1/admin/segments/preview": {
@@ -5161,7 +5161,7 @@
             "description": "Source unavailable; never fake zero"
           }
         },
-        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending",
+        "x-legal-dependency": "Published PostgreSQL exact-pair consent implemented and first-auditor qualified in R1-21; dependencies not formally auto-closed",
         "x-contract-id": "API67",
         "description": "R1-09 reference adapter accepts {id:UUID,expected_revision:Revision} of an explicitly saved SegmentDraft. No arbitrary recipient list. Full campaign/poll/post editor routes remain unimplemented."
       }
@@ -5201,7 +5201,7 @@
             "description": "Source unavailable; never fake zero"
           }
         },
-        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending"
+        "x-legal-dependency": "Published PostgreSQL exact-pair consent implemented and first-auditor qualified in R1-21; dependencies not formally auto-closed"
       },
       "post": {
         "summary": "Materialize preview_id/fingerprint into existing queue; no send",
@@ -5274,7 +5274,7 @@
             "description": "Source unavailable; never fake zero"
           }
         },
-        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending"
+        "x-legal-dependency": "Published PostgreSQL exact-pair consent implemented and first-auditor qualified in R1-21; dependencies not formally auto-closed"
       }
     },
     "/api/v1/admin/communication-tests/{id}/stop": {
@@ -5312,7 +5312,7 @@
             "description": "Source unavailable; never fake zero"
           }
         },
-        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending"
+        "x-legal-dependency": "Published PostgreSQL exact-pair consent implemented and first-auditor qualified in R1-21; dependencies not formally auto-closed"
       }
     },
     "/api/v1/communication-clicks": {
@@ -5350,7 +5350,7 @@
             "description": "Source unavailable; never fake zero"
           }
         },
-        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending"
+        "x-legal-dependency": "Published PostgreSQL exact-pair consent implemented and first-auditor qualified in R1-21; dependencies not formally auto-closed"
       }
     },
     "/api/v1/legal": {
@@ -6189,6 +6189,547 @@
           }
         }
       }
+    },
+    "/api/v1/admin/campaigns": {
+      "get": {
+        "summary": "Poll history; no R1-11 broadcast editor",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-10_FUNCTIONAL_TEST_ISOLATED_DELIVERY_ONLY",
+        "x-contract-id": "API68",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Immutable poll draft version saved"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current scoped ADMIN required; real sending forbidden without separately approved allowlist"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "const": "poll"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Save immutable nonanonymous regular poll draft",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-10_FUNCTIONAL_TEST_ISOLATED_DELIVERY_ONLY",
+        "x-contract-id": "API69",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Immutable poll draft version saved"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current scoped ADMIN required; real sending forbidden without separately approved allowlist"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/R110PollDraft"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/draft": {
+      "put": {
+        "summary": "Save immutable nonanonymous regular poll draft",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-10_FUNCTIONAL_TEST_ISOLATED_DELIVERY_ONLY",
+        "x-contract-id": "API70",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Immutable poll draft version saved"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current scoped ADMIN required; real sending forbidden without separately approved allowlist"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/R110PollDraft"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/preview": {
+      "post": {
+        "summary": "Exact poll rendering and saved R109 audience preview",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-10_FUNCTIONAL_TEST_ISOLATED_DELIVERY_ONLY",
+        "x-contract-id": "API71",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Immutable poll draft version saved"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current scoped ADMIN required; real sending forbidden without separately approved allowlist"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "expected_revision"
+                ],
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/test-send": {
+      "post": {
+        "summary": "Explicit isolated sendPoll test through existing queue; at most50 recipients per action",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-10_FUNCTIONAL_TEST_ISOLATED_DELIVERY_ONLY",
+        "x-contract-id": "API72",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Immutable poll draft version saved"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current scoped ADMIN required; real sending forbidden without separately approved allowlist"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "expected_revision",
+                  "preview_id",
+                  "fingerprint",
+                  "reason",
+                  "isolated"
+                ],
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "preview_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "isolated": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/campaigns/{id}": {
+      "get": {
+        "summary": "Saved poll definition and queue state",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-10_FUNCTIONAL_TEST_ISOLATED_DELIVERY_ONLY",
+        "x-contract-id": "API75",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Immutable poll draft version saved"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current scoped ADMIN required; real sending forbidden without separately approved allowlist"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/results": {
+      "get": {
+        "summary": "Current answer distribution; delivery is not read, unknown history null",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-10_FUNCTIONAL_TEST_ISOLATED_DELIVERY_ONLY",
+        "x-contract-id": "API76",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Immutable poll draft version saved"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current scoped ADMIN required; real sending forbidden without separately approved allowlist"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "isolated",
+                "telegram"
+              ],
+              "default": "isolated"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/answers": {
+      "get": {
+        "summary": "Observed nonanonymous answer changes/retractions; no fabricated prior history",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-10_FUNCTIONAL_TEST_ISOLATED_DELIVERY_ONLY",
+        "x-contract-id": "API131",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Immutable poll draft version saved"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current scoped ADMIN required; real sending forbidden without separately approved allowlist"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "respondent_user_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "option_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -6897,6 +7438,100 @@
           },
           "mode": {
             "const": "live"
+          }
+        }
+      },
+      "R110PollContent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "question",
+          "options",
+          "multiple_answers",
+          "anonymous",
+          "close_at"
+        ],
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            }
+          },
+          "multiple_answers": {
+            "type": "boolean"
+          },
+          "anonymous": {
+            "const": false
+          },
+          "close_at": {
+            "type": "null"
+          }
+        }
+      },
+      "R110PollDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "title",
+          "expected_revision",
+          "segment_id",
+          "segment_revision",
+          "reason",
+          "content"
+        ],
+        "properties": {
+          "kind": {
+            "const": "poll"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "segment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segment_revision": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "content": {
+            "$ref": "#/components/schemas/R110PollContent"
           }
         }
       }
