@@ -253,7 +253,9 @@ async def library_media(service,user,kind,ident):
             raise LibraryError('Файл недоступен.',410)
         return {'data':data,'filename':filename}
     except Rejected as error:
-        raise LibraryError(str(error),410) from None
+        # A missing/corrupt legacy file keeps the established non-disclosing404.
+        # Known expiry is distinguished above, before resolving stored bytes.
+        raise LibraryError(str(error),404) from None
 
 
 def media_type(data):

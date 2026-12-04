@@ -610,9 +610,11 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                 media = await service.library_media(user,kind,request.match_info['id'])
             except LibraryError as error:
                 return web.json_response({'error':{'code':'MEDIA_UNAVAILABLE','message':str(error)}},status=error.status)
-            from urllib.parse import quote as encode_filename
+            # Keep the existing download filename contract for old callers.
+            suffix = ({'result.jpg':'jpg','result.bin':'bin'}.get(media['filename'],'png')
+                      if kind=='image' else 'mp4' if kind=='video' else 'mp3')
             return web.Response(body=media['data'],content_type=media_type(media['data']),
-                headers={'Content-Disposition':"attachment; filename*=UTF-8''"+encode_filename(media['filename'],safe='')})
+                headers={'Content-Disposition':f'attachment; filename="darkflow.{suffix}"'})
         try:
             work_id = UUID(request.match_info['id'])
             if kind == 'music':
