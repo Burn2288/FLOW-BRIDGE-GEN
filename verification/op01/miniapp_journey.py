@@ -62,7 +62,7 @@ async def admin_browser(browser, telegram, base, subject=104):
     page = await context.new_page()
     await page.goto(base.replace('://flowgen.','://admin.flowgen.'))
     await expect(page.locator('#admin-session-status')).to_have_text('Подключено · административная сессия')
-    await expect(page.get_by_role('button',name='Настройки ИИ и API Провайдеры и маршрутизация')).to_be_disabled()
+    await expect(page.get_by_role('button',name='Настройки ИИ и API Провайдеры и маршрутизация')).to_be_enabled()
     await page.get_by_role('button',name='Администраторы Администраторы и допуск пилота').click()
     await page.get_by_role('button',name='Администраторы',exact=True).click()
     await expect(page.locator('#roster-status')).to_contain_text('Список загружен')
