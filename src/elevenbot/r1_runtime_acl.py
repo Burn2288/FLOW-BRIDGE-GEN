@@ -57,3 +57,9 @@ async def apply_runtime_acl(conn, runtime):
         await conn.execute('GRANT SELECT,INSERT ON '+','.join(f'{schema}.{name}' for name in (*broadcast_immutable,*broadcast_mutable))+f' TO {role}')
         await conn.execute(f'GRANT UPDATE(revision,version_id,queue_campaign_id) ON {schema}.r111_broadcasts TO {role}')
         await conn.execute(f'GRANT UPDATE(status,dispatch_fence,attempts,message_ids,safe_error,changed_at) ON {schema}.r111_delivery_stages TO {role}')
+
+        provider_tables=('provider_registry_heads','provider_config_versions','provider_validation_evidence',
+            'provider_registry_audit','provider_registry_operations','provider_status_observations')
+        await conn.execute('REVOKE ALL ON '+','.join(f'{schema}.{name}' for name in provider_tables)+f' FROM {role}')
+        await conn.execute('GRANT SELECT,INSERT ON '+','.join(f'{schema}.{name}' for name in provider_tables)+f' TO {role}')
+        await conn.execute(f'GRANT UPDATE(revision,draft_id,published_id,enabled,archived) ON {schema}.provider_registry_heads TO {role}')

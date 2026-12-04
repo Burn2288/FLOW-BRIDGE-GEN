@@ -65,6 +65,15 @@ class ProviderRegistry:
         self.manifests[provider] = deepcopy(result)
         return deepcopy(result)
 
+    async def configured_binding(self,conn,provider_key):
+        """Resolve R112 publication from the canonical lifecycle, without a cache.
+
+        Legacy adapters/accepted jobs keep their existing dispatch contracts.
+        This lookup does not install a launcher, approve a model or enable jobs.
+        """
+        from .provider_lifecycle import published_binding
+        return await published_binding(conn,provider_key)
+
     @staticmethod
     def classify_error(error, *, submission=False):
         from .provider_manifest import classify_error

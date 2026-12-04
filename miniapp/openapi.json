@@ -7092,6 +7092,1512 @@
           }
         }
       }
+    },
+    "/api/v1/admin/providers": {
+      "get": {
+        "summary": "R112 canonical provider registry GET ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "x-contract-id": "API18"
+      },
+      "post": {
+        "summary": "R112 canonical provider registry POST ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "API19",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/R112ProviderCreate"
+              }
+            }
+          }
+        },
+        "x-body-envelope-bytes": 65536
+      }
+    },
+    "/api/v1/admin/providers/{id}": {
+      "get": {
+        "summary": "R112 canonical provider registry GET /{id}",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/providers/{id}/draft": {
+      "get": {
+        "summary": "R112 canonical provider registry GET /{id}/draft",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          }
+        ],
+        "x-contract-id": "API130"
+      },
+      "put": {
+        "summary": "R112 canonical provider registry PUT /{id}/draft",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "API20",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/R112ProviderDraft"
+              }
+            }
+          }
+        },
+        "x-body-envelope-bytes": 65536
+      },
+      "delete": {
+        "summary": "R112 canonical provider registry DELETE /{id}/draft",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "API135",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "expected_revision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/versions": {
+      "get": {
+        "summary": "R112 canonical provider registry GET /{id}/versions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "x-contract-id": "API39"
+      }
+    },
+    "/api/v1/admin/providers/{id}/validate": {
+      "post": {
+        "summary": "R112 canonical provider registry POST /{id}/validate",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          }
+        ],
+        "x-contract-id": "API21",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "draft_version": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "source_version": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "draft_version",
+                  "expected_revision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/preview": {
+      "post": {
+        "summary": "R112 canonical provider registry POST /{id}/preview",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          }
+        ],
+        "x-contract-id": "API22",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "draft_version": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "source_version": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "draft_version",
+                  "expected_revision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/test": {
+      "post": {
+        "summary": "R112 canonical provider registry POST /{id}/test",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "API23",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "draft_version": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "fixture_id": {
+                    "enum": [
+                      "sync_json",
+                      "async_json",
+                      "multipart"
+                    ]
+                  }
+                },
+                "required": [
+                  "draft_version",
+                  "expected_revision",
+                  "fixture_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/publish": {
+      "post": {
+        "summary": "R112 canonical provider registry POST /{id}/publish",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "API24",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "preview_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "expected_revision",
+                  "reason",
+                  "preview_id",
+                  "fingerprint"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/disable": {
+      "post": {
+        "summary": "R112 canonical provider registry POST /{id}/disable",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "API25",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "expected_revision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/enable": {
+      "post": {
+        "summary": "R112 canonical provider registry POST /{id}/enable",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "R112-ENABLE",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "expected_revision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/archive": {
+      "post": {
+        "summary": "R112 canonical provider registry POST /{id}/archive",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "API26",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "expected_revision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/rollback": {
+      "post": {
+        "summary": "R112 canonical provider registry POST /{id}/rollback",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "API27",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "preview_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "source_version": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "expected_revision",
+                  "reason",
+                  "preview_id",
+                  "fingerprint",
+                  "source_version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/status": {
+      "get": {
+        "summary": "R112 canonical provider registry GET /{id}/status",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          }
+        ],
+        "x-contract-id": "API28"
+      }
+    },
+    "/api/v1/admin/providers/{id}/balance": {
+      "get": {
+        "summary": "R112 canonical provider registry GET /{id}/balance",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          }
+        ],
+        "x-contract-id": "API29"
+      }
+    },
+    "/api/v1/admin/providers/{id}/balance/refresh": {
+      "post": {
+        "summary": "R112 canonical provider registry POST /{id}/balance/refresh",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "API30",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  }
+                },
+                "required": [
+                  "expected_revision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/catalogue/refresh": {
+      "post": {
+        "summary": "R112 canonical provider registry POST /{id}/catalogue/refresh",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-business-contract": "BC05",
+        "x-scope": "R1-12_FUNCTIONAL_TEST_NO_PAID_JOBS",
+        "responses": {
+          "200": {
+            "description": "Success; safe server references only"
+          },
+          "201": {
+            "description": "Immutable draft version saved"
+          },
+          "202": {
+            "description": "Bounded read-only observation completed; no paid job"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "CAS/idempotency/exact-version evidence conflict"
+          },
+          "413": {
+            "description": "Request body envelope exceeded"
+          },
+          "422": {
+            "description": "Invalid finite template, endpoint or fields"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-contract-id": "API31",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_revision": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  }
+                },
+                "required": [
+                  "expected_revision"
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8076,6 +9582,1095 @@
             "$ref": "#/components/schemas/R111BroadcastContent"
           }
         }
+      },
+      "R112ProviderTemplate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "secret_ref": {
+            "enum": [
+              null,
+              "CLODEX_API_KEY",
+              "ANYMODEL_API_KEY",
+              "FAL_KEY"
+            ]
+          },
+          "auth": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "scheme": {
+                "enum": [
+                  "none",
+                  "bearer",
+                  "header"
+                ]
+              },
+              "header": {
+                "enum": [
+                  "X-Api-Key",
+                  "x-api-key",
+                  "Authorization"
+                ]
+              }
+            },
+            "required": [
+              "scheme"
+            ]
+          },
+          "operations": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "generate": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "method": {
+                    "enum": [
+                      "GET",
+                      "POST"
+                    ]
+                  },
+                  "path": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "fields": {
+                    "type": "object",
+                    "maxProperties": 20,
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "input": {
+                              "type": "string",
+                              "enum": [
+                                "prompt",
+                                "model",
+                                "count",
+                                "duration",
+                                "text",
+                                "voice"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "input"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "constant": {
+                              "type": [
+                                "string",
+                                "integer",
+                                "boolean",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "constant"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "response": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "state": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "output": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "item_id": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "item_name": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "amount": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "currency": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": []
+                  },
+                  "state_map": {
+                    "type": "object",
+                    "maxProperties": 10,
+                    "additionalProperties": {
+                      "enum": [
+                        "pending",
+                        "running",
+                        "succeeded",
+                        "failed"
+                      ]
+                    }
+                  },
+                  "file_field": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "method",
+                  "path",
+                  "response"
+                ]
+              },
+              "poll": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "method": {
+                    "enum": [
+                      "GET",
+                      "POST"
+                    ]
+                  },
+                  "path": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "fields": {
+                    "type": "object",
+                    "maxProperties": 20,
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "input": {
+                              "type": "string",
+                              "enum": [
+                                "prompt",
+                                "model",
+                                "count",
+                                "duration",
+                                "text",
+                                "voice"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "input"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "constant": {
+                              "type": [
+                                "string",
+                                "integer",
+                                "boolean",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "constant"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "response": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "state": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "output": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "item_id": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "item_name": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "amount": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "currency": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": []
+                  },
+                  "state_map": {
+                    "type": "object",
+                    "maxProperties": 10,
+                    "additionalProperties": {
+                      "enum": [
+                        "pending",
+                        "running",
+                        "succeeded",
+                        "failed"
+                      ]
+                    }
+                  },
+                  "file_field": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "method",
+                  "path",
+                  "response"
+                ]
+              },
+              "catalog": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "method": {
+                    "enum": [
+                      "GET",
+                      "POST"
+                    ]
+                  },
+                  "path": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "fields": {
+                    "type": "object",
+                    "maxProperties": 20,
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "input": {
+                              "type": "string",
+                              "enum": [
+                                "prompt",
+                                "model",
+                                "count",
+                                "duration",
+                                "text",
+                                "voice"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "input"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "constant": {
+                              "type": [
+                                "string",
+                                "integer",
+                                "boolean",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "constant"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "response": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "state": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "output": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "item_id": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "item_name": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "amount": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "currency": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": []
+                  },
+                  "state_map": {
+                    "type": "object",
+                    "maxProperties": 10,
+                    "additionalProperties": {
+                      "enum": [
+                        "pending",
+                        "running",
+                        "succeeded",
+                        "failed"
+                      ]
+                    }
+                  },
+                  "file_field": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "method",
+                  "path",
+                  "response"
+                ]
+              },
+              "balance": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "method": {
+                    "enum": [
+                      "GET",
+                      "POST"
+                    ]
+                  },
+                  "path": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "fields": {
+                    "type": "object",
+                    "maxProperties": 20,
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "input": {
+                              "type": "string",
+                              "enum": [
+                                "prompt",
+                                "model",
+                                "count",
+                                "duration",
+                                "text",
+                                "voice"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "input"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "constant": {
+                              "type": [
+                                "string",
+                                "integer",
+                                "boolean",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "constant"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "response": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "state": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "output": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "item_id": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "item_name": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "amount": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      },
+                      "currency": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": []
+                  },
+                  "state_map": {
+                    "type": "object",
+                    "maxProperties": 10,
+                    "additionalProperties": {
+                      "enum": [
+                        "pending",
+                        "running",
+                        "succeeded",
+                        "failed"
+                      ]
+                    }
+                  },
+                  "file_field": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "method",
+                  "path",
+                  "response"
+                ]
+              }
+            },
+            "required": [
+              "generate"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "timeout_seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60
+              },
+              "max_response_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2097152
+              }
+            },
+            "required": [
+              "timeout_seconds",
+              "max_response_bytes"
+            ]
+          }
+        },
+        "required": [
+          "base_url",
+          "secret_ref",
+          "auth",
+          "operations",
+          "limits"
+        ]
+      },
+      "R112ProviderDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "template_kind": {
+            "enum": [
+              "sync_json",
+              "async_json",
+              "multipart"
+            ]
+          },
+          "config": {
+            "$ref": "#/components/schemas/R112ProviderTemplate"
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "title",
+          "template_kind",
+          "config",
+          "expected_revision",
+          "reason"
+        ]
+      },
+      "R112ProviderCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "provider_key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "template_kind": {
+            "enum": [
+              "sync_json",
+              "async_json",
+              "multipart"
+            ]
+          },
+          "config": {
+            "$ref": "#/components/schemas/R112ProviderTemplate"
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "provider_key",
+          "title",
+          "template_kind",
+          "config",
+          "expected_revision",
+          "reason"
+        ]
       }
     }
   }

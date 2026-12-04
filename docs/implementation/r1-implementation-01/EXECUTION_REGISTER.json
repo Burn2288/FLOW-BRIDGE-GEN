@@ -1556,7 +1556,7 @@
     "additional_private_auth_material_extracted": false,
     "ci_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7393385254"
   },
-  "active_engineering_task": "R1-09-FUNCTIONAL-IMPLEMENTATION",
+  "active_engineering_task": "R1-12-FUNCTIONAL-IMPLEMENTATION",
   "r1_06": {
     "task_id": "R1-06-FUNCTIONAL-IMPLEMENTATION",
     "owner_order": "../r1-06/OWNER_ORDER.md",
@@ -2087,7 +2087,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2097,7 +2097,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2107,7 +2107,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2117,7 +2117,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2127,7 +2127,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2151,6 +2151,83 @@
       "Isolated delivery only; no real messages authorized",
       "Future authorized build requires >=4GiB plus backup budget; historical cleanup permissions not reusable",
       "Preserved R1-07.05/R1-09.05 and existing functional blockers not automatically closed"
-    ]
+    ],
+    "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE"
+  },
+  "r1_12": {
+    "task_id": "R1-12-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-12/OWNER_ORDER.md",
+    "report": "../r1-12/REPORT.md",
+    "base_head": "be9af231c8242388bd13dab569595e3acd59e2e6",
+    "base_tree": "5919e156ecc0b968e6742819abd80a441e4d8840",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "IN_PROGRESS",
+    "active_streams": 0,
+    "subagents": 0,
+    "deepseek": "IDLE",
+    "tasks": [
+      {
+        "task_id": "R1-12.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": "LOCAL_FOCUSED_PASS",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-12.02",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": "LOCAL_FOCUSED_PASS",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-12.03",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": "PENDING_CI",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-12.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": "PENDING_CI",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-12.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": "PENDING_CI",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "preserved_dependencies": [
+      "R1-01.05",
+      "R1-03.05"
+    ],
+    "blockers": [],
+    "engineering_progress_percent": 40,
+    "runtime_head": "b7059023113c2c43a77b571d7a227059ab308d43",
+    "runtime_tree": "fd1ab6bfc25da20b38c829be1c5d99c21f3a8eda",
+    "delivery_policy": "OFFLINE_FIXTURE_NO_PAID_JOBS_NO_REAL_SECRETS_TO_TEST_SERVICES",
+    "image_cleanup_authorization": "Only flowbridge-vds-test:56562263a2ab explicitly approved and removed; no other deletion permission",
+    "free_after_approved_cleanup_bytes": 4336361472
   }
 }

@@ -10,6 +10,7 @@ let sessionRevision = 0;
 let statisticsSequence = 0;
 let communicationsSequence = 0;
 let broadcastSequence=0,broadcastDraft,broadcastPreview,broadcastSegments=[],broadcastMedia=[],broadcastButtons=[],broadcastEntities=[],broadcastUrls=[],broadcastCursor,broadcastOperation,broadcastLibraryCursor,broadcastResultId;
+let providerSequence=0,providerCurrent,providerTemplates={},providerPreview,providerTested=false,providerDirty=false,providerCursor,providerHistoryCursor,providerRollback;
 let pollSequence=0,pollSegments=[],pollDraft,pollPreview,pollCursor,pollSaveOperation,pollResultId;
 
 let communicationSources;
@@ -60,8 +61,9 @@ const cursorHistory = [];
 const resource = () => rosterKind === 'administrators' ? 'admins' : 'testers';
 const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
-const parents = {broadcasts:'communications',polls:'communications',legal:'home',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
+const parents = {providers:'provider-settings','provider-settings':'home',broadcasts:'communications',polls:'communications',legal:'home',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
+  resetProviders();
   resetBroadcasts();
   resetPolls();
   legalSequence++;legalCurrent=legalPreview=legalSource=legalDraft=adminConsent=undefined;
@@ -140,13 +142,13 @@ async function adminRequest(path, options = {}) {
 }
 function navigateAdmin(target) {
   if(adminConsent)return;
-  if (!['home','access','administrators','pilots','statistics','communications','legal','polls','broadcasts'].includes(target)) return;
+  if (!['home','access','administrators','pilots','statistics','communications','legal','polls','broadcasts','provider-settings','providers'].includes(target)) return;
   if (dialog.open || mutationPending) return;
   lookupSequence++; selectedProfile = undefined;
   element('profile-result').replaceChildren(); element('profile-status').textContent = '';
   route = target;
   readSequence++;
-  for (const id of ['home','access','roster','statistics','communications','legal','polls','broadcasts']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
+  for (const id of ['home','access','roster','statistics','communications','legal','polls','broadcasts','provider-settings','providers']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
   if(element('admin-consent')&&!adminConsent)element('admin-consent').hidden=true;
   element('admin-back').hidden = target === 'home';
   if (target === 'home') adminTelegram?.BackButton?.hide(); else adminTelegram?.BackButton?.show();
@@ -169,6 +171,7 @@ function navigateAdmin(target) {
   if (target === 'legal') void loadLegal();
   if (target === 'polls') void loadPolls();
   if (target === 'broadcasts') void loadBroadcasts();
+  if (target === 'providers') void loadProviders();
   const heading = document.querySelector('main > section:not([hidden]) h1');
   heading?.focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -574,7 +577,7 @@ function offerAdminConsent(docs){
  element('admin-consent-docs').replaceChildren();
  for(const field of ['terms','privacy']){const detail=document.createElement('details');detail.append(legalNode('summary',field==='terms'?'Пользовательское соглашение':'Политика обработки данных'));const doc=docs.documents?.find(d=>d.kind===field);const view=document.createElement('div');showLegalDocument(view,{...doc,kind:field,markdown:docs[field]});detail.append(view);element('admin-consent-docs').append(detail);}
  element('admin-terms-read').checked=element('admin-privacy-read').checked=false;element('admin-accept-consent').disabled=true;
- for(const id of ['home','access','roster','statistics','communications','legal'])element('admin-'+id).hidden=true;
+ for(const id of ['home','access','roster','statistics','communications','legal','polls','broadcasts','provider-settings','providers'])element('admin-'+id).hidden=true;
  element('admin-consent').hidden=false;sessionStatus.textContent='Необходимо актуальное согласие с обоими опубликованными документами.';
 }
 for(const id of ['admin-terms-read','admin-privacy-read'])element(id).onchange=()=>{element('admin-accept-consent').disabled=!element('admin-terms-read').checked||!element('admin-privacy-read').checked;};
@@ -774,3 +777,109 @@ for(const button of document.querySelectorAll('#broadcast-format [data-format]')
 element('broadcast-cancel').onclick=()=>{broadcastSequence++;invalidateBroadcastPreview();element('broadcast-form').hidden=true;};
 element('broadcast-save').onclick=async()=>{if(!adminToken)return;const button=element('broadcast-save');button.disabled=true;try{await saveBroadcastDraft();if(adminToken)element('broadcast-status').textContent='Черновик сохранён. Доставка не запускалась.';}catch(error){broadcastError(error);}finally{button.disabled=!adminToken;}};
 element('broadcast-form').addEventListener('submit',async event=>{event.preventDefault();if(!adminToken)return;const seq=++broadcastSequence,button=element('broadcast-preview-button');button.disabled=true;invalidateBroadcastPreview();try{const dto=await saveBroadcastDraft();if(seq!==broadcastSequence||!adminToken)return;const data=await adminRequest('/api/v1/admin/campaigns/'+dto.id+'/preview',{method:'POST',body:JSON.stringify({expected_revision:dto.revision})});if(seq!==broadcastSequence||!adminToken)return;broadcastPreview=data;await renderBroadcastPreview(data,dto,seq);}catch(error){if(seq===broadcastSequence){invalidateBroadcastPreview();broadcastError(error);}}finally{button.disabled=!adminToken;}});
+
+
+// R112 uses only the canonical provider registry and existing scoped session.
+function resetProviders(){
+ providerSequence++;providerCurrent=providerPreview=providerCursor=providerHistoryCursor=providerRollback=undefined;providerTested=providerDirty=false;providerTemplates={};
+ for(const id of ['provider-list','provider-detail','provider-history','provider-validation','provider-fixture'])element(id)?.replaceChildren();
+ for(const id of ['provider-key','provider-title','provider-base','provider-operations','provider-reason'])if(element(id))element(id).value='';
+ if(element('provider-form'))element('provider-form').hidden=true;
+ if(element('provider-status'))element('provider-status').textContent='';
+ if(element('provider-more'))element('provider-more').hidden=true;
+ if(element('provider-history-more'))element('provider-history-more').hidden=true;
+ invalidateProvider();
+}
+const providerPath=()=>'/api/v1/admin/providers/'+encodeURIComponent(providerCurrent.provider_key);
+function providerError(error){element('provider-status').textContent=error.message+(error.code?' · '+error.code:'');}
+function providerNode(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
+function providerJSON(container,value){const pre=providerNode('pre',JSON.stringify(value,null,2));container.replaceChildren(pre);}
+function invalidateProvider(){providerPreview=providerRollback=undefined;providerTested=false;element('provider-confirm').hidden=true;element('provider-approve').checked=false;element('provider-publish').disabled=true;}
+function providerFields(config,kind,title='',key=''){
+ element('provider-key').value=key;element('provider-key').disabled=!!providerCurrent;element('provider-title').value=title;element('provider-kind').value=kind;
+ element('provider-base').value=config.base_url;element('provider-secret').value=config.secret_ref??'';element('provider-auth').value=config.auth.scheme;
+ element('provider-operations').value=JSON.stringify(config.operations,null,2);element('provider-timeout').value=config.limits.timeout_seconds;element('provider-size').value=config.limits.max_response_bytes;
+ element('provider-reason').value='';element('provider-form').hidden=false;element('provider-validation').replaceChildren();element('provider-fixture').replaceChildren();invalidateProvider();providerDirty=false;
+ element('provider-check').disabled=element('provider-test').disabled=!providerCurrent?.draft_version;
+}
+function providerConfig(){return {base_url:element('provider-base').value.trim(),secret_ref:element('provider-secret').value||null,auth:element('provider-auth').value==='header'?{scheme:'header',header:'X-Api-Key'}:{scheme:element('provider-auth').value},operations:JSON.parse(element('provider-operations').value),limits:{timeout_seconds:Number(element('provider-timeout').value),max_response_bytes:Number(element('provider-size').value)}};}
+async function loadProviders(append=false){
+ const seq=++providerSequence;element('provider-status').textContent='Загрузка подключений…';
+ try{const value=await adminRequest('/api/v1/admin/providers?limit=20'+(append&&providerCursor?'&cursor='+encodeURIComponent(providerCursor):''));if(seq!==providerSequence||!adminToken)return;
+ providerTemplates=value.templates??providerTemplates;if(!append)element('provider-list').replaceChildren();
+ for(const item of value.items){const button=providerNode('button',item.title+' · '+item.provider_key+' · '+({published:'Опубликовано',disabled:'Отключено',draft:'Черновик',archived:'В архиве'}[item.state]??item.state)+' · ревизия '+item.revision);button.type='button';button.onclick=()=>void openProvider(item.provider_key);element('provider-list').append(button);}
+ if(!append&&!value.items.length)element('provider-list').append(providerNode('p','Подключений пока нет.'));
+ providerCursor=value.next_cursor;element('provider-more').hidden=!providerCursor;element('provider-status').textContent='Данные загружены. Публикация не включает платные задания.';
+ }catch(error){if(seq===providerSequence)providerError(error);}
+}
+function providerAction(label,action){const button=providerNode('button',label);button.type='button';button.onclick=action;return button;}
+function renderProviderDetail(dto,observations){
+ const box=element('provider-detail');box.replaceChildren(providerNode('h2',dto.title),providerNode('p','ID '+dto.provider_key+' · '+dto.state+' · ревизия '+dto.revision));
+ const v=dto.published??dto.draft;if(v)box.append(providerNode('p',v.template_kind+' · версия '+v.id+' · '+v.created_at+' · секрет: '+(v.config.secret_ref??'не используется')+' (значение скрыто)'));
+ box.append(providerNode('p','Live verification: не выполнялась. Генерация отключена.'));
+ if(dto.published&&!dto.archived&&dto.state!=='archived'){
+  box.append(providerAction(dto.enabled?'Отключить подключение':'Включить подключение',()=>void providerCommand(dto.enabled?'disable':'enable')));
+  for(const kind of ['catalog','balance'])box.append(providerAction(kind==='catalog'?'Обновить каталог':'Обновить баланс',()=>void refreshProvider(kind)));
+ }
+ for(const kind of ['catalog','balance']){
+  const o=observations?.[kind];box.append(providerNode('h3',kind==='catalog'?'Каталог моделей':'Баланс агрегатора'));
+  if(!o||o.state!=='known'&&o.state!=='stale')box.append(providerNode('p','н/д · '+(o?.state??'unavailable')+(o?.error_code?' · '+o.error_code:'')));
+  else if(kind==='balance')box.append(providerNode('p',o.amount===null?'н/д':o.amount+' '+o.currency+' · '+o.state+' · '+o.observed_at));
+  else{for(const m of o.models??[])box.append(providerNode('p',m.display_name+' · '+m.external_model_id));box.append(providerNode('p',o.state+' · '+o.observed_at+' · Каталог не утверждает модели автоматически; показана одна ограниченная страница.'));}
+ }
+}
+async function providerHistory(append=false){
+ const seq=providerSequence,key=providerCurrent.provider_key;
+ const h=await adminRequest('/api/v1/admin/providers/'+encodeURIComponent(key)+'/versions?limit=20'+(append&&providerHistoryCursor?'&cursor='+encodeURIComponent(providerHistoryCursor):''));
+ if(seq!==providerSequence||!adminToken)return;
+ const box=element('provider-history');if(!append)box.replaceChildren(providerNode('h2','История версий'));
+ for(const v of h.items){const article=providerNode('article','Версия '+v.revision+' · '+v.state+' · '+v.created_at+' · '+v.reason);const detail=document.createElement('details');detail.append(providerNode('summary','Конфигурация и автор'));const pre=providerNode('pre',JSON.stringify(v,null,2));detail.append(pre);article.append(detail);article.append(providerAction('Подготовить откат к версии '+v.revision,()=>void prepareProviderRollback(v)));box.append(article);}
+ if(!append){const audit=document.createElement('details');audit.append(providerNode('summary','Журнал изменений'));for(const event of h.audit??[])audit.append(providerNode('p',event.action+' · '+event.created_at+' · '+event.reason+' · автор '+event.actor_id));box.append(audit);}
+ providerHistoryCursor=h.next_cursor;element('provider-history-more').hidden=!providerHistoryCursor;
+}
+async function openProvider(key){
+ const seq=++providerSequence;invalidateProvider();element('provider-status').textContent='Загрузка версии…';
+ try{const dto=await adminRequest('/api/v1/admin/providers/'+encodeURIComponent(key));const status=await adminRequest('/api/v1/admin/providers/'+encodeURIComponent(key)+'/status');if(seq!==providerSequence||!adminToken)return;
+ providerCurrent=dto;const v=dto.draft??dto.published;if(v)providerFields(v.config,v.template_kind,v.title,dto.provider_key);else element('provider-form').hidden=true;
+ renderProviderDetail(dto,status);providerHistoryCursor=undefined;await providerHistory();if(seq!==providerSequence)return;element('provider-status').textContent='Сохранённая версия загружена. Для изменения укажите причину и сохраните новую версию.';
+ }catch(error){if(seq===providerSequence)providerError(error);}
+}
+async function providerCommand(action,extra={}){
+ if(!providerCurrent||mutationPending||!adminToken)return;
+ const reason=element('provider-reason').value.trim();if(!reason){element('provider-status').textContent='Укажите причину изменения.';return;}
+ const seq=providerSequence,key=providerCurrent.provider_key;mutationPending=true;
+ try{const dto=await adminRequest(providerPath()+'/'+action,{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({expected_revision:providerCurrent.revision,reason,...extra})});if(seq!==providerSequence||!adminToken)return;providerCurrent=dto;invalidateProvider();await openProvider(key);await loadProviders();element('provider-status').textContent='Изменение подтверждено сервером. Генерация не запускалась.';}
+ catch(error){invalidateProvider();if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
+}
+async function refreshProvider(kind){
+ if(!providerCurrent||mutationPending)return;const seq=providerSequence;mutationPending=true;element('provider-status').textContent='Ограниченный read-only запрос…';
+ try{await adminRequest(providerPath()+'/'+(kind==='catalog'?'catalogue':kind)+'/refresh',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({expected_revision:providerCurrent.revision})});if(seq!==providerSequence||!adminToken)return;const status=await adminRequest(providerPath()+'/status');if(seq!==providerSequence||!adminToken)return;renderProviderDetail(providerCurrent,status);element('provider-status').textContent='Read-only проверка завершена. Недоступные данные показаны как н/д.';}
+ catch(error){if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
+}
+element('provider-new').onclick=()=>{if(!Object.keys(providerTemplates).length)return;providerSequence++;providerCurrent=undefined;element('provider-detail').replaceChildren();element('provider-history').replaceChildren();providerFields(providerTemplates[element('provider-kind').value]??providerTemplates.sync_json,element('provider-kind').value);element('provider-key').focus();};
+element('provider-kind').onchange=()=>{const config=providerTemplates[element('provider-kind').value];if(config){const key=element('provider-key').value,title=element('provider-title').value;providerFields(config,element('provider-kind').value,title,key);providerDirty=true;element('provider-check').disabled=element('provider-test').disabled=true;}};
+element('provider-form').addEventListener('input',event=>{if(['provider-reason','provider-approve'].includes(event.target.id))return;providerDirty=true;invalidateProvider();element('provider-check').disabled=element('provider-test').disabled=true;});
+element('provider-form').onsubmit=async event=>{
+ event.preventDefault();if(mutationPending||!adminToken)return;const seq=providerSequence;mutationPending=true;
+ try{const data={title:element('provider-title').value.trim(),template_kind:element('provider-kind').value,config:providerConfig(),reason:element('provider-reason').value.trim(),expected_revision:providerCurrent?.revision??'0'};if(!providerCurrent)data.provider_key=element('provider-key').value.trim();const dto=await adminRequest(providerCurrent?providerPath()+'/draft':'/api/v1/admin/providers',{method:providerCurrent?'PUT':'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(data)});if(seq!==providerSequence||!adminToken)return;providerCurrent=dto;providerDirty=false;invalidateProvider();element('provider-key').disabled=true;element('provider-check').disabled=element('provider-test').disabled=false;element('provider-status').textContent='Черновик сохранён. Версия '+dto.revision+'. Выполните проверку и fixture-тест.';}
+ catch(error){if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
+};
+async function checkProvider(){
+ if(!providerCurrent?.draft_version||providerDirty||mutationPending)return;const seq=providerSequence;mutationPending=true;invalidateProvider();
+ try{const r=await adminRequest(providerPath()+'/preview',{method:'POST',body:JSON.stringify({draft_version:providerCurrent.draft_version,expected_revision:providerCurrent.revision})});if(seq!==providerSequence||!adminToken)return;providerPreview=r.preview;providerJSON(element('provider-validation'),r);element('provider-status').textContent='Конфигурация проверена. Предпросмотр не выполнял запрос к провайдеру.';}
+ catch(error){if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
+}
+element('provider-check').onclick=()=>void checkProvider();
+element('provider-test').onclick=async()=>{
+ if(!providerCurrent?.draft_version||providerDirty||mutationPending)return;const seq=providerSequence;mutationPending=true;
+ try{const r=await adminRequest(providerPath()+'/test',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({draft_version:providerCurrent.draft_version,expected_revision:providerCurrent.revision,fixture_id:providerCurrent.draft.template_kind})});if(seq!==providerSequence||!adminToken)return;providerTested=r.status==='passed'&&r.version_id===providerCurrent.draft_version;providerJSON(element('provider-fixture'),{notice:'Только синтетический fixture. Показанные модель и баланс не являются данными агрегатора.',...r});element('provider-confirm').hidden=!providerTested||!providerPreview;element('provider-approve').checked=false;element('provider-publish').disabled=true;element('provider-status').textContent='Синтетический fixture пройден. Сеть не использовалась; платных заданий: 0.';}
+ catch(error){if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
+};
+async function prepareProviderRollback(version){
+ if(!providerCurrent||mutationPending)return;const seq=providerSequence;mutationPending=true;invalidateProvider();
+ try{const r=await adminRequest(providerPath()+'/preview',{method:'POST',body:JSON.stringify({draft_version:version.id,source_version:version.id,expected_revision:providerCurrent.revision})});if(seq!==providerSequence||!adminToken)return;providerPreview=r.preview;providerRollback=version.id;providerTested=true;providerDirty=false;providerJSON(element('provider-validation'),{notice:'Откат копирует выбранную версию. Сервер проверит сохранённый fixture при подтверждении.',source:version,published:r.published,request:r.request});element('provider-form').hidden=false;element('provider-confirm').hidden=false;element('provider-approve').checked=false;element('provider-publish').disabled=true;element('provider-publish').textContent='Опубликовать откат новой версией';element('provider-status').textContent='Проверьте выбранную версию отката и укажите причину. Непроверенная версия не будет опубликована.';}
+ catch(error){if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
+}
+element('provider-approve').onchange=()=>{element('provider-publish').disabled=!element('provider-approve').checked||!providerPreview||!providerTested||providerDirty;};
+element('provider-publish').onclick=()=>{if(!element('provider-approve').checked||!providerPreview||!providerTested||providerDirty)return;void providerCommand(providerRollback?'rollback':'publish',{preview_id:providerPreview.id??providerPreview.preview_id,fingerprint:providerPreview.fingerprint,...(providerRollback?{source_version:providerRollback}:{})});};
+element('provider-reload').onclick=()=>void loadProviders();element('provider-more').onclick=()=>void loadProviders(true);element('provider-history-more').onclick=()=>void providerHistory(true).catch(providerError);

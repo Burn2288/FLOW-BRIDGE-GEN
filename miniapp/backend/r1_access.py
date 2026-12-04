@@ -43,7 +43,7 @@ def request_id(request, *, required=False):
 
 
 def is_r1(request):
-    return request.headers.get('X-Contract-Version') == 'r1' or request.path.startswith(_PATHS) or (request.path == '/api/v1/session' and request.method == 'GET')
+    return request.headers.get('X-Contract-Version') == 'r1' or request.path.startswith(_PATHS) or request.path.startswith('/api/v1/admin/providers') or (request.path == '/api/v1/session' and request.method == 'GET')
 
 
 @web.middleware

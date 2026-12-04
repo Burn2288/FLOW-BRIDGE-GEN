@@ -155,6 +155,27 @@ function localRequest(url,request){
   await page.locator('#confirm-submit').click();await page.getByText('Данные изменились или запись защищена.',{exact:false}).waitFor();check(await page.locator('#confirm-submit').isDisabled(),'stale CAS blocks repeat');
   await page.screenshot({path:path.join(output,'synthetic-real-http-pg-stale-error.png'),fullPage:true});
   check(pageErrors.length===0,'no page errors');check(traffic.some(x=>x.status===409),'real HTTP409 recorded');
+  // R112: actual HTTP and PostgreSQL, still offline synthetic provider test.
+  await page.keyboard.press('Escape');await page.locator('[data-route=home]').click();await page.locator('[data-route=provider-settings]').click();await page.locator('[data-route=providers]').click();
+  await page.getByText('Данные загружены.',{exact:false}).waitFor();
+  for(const [index,kind] of ['sync_json','async_json','multipart'].entries()){
+   await page.locator('#provider-new').click();await page.locator('#provider-kind').selectOption(kind);
+   await page.locator('#provider-key').fill('browser'+index);await page.locator('#provider-title').fill('Synthetic HTTP '+kind);await page.locator('#provider-reason').fill('Disposable HTTP provider fixture');
+   await page.locator('#provider-save').click();await page.getByText('Черновик сохранён.',{exact:false}).waitFor();
+   await page.locator('#provider-check').click();await page.getByText('Конфигурация проверена.',{exact:false}).waitFor();
+   check((await page.locator('#provider-validation').textContent()).includes('network_used'),'R112 exact saved preview rendered');
+   await page.locator('#provider-test').click();await page.locator('#provider-confirm:not([hidden])').waitFor();
+   check(await page.locator('#provider-publish').isDisabled(),'R112 explicit publication confirmation');
+   check((await page.locator('#provider-fixture').textContent()).includes('paid_jobs_created'),'R112 offline fixture records no paid job');
+   await page.locator('#provider-approve').check();await page.locator('#provider-publish').click();await page.getByText('Изменение подтверждено сервером.',{exact:false}).waitFor();
+   check((await page.locator('#provider-detail').textContent()).includes('published'),'R112 canonical published registry persisted');
+   check((await page.locator('#provider-detail').textContent()).includes('н/д'),'R112 absent real catalogue/balance stays unavailable');
+  }
+  await page.locator('#provider-reason').fill('Synthetic provider pause');await page.getByRole('button',{name:'Отключить подключение',exact:true}).click();await page.getByRole('button',{name:'Включить подключение',exact:true}).waitFor();
+  check((await page.locator('#provider-detail').textContent()).includes('disabled'),'R112 disable persisted');
+  await page.locator('#provider-reason').fill('Synthetic provider restore');await page.getByRole('button',{name:'Включить подключение',exact:true}).click();await page.getByRole('button',{name:'Отключить подключение',exact:true}).waitFor();
+  check((await page.locator('#provider-detail').textContent()).includes('published'),'R112 enable persisted');
+  await page.screenshot({path:path.join(output,'r112-real-http-pg-provider.png'),fullPage:true});
   // R1-21 publication only in this guarded disposable fixture, never VDS legal text.
   await page.keyboard.press('Escape');await page.locator('[data-route=home]').click();await page.locator('[data-route=legal]').click();
   await page.getByText('Опубликованная версия загружена.',{exact:false}).waitFor();

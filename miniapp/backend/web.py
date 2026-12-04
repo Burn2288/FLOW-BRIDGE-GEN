@@ -752,6 +752,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     register_communications(app,pool,cfg,account)
     from .r110_polls import register_polls
     register_polls(app,pool,cfg,account)
+    from .r112_providers import register_providers
+    register_providers(app,pool,cfg,account,getattr(view,'providers',None))
     from .r111_campaigns import register_clicks
     register_clicks(app,pool,cfg,account)
     from .r121_legal import register_legal
