@@ -187,9 +187,11 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             if needs_consent:
                 try:
                     await service.accept(user, offered, connection=conn, channel='user_app')
-                except Rejected:
+                except ConsentRequired:
                     # The transaction must roll back identity/session creation on stale proof.
                     raise web.HTTPConflict(text='LEGAL_VERSION_CHANGED') from None
+                except Rejected:
+                    raise web.HTTPForbidden() from None
             from elevenbot.r108_activity import record_event
             await record_event(conn,user,'app','app.launch','app:'+str(uuid4()))
         observe_owner_session(external, scope, authority)

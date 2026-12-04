@@ -168,8 +168,8 @@ async def test_post_consent_failure_rolls_back_all_writes_and_allows_retry(sessi
     original = Service.accept
     before = await snapshot(pool)
 
-    async def fail_after_writes(self, user, presented_version=None, *, connection=None):
-        await original(self, user, presented_version, connection=connection)
+    async def fail_after_writes(self, user, presented_version=None, *, connection=None, channel='bot'):
+        await original(self, user, presented_version, connection=connection,channel=channel)
         # Real identity + consent + session writes have happened.
         assert await connection.fetchval('SELECT count(*) FROM miniapp_sessions') == 1
         assert await connection.fetchval("SELECT accepted_at IS NOT NULL AND terms_version='1' FROM identities WHERE user_id=$1", user)

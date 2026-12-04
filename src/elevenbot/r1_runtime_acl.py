@@ -10,7 +10,7 @@ FUNCTIONS = ('r1_lock_authority()', 'r1_lock_authority_write()',
     'r1_mutate_authority_member(uuid,bigint,boolean,bigint,uuid,text)',
     'r1_mutate_pilot_member(uuid,bigint,boolean,bigint,uuid,text)',
     'r1_set_admission_policy(uuid,text,bigint,uuid,text)',
-    'r1_receipt_exists(text,uuid,uuid)')
+    'r1_receipt_exists(text,uuid,uuid)', 'r121_consent_current(uuid)')
 
 
 async def apply_runtime_acl(conn, runtime):
@@ -31,3 +31,13 @@ async def apply_runtime_acl(conn, runtime):
         await conn.execute(f'REVOKE ALL ON FUNCTION {schema}.r1_mutate_pilot(uuid,bigint,boolean,bigint,uuid,text) FROM {role}')
         for signature in FUNCTIONS:
             await conn.execute(f'GRANT EXECUTE ON FUNCTION {schema}.{signature} TO {role}')
+        # Fresh/provisioned principals do not inherit elevenbot_app. Replace
+        # their broad table defaults with the same BC15 runtime privileges.
+        legal_immutable=('legal_document_versions','legal_previews','legal_audit','legal_consents','legal_consent_events')
+        legal_read=('legal_document_heads','legal_publication_state','legacy_legal_consents')
+        await conn.execute('REVOKE ALL ON '+','.join(f'{schema}.{name}' for name in (*legal_immutable,*legal_read))+f' FROM {role}')
+        await conn.execute('GRANT SELECT,INSERT ON '+','.join(f'{schema}.{name}' for name in legal_immutable)+f' TO {role}')
+        await conn.execute('GRANT SELECT ON '+','.join(f'{schema}.{name}' for name in legal_read)+f' TO {role}')
+        await conn.execute(f'GRANT UPDATE(revision,published_id,draft_id) ON {schema}.legal_document_heads TO {role}')
+        await conn.execute(f'GRANT UPDATE(revision) ON {schema}.legal_publication_state TO {role}')
+        await conn.execute(f'GRANT USAGE,SELECT ON SEQUENCE {schema}.legal_audit_id_seq,{schema}.legal_consent_events_id_seq TO {role}')

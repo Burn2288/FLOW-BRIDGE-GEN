@@ -15,7 +15,12 @@ async def test_A02_twenty_confirmations(env):
 
 async def test_A03_insufficient(env):
     pool,cfg,s,u=env;v=await s.identity(101)
-    async with pool.acquire() as c:await c.execute("UPDATE identities SET accepted_at=now(),terms_version='1' WHERE user_id=$1",v)
+    # Explicit legal acceptance without the Service's demo funding fixture.
+    # This actor must remain unfunded for the insufficient-balance assertion.
+    from elevenbot import r121_legal as legal
+    async with pool.acquire() as c,c.transaction():
+        await legal.accept(c,v,(await legal.bundle(c))['documents'],'bot',uuid.uuid4())
+        await c.execute("UPDATE identities SET accepted_at=now(),terms_version='1' WHERE user_id=$1",v)
     q,_=await s.quote(v,'Hello','demo')
     with pytest.raises(Rejected):await s.confirm(v,q)
     async with pool.acquire() as c:assert await c.fetchval('SELECT count(*) FROM jobs')==0
