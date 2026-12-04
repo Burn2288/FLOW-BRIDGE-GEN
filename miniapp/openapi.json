@@ -5786,6 +5786,89 @@
             }
           }
         ]
+      },
+      "delete": {
+        "summary": "Discard stored draft pointer with CAS, preserving immutable history",
+        "x-business-contract": "BC15",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authority or scope denied"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Stale legal pair or revision"
+          },
+          "422": {
+            "description": "Invalid or unsafe input"
+          },
+          "428": {
+            "description": "Current consent required"
+          },
+          "503": {
+            "description": "Authority unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "expected_revision",
+                  "reason"
+                ],
+                "properties": {
+                  "expected_revision": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "terms",
+                "privacy"
+              ]
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/admin/legal/{kind}/preview": {

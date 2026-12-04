@@ -12,7 +12,7 @@ let communicationsSequence = 0;
 let communicationSources;
 let communicationPreview;
 let communicationSaveOperation;
-let legalSequence=0,legalCurrent,legalPreview,legalSource,adminConsent;
+let legalSequence=0,legalCurrent,legalPreview,legalSource,legalDraft,adminConsent;
 let adminLaunch;
 let adminSignedOut = false;
 let logoutPending = false;
@@ -59,7 +59,7 @@ const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
 const parents = {legal:'home',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
-  legalSequence++;legalCurrent=legalPreview=legalSource=adminConsent=undefined;
+  legalSequence++;legalCurrent=legalPreview=legalSource=legalDraft=adminConsent=undefined;
   for(const id of ['legal-current','legal-history','legal-preview-content','admin-consent-docs'])element(id)?.replaceChildren();
   for(const id of ['legal-markdown','legal-reason'])if(element(id))element(id).value='';
   for(const id of ['legal-diff','legal-export-content'])if(element(id))element(id).textContent='';
@@ -582,13 +582,13 @@ let legalCursor;
 async function loadLegal(append=false){
  if(!adminToken)return;
  const seq=++legalSequence,kind=element('legal-kind').value;element('legal-status').textContent='Загрузка документов…';element('legal-preview').disabled=true;
- if(!append){legalCurrent=legalPreview=legalSource=undefined;legalCursor=undefined;element('legal-review').hidden=true;element('legal-history').replaceChildren();element('legal-current').replaceChildren();element('legal-markdown').value='';element('legal-reason').value='';element('legal-export-content').textContent='';}
+ if(!append){legalCurrent=legalPreview=legalSource=legalDraft=undefined;legalCursor=undefined;element('legal-review').hidden=true;element('legal-history').replaceChildren();element('legal-current').replaceChildren();element('legal-markdown').value='';element('legal-reason').value='';element('legal-export-content').textContent='';}
  try{
   const doc=await adminRequest('/api/v1/legal/'+kind);
   const history=await adminRequest('/api/v1/admin/legal/'+kind+'/versions?limit=20'+(append&&legalCursor?'&cursor='+encodeURIComponent(legalCursor):''));
   if(seq!==legalSequence||!adminToken)return;
   legalCurrent=doc;showLegalDocument(element('legal-current'),doc);if(!append)element('legal-markdown').value=doc.markdown;
-  for(const old of history.items){const item=document.createElement('article');item.append(legalNode('p','Версия '+(old.version_revision??old.revision)+' · '+({published:'Опубликована',superseded:'Историческая',draft:'Черновик'}[old.state]??old.state)+' · SHA-256 '+old.hash+' · '+(old.published_at??old.created_at??'')+' · '+(old.reason??'')));const details=document.createElement('details');details.append(legalNode('summary','Просмотреть текст'));const pre=document.createElement('pre');pre.textContent=old.markdown;details.append(pre);item.append(details);if(old.effective_at!=null||old.state==='published'){const rollback=legalNode('button','Подготовить откат версией '+(old.version_revision??old.revision));rollback.onclick=()=>void reviewLegal(old.id);item.append(rollback);}element('legal-history').append(item);}
+  for(const old of history.items){if(old.state==='draft'){legalDraft=old;if(!append){element('legal-markdown').value=old.markdown;element('legal-reason').value=old.reason??'';}}const item=document.createElement('article');item.append(legalNode('p','Версия '+(old.version_revision??old.revision)+' · '+({published:'Опубликована',superseded:'Историческая',draft:'Черновик'}[old.state]??old.state)+' · SHA-256 '+old.hash+' · '+(old.published_at??old.created_at??'')+' · '+(old.reason??'')));const details=document.createElement('details');details.append(legalNode('summary','Просмотреть текст'));const pre=document.createElement('pre');pre.textContent=old.markdown;details.append(pre);item.append(details);if(old.effective_at!=null||old.state==='published'){const rollback=legalNode('button','Подготовить откат версией '+(old.version_revision??old.revision));rollback.onclick=()=>void reviewLegal(old.id);item.append(rollback);}element('legal-history').append(item);}
   legalCursor=history.next_cursor;element('legal-more').hidden=!legalCursor;element('legal-status').textContent='Опубликованная версия загружена. Черновик не меняет согласие.';element('legal-preview').disabled=false;
  }catch(error){if(seq===legalSequence)element('legal-status').textContent=error.message;}
 }
@@ -603,7 +603,7 @@ async function reviewLegal(source){
  mutationPending=true;element('legal-preview').disabled=true;invalidateLegalPreview();
  try{
   const draft=source?{id:source}:await adminRequest('/api/v1/admin/legal/'+kind+'/draft',{method:'POST',body:JSON.stringify({markdown:element('legal-markdown').value,expected_revision:expected,reason})});
-  if(!source)legalCurrent={...legalCurrent,revision:draft.revision};
+  if(!source){legalDraft=draft;legalCurrent={...legalCurrent,revision:draft.revision};}
   const result=await adminRequest('/api/v1/admin/legal/'+kind+'/preview',{method:'POST',body:JSON.stringify({draft_version:draft.id,expected_revision:legalCurrent.revision})});
   if(seq!==legalSequence||!adminToken)return;
   legalPreview=result.preview;legalSource=source;showLegalDocument(element('legal-preview-content'),result.document);element('legal-diff').textContent=typeof result.diff==='string'?result.diff:'Было:\n'+result.diff.before+'\n\nСтанет:\n'+result.diff.after;element('legal-approve').checked=false;element('legal-publish').disabled=true;element('legal-review').hidden=false;element('legal-publish').textContent=source?'Опубликовать откат новой версией':'Опубликовать новую версию';element('legal-status').textContent='Проверьте текст, изменения и необходимость нового согласия.';
@@ -617,5 +617,13 @@ element('legal-publish').onclick=async()=>{
  try{await adminRequest('/api/v1/admin/legal/'+kind+'/'+action,{method:'POST',body:JSON.stringify(body)});invalidateLegalPreview();element('legal-status').textContent='Новая версия опубликована. Требуется актуальное согласие.';await loadLegal();}catch(error){invalidateLegalPreview();element('legal-status').textContent=error.message+' Публикацию автоматически не повторяем: обновите историю.';}finally{mutationPending=false;}
 };
 element('legal-kind').onchange=()=>void loadLegal();element('legal-reload').onclick=()=>void loadLegal();element('legal-more').onclick=()=>void loadLegal(true);
-element('legal-cancel').onclick=()=>{invalidateLegalPreview();element('legal-markdown').value=legalCurrent?.markdown??'';element('legal-reason').value='';element('legal-status').textContent='Изменения отменены. Опубликованная версия сохранена.';};
+element('legal-cancel').onclick=async()=>{
+ if(mutationPending)return;
+ invalidateLegalPreview();
+ if(legalDraft&&adminToken){
+  mutationPending=true;
+  try{await adminRequest('/api/v1/admin/legal/'+element('legal-kind').value+'/draft',{method:'DELETE',body:JSON.stringify({expected_revision:legalCurrent.revision,reason:'Отмена сохранённого черновика администратором'})});legalDraft=undefined;await loadLegal();}catch(error){element('legal-status').textContent=error.message+' Обновите историю для проверки отмены.';return;}finally{mutationPending=false;}
+ }
+ element('legal-markdown').value=legalCurrent?.markdown??'';element('legal-reason').value='';element('legal-status').textContent='Изменения отменены. Опубликованная версия сохранена.';
+};
 element('legal-export').onclick=async()=>{try{const data=await adminRequest('/api/v1/legal/export');if(!adminToken)return;element('legal-export-content').textContent=JSON.stringify(data,null,2);element('legal-export-content').hidden=false;element('legal-status').textContent='Воспроизводимый экспорт документов и собственных согласий.';}catch(error){element('legal-status').textContent=error.message;}};

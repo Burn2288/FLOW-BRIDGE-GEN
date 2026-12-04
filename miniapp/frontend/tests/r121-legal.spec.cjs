@@ -16,8 +16,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
    if(u.pathname==='/api/v1/consents'){assert.deepEqual(q.postDataJSON().documents,bundle().documents);return r.fulfill({json:{data:{current:true}}});}
    if(u.pathname==='/api/v1/legal/export')return r.fulfill({json:{data:{documents:[current()],consents:[]}}});
    if(u.pathname==='/api/v1/legal/terms')return r.fulfill({json:{data:current()}});
-   if(u.pathname.endsWith('/versions'))return r.fulfill({json:{data:{items:[current()],next_cursor:null}}});
+   if(u.pathname.endsWith('/versions'))return r.fulfill({json:{data:{items:[...(draft?[draft]:[]),current()],next_cursor:null}}});
    posts++;
+   if(u.pathname.endsWith('/draft')&&q.method()==='DELETE'){assert.equal(q.postDataJSON().expected_revision,String(rev));rev++;draft=undefined;return r.fulfill({json:{data:current()}});}
    if(u.pathname.endsWith('/draft')){
     const body=q.postDataJSON();assert.equal(body.expected_revision,String(rev));
     if(body.markdown.includes('<script>'))return r.fulfill({status:422,json:{error:{code:'UNSAFE_MARKDOWN'}}});
@@ -25,7 +26,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
     return r.fulfill({json:{data:draft}});
    }
    if(u.pathname.endsWith('/preview')){const b=q.postDataJSON();assert.equal(b.expected_revision,String(rev));preview={id:'00000000-0000-4000-8000-000000000004',fingerprint:'d'.repeat(64),revision:String(rev)};return r.fulfill({json:{data:{document:draft??current(),preview,diff:{before:'Original text',after:'Safe text'}}}});}
-   if(u.pathname.endsWith('/publish')||u.pathname.endsWith('/rollback')){const b=q.postDataJSON();assert.equal(b.fingerprint,preview.fingerprint);assert.equal(b.expected_revision,String(rev));publishes++;return r.fulfill({json:{data:current()}});}
+   if(u.pathname.endsWith('/publish')||u.pathname.endsWith('/rollback')){const b=q.postDataJSON();assert.equal(b.fingerprint,preview.fingerprint);assert.equal(b.expected_revision,String(rev));publishes++;draft=undefined;rev++;return r.fulfill({json:{data:current()}});}
    return r.fulfill({status:503,json:{error:{code:'UNAVAILABLE'}}});
   }
   const file=u.pathname==='/'?'admin.html':u.pathname.replace('/assets/','');if(!['admin.html','admin.js','style.css','shell.js','legal-view.js'].includes(file))return r.abort();
@@ -36,6 +37,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  assert.equal(await page.locator('#legal-current h1').textContent(),'Synthetic terms');assert.equal(publishes,0);
  await page.fill('#legal-markdown','# Edited fixture\n\nSafe text');await page.fill('#legal-reason','Synthetic test change');await page.click('#legal-preview');await page.waitForSelector('#legal-review:not([hidden])');
  assert(await page.locator('#legal-publish').isDisabled());assert.equal(publishes,0);assert.match(await page.textContent('#legal-diff'),/Original text/);
+ await page.click('#legal-reload');await page.waitForFunction(()=>document.querySelector('#legal-status').textContent.includes('загружена'));assert.match(await page.inputValue('#legal-markdown'),/Edited fixture/,'saved draft survives reload');
+ await page.click('#legal-cancel');await page.waitForFunction(()=>document.querySelector('#legal-status').textContent.includes('отменены'));assert(await page.locator('#legal-review').isHidden());assert.equal(publishes,0);
+ await page.fill('#legal-markdown','# Edited fixture\n\nSafe text');await page.fill('#legal-reason','Synthetic test change');await page.click('#legal-preview');await page.waitForSelector('#legal-review:not([hidden])');
  await page.check('#legal-approve');await page.click('#legal-publish');await page.waitForFunction(()=>document.querySelector('#legal-status').textContent.includes('загружена'));assert.equal(publishes,1);
  await page.fill('#legal-markdown','unsaved secret');await page.click('#legal-cancel');assert.equal(await page.inputValue('#legal-markdown'),current().markdown);assert.equal(publishes,1);
  await page.fill('#legal-reason','Synthetic rollback');await page.getByRole('button',{name:'Подготовить откат версией 1'}).click();await page.waitForSelector('#legal-review:not([hidden])');await page.check('#legal-approve');await page.click('#legal-publish');await page.waitForFunction(()=>document.querySelector('#legal-status').textContent.includes('загружена'));assert.equal(publishes,2);

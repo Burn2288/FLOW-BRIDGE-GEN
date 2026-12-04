@@ -11,7 +11,7 @@ def register_legal(app,pool,cfg,account):
             from elevenbot.admin_authority import current_capabilities
             try:
                 if not public:bearer(request)
-                if request.method=='POST' and request.query:raise ValueError('Unsupported query')
+                if request.method in ('POST','DELETE') and request.query:raise ValueError('Unsupported query')
                 async with pool.acquire() as conn,conn.transaction():
                     await conn.execute("SET LOCAL statement_timeout='5s'")
                     actor=None if public else await account(request,conn)
@@ -49,6 +49,10 @@ def register_legal(app,pool,cfg,account):
 
     async def preview(request,conn,actor,legal):
         return await legal.preview(conn,actor,kind(request),await body(request,{'draft_version','expected_revision'}))
+
+    async def discard(request,conn,actor,legal):
+        await legal.delete_draft(conn,actor,kind(request),await body(request,{'expected_revision','reason'}))
+        return await legal.current(conn,kind(request))
 
     async def publish(request,conn,actor,legal):
         return await legal.publish(conn,actor,kind(request),await body(request,{'expected_revision','preview_id','fingerprint','reason'}))
@@ -97,5 +101,6 @@ def register_legal(app,pool,cfg,account):
     app.router.add_post('/api/v1/consents',wrap(accept))
     app.router.add_post('/api/v1/consents/revoke',wrap(revoke))
     app.router.add_get('/api/v1/admin/legal/{kind}/versions',wrap(history,admin=True))
+    app.router.add_delete('/api/v1/admin/legal/{kind}/draft',wrap(discard,admin=True))
     for action,fn in [('draft',draft),('preview',preview),('publish',publish),('rollback',rollback)]:
         app.router.add_post('/api/v1/admin/legal/{kind}/'+action,wrap(fn,admin=True))

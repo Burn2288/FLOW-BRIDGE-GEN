@@ -56,6 +56,11 @@ async def test_http_publish_stale_session_exact_accept_export_restart(env):
         response=await client.get('/api/v1/legal/terms');assert response.status==200
         current=(await response.json())['data'];old=await svc.consent_documents()
         assert (await client.post('/api/v1/admin/legal/terms/draft',json={'markdown':'<script>bad</script>','expected_revision':current['revision'],'reason':'Synthetic unsafe'})).status==422
+        cancelled=(await (await client.post('/api/v1/admin/legal/terms/draft',json={'markdown':'# Cancelled synthetic draft','expected_revision':current['revision'],'reason':'Synthetic cancellation'})).json())['data']
+        response=await client.delete('/api/v1/admin/legal/terms/draft',json={'expected_revision':cancelled['revision'],'reason':'Synthetic explicit cancel'})
+        assert response.status==200,await response.text()
+        current=(await response.json())['data'];assert current['markdown']==old['terms']
+        assert await pool.fetchval("SELECT draft_id IS NULL FROM legal_document_heads WHERE kind='terms'")
         payload={'markdown':current['markdown']+'\n\nSynthetic HTTP edition.\n','expected_revision':current['revision'],'reason':'Synthetic HTTP change'}
         response=await client.post('/api/v1/admin/legal/terms/draft',json=payload);assert response.status==200,await response.text()
         draft=(await response.json())['data']
@@ -75,4 +80,4 @@ async def test_http_publish_stale_session_exact_accept_export_restart(env):
         assert await svc.consent_documents()==docs
         assert (await (await client.get('/api/v1/legal/export',headers=user)).json())['data']==export
         assert len(export['legal_consent_events'])==2
-        assert await pool.fetchval('SELECT count(*) FROM legal_document_versions WHERE kind=\'terms\'')==3
+        assert await pool.fetchval('SELECT count(*) FROM legal_document_versions WHERE kind=\'terms\'')==4
