@@ -92,3 +92,6 @@ dialog{max-height:calc(100dvh - 32px);overflow:auto}button,small{overflow-wrap:a
 
 /* Keep footer controls inside landscape/notched WebView side insets too. */
 nav{padding-left:max(16px,var(--safe-left));padding-right:max(16px,var(--safe-right));}
+
+/* Work text must wrap under the existing style-src 'self' policy. */
+#work-detail-prompt,#work-detail-inputs,#work-new-price{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-width:0}

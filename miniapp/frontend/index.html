@@ -72,8 +72,8 @@
     <p id="work-detail-status" role="status"></p>
     <article id="work-detail-body" class="card" hidden>
       <p id="work-detail-meta"></p><p id="work-detail-price"></p>
-      <h2>Полный промпт</h2><p id="work-detail-prompt" style="white-space:pre-wrap"></p>
-      <h2>Параметры</h2><pre id="work-detail-inputs" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      <h2>Полный промпт</h2><p id="work-detail-prompt"></p>
+      <h2>Параметры</h2><pre id="work-detail-inputs"></pre>
       <p id="work-media-status" role="status"></p><div id="work-media-preview"></div>
       <div class="actions"><button id="work-view" disabled>Открыть результат</button><button id="work-download" disabled>Скачать</button><button id="work-repeat" disabled>Повторить</button></div>
     </article>
@@ -87,7 +87,7 @@
       <label for="work-draft-params">Остальные исходные параметры (JSON)</label><textarea id="work-draft-params" rows="6" spellcheck="false"></textarea>
       <button id="work-recalculate" type="submit">Пересчитать</button>
     </form>
-    <article id="work-new-quote" class="card" hidden><h2>Новый расчёт</h2><pre id="work-new-price" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p>Это оценка, а не запуск. Резервирование и генерация не выполнены.</p></article>
+    <article id="work-new-quote" class="card" hidden><h2>Новый расчёт</h2><pre id="work-new-price"></pre><p>Это оценка, а не запуск. Резервирование и генерация не выполнены.</p></article>
   </section>
   <section id="library" aria-labelledby="works-title" hidden>
     <h1 id="works-title">Мои работы</h1>

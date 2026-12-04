@@ -67,7 +67,7 @@ const draft = {binding_id:'fixture:family:model:images.generate',category:'image
     return route.fulfill({status:404,json:{error:{code:'NOT_FOUND'}}});
    }
    const file=path.join(root,u.pathname==='/'?'index.html':u.pathname.replace('/assets/',''));
-   return fs.existsSync(file)?route.fulfill({path:file,contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'}):route.fulfill({status:404});
+   return fs.existsSync(file)?route.fulfill({path:file,headers:{'Content-Security-Policy':"style-src 'self'"},contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'}):route.fulfill({status:404});
   });
   await page.goto('https://flowgen.jcmir.ru/');
   await page.waitForFunction(()=>document.querySelector('#status').textContent==='Подключено');
@@ -99,6 +99,8 @@ const draft = {binding_id:'fixture:family:model:images.generate',category:'image
   check(await p.locator('#work-detail-prompt').textContent()===prompt,'full prompt text');
   check(await p.locator('#work-detail-prompt img').count()===0,'prompt is text, no markup');
   check((await p.locator('#work-detail-inputs').textContent()).includes('deprecated'),'full params');
+  check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'card has no overflow under existing CSP');
+  check(await p.locator('#work-detail-prompt').evaluate(el=>getComputedStyle(el).whiteSpace)==='pre-wrap','full prompt preserves newlines under CSP');
   await p.locator('#work-view').click();await p.locator('#work-media-preview img').waitFor();
   const download=p.waitForEvent('download');await p.locator('#work-download').click();await download;
   check(f.state.requests.some(r=>r.path.includes('image-job%3A6')),'opaque namespace encoded intact');
