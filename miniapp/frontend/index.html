@@ -22,7 +22,7 @@
 <button class="section-card" data-panel="referral"><span class="section-icon" aria-hidden="true">↗</span><span><strong>Реферальная система</strong><small>Приглашения и начисления</small></span><span aria-hidden="true">›</span></button>
 <button class="section-card" data-panel="support"><span class="section-icon" aria-hidden="true">?</span><span><strong>Тех. поддержка</strong><small>Ваши обращения и ответы</small></span><span aria-hidden="true">›</span></button>
 <button class="section-card" data-panel="information"><span class="section-icon" aria-hidden="true">i</span><span><strong>Информация</strong><small>Документы и помощь</small></span><span aria-hidden="true">›</span></button></div></section>
-<section id="studio" hidden><h1 tabindex="-1">Студия</h1><p class="lead">Выберите действие</p><div class="section-grid"><button class="section-card" data-panel="catalogue">Каталог моделей <span aria-hidden="true">›</span></button><button class="section-card" data-panel="library">Мои работы <span aria-hidden="true">›</span></button></div></section>
+<section id="studio" hidden><h1 tabindex="-1">Студия</h1><p class="lead">Выберите действие</p><div class="section-grid"><button class="section-card" data-panel="catalogue">Каталог моделей <span aria-hidden="true">›</span></button><button class="section-card" data-panel="work-library">Мои работы <span aria-hidden="true">›</span></button></div></section>
 <section id="account" hidden><h1 tabindex="-1">Личный кабинет</h1><div class="section-grid"><button class="section-card" data-panel="balance">Баланс и платежи <span aria-hidden="true">›</span></button><button class="section-card" data-panel="profile">Профиль и документы <span aria-hidden="true">›</span></button><button class="section-card" data-panel="settings">Тема оформления <span aria-hidden="true">›</span></button></div></section>
 <section id="information" hidden><h1 tabindex="-1">Информация</h1><div class="card"><h2>Документы</h2><p>Актуальные версии документов загружаются из профиля.</p><button data-panel="profile">Открыть документы</button></div><div class="card"><h2>Помощь</h2><p>Войдите через личный чат с ботом. Доступность моделей, цены и результат операции определяет сервер. При неизвестном результате проверьте статус перед повтором.</p><p>Новые предметные разделы вне текущего этапа ещё недоступны.</p><button data-panel="support">Связаться с поддержкой</button></div></section>
   <section id="consent" aria-labelledby="consent-title" hidden>
@@ -52,6 +52,42 @@
       </form>
     </template>
     <ul id="models" class="cards"></ul>
+  </section>
+  <section id="work-library" hidden aria-labelledby="work-library-title">
+    <h1 id="work-library-title" tabindex="-1">Моя библиотека</h1>
+    <p>Выберите тип работ. Просмотр не запускает генерацию и не списывает средства.</p>
+    <div class="paging"><button data-library-kind="image" disabled>🖼 Фото</button><button data-library-kind="video" disabled>📹 Видео</button></div>
+    <p><button data-library-kind="audio" disabled>🗣 Озвучка текста</button></p>
+    <p><button data-library-kind="music" disabled>🎧 Музыка</button></p>
+  </section>
+  <section id="work-list" hidden aria-labelledby="work-list-title">
+    <h1 id="work-list-title" tabindex="-1">Работы</h1>
+    <p id="work-list-status" role="status"></p>
+    <button id="work-list-retry" hidden>Повторить загрузку</button>
+    <ul id="work-list-items" class="cards"></ul>
+    <div class="paging"><button id="work-list-prev" hidden>Предыдущая</button><button id="work-list-next" hidden>Следующая</button></div>
+  </section>
+  <section id="work-detail" hidden aria-labelledby="work-detail-title">
+    <h1 id="work-detail-title" tabindex="-1">Карточка работы</h1>
+    <p id="work-detail-status" role="status"></p>
+    <article id="work-detail-body" class="card" hidden>
+      <p id="work-detail-meta"></p><p id="work-detail-price"></p>
+      <h2>Полный промпт</h2><p id="work-detail-prompt" style="white-space:pre-wrap"></p>
+      <h2>Параметры</h2><pre id="work-detail-inputs" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      <p id="work-media-status" role="status"></p><div id="work-media-preview"></div>
+      <div class="actions"><button id="work-view" disabled>Открыть результат</button><button id="work-download" disabled>Скачать</button><button id="work-repeat" disabled>Повторить</button></div>
+    </article>
+  </section>
+  <section id="work-draft" hidden aria-labelledby="work-draft-title">
+    <h1 id="work-draft-title" tabindex="-1">Новый черновик</h1>
+    <p>Исходные параметры скопированы. Историческая цена не переносится. Для нового расчёта нажмите «Пересчитать». Генерация здесь не запускается.</p>
+    <p id="work-draft-status" role="status"></p><ul id="work-draft-warnings"></ul>
+    <form id="work-draft-form" hidden>
+      <label for="work-draft-prompt">Промпт</label><textarea id="work-draft-prompt" rows="6"></textarea>
+      <label for="work-draft-params">Остальные исходные параметры (JSON)</label><textarea id="work-draft-params" rows="6" spellcheck="false"></textarea>
+      <button id="work-recalculate" type="submit">Пересчитать</button>
+    </form>
+    <article id="work-new-quote" class="card" hidden><h2>Новый расчёт</h2><pre id="work-new-price" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p>Это оценка, а не запуск. Резервирование и генерация не выполнены.</p></article>
   </section>
   <section id="library" aria-labelledby="works-title" hidden>
     <h1 id="works-title">Мои работы</h1>
