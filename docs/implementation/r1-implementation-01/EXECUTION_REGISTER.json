@@ -1681,7 +1681,7 @@
     "base_tree": "d6cda1b23cc6b48f4f6c3986cd91d22793479b31",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "IMPLEMENTING",
+    "status": "IMPLEMENTATION_AND_DESKTOP_COMPLETE_FINAL_CI_DISPOSITION_IN_PR119_RECEIPT",
     "subagents": 0,
     "active_streams": 0,
     "streams": {
@@ -1706,56 +1706,79 @@
           "R1-03.05",
           "R1-07.05"
         ],
-        "implementation_status": "IMPLEMENTED_PENDING_VERIFICATION",
+        "implementation_status": "IMPLEMENTED",
         "achieved_level": null,
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
-        "merge_status": "NOT_MERGED"
+        "merge_status": "NOT_MERGED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE"
       },
       {
         "task_id": "R1-08.02",
         "dependency_ids": [
           "R1-08.01"
         ],
-        "implementation_status": "IMPLEMENTED_PENDING_VERIFICATION",
+        "implementation_status": "IMPLEMENTED",
         "achieved_level": null,
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
-        "merge_status": "NOT_MERGED"
+        "merge_status": "NOT_MERGED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE"
       },
       {
         "task_id": "R1-08.03",
         "dependency_ids": [
           "R1-08.02"
         ],
-        "implementation_status": "IMPLEMENTED_PENDING_VERIFICATION",
+        "implementation_status": "IMPLEMENTED",
         "achieved_level": null,
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
-        "merge_status": "NOT_MERGED"
+        "merge_status": "NOT_MERGED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE"
       },
       {
         "task_id": "R1-08.04",
         "dependency_ids": [
           "R1-08.03"
         ],
-        "implementation_status": "IMPLEMENTED_PENDING_VERIFICATION",
+        "implementation_status": "IMPLEMENTED",
         "achieved_level": null,
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
-        "merge_status": "NOT_MERGED"
+        "merge_status": "NOT_MERGED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE"
       },
       {
         "task_id": "R1-08.05",
         "dependency_ids": [
           "R1-08.04"
         ],
-        "implementation_status": "IMPLEMENTED_PENDING_VERIFICATION",
+        "implementation_status": "IMPLEMENTED",
         "achieved_level": null,
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
-        "merge_status": "NOT_MERGED"
+        "merge_status": "NOT_MERGED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE"
       }
-    ]
+    ],
+    "runtime_head": "e321472075c6ebaac4a764b324e4ee22715469e8",
+    "runtime_tree": "6e9cd87946d80db7ead9df69f530c26f766ef487",
+    "runtime_image": "sha256:31de69439c190e8c2353f9bdc437a00462fc0cc7f31bf22aecad26f55e69a9da",
+    "runtime_observed_at": "2026-12-04T16:09:05Z",
+    "native": "NATIVE_ADMIN_MINIAPP_DESKTOP_A_OBSERVED_2026_12_04_1611_1614Z",
+    "ci_result_authority": "Final exact-RESULT_HEAD R1-08 receipt on PR119; baseline CI is not evidence for the new result",
+    "verification": {
+      "server": "39_PASS_DISPOSABLE_PG_SYNTHETIC_ACTORS",
+      "browser": "R108_PASS_SYNTHETIC_HTTP_SDK; ROSTER21_ACCESS39_INLINE7_PASS",
+      "runtime": "SOURCE_ATTESTATION_AND_84_OLD_ROWSETS_PRESERVED",
+      "native": "REAL_ADMIN_SESSION_CARDS_CHART_FOUR_PERIODS_BACK",
+      "primary_sql_activity": {
+        "union": 1,
+        "bot": 1,
+        "app": 1,
+        "events": 2
+      }
+    }
   }
 }
