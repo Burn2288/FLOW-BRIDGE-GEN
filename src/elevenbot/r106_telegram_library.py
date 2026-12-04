@@ -15,6 +15,60 @@ CATEGORIES = {'library-photo': 'image', 'library-video': 'video',
 TITLES = {'image': 'Фото', 'video': 'Видео', 'audio': 'Озвучка текста', 'music': 'Музыка'}
 
 
+def request_from_library_draft(draft):
+    """Canonical QuoteCreate → existing Request, preserving every input parameter.
+
+    Kept reusable for the S1 quote adapter; no pricing, reserve or dispatch here.
+    Attached uploads need the shared owned-upload normalizer, not silent removal.
+    """
+    from .pricing import Request
+    operations = {'image': 'images.generate', 'video': 'video',
+                  'audio': 'audio.speech', 'music': 'audio.generate'}
+    if (not isinstance(draft, dict) or set(draft) != {'binding_id', 'category', 'inputs', 'upload_ids', 'mode'}
+            or draft.get('mode') != 'live' or not isinstance(draft.get('upload_ids'), list)):
+        raise Rejected('Черновик несовместим с новым расчётом. Исходные параметры сохранены.')
+    if draft['upload_ids']:
+        raise Rejected('Для нового расчёта нужны исходные вложения. Черновик сохранён без изменений.')
+    binding, inputs = draft['binding_id'], draft['inputs']
+    if not isinstance(binding, str) or not isinstance(inputs, dict):
+        raise Rejected('Некорректный binding или параметры черновика.')
+    provider, separator, remainder = binding.partition(':')
+    model, tail, operation = remainder.rpartition(':')
+    category = draft['category']
+    if (not isinstance(category, str) or not separator or not tail or not provider or not model
+            or operations.get(category) != operation):
+        raise Rejected('Модель/операция исходной работы несовместимы с выбранной категорией.')
+    prompt = inputs.get('prompt')
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise Rejected('Для нового расчёта нужен исходный промпт.')
+    return Request(provider, model, operation, model, prompt,
+                   deepcopy({key: value for key, value in inputs.items() if key != 'prompt'}))
+
+
+async def requote_library_draft(app, user, external, draft):
+    """Explicit fresh quote using existing model, pilot and pricing guards only."""
+    request = request_from_library_draft(draft)
+    if not await app.models.allowed(request.provider, request.model, request.operation):
+        raise Rejected('Модель больше не допущена к этой операции. Черновик сохранён.')
+    if request.provider == 'anymodel':
+        from .anymodel import available
+        if not available(app.cfg):
+            raise Rejected('AnyModel: раздел недоступен. Черновик сохранён.')
+    app.check_registered_launch(external, request.provider)
+    if request.operation == 'audio.generate':
+        if request.provider == 'clodex':
+            if not app.music_access(external) or not app.cfg.clodex_music_live:
+                raise Rejected('Живой запуск музыкального пилота закрыт. Черновик сохранён.')
+        elif app.registered_pilot(external, request.provider) is None:
+            raise Rejected('Музыкальный пилот недоступен. Черновик сохранён.')
+    async with app.pool.acquire() as conn, conn.transaction():
+        await app.svc.authorize(conn, user)
+        await app.launch.authorize_request(conn, user, external, request)
+    # Pricing.quote revalidates current capabilities and economic admission.
+    # It creates a new estimate, never accepts a job or reserves funds.
+    return await app.pricing.quote(user, request)
+
+
 class TelegramLibrary:
     def __init__(self, app):
         self.app = app
@@ -108,12 +162,15 @@ class TelegramLibrary:
             notice = ''
             if page.screen == 'library-reestimate':
                 requote = getattr(svc, 'library_requote', None)
-                if requote is None:
-                    notice = '\nНовый расчёт пока недоступен. Черновик сохранён; запуск не выполнен.'
+                try:
+                    if requote is None:
+                        quote = await requote_library_draft(self.app, user, ext, deepcopy(repeated['draft']))
+                    else:
+                        # Prefer the shared S1 seam once it is provided.
+                        quote = await requote(user, deepcopy(repeated['draft']))
+                except Rejected as error:
+                    notice = '\nНовый расчёт недоступен: ' + str(error)
                 else:
-                    # The shared backend seam must route through existing fresh
-                    # Pricing.quote/capability guards. It must not confirm/dispatch.
-                    quote = await requote(user, deepcopy(repeated['draft']))
                     await self.app.show_price(ext, quote)
                     return None, None  # Keep the existing quote confirmation UI visible.
             draft_page = self.action(page, 'library-draft')
