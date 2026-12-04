@@ -81,7 +81,7 @@ check(body.telegram_id==='456' || u.pathname.endsWith('/revoke'),'ID preserved a
    check(await p.getByRole('button',{name:'Администрирование',exact:true}).count()===0,'no admin control on user surface');
    await p.getByRole('button',{name:'Главная'}).click();check(!await p.evaluate(()=>fixtureBack.visible),'back hidden on home');
   }else{
-   check(await p.getByRole('button',{name:'Рассылки и опросы Конструктор и аудитория'}).isDisabled(),'future section disabled');
+   check(await p.getByRole('button',{name:'Рассылки и опросы Конструктор и аудитория'}).isEnabled(),'communication entry implemented');
    await p.getByRole('button',{name:'Администраторы Администраторы и допуск пилота'}).click();
    await p.getByRole('button',{name:'Администраторы',exact:true}).click();await p.getByText('Список загружен',{exact:false}).waitFor();
    await p.locator('#access-id').fill('456');await p.locator('#access-reason').fill('Synthetic fixture test');

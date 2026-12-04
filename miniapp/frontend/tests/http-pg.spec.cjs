@@ -61,6 +61,20 @@ function localRequest(url,request){
   check(metrics.some(text=>text.includes('Активные · все каналын/д')&&text.includes('Наблюдалось: 1')),'R108 new app launch one observed actor, unknown prior history');
   check(await page.locator('svg.stats-chart').count()===1,'R108 real HTTP/PG chart rendered');
   await page.click('[data-route=home]');
+  await page.click('[data-route=communications]');
+  await page.getByText('Данные загружены. Реальная доставка не включена.',{exact:true}).waitFor();
+  await page.check('#comm-all');await page.fill('#comm-name','R109 isolated HTTP/PG audience');
+  await page.click('#comm-preview-button');
+  await page.waitForFunction(()=>document.querySelector('#comm-preview').textContent.includes('уникальных получателей: 3'));
+  check((await page.textContent('#comm-preview')).includes('Ревизия: 1'),'R109 saved revision preview matches three fixture identities');
+  await page.getByRole('button',{name:'Подготовить изолированную тестовую очередь',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#comm-detail').textContent.includes('r109_queued'));
+  check((await page.textContent('#comm-detail')).includes('получателей: 3'),'R109 frozen unique snapshot3');
+  check((await page.textContent('#comm-detail')).includes('Принято Telegram: н/д'),'isolated queue is never reported as real Telegram acceptance');
+  await page.getByRole('button',{name:'Остановить будущие этапы',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#comm-detail').textContent.includes('Остановлено: 3'));
+  check((await page.textContent('#comm-detail')).includes('stopped'),'R109 queue stopped without sending');
+  await page.click('[data-route=home]');
 
   await page.getByRole('button',{name:'Администраторы Администраторы и допуск пилота'}).click();
   await page.getByRole('button',{name:'Администраторы',exact:true}).click();

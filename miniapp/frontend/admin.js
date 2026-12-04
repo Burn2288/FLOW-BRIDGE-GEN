@@ -8,6 +8,10 @@ let adminToken;
 let adminActor;
 let sessionRevision = 0;
 let statisticsSequence = 0;
+let communicationsSequence = 0;
+let communicationSources;
+let communicationPreview;
+let communicationSaveOperation;
 let adminLaunch;
 let adminSignedOut = false;
 let logoutPending = false;
@@ -52,10 +56,16 @@ const cursorHistory = [];
 const resource = () => rosterKind === 'administrators' ? 'admins' : 'testers';
 const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
-const parents = {statistics:'home', access:'home', administrators:'access', pilots:'access'};
+const parents = {communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
   sessionRevision++;
   statisticsSequence++;
+  communicationsSequence++; communicationPreview=undefined; communicationSaveOperation=undefined; communicationSources=undefined;
+  for(const id of ['comm-name','comm-poll-id','comm-poll-options'])if(element(id))element(id).value='';
+  for(const id of ['comm-all','comm-paid','comm-new','comm-active'])if(element(id))element(id).checked=false;
+  for(const id of ['comm-preview-button','comm-refresh'])if(element(id))element(id).disabled=true;
+  for(const id of ['comm-preview','comm-segments','comm-campaigns','comm-detail']) element(id)?.replaceChildren();
+  if(element('comm-status'))element('comm-status').textContent='';
   element('stats-results')?.replaceChildren();
   if (element('stats-status')) element('stats-status').textContent = '';
   pendingChange = undefined; unknownChange = undefined;
@@ -111,13 +121,13 @@ async function adminRequest(path, options = {}) {
   return body?.data ?? body;
 }
 function navigateAdmin(target) {
-  if (!['home','access','administrators','pilots','statistics'].includes(target)) return;
+  if (!['home','access','administrators','pilots','statistics','communications'].includes(target)) return;
   if (dialog.open || mutationPending) return;
   lookupSequence++; selectedProfile = undefined;
   element('profile-result').replaceChildren(); element('profile-status').textContent = '';
   route = target;
   readSequence++;
-  for (const id of ['home','access','roster','statistics']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
+  for (const id of ['home','access','roster','statistics','communications']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
   element('admin-back').hidden = target === 'home';
   if (target === 'home') adminTelegram?.BackButton?.hide(); else adminTelegram?.BackButton?.show();
   document.querySelector('[data-route=home]').setAttribute('aria-current',target === 'home' ? 'page' : 'false');
@@ -135,6 +145,7 @@ function navigateAdmin(target) {
     void loadRoster();
   }
   if (target === 'statistics') void loadStatistics();
+  if (target === 'communications') void loadCommunications();
   const heading = document.querySelector('main > section:not([hidden]) h1');
   heading?.focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -388,6 +399,7 @@ async function startAdmin() {
     if (!adminToken) throw Error('Войдите заново через Telegram.');
     adminActor = identity;
     element('profile-find').disabled = false;
+    element('comm-preview-button').disabled=false; element('comm-refresh').disabled=false;
     sessionStatus.textContent = 'Подключено · административная сессия';
     logoutButton.hidden = false;
     logoutButton.disabled = false;
@@ -461,3 +473,64 @@ async function loadStatistics() {
 }
 if(element('stats-reload')) element('stats-reload').onclick=()=>void loadStatistics();
 if(element('stats-period')) element('stats-period').onchange=()=>void loadStatistics();
+
+// R1-09: finite predicates, explicit preview, no transport activation or polling.
+function communicationError(error){if(adminToken)element('comm-status').textContent=error.status===503?'Источник данных недоступен. История не заменена нулём.':error.status===409?'Сегмент или аудитория изменились. Получите новый preview.':error.message;}
+function communicationFilters(predicate){const labels={all_eligible:'Все доступные',paid_topup:'Подтверждённое реальное пополнение',registered_between:'Дата создания профиля',active_between:'Значимая активность',poll_answer:'Ответ в известном опросе',poll_nonresponse:'Не ответил среди получивших опрос',last_delivery:'Результат предыдущей доставки',consent_current:'Согласие',admitted:'Допуск'};return predicate.combine+': '+predicate.clauses.map(c=>(labels[c.type]??c.type)+(c.from?' ['+c.from+', '+c.to+')':'')+(c.poll_id?' · '+c.poll_id:'')+(c.option_ids?.length?' · варианты '+c.option_ids.join(', '):'')).join('; ');}
+async function loadCommunications(){
+ const sequence=++communicationsSequence;element('comm-status').textContent='Загрузка…';
+ for(const id of ['comm-segments','comm-campaigns','comm-detail'])element(id).replaceChildren();
+ if(!adminToken){element('comm-status').textContent='Войдите заново через Telegram.';return;}
+ try{
+  const [sources,segments,campaigns]=await Promise.all([adminRequest('/api/v1/admin/segments/sources'),adminRequest('/api/v1/admin/segments?limit=20'),adminRequest('/api/v1/admin/communication-tests?limit=20')]);
+  if(sequence!==communicationsSequence||!adminToken||route!=='communications')return;
+  communicationSources=sources;element('comm-poll-fields').disabled=!sources.poll_source_available;
+  element('comm-poll-source').textContent=sources.poll_source_available?'Только известные неанонимные опросы с сохранённой картой вариантов.':'Источник будущих опросов недоступен. Ответы не имитируются.';
+  element('comm-notice').textContent='Версия существующего согласия: '+sources.consent_version+'. '+sources.notice;
+  if(!segments.items.length)element('comm-segments').append(statsNode('p','Сохранённых сегментов пока нет.','muted'));
+  for(const segment of segments.items){const button=statsNode('button',segment.name+' · ревизия '+segment.revision);button.type='button';button.onclick=()=>void previewSavedSegment(segment);element('comm-segments').append(button);}
+  if(segments.next_cursor)element('comm-segments').append(statsNode('p','Показаны первые20 сохранённых сегментов.','muted'));
+  if(!campaigns.items.length)element('comm-campaigns').append(statsNode('p','Подготовленных тестовых очередей пока нет.','muted'));
+  for(const campaign of campaigns.items){const button=statsNode('button','Тест '+campaign.id.slice(0,8)+' · '+campaign.state+' · получателей '+campaign.recipient_count);button.type='button';button.onclick=()=>void showCommunication(campaign.id);element('comm-campaigns').append(button);}
+  element('comm-status').textContent='Данные загружены. Реальная доставка не включена.';
+ }catch(error){if(sequence===communicationsSequence)communicationError(error);}
+}
+async function previewSavedSegment(segment){
+ communicationPreview=undefined;element('comm-preview').replaceChildren();
+ const sequence=++communicationsSequence;
+ try{const data=await adminRequest('/api/v1/admin/segments/preview',{method:'POST',body:JSON.stringify({id:segment.id,expected_revision:segment.revision})});if(sequence!==communicationsSequence||!adminToken)return;communicationPreview=data;
+  const card=statsNode('section',undefined,'card');card.append(statsNode('h2','Предпросмотр аудитории'),statsNode('p',communicationFilters(data.predicate)),statsNode('p','Ревизия: '+data.revision+' · уникальных получателей: '+data.unique_count),statsNode('p','Срез: '+data.as_of+' · действует до '+data.expires_at,'muted'));
+  if(data.unique_count==='0')card.append(statsNode('p','Пустая аудитория. Сообщения отправлены не будут.','notice'));
+  const names={no_consent:'Нет согласия',no_admission:'Нет допуска / заблокирован',unreachable:'Нет доступного личного чата',opted_out:'Отказ от коммуникаций',not_matching:'Не соответствуют фильтрам'};
+  for(const exclusion of data.exclusions)card.append(statsNode('p',(names[exclusion.reason]??exclusion.reason)+': '+exclusion.count,'muted'));
+  const queue=statsNode('button','Подготовить изолированную тестовую очередь');queue.type='button';queue.onclick=async()=>{queue.disabled=true;try{const result=await adminRequest('/api/v1/admin/communication-tests',{method:'POST',body:JSON.stringify({preview_id:data.preview_id,fingerprint:data.fingerprint})});if(sequence!==communicationsSequence||!adminToken)return;renderCommunication(result);element('comm-status').textContent='Тестовая очередь сохранена. Отправка Telegram отключена.';}catch(error){communicationError(error);}finally{queue.disabled=false;}};card.append(queue);element('comm-preview').append(card);element('comm-status').textContent='Preview сохранён. Количество соответствует зафиксированному множеству.';
+ }catch(error){if(sequence===communicationsSequence)communicationError(error);}
+}
+function renderCommunication(data){
+ const card=statsNode('section',undefined,'card');card.append(statsNode('h2','Тестовая очередь '+data.id.slice(0,8)),statsNode('p','Ревизия сегмента: '+data.segment_revision+' · получателей: '+data.recipient_count),statsNode('p','Состояние: '+data.state),statsNode('p','Срез: '+(data.as_of??'н/д'),'muted'),statsNode('p',data.definitions,'notice'));
+ const names={pending:'Ожидает',claimed:'Обрабатывается',sending:'Передаётся тестовому транспорту',sent:'Принято тестовым транспортом',error:'Ошибка',unavailable:'Недоступен',opted_out:'Исключён: согласие / opt-out',suppressed:'Исключён: допуск',unknown:'Результат неизвестен',stopped:'Остановлено'};
+ for(const [key,label]of Object.entries(names))card.append(statsNode('p',label+': '+(data.counts[key]??'0')));
+ card.append(statsNode('p','Принято Telegram: н/д · прочтение: н/д','notice'),statsNode('p','Клики: '+(data.clicks.total??'н/д')+' · уникальных: '+(data.clicks.unique??'н/д')+' · CTR: '+(data.clicks.ctr_percent===null?'н/д':data.clicks.ctr_percent+'%')));
+ if(data.state==='r109_queued'){const stop=statsNode('button','Остановить будущие этапы');stop.type='button';stop.onclick=async()=>{stop.disabled=true;try{const result=await adminRequest('/api/v1/admin/communication-tests/'+data.id+'/stop',{method:'POST',body:JSON.stringify({reason:'Остановлено администратором в тестовом интерфейсе'})});if(adminToken)renderCommunication(result);}catch(error){communicationError(error);}finally{stop.disabled=false;}};card.append(stop);}
+ element('comm-detail').replaceChildren(card);
+}
+async function showCommunication(id){const sequence=++communicationsSequence;try{const result=await adminRequest('/api/v1/admin/communication-tests/'+id);if(sequence===communicationsSequence&&adminToken)renderCommunication(result);}catch(error){if(sequence===communicationsSequence)communicationError(error);}}
+element('comm-form')?.addEventListener('submit',async event=>{
+ event.preventDefault();const button=element('comm-preview-button');if(!adminToken)return;button.disabled=true;communicationPreview=undefined;element('comm-preview').replaceChildren();
+ try{
+  const now=new Date(),clauses=[];
+  if(element('comm-all').checked)clauses.push({type:'all_eligible'});else{
+   if(element('comm-paid').checked)clauses.push({type:'paid_topup'});
+   if(element('comm-new').checked)clauses.push({type:'registered_between',from:new Date(now-7*86400000).toISOString(),to:now.toISOString()});
+   if(element('comm-active').checked){if(!communicationSources?.activity_coverage_start)throw Error('История активности недоступна.');clauses.push({type:'active_between',from:communicationSources.activity_coverage_start,to:now.toISOString(),channel:'all'});}
+   if(communicationSources?.poll_source_available&&element('comm-poll-id').value.trim())clauses.push({type:'poll_answer',poll_id:element('comm-poll-id').value.trim(),option_ids:element('comm-poll-options').value.split(',').map(s=>s.trim()).filter(Boolean),match:'any'});
+  }
+  if(!clauses.length)throw Error('Выберите фильтр или явно отметьте всех доступных.');
+  const draft={name:element('comm-name').value.trim(),expected_revision:'0',predicate:{combine:element('comm-combine').value,clauses}};
+  const payload=JSON.stringify(draft);if(communicationSaveOperation?.payload!==payload)communicationSaveOperation={payload,key:crypto.randomUUID()};
+  const saved=await adminRequest('/api/v1/admin/segments',{method:'POST',headers:{'Idempotency-Key':communicationSaveOperation.key},body:payload});if(!adminToken)return;await previewSavedSegment(saved);
+ }catch(error){communicationError(error);}finally{button.disabled=!adminToken;}
+});
+if(element('comm-refresh'))element('comm-refresh').onclick=()=>void loadCommunications();
+
+element('comm-form')?.addEventListener('input',()=>{communicationsSequence++;communicationPreview=undefined;communicationSaveOperation=undefined;element('comm-preview').replaceChildren();});

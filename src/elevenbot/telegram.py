@@ -156,7 +156,7 @@ class TelegramApp:
         self.launch = TaskLaunch(self.pricing,self.providers.launches)
         self.tariffs = TariffAdmin(self,buttons)
         self.models = ModelPolicy(self,buttons)
-        self.broadcasts = BroadcastUI(self,Broadcasts(pool),buttons)
+        self.broadcasts = BroadcastUI(self,Broadcasts(pool,cfg=cfg),buttons)
         self.topups = Topups(pool,cfg)
         self.topup_ui = TopupUI(self,buttons)
         self.request_admin = ContextVar('telegram_request_admin', default=None)
@@ -654,6 +654,21 @@ class TelegramApp:
                         await c.execute('UPDATE settings SET halted=true WHERE id=1')
                 return
             data=(update.callback_query.data or '') if update.callback_query else ''
+            if data.startswith('r109click:') and update.callback_query:
+                if self.pool is None:
+                    await self.bot.answer_callback_query(update.callback_query.id,text='Переход недоступен.')
+                    return
+                from .r109_campaigns import record_click
+                from uuid import uuid5,NAMESPACE_URL
+                try:
+                    async with self.pool.acquire() as conn, conn.transaction():
+                        await self.svc.authorize(conn,u)
+                        await record_click(conn,u,UUID(data.partition(':')[2]),uuid5(NAMESPACE_URL,'r109-telegram:'+str(update.update_id)))
+                except (ValueError,LookupError):
+                    await self.bot.answer_callback_query(update.callback_query.id,text='Переход недоступен.')
+                else:
+                    await self.bot.answer_callback_query(update.callback_query.id,text='Сведения: изолированное тестовое сообщение. Нажатие учтено; прочтение не измеряется.',show_alert=True)
+                return
             text=(update.message.text or '') if update.message else ''
             caption=(update.message.caption or '').split(maxsplit=1) if update.message else []
             if caption and caption[0].lower().partition('@')[0]=='/support':

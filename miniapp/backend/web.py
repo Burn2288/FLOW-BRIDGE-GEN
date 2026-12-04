@@ -740,6 +740,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     app.router.add_get('/api/v1/profile', profile)
     from .r1_access import register_access_routes
     register_access_routes(app,pool,cfg,account)
+    from .r109_communications import register_communications
+    register_communications(app,pool,cfg,account)
     app.router.add_get('/api/v1/admin/capabilities', admin_capabilities)
     app.router.add_get('/api/v1/admin/statistics', statistics)
     app.router.add_get('/api/v1/admin/model-visibility', admin_model_visibility)

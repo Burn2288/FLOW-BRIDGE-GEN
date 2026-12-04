@@ -104,3 +104,9 @@ nav{padding-left:max(16px,var(--safe-left));padding-right:max(16px,var(--safe-ri
 .stats-table-scroll{overflow:auto;max-width:100%}.stats-table-scroll table{border-collapse:collapse;min-width:100%;font-size:13px}
 .stats-table-scroll th,.stats-table-scroll td{text-align:left;padding:10px;border-bottom:1px solid var(--border,#354252);white-space:nowrap}
 #stats-results>.card{margin-top:16px}#stats-status{overflow-wrap:anywhere;font-size:13px}#stats-results .notice{overflow-wrap:anywhere}
+
+.comm-options{display:grid;gap:12px;margin:20px 0}.comm-options label{display:flex;align-items:flex-start;gap:10px}
+#admin-communications fieldset{margin:20px 0;min-width:0;border:1px solid var(--border,#354252);border-radius:16px;padding:14px}
+#admin-communications input:not([type=checkbox]){width:100%;max-width:100%;box-sizing:border-box}
+#comm-segments,#comm-campaigns{display:grid;gap:10px}#comm-preview,#comm-detail{margin:20px 0}
+#comm-status,#comm-preview p,#comm-detail p{overflow-wrap:anywhere}#admin-communications input[type=checkbox]{width:auto}

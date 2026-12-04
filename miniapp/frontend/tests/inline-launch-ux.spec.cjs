@@ -41,7 +41,7 @@ const root=process.env.S4_FRONTEND_ROOT||path.resolve(__dirname,'..');
     check(await page.locator(home+' .section-card').count()===5,'five retained shell functions');
     if(admin){
      check((await page.locator(home).textContent()).includes('Управление и аналитика'),'approved subtitle');
-     check(await page.locator(home+' .section-card[disabled]').count()===4,'future admin sections remain disabled');
+     check(await page.locator(home+' .section-card[disabled]').count()===3,'remaining future admin sections remain disabled');
      check(await page.locator(home+' [data-route=statistics]').count()===1,'implemented statistics entry retained');
      check(await page.locator(home+' .stats-value').count()===0,'home does not invent or preload statistics');
     }

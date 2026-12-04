@@ -1,6 +1,11 @@
 # Совместная работа
 
-## Текущее разрешение — R1-08
+## Текущее разрешение — R1-09
+
+[Распоряжение R1-09](docs/implementation/r1-09/OWNER_ORDER.md) разрешает независимые пять частей коммуникаций FUNCTIONAL_TEST от83a1696/bf9223f. Сохранять R1-06/R1-08 PASS первого аудитора и достигнутый уровень null. R1-03.05/R1-04.05/R1-21.05 не закрыты автоматически; existing consent version не объявлять published legal hash. Сегменты ALL/ANY, уникальный preview/snapshot, существующая durable очередь, fencing/RetryAfter/stop/unknown, честные счётчики и минимальный ADMIN UI. Только синтетическая/изолированная доставка, никакой реальной аудитории, полного R1-10/11/21, массовой рассылки, денег/paidgen. Root интегратор; только нужные существующие S1–S5, без новыхAI/субагентов/DeepSeek. Не читать/редактировать owner untracked native-copied-proof-check.ps1. Main/frozen118/merge/R1-10/STD/HIGH запрещены. Перед build минимум4GiB с backup, не удалять продуктовые volumes/data/backups/необходимые rollback. Итог через PR119, затем stop.
+
+
+## Предыдущее разрешение — R1-08
 
 [Распоряжение R1-08](docs/implementation/r1-08/OWNER_ORDER.md) разрешает пять дочерних задач статистики FUNCTIONAL_TEST от bcfe0c0/d6cda1b. R1-06 первый аудит PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE сохранён; второй аудит/merge отдельно. R1-03.05/R1-07.05 и LX07/EC03/EC06/независимая обычная пара не закрываются новым кодом. Только реальные доступные агрегаты PostgreSQL, meaningful bot/app activity без polling, read-only finance real/manual/test/referral по отдельным валютам и административный dashboard. Нет fake истории/демонстрационных показателей как реальных. Использовать постоянный контракт уровней. Только необходимые существующие S1–S5, без новыхAI/субагентов/DeepSeek. Main/frozen118/merge/R1-09/STD/HIGH/реальные платежи/paidgen/broadcast запрещены. Перед build минимум4GiB и достаточность backup; не отключать guard/не удалять data/volumes/backups/необходимые rollback. После отчёта через PR119 stop до аудитора.
 

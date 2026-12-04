@@ -408,7 +408,12 @@ class BroadcastWorker:
             return await self.queue.complete(id,chat,status,claim_token=fence,**fields)
         try:
             async with asyncio.timeout(SEND_TIMEOUT):
-                message = await send_post(self.bot, chat, row)
+                markup = None
+                if row.get('r109_test_only'):
+                    from .r109_campaigns import prepare_callback
+                    async with self.queue.pool.acquire() as conn, conn.transaction():
+                        markup = await prepare_callback(conn,id,chat)
+                message = await send_post(self.bot, chat, row,markup)
         except TelegramRetryAfter as error:
             await complete('pending', retry_after=max(1, error.retry_after))
         except (TelegramForbiddenError, TelegramNotFound):

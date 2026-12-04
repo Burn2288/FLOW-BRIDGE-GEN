@@ -28,6 +28,7 @@ async def main():
   for external in (100,101,102):
    actor=await svc.identity(external);await svc.accept(actor);actors[external]=actor
   async with pool.acquire() as conn:
+   await conn.execute("UPDATE identities SET telegram_private=true WHERE platform='telegram'")
    await bootstrap_authority(conn,100,[101],approval='synthetic browser approved roster')
    await import_pilots(conn,actor=actors[100],telegram_ids=[102],approval='synthetic browser approved testers')
   runner=web.AppRunner(create_app(pool,replace(cfg,access_mode='private')));await runner.setup()

@@ -5012,6 +5012,346 @@
           }
         }
       }
+    },
+    "/api/v1/admin/segments": {
+      "get": {
+        "summary": "Saved segment page",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-09_FUNCTIONAL_TEST_ISOLATED_ONLY",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Saved segment"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required for admin paths; current consent/admission required"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending",
+        "x-contract-id": "API65"
+      },
+      "post": {
+        "summary": "Save finite ALL/ANY segment",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-09_FUNCTIONAL_TEST_ISOLATED_ONLY",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Saved segment"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required for admin paths; current consent/admission required"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "x-contract-id": "API66"
+      }
+    },
+    "/api/v1/admin/segments/sources": {
+      "get": {
+        "summary": "Source availability and explicit legal dependency",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-09_FUNCTIONAL_TEST_ISOLATED_ONLY",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Saved segment"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required for admin paths; current consent/admission required"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending"
+      }
+    },
+    "/api/v1/admin/segments/preview": {
+      "post": {
+        "summary": "Persist unique audience snapshot for saved id/expected_revision",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-09_FUNCTIONAL_TEST_ISOLATED_ONLY",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Saved segment"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required for admin paths; current consent/admission required"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending",
+        "x-contract-id": "API67",
+        "description": "R1-09 reference adapter accepts {id:UUID,expected_revision:Revision} of an explicitly saved SegmentDraft. No arbitrary recipient list. Full campaign/poll/post editor routes remain unimplemented."
+      }
+    },
+    "/api/v1/admin/communication-tests": {
+      "get": {
+        "summary": "Isolated R1-09 queues only",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-09_FUNCTIONAL_TEST_ISOLATED_ONLY",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Saved segment"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required for admin paths; current consent/admission required"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending"
+      },
+      "post": {
+        "summary": "Materialize preview_id/fingerprint into existing queue; no send",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-09_FUNCTIONAL_TEST_ISOLATED_ONLY",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Saved segment"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required for admin paths; current consent/admission required"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/communication-tests/{id}": {
+      "get": {
+        "summary": "Test queue states and counters; Telegram acceptance/read receipt unavailable",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-09_FUNCTIONAL_TEST_ISOLATED_ONLY",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Saved segment"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required for admin paths; current consent/admission required"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending"
+      }
+    },
+    "/api/v1/admin/communication-tests/{id}/stop": {
+      "post": {
+        "summary": "Stop future test stages; preserve in-flight outcomes",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-09_FUNCTIONAL_TEST_ISOLATED_ONLY",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Saved segment"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required for admin paths; current consent/admission required"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending"
+      }
+    },
+    "/api/v1/communication-clicks": {
+      "post": {
+        "summary": "Authenticated test-recipient campaign_id/event_id callback attribution",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-09_FUNCTIONAL_TEST_ISOLATED_ONLY",
+        "responses": {
+          "200": {
+            "description": "Success; counts/revisions are decimal strings, unavailable metrics null"
+          },
+          "201": {
+            "description": "Saved segment"
+          },
+          "401": {
+            "description": "Scoped session required"
+          },
+          "403": {
+            "description": "Current ADMIN required for admin paths; current consent/admission required"
+          },
+          "404": {
+            "description": "Unknown resource or ineligible click recipient"
+          },
+          "409": {
+            "description": "CAS/idempotency/preview conflict"
+          },
+          "422": {
+            "description": "Closed typed fields required; unknown query/body fields rejected"
+          },
+          "503": {
+            "description": "Source unavailable; never fake zero"
+          }
+        },
+        "x-legal-dependency": "R1-21.05 OPEN; existing versioned consent only, no real sending"
+      }
     }
   },
   "components": {
