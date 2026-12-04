@@ -144,10 +144,12 @@ async def test_full_prompt_repeat_visible_new_draft_and_explicit_reestimate(setu
     assert application.read_navigation.pages[100].draft_id != first_draft
     application.pricing.quote.assert_not_awaited()
     application.pricing.confirm.assert_not_awaited()
+    application.models.allowed = AsyncMock(return_value=False)
     await click('Пересчитать')
-    assert 'Новый расчёт пока недоступен' in bot.sent[-1][0]
-    # The backend can supply the fresh quote seam without Telegram inventing
-    # provider binding parsing or an independent financial mechanism.
+    assert 'Новый расчёт недоступен' in bot.sent[-1][0]
+    assert 'Черновик сохранён' in bot.sent[-1][0]
+    # Prefer the backend seam when supplied; disabled source denial above did
+    # not replace the original draft or create/confirm a quote.
     quote = SimpleNamespace(id='fresh-quote')
     svc.library_requote = AsyncMock(return_value=quote)
     application.show_price = AsyncMock()
@@ -171,3 +173,67 @@ async def test_foreign_work_and_expired_media_never_deliver_or_repeat(setup):
     assert all(b.text not in ('Открыть', 'Скачать') for row in bot.sent[-1][1].inline_keyboard for b in row)
     token = bot.sent[-1][1].inline_keyboard[0][0].callback_data
     assert application.read_navigation.resolve(token, 200) is None
+
+
+def canonical_draft():
+    return {'binding_id': 'clodex:flux-schnell:images.generate', 'category': 'image',
+            'inputs': {'prompt': '  original prompt  ', 'n': 1, 'seed': 17},
+            'upload_ids': [], 'mode': 'live'}
+
+
+async def test_requote_bridge_preserves_inputs_and_uses_existing_guards():
+    from contextlib import asynccontextmanager
+    from elevenbot.r106_telegram_library import requote_library_draft
+
+    @asynccontextmanager
+    async def transaction():
+        yield
+
+    conn = SimpleNamespace(transaction=transaction)
+
+    @asynccontextmanager
+    async def acquire():
+        yield conn
+
+    quote = SimpleNamespace(id='new-quote')
+    application = SimpleNamespace(
+        pool=SimpleNamespace(acquire=acquire),
+        models=SimpleNamespace(allowed=AsyncMock(return_value=True)),
+        svc=SimpleNamespace(authorize=AsyncMock()),
+        launch=SimpleNamespace(authorize_request=AsyncMock()),
+        check_registered_launch=lambda *args: None,
+        pricing=SimpleNamespace(quote=AsyncMock(return_value=quote), confirm=AsyncMock()))
+    draft = canonical_draft()
+    original = deepcopy(draft)
+    assert await requote_library_draft(application, 'user', 100, draft) is quote
+    request = application.pricing.quote.await_args.args[1]
+    assert (request.provider, request.model, request.operation) == ('clodex', 'flux-schnell', 'images.generate')
+    assert request.prompt == original['inputs']['prompt']
+    assert request.params == {'n': 1, 'seed': 17}
+    assert request.model_version is None  # Pricing.quote captures the current version.
+    application.models.allowed.assert_awaited_once_with('clodex', 'flux-schnell', 'images.generate')
+    application.svc.authorize.assert_awaited_once_with(conn, 'user')
+    application.launch.authorize_request.assert_awaited_once_with(conn, 'user', 100, request)
+    application.pricing.quote.assert_awaited_once()
+    application.pricing.confirm.assert_not_awaited()
+    request.params['seed'] = 999
+    assert draft == original  # No mutation of the original work/new draft.
+
+
+@pytest.mark.parametrize('source', ['disabled', 'wrong_operation', 'uploads'])
+async def test_requote_bridge_denies_unavailable_or_incompatible_without_pricing(source):
+    from elevenbot.r106_telegram_library import requote_library_draft
+    draft = canonical_draft()
+    if source == 'wrong_operation':
+        draft['binding_id'] = 'clodex:flux-schnell:audio.speech'
+    if source == 'uploads':
+        draft['upload_ids'] = ['preserve-this-upload']
+    original = deepcopy(draft)
+    application = SimpleNamespace(
+        models=SimpleNamespace(allowed=AsyncMock(return_value=False)),
+        pricing=SimpleNamespace(quote=AsyncMock(), confirm=AsyncMock()))
+    with pytest.raises(Rejected):
+        await requote_library_draft(application, 'user', 100, draft)
+    application.pricing.quote.assert_not_awaited()
+    application.pricing.confirm.assert_not_awaited()
+    assert draft == original
