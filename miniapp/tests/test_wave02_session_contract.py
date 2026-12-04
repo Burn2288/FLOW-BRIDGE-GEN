@@ -120,7 +120,11 @@ async def test_same_proof_two_connections_one_winner(session_db, monkeypatch, sc
         assert sorted(response.status for response in responses) == [201, 409]
         assert await pool.fetchval('SELECT count(*) FROM miniapp_sessions') == 1
         after = await snapshot(pool)
-        assert {name for name in before if before[name] != after[name]} == {'miniapp_sessions'}
+        assert {name for name in before if before[name] != after[name]} == {
+            'miniapp_sessions','meaningful_events','user_activity_first_seen'}
+        assert await pool.fetchval('SELECT count(*) FROM meaningful_events') == 1
+        assert await pool.fetchval("SELECT count(*) FROM meaningful_events WHERE channel='app' AND event_type='app.launch'") == 1
+        assert await pool.fetchval('SELECT sum(event_count) FROM user_activity_first_seen') == 1
         for client, scope, response in zip((one, two), scopes, responses):
             result = await response.json()
             if response.status == 409:
@@ -132,6 +136,7 @@ async def test_same_proof_two_connections_one_winner(session_db, monkeypatch, sc
             assert (await client.get('/api/v1/session', headers=headers(scope, token))).status == 200
             other = 'admin' if scope == 'user' else 'user'
             assert (await client.get('/api/v1/session', headers=headers(other, token))).status == 401
+        assert await snapshot(pool) == after  # Session GET/cross-scope denial never adds activity.
 
 
 async def test_same_first_login_proof_materializes_once(session_db):

@@ -152,6 +152,11 @@ async def test_real_session_routes_scope_replay_logout_revoke_and_failure(monkey
     monkeypatch.setattr(routes, 'Service', lambda *args: service)
     monkeypatch.setattr(admission, 'is_admitted', admitted, raising=False)
     monkeypatch.setattr(authority, 'current_capabilities', current)
+    # This HTTP seam deliberately has no PostgreSQL; durable receipt semantics
+    # are exercised by the real-PG concurrent session and R1-08 tests.
+    import elevenbot.r108_activity as activity
+    recorded = AsyncMock(return_value=True)
+    monkeypatch.setattr(activity, 'record_event', recorded)
     cfg = SimpleNamespace(token='synthetic-bot-token')
     async with TestClient(TestServer(routes.create_app(Database(), cfg, view=SimpleNamespace(bot=None)))) as client:
         def headers(scope='user', token=None, r1=False):
@@ -166,6 +171,7 @@ async def test_real_session_routes_scope_replay_logout_revoke_and_failure(monkey
         response = await client.post('/api/v1/session', headers=headers(), json={'initData': raw})
         assert response.status == 200
         token = (await response.json())['token']
+        assert recorded.await_count == 1
         assert (await client.get('/api/v1/session', headers=headers(token=token))).status == 200
         assert (await client.get('/api/v1/admin/capabilities', headers=headers(token=token))).status == 403
         assert (await client.get('/api/v1/session', headers=headers('admin',token))).status == 401
@@ -173,12 +179,14 @@ async def test_real_session_routes_scope_replay_logout_revoke_and_failure(monkey
         # Replay policy is global across scope; changing Host cannot reconsume proof.
         r1body = {'launch_proof': raw, 'requested_scope': 'admin', 'origin': ORIGINS['admin']}
         assert (await client.post('/api/v1/session', headers=headers('admin',r1=True), json=r1body)).status == 409
+        assert recorded.await_count == 1  # Scope changes/replay/GET create no activity.
         fresh = signed_fixture(auth_date=int(__import__('time').time()), query_id='admin-fresh')
         response = await client.post('/api/v1/session', headers=headers('admin',r1=True), json={**r1body,'launch_proof':fresh})
         assert response.status == 201
         data = (await response.json())['data']
         admin_token = data['token']
         assert data['scope'] == 'admin' and data['actor']['protected_owner'] is True
+        assert recorded.await_count == 2
         state['admin'] = False
         assert (await client.get('/api/v1/session', headers=headers('admin',admin_token))).status == 403
         state['admitted'] = False
