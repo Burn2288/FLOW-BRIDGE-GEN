@@ -71,7 +71,7 @@ async def test_saved_immutable_version_preview_cas_and_existing_isolated_queue(e
             await polls.save_draft(conn,owner,body|{'title':'different'},key)
         assert error.value.code=='IDEMPOTENCY_CONFLICT'
         p=await polls.preview(conn,cfg,owner,draft['id'],{'expected_revision':'1'})
-        assert p['audience']['unique_count']=='2' and p['rendered']==body['content']
+        assert p['audience']['unique_count']=='2' and p['rendered']=={**body['content'],'question':polls.WIRE_NOTICE+body['content']['question']}
         edited=await polls.save_draft(conn,owner,body|{'expected_revision':'1','title':'Edited synthetic'},uuid4(),poll_id=draft['id'])
         with pytest.raises(polls.PollError) as error:
             await polls.confirm(conn,cfg,owner,draft['id'],{'expected_revision':'1','preview_id':p['preview']['id'],

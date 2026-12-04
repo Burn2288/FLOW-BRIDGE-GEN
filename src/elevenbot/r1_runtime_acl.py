@@ -41,3 +41,11 @@ async def apply_runtime_acl(conn, runtime):
         await conn.execute(f'GRANT UPDATE(revision,published_id,draft_id) ON {schema}.legal_document_heads TO {role}')
         await conn.execute(f'GRANT UPDATE(revision) ON {schema}.legal_publication_state TO {role}')
         await conn.execute(f'GRANT USAGE,SELECT ON SEQUENCE {schema}.legal_audit_id_seq,{schema}.legal_consent_events_id_seq TO {role}')
+
+        poll_immutable=('r110_poll_versions','r110_poll_operations','r110_poll_previews','campaign_polls',
+            'r110_isolated_polls','poll_answer_events','r110_isolated_poll_answer_events','r110_poll_update_receipts')
+        poll_mutable=('r110_polls','poll_current_answers','r110_isolated_poll_current_answers')
+        await conn.execute('REVOKE ALL ON '+','.join(f'{schema}.{name}' for name in (*poll_immutable,*poll_mutable))+f' FROM {role}')
+        await conn.execute('GRANT SELECT,INSERT ON '+','.join(f'{schema}.{name}' for name in (*poll_immutable,*poll_mutable))+f' TO {role}')
+        await conn.execute(f'GRANT UPDATE(revision,version_id,queue_campaign_id) ON {schema}.r110_polls TO {role}')
+        await conn.execute(f'GRANT UPDATE ON {schema}.poll_current_answers,{schema}.r110_isolated_poll_current_answers TO {role}')

@@ -55,7 +55,9 @@ def register_communications(app,pool,cfg,account):
         if request.query:raise ValueError('Unsupported filter')
         polls=bool(await conn.fetchval("SELECT to_regclass('campaign_polls') IS NOT NULL AND to_regclass('poll_current_answers') IS NOT NULL"))
         coverage=await conn.fetchval('SELECT started_at FROM r108_activity_coverage WHERE id=1')
-        return {'poll_source_available':polls,'activity_coverage_start':coverage.isoformat() if coverage else None,
+        from elevenbot.r110_polls import source_polls
+        catalog=await source_polls(conn,actor,limit=50)
+        return {'poll_source_available':polls,'polls':catalog['items'],'polls_next_cursor':catalog['next_cursor'],'activity_coverage_start':coverage.isoformat() if coverage else None,
           'consent_version':(await legal_bundle(conn))['version'],
           'legal_dependency_status':'IMPLEMENTED_PENDING_AUDIT_R1_21_05','delivery_mode':'isolated_only',
           'notice':'Согласие проверяется по точной опубликованной паре документов в PostgreSQL. Реальная отправка отключена.'}

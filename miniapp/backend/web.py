@@ -749,6 +749,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     register_access_routes(app,pool,cfg,account)
     from .r109_communications import register_communications
     register_communications(app,pool,cfg,account)
+    from .r110_polls import register_polls
+    register_polls(app,pool,cfg,account)
     from .r121_legal import register_legal
     register_legal(app,pool,cfg,account)
     app.router.add_get('/api/v1/admin/capabilities', admin_capabilities)

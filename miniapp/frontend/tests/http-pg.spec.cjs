@@ -74,6 +74,18 @@ function localRequest(url,request){
   await page.getByRole('button',{name:'Остановить будущие этапы',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#comm-detail').textContent.includes('Остановлено: 3'));
   check((await page.textContent('#comm-detail')).includes('stopped'),'R109 queue stopped without sending');
+  await page.click('[data-route=polls]');await page.waitForFunction(()=>document.querySelector('#poll-status').textContent.includes('Данные загружены'));
+  await page.click('#poll-new');await page.fill('#poll-title','R110 isolated HTTP/PG poll');await page.fill('#poll-question','Выберите вариант');await page.fill('#poll-options','Первый\nВторой');await page.check('#poll-multiple');await page.click('#poll-preview-button');
+  await page.waitForSelector('#poll-test-confirm');check((await page.textContent('#poll-preview')).includes('Уникальных получателей: 3'),'R110 preview uses existing R109 unique audience');
+  check(await page.getByRole('button',{name:'Выполнить изолированный тест',exact:true}).isDisabled(),'R110 requires explicit isolated confirmation');
+  await page.check('#poll-test-confirm');await page.getByRole('button',{name:'Выполнить изолированный тест',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#poll-status').textContent.includes('доставка завершена'));
+  check((await page.textContent('#poll-results')).includes('изолированным транспортом: 3'),'R110 three persisted isolated responses');
+  check((await page.textContent('#poll-results')).includes('Принято Telegram: н/д'),'R110 does not claim native acceptance');
+  await page.click('#poll-refresh');await page.getByRole('button',{name:/R110 isolated HTTP\/PG poll · done/}).click();
+  check((await page.textContent('#poll-results')).includes('Ответивших: 0'),'R110 current recorded answers agree with empty isolated answer set');
+  await page.screenshot({path:path.join(output,'synthetic-real-http-pg-r110-poll.png'),fullPage:true});
+
   await page.click('[data-route=home]');
 
   await page.getByRole('button',{name:'Администраторы Администраторы и допуск пилота'}).click();

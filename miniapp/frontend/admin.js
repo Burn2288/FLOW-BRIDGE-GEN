@@ -9,6 +9,8 @@ let adminActor;
 let sessionRevision = 0;
 let statisticsSequence = 0;
 let communicationsSequence = 0;
+let pollSequence=0,pollSegments=[],pollDraft,pollPreview,pollCursor,pollSaveOperation;
+
 let communicationSources;
 let communicationPreview;
 let communicationSaveOperation;
@@ -57,8 +59,9 @@ const cursorHistory = [];
 const resource = () => rosterKind === 'administrators' ? 'admins' : 'testers';
 const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
-const parents = {legal:'home',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
+const parents = {polls:'communications',legal:'home',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
+  resetPolls();
   legalSequence++;legalCurrent=legalPreview=legalSource=legalDraft=adminConsent=undefined;
   for(const id of ['legal-current','legal-history','legal-preview-content','admin-consent-docs'])element(id)?.replaceChildren();
   for(const id of ['legal-markdown','legal-reason'])if(element(id))element(id).value='';
@@ -72,7 +75,7 @@ function sessionFailure(message) {
   for(const id of ['comm-name','comm-poll-id','comm-poll-options'])if(element(id))element(id).value='';
   for(const id of ['comm-all','comm-paid','comm-new','comm-active'])if(element(id))element(id).checked=false;
   for(const id of ['comm-preview-button','comm-refresh'])if(element(id))element(id).disabled=true;
-  for(const id of ['comm-preview','comm-segments','comm-campaigns','comm-detail']) element(id)?.replaceChildren();
+  for(const id of ['comm-preview','comm-segments','comm-campaigns','comm-detail','comm-poll-catalog']) element(id)?.replaceChildren();
   if(element('comm-status'))element('comm-status').textContent='';
   element('stats-results')?.replaceChildren();
   if (element('stats-status')) element('stats-status').textContent = '';
@@ -135,13 +138,13 @@ async function adminRequest(path, options = {}) {
 }
 function navigateAdmin(target) {
   if(adminConsent)return;
-  if (!['home','access','administrators','pilots','statistics','communications','legal'].includes(target)) return;
+  if (!['home','access','administrators','pilots','statistics','communications','legal','polls'].includes(target)) return;
   if (dialog.open || mutationPending) return;
   lookupSequence++; selectedProfile = undefined;
   element('profile-result').replaceChildren(); element('profile-status').textContent = '';
   route = target;
   readSequence++;
-  for (const id of ['home','access','roster','statistics','communications','legal']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
+  for (const id of ['home','access','roster','statistics','communications','legal','polls']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
   if(element('admin-consent')&&!adminConsent)element('admin-consent').hidden=true;
   element('admin-back').hidden = target === 'home';
   if (target === 'home') adminTelegram?.BackButton?.hide(); else adminTelegram?.BackButton?.show();
@@ -162,6 +165,7 @@ function navigateAdmin(target) {
   if (target === 'statistics') void loadStatistics();
   if (target === 'communications') void loadCommunications();
   if (target === 'legal') void loadLegal();
+  if (target === 'polls') void loadPolls();
   const heading = document.querySelector('main > section:not([hidden]) h1');
   heading?.focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -502,6 +506,7 @@ async function loadCommunications(){
   const [sources,segments,campaigns]=await Promise.all([adminRequest('/api/v1/admin/segments/sources'),adminRequest('/api/v1/admin/segments?limit=20'),adminRequest('/api/v1/admin/communication-tests?limit=20')]);
   if(sequence!==communicationsSequence||!adminToken||route!=='communications')return;
   communicationSources=sources;element('comm-poll-fields').disabled=!sources.poll_source_available;
+  renderPollChoices(sources.polls??[]);
   element('comm-poll-source').textContent=sources.poll_source_available?'Только известные неанонимные опросы с сохранённой картой вариантов.':'Источник будущих опросов недоступен. Ответы не имитируются.';
   element('comm-notice').textContent='Версия существующего согласия: '+sources.consent_version+'. '+sources.notice;
   if(!segments.items.length)element('comm-segments').append(statsNode('p','Сохранённых сегментов пока нет.','muted'));
@@ -540,7 +545,7 @@ element('comm-form')?.addEventListener('submit',async event=>{
    if(element('comm-paid').checked)clauses.push({type:'paid_topup'});
    if(element('comm-new').checked)clauses.push({type:'registered_between',from:new Date(now-7*86400000).toISOString(),to:now.toISOString()});
    if(element('comm-active').checked){if(!communicationSources?.activity_coverage_start)throw Error('История активности недоступна.');clauses.push({type:'active_between',from:communicationSources.activity_coverage_start,to:now.toISOString(),channel:'all'});}
-   if(communicationSources?.poll_source_available&&element('comm-poll-id').value.trim())clauses.push({type:'poll_answer',poll_id:element('comm-poll-id').value.trim(),option_ids:element('comm-poll-options').value.split(',').map(s=>s.trim()).filter(Boolean),match:'any'});
+   for(const selected of document.querySelectorAll('#comm-poll-catalog [data-poll-selected]:checked')){const group=selected.closest('fieldset');clauses.push({type:'poll_answer',poll_version_id:selected.dataset.pollSelected,option_ids:[...group.querySelectorAll('[data-poll-option]:checked')].map(o=>o.dataset.pollOption),match:group.querySelector('select').value});}
   }
   if(!clauses.length)throw Error('Выберите фильтр или явно отметьте всех доступных.');
   const draft={name:element('comm-name').value.trim(),expected_revision:'0',predicate:{combine:element('comm-combine').value,clauses}};
@@ -627,3 +632,68 @@ element('legal-cancel').onclick=async()=>{
  element('legal-markdown').value=legalCurrent?.markdown??'';element('legal-reason').value='';element('legal-status').textContent='Изменения отменены. Опубликованная версия сохранена.';
 };
 element('legal-export').onclick=async()=>{try{const data=await adminRequest('/api/v1/legal/export');if(!adminToken)return;element('legal-export-content').textContent=JSON.stringify(data,null,2);element('legal-export-content').hidden=false;element('legal-status').textContent='Воспроизводимый экспорт документов и собственных согласий.';}catch(error){element('legal-status').textContent=error.message;}};
+
+// R1-10 uses the same scoped ADMIN session and saved R1-09 audiences.
+function resetPolls(){
+ pollSequence++;pollDraft=pollPreview=pollCursor=pollSaveOperation=undefined;pollSegments=[];
+ for(const id of ['poll-history','poll-preview','poll-results'])element(id)?.replaceChildren();
+ for(const id of ['poll-title','poll-question','poll-options'])if(element(id))element(id).value='';
+ if(element('poll-form'))element('poll-form').hidden=true;
+ if(element('poll-status'))element('poll-status').textContent='';
+ element('poll-segment')?.replaceChildren();
+}
+function pollError(error){if(adminToken)element('poll-status').textContent=error.status===409?'Опрос или аудитория изменились. Получите новый предпросмотр.':error.message;}
+async function loadPolls(more=false){
+ const seq=++pollSequence;if(!adminToken)return;element('poll-status').textContent='Загрузка…';
+ try{
+  const [history,segments]=await Promise.all([adminRequest('/api/v1/admin/campaigns?kind=poll&limit=20'+(more&&pollCursor?'&cursor='+encodeURIComponent(pollCursor):'')),adminRequest('/api/v1/admin/segments?limit=50')]);
+  if(seq!==pollSequence||!adminToken||route!=='polls')return;
+  pollSegments=segments.items;element('poll-segment').replaceChildren();
+  for(const segment of pollSegments){const option=document.createElement('option');option.value=segment.id;option.textContent=segment.name+' · ревизия '+segment.revision;element('poll-segment').append(option);}
+  if(!more)element('poll-history').replaceChildren();
+  if(!history.items.length&&!more)element('poll-history').append(statsNode('p','Опросов пока нет. Создайте первый опрос.','muted'));
+  for(const item of history.items){const button=statsNode('button',(item.title??item.question)+' · '+item.state+' · '+(item.created_at??'Дата н/д'));button.type='button';button.onclick=()=>void (item.state==='draft'?openPollDraft(item.id):showPoll(item.id));element('poll-history').append(button);}
+  pollCursor=history.next_cursor;element('poll-more').hidden=!pollCursor;
+  element('poll-status').textContent=pollSegments.length?'Данные загружены. Реальная отправка выключена.':'Сначала сохраните аудиторию в разделе коммуникаций.';
+ }catch(error){if(seq===pollSequence)pollError(error);}
+}
+function renderPollResults(data){
+ const card=statsNode('section',undefined,'card');card.append(statsNode('h2',data.title??data.question??'Результаты опроса'),statsNode('p','Состояние: '+data.state),statsNode('p','Срез: '+(data.as_of??'н/д'),'muted'));
+ card.append(statsNode('p','Принято Telegram: '+(data.platform_accepted??'н/д')+' · принято изолированным транспортом: '+(data.test_transport_accepted??'н/д')+' · прочтение: н/д'));
+ card.append(statsNode('p','Ответивших: '+(data.answered_users??'н/д')+' · доля ответивших: '+(data.response_rate_percent===null||data.response_rate_percent===undefined?'н/д':data.response_rate_percent+'%')));
+ for(const option of data.options??[]){const count=option.count??null,percent=option.percent??null;const row=statsNode('div',undefined,'poll-result-row');row.append(statsNode('p',option.text+': '+(count??'н/д')+' · '+(percent===null?'н/д':percent+'%')));if(percent!==null){const meter=document.createElement('progress');meter.max=100;meter.value=Number(percent);meter.setAttribute('aria-label',option.text);row.append(meter);}card.append(row);}
+ card.append(statsNode('p',data.definitions??'Распределение — по актуальным сохранённым ответам. При нескольких вариантах сумма долей может превышать 100%. Время ответа Telegram неизвестно; показывается время получения.','muted'));
+ element('poll-results').replaceChildren(card);
+}
+async function showPoll(id){const seq=++pollSequence;try{const data=await adminRequest('/api/v1/admin/campaigns/'+id+'/results');if(seq===pollSequence&&adminToken)renderPollResults(data);}catch(error){if(seq===pollSequence)pollError(error);}}
+element('poll-new').onclick=()=>{pollDraft=pollPreview=pollSaveOperation=undefined;element('poll-preview').replaceChildren();element('poll-form').hidden=false;element('poll-question').focus();};
+element('poll-refresh').onclick=()=>void loadPolls();element('poll-more').onclick=()=>void loadPolls(true);
+element('poll-cancel').onclick=()=>{pollSequence++;pollDraft=pollPreview=undefined;element('poll-preview').replaceChildren();element('poll-form').hidden=true;};
+element('poll-form').addEventListener('input',()=>{pollPreview=undefined;element('poll-preview').replaceChildren();});
+element('poll-form').addEventListener('submit',async event=>{
+ event.preventDefault();if(!adminToken)return;const seq=++pollSequence;const button=element('poll-preview-button');button.disabled=true;pollPreview=undefined;element('poll-preview').replaceChildren();
+ try{
+  const selected=pollSegments.find(s=>s.id===element('poll-segment').value);if(!selected)throw Error('Сначала сохраните аудиторию.');
+  const options=element('poll-options').value.split('\n').map(s=>s.trim()).filter(Boolean);if(options.length<2||options.length>10||options.some(s=>s.length>100))throw Error('Нужно от 2 до 10 вариантов, каждый не длиннее 100 символов.');
+  const body={kind:'poll',title:element('poll-title').value.trim(),expected_revision:pollDraft?.revision??'0',segment_id:selected.id,segment_revision:selected.revision,reason:'Сохранение функционального тестового опроса',content:{question:element('poll-question').value.trim(),options:options.map(text=>({id:crypto.randomUUID(),text})),multiple_answers:element('poll-multiple').checked,anonymous:false,close_at:null}};
+  const payload=JSON.stringify(body);if(pollSaveOperation?.payload!==payload)pollSaveOperation={payload,key:crypto.randomUUID()};
+  const saved=await adminRequest('/api/v1/admin/campaigns'+(pollDraft?'/'+pollDraft.id+'/draft':''),{method:pollDraft?'PUT':'POST',headers:{'Idempotency-Key':pollSaveOperation.key},body:payload});if(seq!==pollSequence||!adminToken)return;pollDraft=saved;
+  const data=await adminRequest('/api/v1/admin/campaigns/'+saved.id+'/preview',{method:'POST',body:JSON.stringify({expected_revision:saved.revision})});if(seq!==pollSequence||!adminToken)return;pollPreview=data;
+  const card=statsNode('section',undefined,'card'),rendered=data.rendered??body.content;card.append(statsNode('h2','Предпросмотр'),statsNode('h3',rendered.question));for(const option of rendered.options)card.append(statsNode('p','○ '+option.text));card.append(statsNode('p',rendered.multiple_answers?'Можно выбрать несколько вариантов':'Один вариант'),statsNode('p','Неанонимный опрос. Ответы видны администратору и используются для сегментов.','notice'),statsNode('p','Уникальных получателей: '+data.audience.unique_count),statsNode('p','Ревизия: '+saved.revision+' · действует до '+data.preview.expires_at,'muted'));
+  const label=statsNode('label'),check=document.createElement('input');check.type='checkbox';check.id='poll-test-confirm';label.append(check,document.createTextNode(' Подтверждаю только изолированную тестовую доставку. Telegram не вызывается.'));card.append(label);
+  const send=statsNode('button','Выполнить изолированный тест');send.type='button';send.disabled=true;check.onchange=()=>send.disabled=!check.checked;
+  send.onclick=async()=>{if(!check.checked||pollPreview!==data)return;send.disabled=true;try{const result=await adminRequest('/api/v1/admin/campaigns/'+saved.id+'/test-send',{method:'POST',body:JSON.stringify({preview_id:data.preview.preview_id,fingerprint:data.preview.fingerprint,expected_revision:saved.revision,reason:'Подтверждённый изолированный тест',isolated:true})});if(seq!==pollSequence||!adminToken)return;pollPreview=undefined;renderPollResults(result);element('poll-status').textContent='Изолированная доставка завершена. Отправки Telegram не было.';element('poll-form').hidden=true;element('poll-preview').replaceChildren();}catch(error){pollPreview=undefined;element('poll-preview').replaceChildren();pollError(error);}};
+  card.append(send);element('poll-preview').replaceChildren(card);element('poll-status').textContent='Проверьте вопрос, варианты и аудиторию. Тест требует подтверждения.';
+ }catch(error){if(seq===pollSequence)pollError(error);}finally{button.disabled=!adminToken;}
+});
+
+function renderPollChoices(polls){
+ const host=element('comm-poll-catalog');host.replaceChildren();
+ if(!polls.length){host.append(statsNode('p','Прошлых опросов с подтверждённой отправкой Telegram пока нет. Изолированные тесты сюда не входят.','muted'));return;}
+ for(const poll of polls){const field=document.createElement('fieldset'),legend=document.createElement('legend'),label=statsNode('label'),check=document.createElement('input');check.type='checkbox';check.dataset.pollSelected=poll.id;label.append(check,document.createTextNode(' '+poll.title));legend.append(label);field.append(legend,statsNode('p',poll.question));
+  for(const option of poll.options){const line=statsNode('label'),input=document.createElement('input');input.type='checkbox';input.dataset.pollOption=option.id;line.append(input,document.createTextNode(' '+option.text));field.append(line);}
+  const match=document.createElement('select');for(const [value,text]of [['any','Любой из выбранных вариантов'],['all','Все выбранные варианты']]){const option=document.createElement('option');option.value=value;option.textContent=text;match.append(option);}match.setAttribute('aria-label','Сочетание вариантов '+poll.title);field.append(match,statsNode('p','Без выбора варианта — любой актуальный ответ. Внешний ALL/ANY сочетает разные опросы.','muted'));host.append(field);
+ }
+}
+
+async function openPollDraft(id){const seq=++pollSequence;try{const data=await adminRequest('/api/v1/admin/campaigns/'+id);if(seq!==pollSequence||!adminToken)return;pollDraft=data;pollPreview=pollSaveOperation=undefined;element('poll-title').value=data.title;element('poll-question').value=data.content.question;element('poll-options').value=data.content.options.map(o=>o.text).join('\n');element('poll-multiple').checked=data.content.multiple_answers;element('poll-segment').value=data.segment_id;element('poll-form').hidden=false;element('poll-preview').replaceChildren();element('poll-status').textContent='Черновик загружен. Сохранение создаст новую неизменяемую версию.';}catch(error){if(seq===pollSequence)pollError(error);}}

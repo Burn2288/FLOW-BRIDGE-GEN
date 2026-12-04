@@ -114,3 +114,7 @@ nav{padding-left:max(16px,var(--safe-left));padding-right:max(16px,var(--safe-ri
 .legal-copy,.legal-copy pre,#legal-diff,#legal-export-content {overflow-wrap:anywhere;white-space:pre-wrap;max-width:100%;} #legal-markdown {width:100%;box-sizing:border-box;font:inherit;min-height:18rem;} #admin-consent label {display:block;margin:1rem 0;} #legal-history article {border-top:1px solid var(--border,#344767);padding:1rem 0;}
 
 .notice,#consent,#admin-consent,#profile-documents {overflow-wrap:anywhere;}
+
+/* Current-answer distribution; no unavailable value is rendered as zero. */
+.poll-result-row progress{display:block;width:100%;height:1rem;accent-color:var(--accent,#8b5cf6)}
+#poll-form textarea{width:100%;box-sizing:border-box}#poll-history button{display:block;width:100%;margin-block:.5rem;text-align:left;overflow-wrap:anywhere}

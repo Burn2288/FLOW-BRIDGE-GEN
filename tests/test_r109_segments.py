@@ -62,20 +62,11 @@ async def test_all_any_mandatory_exclusions_boundaries_paid_and_poll_unknown(env
         # Exact [from,to): the boundary is included once, never by its predecessor.
         before={'type':'registered_between','from':(boundary-timedelta(hours=1)).isoformat(),'to':boundary.isoformat()}
         assert b not in {u for u,t in (await evaluate(conn,cfg,{'combine':'ALL','clauses':[before]}))[0]}
-        with pytest.raises(SourceUnavailable,match='POLL_SOURCE_UNAVAILABLE'):
+        # Actual source is installed by R1-10, but absent history is never invented.
+        with pytest.raises(ValueError,match='POLL_NOT_TARGETABLE'):
             await evaluate(conn,cfg,{'combine':'ANY','clauses':[{'type':'poll_answer','poll_id':'not-invented','option_ids':[]}]})
-    # Future poll consumer contract only: no poll constructor/ingestion is implemented.
-    option1,option2=uuid4(),uuid4()
-    await pool.execute('CREATE TABLE campaign_polls(telegram_poll_id text PRIMARY KEY,recipient_user_id uuid,anonymous boolean,option_map jsonb)')
-    await pool.execute('CREATE TABLE poll_current_answers(telegram_poll_id text,user_id uuid,option_ids integer[])')
-    await pool.execute("INSERT INTO campaign_polls VALUES('synthetic-poll',$1,false,$2::jsonb)",b,json.dumps({'0':str(option1),'1':str(option2)}))
-    await pool.execute("INSERT INTO poll_current_answers VALUES('synthetic-poll',$1,ARRAY[0,1])",b)
-    async with pool.acquire() as conn,conn.transaction():
-        predicate={'combine':'ALL','clauses':[{'type':'poll_answer','poll_id':'synthetic-poll','option_ids':[str(option1),str(option2)],'match':'all'}]}
-        assert (await evaluate(conn,cfg,predicate))[0]==[(b,101)]
-        await conn.execute("UPDATE poll_current_answers SET option_ids=ARRAY[]::integer[]")
-        assert not (await evaluate(conn,cfg,predicate))[0]
-        assert (await evaluate(conn,cfg,{'combine':'ALL','clauses':[{'type':'poll_nonresponse','poll_id':'synthetic-poll'}]}))[0]==[(b,101)]
+    # Native answer/segment parity is qualified using the R1-10 producer, rather
+    # than creating a second synthetic schema over the real source tables.
 
 
 async def test_snapshot_revisions_queue_withdrawal_counters_and_authenticated_callback(env):

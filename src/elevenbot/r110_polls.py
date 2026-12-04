@@ -69,6 +69,7 @@ from .admin_authority import require_admin, AuthorityDenied
 from .r109_segments import canonical, digest, revision, preview as audience_preview, SegmentConflict
 from . import r109_campaigns
 
+WIRE_NOTICE = 'Неанонимный опрос: ответы видны администратору и используются для аудитории.\n'
 DISCLOSURE = 'Неанонимный опрос: ваш ответ связан с аккаунтом и доступен администраторам; его можно изменить или отозвать в Telegram.'
 
 
@@ -191,7 +192,7 @@ async def preview(conn,cfg,actor,id,body):
         await conn.execute('''INSERT INTO r110_poll_previews(id,poll_id,version_id,revision,audience_preview_id,actor_id,fingerprint,expires_at)
             VALUES($1,$2,$3,$4,$5,$6,$7,$8)''',preview_id,p['id'],p['version_id'],expected,uid(audience['preview_id']),uid(actor),fp,datetime.fromisoformat(audience['expires_at']))
         return {'preview':{'id':str(preview_id),'preview_id':str(preview_id),'fingerprint':fp,'revision':str(expected),
-                           'expires_at':audience['expires_at']},'audience':audience,'rendered':dto['content'],'disclosure':DISCLOSURE}
+                           'expires_at':audience['expires_at']},'audience':audience,'rendered':{**dto['content'],'question':WIRE_NOTICE+dto['content']['question']},'disclosure':DISCLOSURE}
 
 
 async def confirm(conn,cfg,actor,id,body):
@@ -226,7 +227,7 @@ async def delivery_spec(conn,queue_id):
     v=await conn.fetchrow('''SELECT v.* FROM r110_polls p JOIN r110_poll_versions v ON v.id=p.version_id
         WHERE p.queue_campaign_id=$1''',uid(queue_id))
     if v is None:return None
-    return {'poll_version_id':str(v['id']),'question':v['question'],'options':[o['text'] for o in json.loads(v['options'])],
+    return {'poll_version_id':str(v['id']),'question':WIRE_NOTICE+v['question'],'options':[o['text'] for o in json.loads(v['options'])],
             'type':'regular','is_anonymous':False,'allows_multiple_answers':v['multiple_answers'],'disclosure':v['disclosure']}
 
 

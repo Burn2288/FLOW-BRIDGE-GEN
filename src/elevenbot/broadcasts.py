@@ -204,7 +204,7 @@ class Broadcasts:
                 await conn.execute("UPDATE telegram_broadcasts SET state='stopped',changed_at=clock_timestamp() "
                                    "WHERE id=$1", id)
 
-    async def claim(self):
+    async def claim(self, campaign_id=None):
         await self.recover()  # Expiry also progresses while the process stays alive.
         async with self.pool.acquire() as conn, conn.transaction():
             # A RetryAfter may not extend the original delivery's 24h budget.
@@ -218,12 +218,12 @@ class Broadcasts:
                 await self.finish_if_empty(conn,id)
             row = await conn.fetchrow("""
                 SELECT b.* FROM telegram_broadcasts b WHERE b.state=$2
-                  AND b.r109_test_only=$1
+                  AND b.r109_test_only=$1 AND ($3::uuid IS NULL OR b.id=$3)
                   AND (SELECT resume_at<=now() FROM telegram_broadcast_throttle)
                   AND EXISTS (SELECT 1 FROM telegram_broadcast_deliveries d
                               WHERE d.broadcast_id=b.id AND d.status='pending' AND d.retry_at<=now())
                 ORDER BY b.created_at LIMIT 1 FOR UPDATE OF b SKIP LOCKED
-                """,self.test_transport,self.queue_state)
+                """,self.test_transport,self.queue_state,campaign_id)
             if not row:
                 return None
             chat = await conn.fetchval("""
@@ -397,6 +397,7 @@ class BroadcastWorker:
         self.queue, self.bot, self.buttons = queue, bot, buttons
 
     async def deliver(self, claim):
+        from .r110_polls import PollError
         row, chat = claim
         id = row['id']
         fence = row.get('_claim_token')
@@ -406,12 +407,14 @@ class BroadcastWorker:
             return await self.queue.complete(id,chat,status,claim_token=fence,**fields)
         try:
             async with asyncio.timeout(SEND_TIMEOUT):
+                from .r110_transport import send_claim
+                poll_message=await send_claim(self.queue,self.bot,row,chat)
                 markup = None
-                if row.get('r109_test_only'):
+                if poll_message is None and row.get('r109_test_only'):
                     from .r109_campaigns import prepare_callback
                     async with self.queue.pool.acquire() as conn, conn.transaction():
                         markup = await prepare_callback(conn,id,chat)
-                message = await send_post(self.bot, chat, row,markup)
+                message = poll_message if poll_message is not None else await send_post(self.bot, chat, row,markup)
         except TelegramRetryAfter as error:
             await complete('pending', retry_after=max(1, error.retry_after))
         except (TelegramForbiddenError, TelegramNotFound):
@@ -422,6 +425,10 @@ class BroadcastWorker:
         except TelegramUnauthorizedError:
             await complete('error')
         except (ClientDecodeError, TelegramAPIError, TimeoutError, OSError):
+            await complete('unknown')
+        except (PollError,ValueError,TypeError,asyncpg.PostgresError):
+            # A sendPoll response may already have been accepted; never replay
+            # an unpersisted mapping as if the platform had rejected it.
             await complete('unknown')
         except asyncio.CancelledError:
             await complete('unknown')

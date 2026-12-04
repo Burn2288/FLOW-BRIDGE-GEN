@@ -59,8 +59,8 @@ def validate(predicate):
         raise ValueError('Explicit selection of all eligible users or1..20 clauses required')
     fields={'all_eligible':set(),'consent_current':set(),'admitted':set(),
       'registered_between':{'from','to'},'active_between':{'from','to','channel'},
-      'paid_topup':{'from','to','currency'},'poll_answer':{'poll_id','option_ids','match'},
-      'poll_nonresponse':{'poll_id'},'last_delivery':{'campaign_id','status'}}
+      'paid_topup':{'from','to','currency'},'poll_answer':{'poll_id','poll_version_id','option_ids','match'},
+      'poll_nonresponse':{'poll_id','poll_version_id'},'last_delivery':{'campaign_id','status'}}
     for c in clauses:
         if not isinstance(c,dict) or c.get('type') not in fields or set(c)-({'type'}|fields[c['type']]):
             raise ValueError('Unsupported predicate/field')
@@ -71,7 +71,10 @@ def validate(predicate):
         if c['type']=='paid_topup' and 'currency' in c and not re.fullmatch('[A-Z]{3}',c['currency']):
             raise ValueError('Invalid currency')
         if c['type'].startswith('poll_'):
-            if not isinstance(c.get('poll_id'),str) or not 1<=len(c['poll_id'])<=200:
+            if ('poll_id' in c)==('poll_version_id' in c):raise ValueError('One native poll or logical campaign required')
+            if 'poll_version_id' in c:
+                if str(UUID(c['poll_version_id']))!=c['poll_version_id']:raise ValueError('Canonical campaign UUID required')
+            elif not isinstance(c.get('poll_id'),str) or not 1<=len(c['poll_id'])<=200:
                 raise ValueError('Invalid poll source')
         if c['type']=='poll_answer':
             options=c.get('option_ids',[])
@@ -115,24 +118,32 @@ async def clause_members(conn,c,rows,now):
     for name in ('campaign_polls','poll_current_answers'):
         if not await conn.fetchval('SELECT to_regclass($1)',name):
             raise SourceUnavailable('POLL_SOURCE_UNAVAILABLE_R1_10')
-    poll=await conn.fetchrow('SELECT anonymous,option_map FROM campaign_polls WHERE telegram_poll_id=$1',c['poll_id'])
-    if not poll or poll['anonymous']:
-        raise ValueError('POLL_NOT_TARGETABLE')
-    mapping=json.loads(poll['option_map']) if isinstance(poll['option_map'],str) else poll['option_map']
-    if not isinstance(mapping,dict):raise SourceUnavailable('POLL_MAPPING_UNAVAILABLE')
-    known={str(v) for v in mapping.values()}
+    if 'poll_version_id' in c:
+        polls=await conn.fetch('SELECT telegram_poll_id,anonymous,option_map,recipient_user_id FROM campaign_polls WHERE poll_version_id=$1 LIMIT 5001',UUID(c['poll_version_id']))
+    else:
+        polls=await conn.fetch('SELECT telegram_poll_id,anonymous,option_map,recipient_user_id FROM campaign_polls WHERE telegram_poll_id=$1',c['poll_id'])
+    if len(polls)>MAX_AUDIENCE:raise SourceUnavailable('AUDIENCE_TOO_LARGE')
+    if not polls or any(p['anonymous'] for p in polls):raise ValueError('POLL_NOT_TARGETABLE')
+    mappings={}
+    for p in polls:
+        mapping=json.loads(p['option_map']) if isinstance(p['option_map'],str) else p['option_map']
+        if not isinstance(mapping,dict):raise SourceUnavailable('POLL_MAPPING_UNAVAILABLE')
+        mappings[p['telegram_poll_id']]=mapping
+    # One logical poll freezes one option version across all recipient messages.
+    if len({canonical(m) for m in mappings.values()})!=1:raise SourceUnavailable('POLL_VERSION_MISMATCH')
+    known={str(v) for v in next(iter(mappings.values())).values()}
     options=set(c.get('option_ids',[]))
     if options-known:raise ValueError('UNKNOWN_POLL_OPTION')
-    answers=await conn.fetch('SELECT user_id,option_ids FROM poll_current_answers WHERE telegram_poll_id=$1 LIMIT 5001',c['poll_id'])
+    answers=await conn.fetch('SELECT telegram_poll_id,user_id,option_ids FROM poll_current_answers WHERE telegram_poll_id=ANY($1::text[]) LIMIT 5001',list(mappings))
     if len(answers)>MAX_AUDIENCE:raise SourceUnavailable('AUDIENCE_TOO_LARGE')
     matched=set()
     for row in answers:
+        mapping=mappings[row['telegram_poll_id']]
         selected={str(mapping[str(i)]) for i in row['option_ids'] if str(i) in mapping}
         if selected and (not options or (options<=selected if c.get('match','any')=='all' else bool(options&selected))):
             matched.add(row['user_id'])
     if kind=='poll_nonresponse':
-        reached=await conn.fetch('SELECT recipient_user_id AS user_id FROM campaign_polls WHERE telegram_poll_id=$1 AND recipient_user_id IS NOT NULL',c['poll_id'])
-        return {r['user_id'] for r in reached}-matched
+        return {p['recipient_user_id'] for p in polls if p['recipient_user_id'] is not None}-matched
     return matched
 
 

@@ -564,6 +564,17 @@ class TelegramApp:
             await c.execute('UPDATE poll_state SET offset_id=$1 WHERE id=1',max(u.update_id for u in updates)+1)
 
     async def handle(self,update,*,from_inbox=False):
+        # Poll answers arrive only through the authenticated Telegram poller and
+        # durable inbox. They must not create identities or send chat replies.
+        if getattr(update,'poll_answer',None) is not None:
+            answer=update.poll_answer
+            if self.pool is None or answer.user is None or answer.user.is_bot:
+                return
+            from .r110_polls import ingest_answer
+            async with self.pool.acquire() as conn,conn.transaction():
+                await ingest_answer(conn,update.update_id,answer.poll_id,
+                    answer.user.id,list(answer.option_ids),verified_update=True)
+            return
         event=update.pre_checkout_query or update.callback_query or update.message
         if not event or not event.from_user or event.from_user.is_bot:return
         ext=event.from_user.id
@@ -2989,7 +3000,7 @@ async def receive_updates(pool,app,bot):
         poll_started=time.monotonic()
         try:
             updates=await bot.get_updates(offset=offset,timeout=20,request_timeout=28,
-                allowed_updates=['message','callback_query','pre_checkout_query'])
+                allowed_updates=['message','callback_query','pre_checkout_query','poll_answer'])
         except TelegramRetryAfter as error:
             await asyncio.sleep(max(1,error.retry_after))
         except (TelegramNetworkError,TelegramServerError,ClientDecodeError) as error:

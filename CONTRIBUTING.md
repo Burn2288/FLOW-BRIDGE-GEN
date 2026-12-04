@@ -1,6 +1,11 @@
 # Совместная работа
 
-## Текущее разрешение — R1-21
+## Текущее разрешение — R1-10
+
+[Распоряжение R1-10](docs/implementation/r1-10/OWNER_ORDER.md) и отдельное «Разрешаю начинай» разрешают пять частей Telegram-опросов FUNCTIONAL_TEST от 2c04838/9611139. Конструктор nonanonymous poll, immutable options, preview и изолированная доставка через существующие R1-09 сегментатор и очередь, verified Telegram answers/current projection, история/графики и ALL/ANY по реальным ответам. Реальная тестовая отправка только после отдельного allowlist; сейчас его нет. R1-21 PASS первого аудитора сохранён, полная R1-09 и зависимости R1-07.05/R1-09.05 не закрыты автоматически. Только необходимые существующие S1–S5; без новых AI/субагентов/DeepSeek. Не читать owner untracked native-copied-proof-check.ps1. Main/frozen118/merge/R1-11/STD/HIGH/реальные деньги/paidgen/массовые отправки запрещены. Перед build минимум 4 GiB и достаточность backup; не удалять data/volumes/backups/необходимые rollback. Предыдущее разрешение на два образа не является разрешением новых удалений. Итог через PR119, затем stop до аудитора.
+
+
+## Предыдущее разрешение — R1-21
 
 [Распоряжение R1-21](docs/implementation/r1-21/OWNER_ORDER.md) и отдельное «Даю разрешение» владельца разрешают пять legal/consent критериев FUNCTIONAL_TEST от82e0cbb/4d972bc. PostgreSQL published authority из неизменённых package MD, safe draft/preview/diff, явный publish/rollback новой версией, exact hash consent обоих клиентов, история/export/upgrade и узкая интеграция R1-09. Не публиковать изменённые реальные юридические тексты; тесты на synthetic docs. R1-09 независимый scope получил PASS первого аудитора; poll sources остаются R1-10, полного принятия R1-09 не объявлять. Только необходимые существующие S1–S5, без новыхAI/субагентов/DeepSeek. Не читать owner untracked native-copied-proof-check.ps1. Main/frozen118/merge/R1-10/STD/HIGH/реальные деньги/paidgen/broadcast запрещены. Перед build минимум4GiB и достаточность backup, не удалять data/volumes/backups/необходимые rollback. Итог через PR119, затем stop до аудитора.
 
