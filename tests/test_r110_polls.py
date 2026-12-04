@@ -1,6 +1,7 @@
 """Guarded real PG; synthetic poll messages/updates only, never Telegram I/O."""
 import asyncio
 import json
+from itertools import count
 from uuid import UUID,uuid4
 
 import asyncpg
@@ -38,8 +39,11 @@ async def confirmed(env,multiple=False):
     return pool,cfg,owner,respondent,campaign
 
 
+_MESSAGE_IDS=count(1)
+
+
 def sent_message(spec,chat,id):
-    return {'chat':{'id':chat},'message_id':chat,'poll':{'id':id,'question':spec['question'],
+    return {'chat':{'id':chat},'message_id':next(_MESSAGE_IDS),'poll':{'id':id,'question':spec['question'],
         'options':[{'text':text} for text in spec['options']],'type':'regular',
         'is_anonymous':False,'allows_multiple_answers':spec['allows_multiple_answers']}}
 
@@ -53,10 +57,11 @@ async def mapped(pool,cfg,campaign,*,isolated=True):
         assert await queue.dispatch(row['id'],chat,row['_claim_token'])
         async with pool.acquire() as conn:
             spec=await polls.delivery_spec(conn,row['id'])
-            receipt=await polls.record_sent_poll(conn,row['id'],chat,sent_message(spec,chat,'synthetic-native-'+str(chat)),
+            message=sent_message(spec,chat,'synthetic-native-'+spec['poll_version_id']+'-'+str(chat))
+            receipt=await polls.record_sent_poll(conn,row['id'],chat,message,
                 row['_claim_token'],isolated=isolated,verified_transport=not isolated)
             mapping[chat]=receipt['poll_id']
-        assert await queue.complete(row['id'],chat,'sent',chat,claim_token=row['_claim_token'])
+        assert await queue.complete(row['id'],chat,'sent',message['message_id'],claim_token=row['_claim_token'])
     return mapping
 
 
@@ -137,7 +142,7 @@ async def test_verified_native_mapping_groups_reorder_identity_binding_and_resta
         assert await conn.fetchval('SELECT count(*) FROM campaign_polls')==0
         # Explicit fixture response adapter; no actual sendPoll call exists here.
         first=await polls.record_sent_poll(conn,row['id'],chat,message,row['_claim_token'],isolated=False,verified_transport=True)
-    await queue.complete(row['id'],chat,'sent',chat,claim_token=row['_claim_token'])
+    await queue.complete(row['id'],chat,'sent',message['message_id'],claim_token=row['_claim_token'])
     mapping=await mapped(pool,cfg,campaign,isolated=False);mapping[chat]=first['poll_id']
     async with pool.acquire() as conn:
         sources=await polls.source_polls(conn,owner)
