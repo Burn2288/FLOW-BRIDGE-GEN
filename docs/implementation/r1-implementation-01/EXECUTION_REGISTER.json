@@ -1644,8 +1644,8 @@
     ],
     "report": "../r1-06/REPORT.md",
     "scope": "Four-category library over existing records/media/quote/settlement; R1-16/17 parity excluded; existing auth obligations remain open, no new protocol.",
-    "runtime_head": "34c19a7b692a94b326c10b8f69b927a12a5845e3",
-    "runtime_tree": "1abebadf4ef2105d7da867ef1550728deb68ad21",
+    "runtime_head": "30d0665b881f04512844c05cf48900c9968470f3",
+    "runtime_tree": "946ec37f6604db040f2211c14656560a19c8292e",
     "native": "DESKTOP_R1_06_OBSERVED_WITH_LABELED_SYNTHETIC_MEDIA",
     "evidence_classifications": [
       "DISPOSABLE_PG_HTTP_SYNTHETIC_ACTORS",
@@ -1662,6 +1662,13 @@
     "native_actor": "A",
     "ci_result_authority": "PR119 final exact-RESULT_HEAD R1-06 receipt; baseline CI is not evidence for the new result",
     "subagents": 0,
-    "active_streams": 0
+    "active_streams": 0,
+    "music_file_access": "Existing transport pilot capability retained; owned metadata remains visible with restricted media when unavailable",
+    "runtime_observed_at": "2026-12-04T10:55:45Z",
+    "native_music_note": "Synthetic non-pilot fixture: owned history retained, bytes restricted; not native pilot-proof expiry evidence",
+    "native_restricted_music_observation_window_utc": [
+      "2026-12-04T10:57:08Z",
+      "2026-12-04T11:00:02Z"
+    ]
   }
 }
