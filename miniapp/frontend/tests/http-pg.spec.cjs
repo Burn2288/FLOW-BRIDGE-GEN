@@ -171,9 +171,9 @@ function localRequest(url,request){
    check((await page.locator('#provider-detail').textContent()).includes('published'),'R112 canonical published registry persisted');
    check((await page.locator('#provider-detail').textContent()).includes('н/д'),'R112 absent real catalogue/balance stays unavailable');
   }
-  await page.locator('#provider-reason').fill('Synthetic provider pause');await page.getByRole('button',{name:'Отключить подключение',exact:true}).click();await page.getByRole('button',{name:'Включить подключение',exact:true}).waitFor();
+  await page.locator('#provider-reason').fill('Synthetic provider pause');await page.getByRole('button',{name:'Отключить подключение',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#provider-status').textContent.includes('Изменение подтверждено сервером.'));await page.getByRole('button',{name:'Включить подключение',exact:true}).waitFor();
   check((await page.locator('#provider-detail').textContent()).includes('disabled'),'R112 disable persisted');
-  await page.locator('#provider-reason').fill('Synthetic provider restore');await page.getByRole('button',{name:'Включить подключение',exact:true}).click();await page.getByRole('button',{name:'Отключить подключение',exact:true}).waitFor();
+  await page.locator('#provider-reason').fill('Synthetic provider restore');await page.getByRole('button',{name:'Включить подключение',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#provider-status').textContent.includes('Изменение подтверждено сервером.'));await page.getByRole('button',{name:'Отключить подключение',exact:true}).waitFor();
   check((await page.locator('#provider-detail').textContent()).includes('published'),'R112 enable persisted');
   await page.screenshot({path:path.join(output,'r112-real-http-pg-provider.png'),fullPage:true});
   // R113: identical display_name with distinct binding_id, masked secret metadata, n/a balance/catalog, explicit archive + history preservation.

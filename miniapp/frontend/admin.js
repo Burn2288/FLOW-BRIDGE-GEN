@@ -942,7 +942,7 @@ async function providerCommand(action,extra={}){
  if(!providerCurrent||mutationPending||!adminToken)return;
  const reason=element('provider-reason').value.trim();if(!reason){element('provider-status').textContent='Укажите причину изменения.';return;}
  const seq=providerSequence,key=providerCurrent.provider_key;mutationPending=true;element('provider-status').textContent='Сохранение изменения…';
- try{const dto=await adminRequest(providerPath()+'/'+action,{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({expected_revision:providerCurrent.revision,reason,...extra})});if(seq!==providerSequence||!adminToken)return;providerCurrent=dto;invalidateProvider();await openProvider(key);await loadProviders();element('provider-status').textContent='Изменение подтверждено сервером. Генерация не запускалась.';}
+ try{const dto=await adminRequest(providerPath()+'/'+action,{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({expected_revision:providerCurrent.revision,reason,...extra})});if(seq!==providerSequence||!adminToken)return;providerCurrent=dto;invalidateProvider();await loadProviders();await openProvider(key);if(!adminToken)return;element('provider-status').textContent='Изменение подтверждено сервером. Генерация не запускалась.';}
  catch(error){invalidateProvider();if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
 }
 async function refreshProvider(kind){
