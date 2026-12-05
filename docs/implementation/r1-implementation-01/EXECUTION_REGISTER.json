@@ -1383,6 +1383,29 @@
     }
   },
   "current_runtime": {
+    "head": "a31b406eb5fd699f6782b4947bf55d6c718a7f91",
+    "tree": "d25697eaa94d357f5ee918e3a729ba2e59f56e28",
+    "image": "sha256:2fab4bb86a6a0b63928120110eadca3c998ac5b1272bf7de97a63da8123da039",
+    "attested_at": "2026-12-05T12:50:24Z",
+    "preserved_tables_at_cutover": 129,
+    "new_empty_tables": 1,
+    "new_columns": [
+      "provider_registry_heads.catalog_revision"
+    ],
+    "total_tables": 130,
+    "configuration_bytes_preserved": true,
+    "schema_change": true,
+    "new_migration": "077_r113_provider_catalog.sql",
+    "previous_rollback_head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ],
+    "evidence": "../r1-13/REPORT.md",
+    "note": "R1-13 test runtime; R1-13-DEPLOY-CLOSURE-01 and subsequent documentary closure modify register/docs/cutover script only without changing deployed application source. Prior R1-12 and logout checkpoints preserved separately."
+  },
+  "previous_r112_runtime": {
     "head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
     "tree": "32869f84f481a8cb1590b83bc896b3d2d0f6ca67",
     "image": "sha256:e47f63a30c3f6b918b2d533bafb265ec9c64a85a514570cb7b641433b886ed19",
@@ -1399,7 +1422,7 @@
       "miniapp"
     ],
     "evidence": "../r1-12/REPORT.md",
-    "note": "R112 test runtime; final delivery changes docs/register and one deterministic historical finance fixture only, no deployed product source. Prior logout checkpoint preserved separately; no synthetic provider rows imported."
+    "note": "Preserved historical R1-12 runtime checkpoint and current previous_rollback image on Test VDS."
   },
   "effective_criteria_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md",
   "criterion_field_semantics": "criterion retains frozen historical wording; effective_criterion, when present, is the current owner-approved surface delta; all other guarantees persist.",
@@ -1559,7 +1582,27 @@
     "additional_private_auth_material_extracted": false,
     "ci_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7393385254"
   },
-  "active_engineering_task": "R1-12-FUNCTIONAL-IMPLEMENTATION",
+  "active_engineering_task": "R1-13-DEPLOY-CLOSURE-01",
+  "roadmap_summary_130": {
+    "source": "../../planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+    "total_child_tasks": 130,
+    "documentation_freeze_r1_01": 5,
+    "initial_batch_tasks": 25,
+    "initial_batch_isolated_pass": 10,
+    "initial_batch_blocked": 15,
+    "independent_packages_fully_implemented": 35,
+    "independent_packages_implemented_independent_scope": 3,
+    "independent_packages_partial_dependency_blocked": 2,
+    "not_started": 60,
+    "formal_achieved_level_count": 0,
+    "merge_status": "NOT_MERGED",
+    "separate_historical_synthetic_baseline": {
+      "source": "../../planning/completion-level-register.json",
+      "tasks": 81,
+      "included_in_130": false
+    },
+    "note": "5 + 25 + 35 + 3 + 2 + 60 = 130. R1-09 contains 3 IMPLEMENTED_INDEPENDENT_SCOPE (R1-09.02, R1-09.04, R1-09.05) and 2 PARTIAL_DEPENDENCY_BLOCKED (R1-09.01, R1-09.03); independent packages (R1-06, R1-08, R1-09, R1-21, R1-10, R1-11, R1-12, R1-13) hold audit_1 package-scope PASS verdicts while formal audit_2, merge, and prior dependencies/blockers remain open with achieved_level=null."
+  },
   "r1_06": {
     "task_id": "R1-06-FUNCTIONAL-IMPLEMENTATION",
     "owner_order": "../r1-06/OWNER_ORDER.md",
@@ -2263,8 +2306,10 @@
     "base_tree": "47170223f2a5554888f760b4c4f0405e7218effa",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_R1_13_DEPLOY_CLOSURE_AUDIT",
+    "status": "PASS_FOR_R1_13_DEPLOY_IMPLEMENTED_SCOPE",
     "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
+    "audit_1_deploy": "PASS_FOR_R1_13_DEPLOY_IMPLEMENTED_SCOPE",
+    "swarm_v2_normative_audit": "PASS_FOR_SWARM_V2_NORMATIVE_SCOPE",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
     "swarm_version": "2.0",
@@ -2345,6 +2390,27 @@
     "vds_stage_free_bytes": 5124624384,
     "vds_free_after_deploy_bytes": 3557511168,
     "vds_required_min_bytes": 4294967296,
+    "pg_dump_evidence": {
+      "path": "/root/flowbridge-qualification/r113-pre-a31b406eb5fd-20261205T125006Z/database.dump",
+      "bytes": 483023,
+      "sha256": "20e6621b1883cce2bd65a21150a80e00c087d11c9a89f690082abfa23fefc756",
+      "pg_restore_list_exit": 0,
+      "pg_restore_toc_entries": 1049,
+      "trial_restore_drill": "NOT_RUN",
+      "limitation": "Created in custom format (-Fc), non-zero size verified before migration 077, and read-only pg_restore -l TOC verified on 2026-12-05; full trial restore into an isolated database was not executed to avoid altering DB or consuming disk."
+    },
+    "vds_budget_breakdown": {
+      "image_size_bytes": 1070552599,
+      "db_size_bytes": 14842903,
+      "archive_size_bytes": 8595457,
+      "computed_stage_budget_bytes": 3795405429,
+      "stage_budget_formula": "3*image_size + 2*db_size + 2*archive_size + 536870912",
+      "effective_stage_guard_bytes": 4294967296,
+      "cutover_backup_guard_bytes": 566556718,
+      "cutover_backup_formula": "2*db_size + 536870912",
+      "stage_free_bytes": 5124624384,
+      "post_deploy_free_bytes": 3557511168
+    },
     "final_ci_authority": "Final exact-head PR119 receipt; status effective only on SUCCESS",
     "external_conditions": [
       "Two independent functional audits and owner-authorized merge for achieved_level",
