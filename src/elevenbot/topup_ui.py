@@ -1,5 +1,6 @@
 """Top-up menus share navigation, identity and administrator session checks."""
 
+from fractions import Fraction
 from uuid import uuid4
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -7,7 +8,20 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from .core import Rejected, uid
 from .platega import PaymentInvalid, PaymentUnknown
 from .pricing import display
-from .topups import ORDER, amount, rubles
+from .topups import ORDER, ORDER_LEGACY, ZERO_GATEWAYS_MESSAGE, _gateway_error, _import_r119, amount, rubles
+
+
+def _gateway_id(gw):
+    return gw.get('gateway_id') or gw.get('id')
+
+
+def _presets_for_gateway(authority, gw):
+    gid = _gateway_id(gw)
+    nested = gw.get('presets')
+    if isinstance(nested, list):
+        return nested
+    all_presets = authority.get('presets') or []
+    return [p for p in all_presets if (p.get('gateway_id') or 'platega') == gid]
 
 TOPUP_MENU='➕ Пополнить'
 ADMIN_TITLE='Платежи и пополнение'
@@ -30,8 +44,86 @@ class TopupUI:
     async def authorize(self,user,chat):
         await self.app.tariffs.authorize(user,chat)
 
-    async def panel(self,user,chat,page=0,*,fresh=False):
+    async def _r119_active(self, conn):
+        if _import_r119() is None:
+            return False
+        try:
+            return bool(await conn.fetchval('SELECT EXISTS(SELECT 1 FROM r119_gateway_heads WHERE revision > 0)'))
+        except Exception as exc:
+            if type(exc).__name__ == 'UndefinedTableError':
+                return False
+            raise
+
+    async def panel(self,user,chat,page=0,*,fresh=False,gateway_id=None):
         await self.app.svc.conversation(user,'home')
+        r119=_import_r119()
+        r119_authority=None
+        if r119 is not None:
+            async with self.app.pool.acquire() as conn:
+                if await self._r119_active(conn):
+                    r119_authority=await r119.get_user_payment_gateways(conn,self.app.cfg)
+        if r119_authority is not None:
+            gateways=list(r119_authority.get('gateways') or [])
+            if not gateways:
+                msg=r119_authority.get('message') or getattr(r119,'ZERO_GATEWAYS_MESSAGE',ZERO_GATEWAYS_MESSAGE)
+                rows=[[('Мои платежи','tuhistory:0')],[('← Назад','section:2')]]
+                await self.screen(chat,msg,rows,panel='topup' if fresh else None)
+                return
+            selected_gw=None
+            if gateway_id:
+                selected_gw=next((g for g in gateways if _gateway_id(g)==gateway_id),None)
+            elif len(gateways)==1:
+                selected_gw=gateways[0]
+            if selected_gw is None:
+                rows=[[(g.get('display_name') or _gateway_id(g),f"topups:0:{_gateway_id(g)}")] for g in gateways]
+                rows+=[[('Мои платежи','tuhistory:0')],[('← Назад','section:2')]]
+                await self.screen(chat,'Пополнение баланса\nВыберите способ оплаты:',rows,
+                                  panel='topup' if fresh else None)
+                return
+            gid=_gateway_id(selected_gw)
+            currency=selected_gw.get('currency') or 'RUB'
+            gw_presets=_presets_for_gateway(r119_authority,selected_gw)
+            rate=await self.app.pool.fetchrow('SELECT * FROM task_ruble_equivalent WHERE id=1')
+            page=max(0,min(page,max(0,(len(gw_presets)-1)//8)))
+            code=uuid4().hex[:12]
+            preset_revs={
+                str(p.get('id') or p.get('preset_id')):p.get('revision')
+                for p in gw_presets
+                if (p.get('id') or p.get('preset_id')) is not None and p.get('revision') is not None
+            }
+            await self.app.svc.aggregate_context(user,{
+                'topup_pick':code,
+                'topup_gateway_id':gid,
+                'topup_config_revision':selected_gw.get('revision'),
+                'topup_preset_revs':preset_revs,
+            })
+            rows=[]
+            for choice in gw_presets[page*8:(page+1)*8]:
+                pid=choice.get('id') or choice.get('preset_id')
+                minor=choice['minor_amount'] if choice.get('minor_amount') is not None else choice['amount']
+                p_cur=choice.get('currency') or currency
+                label=f"{minor} XTR" if p_cur=='XTR' else rubles(minor)+' ₽'
+                if rate and p_cur=='RUB':
+                    credits=int(Fraction(minor)*Fraction(rate['bot_amount'])/(100*Fraction(rate['rubles'])))
+                    label+=' · '+display(credits)+' токенов'
+                rows.append([(label,f"tupick:{pid}:{code}")])
+            nav=[]
+            if page:nav.append(('← Назад',f'topups:{page-1}:{gid}'))
+            if (page+1)*8<len(gw_presets):nav.append(('Далее →',f'topups:{page+1}:{gid}'))
+            if nav:rows.append(nav)
+            if selected_gw.get('custom_enabled'):
+                rows.append([('✏️ Своя сумма','tuown:'+code)])
+            if len(gateways)>1:
+                rows.append([('← Способы оплаты','topups:0')])
+            rows+=[[('Мои платежи','tuhistory:0')],[('← Назад','section:2')]]
+            title=selected_gw.get('display_name') or gid
+            text=f'Пополнение баланса · {title}'
+            if self.app.cfg.topup_mode=='test':
+                text+='\nТестовый кошелёк. Зачисления отдельно от общего баланса.'
+            if not rate and currency=='RUB':
+                text+='\nСтоимость токенов бота пока не настроена.'
+            await self.screen(chat,text,rows,panel='topup' if fresh else None)
+            return
         if self.app.cfg.topup_mode=='live' or (self.app.cfg.payments_enabled and self.app.cfg.payment_backend=='stars'):
             rows=[]
             if self.app.cfg.payments_enabled and self.app.cfg.payment_backend=='stars' and self.app.cfg.mode!='mock':
@@ -51,7 +143,6 @@ class TopupUI:
         for choice in choices[page*8:(page+1)*8]:
             label=rubles(choice['amount'])+' ₽'
             if rate:
-                from fractions import Fraction
                 credits=int(Fraction(choice['amount'])*Fraction(rate['bot_amount'])/(100*Fraction(rate['rubles'])))
                 label+=' · '+display(credits)+' токенов'
             rows.append([(label,f"tupick:{choice['id']}:{code}")])
@@ -72,7 +163,8 @@ class TopupUI:
     async def order(self,user,chat,order):
         row=await self.payments.owned(user,order)
         title='Тестовое пополнение' if row['mode']=='demo' else 'Пополнение баланса'
-        text=(f"{title}\nК оплате {rubles(row['amount'])} ₽\n"
+        value=f"{row['amount']} XTR" if row['currency']=='XTR' else f"{rubles(row['amount'])} ₽"
+        text=(f"{title}\nК оплате {value}\n"
               f"Будет зачислено {display(row['credits'])} токенов\n{LABELS[row['state']]}")
         rows=[[InlineKeyboardButton(text='Проверить оплату',callback_data=f"tucheck:{row['id']}")],
               [InlineKeyboardButton(text='← Назад',callback_data='topups:0')]]
@@ -84,10 +176,13 @@ class TopupUI:
             await self.admin(user,chat,route,arg)
             return
         if route=='topups':
-            await self.panel(user,chat,int(arg or 0));return
+            parts=(arg or '0').split(':',1)
+            page=int(parts[0] or 0)
+            gw_arg=parts[1] if len(parts)>1 and parts[1] else None
+            await self.panel(user,chat,page,gateway_id=gw_arg);return
         if route=='tuhistory':
             await self.history(user,chat,int(arg));return
-        if route=='tucreate' or (self.app.cfg.topup_mode=='live' and route in ('tupick','tuown')):
+        if route=='tucreate':
             raise Rejected('Покупки в Telegram оплачиваются в Stars.')
         if route in ('tucheck','tuorder'):
             try:
@@ -96,10 +191,59 @@ class TopupUI:
             except (PaymentInvalid,PaymentUnknown):
                 raise Rejected('Платёж пока не подтверждён. Проверку можно повторить позже.') from None
             await self.order(user,chat,uid(arg));return
+        r119=_import_r119()
+        r119_active=False
+        if r119 is not None:
+            async with self.app.pool.acquire() as conn:
+                r119_active=await self._r119_active(conn)
+        if not r119_active and self.app.cfg.topup_mode=='live' and route in ('tupick','tuown'):
+            raise Rejected('Покупки в Telegram оплачиваются в Stars.')
         context=await self.app.svc.aggregate_context(user) or {}
         code=arg.split(':')[-1]
         if context.get('topup_pick')!=code:
             raise Rejected('Панель устарела. Откройте пополнение заново.')
+        if r119_active:
+            gateway_id=context.get('topup_gateway_id') or 'platega'
+            expected_rev=context.get('topup_config_revision')
+            if route=='tuown':
+                async with self.app.pool.acquire() as conn:
+                    authority=await r119.get_user_payment_gateways(conn,self.app.cfg)
+                gw=next((g for g in (authority.get('gateways') or []) if _gateway_id(g)==gateway_id),None)
+                if gw is None:
+                    msg=authority.get('message') or getattr(r119,'ZERO_GATEWAYS_MESSAGE',ZERO_GATEWAYS_MESSAGE)
+                    raise _gateway_error(r119,'TOPUPS_DISABLED',msg,409)
+                if not gw.get('custom_enabled'):
+                    raise _gateway_error(r119,'CUSTOM_AMOUNT_DISABLED','Произвольная сумма отключена.',422)
+                await self.app.svc.aggregate_context(user,{
+                    'topup_amount':code,
+                    'topup_gateway_id':gateway_id,
+                    'topup_config_revision':gw.get('revision'),
+                })
+                await self.screen(chat,
+                    f"Введите сумму от {rubles(gw['minimum_minor'])} до {rubles(gw['maximum_minor'])} ₽.",
+                    [[('← Назад','topups:0')]])
+                return
+            preset_uid=uid(arg.split(':')[0])
+            async with self.app.pool.acquire() as conn:
+                validated=await r119.validate_topup_request(
+                    conn,self.app.cfg,gateway_id=gateway_id,preset_id=preset_uid,
+                    amount_minor=None,expected_config_revision=expected_rev)
+            preset_revs=context.get('topup_preset_revs') or {}
+            expected_preset_rev=preset_revs.get(str(preset_uid))
+            if (expected_preset_rev is not None and validated.get('preset_revision') is not None
+                    and int(expected_preset_rev)!=int(validated['preset_revision'])):
+                raise _gateway_error(r119,'PRESET_STALE','Выбранный вариант устарел. Откройте пополнение заново.',409)
+            await self.quote(
+                user,chat,validated['minor_amount'],code,
+                gateway_id=validated['gateway_id'],
+                preset_id=validated.get('preset_id'),
+                selector_kind=validated.get('selector_kind','preset'),
+                gateway_version_id=validated.get('gateway_version_id'),
+                preset_revision=validated.get('preset_revision'),
+                enforce_r119_gate=True,
+                expected_config_revision=expected_rev,
+            )
+            return
         settings=await self.payments.settings()
         if route=='tuown':
             if not settings['custom_enabled']:
@@ -114,14 +258,33 @@ class TopupUI:
             raise Rejected('Этот вариант больше недоступен.')
         await self.quote(user,chat,choice['amount'],code)
 
-    async def quote(self,user,chat,minor,code):
-        if self.app.cfg.topup_mode=='live':
+    async def quote(self,user,chat,minor,code,*,gateway_id='platega',preset_id=None,
+                    selector_kind=None,gateway_version_id=None,preset_revision=None,
+                    enforce_r119_gate=False,expected_config_revision=None):
+        if not enforce_r119_gate and self.app.cfg.topup_mode=='live':
             raise Rejected('Покупки в Telegram оплачиваются в Stars.')
-        row=await self.payments.quote(user,chat,minor,code,test_session=self.app.has_admin_session(chat))
+        row=await self.payments.quote(
+            user,chat,minor,code,test_session=self.app.has_admin_session(chat),
+            gateway_id=gateway_id,preset_id=preset_id,selector_kind=selector_kind,
+            gateway_version_id=gateway_version_id,preset_revision=preset_revision,
+            enforce_r119_gate=enforce_r119_gate,expected_config_revision=expected_config_revision)
         await self.order(user,chat,row['id'])
 
     async def input(self,user,chat,text,context):
         if 'topup_amount' in context:
+            r119=_import_r119()
+            r119_active=False
+            if r119 is not None:
+                async with self.app.pool.acquire() as conn:
+                    r119_active=await self._r119_active(conn)
+            if r119_active:
+                gateway_id=context.get('topup_gateway_id') or 'platega'
+                expected_rev=context.get('topup_config_revision')
+                await self.quote(
+                    user,chat,amount(text),context['topup_amount'],
+                    gateway_id=gateway_id,selector_kind='custom',
+                    enforce_r119_gate=True,expected_config_revision=expected_rev)
+                return
             if not (await self.payments.settings())['custom_enabled']:
                 raise Rejected('Произвольная сумма отключена.')
             await self.quote(user,chat,amount(text),context['topup_amount'])
@@ -220,7 +383,12 @@ class TopupUI:
     async def history(self,user,chat,page,admin=False):
         offset=max(0,page)*10
         if admin:
-            rows=await self.app.pool.fetch(ORDER+' ORDER BY p.created_at DESC,p.id DESC LIMIT 11 OFFSET $1',offset)
+            try:
+                rows=await self.app.pool.fetch(ORDER+' ORDER BY p.created_at DESC,p.id DESC LIMIT 11 OFFSET $1',offset)
+            except Exception as exc:
+                if type(exc).__name__!='UndefinedColumnError':
+                    raise
+                rows=await self.app.pool.fetch(ORDER_LEGACY+' ORDER BY p.created_at DESC,p.id DESC LIMIT 11 OFFSET $1',offset)
         else:
             rows=await self.app.pool.fetch("""
                 SELECT p.id,p.amount,p.currency,p.status,t.mode,t.state
