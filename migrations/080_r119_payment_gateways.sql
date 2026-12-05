@@ -329,16 +329,21 @@ BEGIN
     END IF;
 
     IF NEW.selector_kind IS NOT NULL AND (TG_OP = 'INSERT' OR OLD.selector_kind IS NULL) THEN
-        IF NOT EXISTS (
-            SELECT 1 FROM payment_gateway_versions v
-            WHERE v.id = NEW.gateway_version_id
-              AND v.gateway_id = NEW.gateway_id
-        ) THEN
-            RAISE EXCEPTION 'topup gateway_version_id does not belong to gateway_id'
-                USING ERRCODE = 'foreign_key_violation';
+        IF NEW.gateway_id IS NOT NULL AND NEW.gateway_version_id IS NOT NULL THEN
+            IF NOT EXISTS (
+                SELECT 1 FROM payment_gateway_versions v
+                WHERE v.id = NEW.gateway_version_id
+                  AND v.gateway_id = NEW.gateway_id
+            ) THEN
+                RAISE EXCEPTION 'topup gateway_version_id does not belong to gateway_id'
+                    USING ERRCODE = 'foreign_key_violation';
+            END IF;
         END IF;
 
-        IF NEW.selector_kind = 'preset' THEN
+        IF NEW.selector_kind = 'preset'
+           AND NEW.gateway_id IS NOT NULL
+           AND NEW.preset_id IS NOT NULL
+           AND NEW.preset_revision IS NOT NULL THEN
             IF NOT EXISTS (
                 SELECT 1 FROM topup_presets p
                 WHERE p.id = NEW.preset_id

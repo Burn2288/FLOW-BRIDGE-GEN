@@ -935,13 +935,14 @@ async def test_r115_pg_binding_referential_integrity_triggers(env):
             'markup_kind': 'fixed', 'markup_bps': None, 'markup_fixed': 1,
             'expected_revision': '0', 'reason': 'FK guard seed',
         }, uuid4())
-        # Nonexistent binding_id in r115_tariff_previews also rejected with 23503
-        with pytest.raises(asyncpg.ForeignKeyViolationError):
-            await conn.execute(
-                """INSERT INTO r115_tariff_previews(id, binding_id, version_id, head_revision, fingerprint, actor_id, result)
-                   VALUES($1,$2,$3,1,'fp',$4,'{}'::jsonb)""",
-                uuid4(), ghost_bid, UUID(d['draft_version']), owner,
-            )
+    assert await pool.fetchval('SELECT count(*) FROM r115_tariff_heads WHERE binding_id=$1', bid) == 1
+    # Nonexistent binding_id in r115_tariff_previews also rejected with 23503
+    with pytest.raises(asyncpg.ForeignKeyViolationError):
+        await pool.execute(
+            """INSERT INTO r115_tariff_previews(id, binding_id, version_id, head_revision, fingerprint, actor_id, result)
+               VALUES($1,$2,$3,1,'fp',$4,'{}'::jsonb)""",
+            uuid4(), ghost_bid, UUID(d['draft_version']), owner,
+        )
 
     with pytest.raises(asyncpg.ForeignKeyViolationError):
         await pool.execute("DELETE FROM approved_models WHERE binding_id=$1", bid)
