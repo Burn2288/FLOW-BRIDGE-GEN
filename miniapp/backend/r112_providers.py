@@ -3,7 +3,7 @@
 Read-only catalogue/balance I/O runs outside PostgreSQL transactions. There is
 no generation, secret-value write/read, or client-selected transport endpoint.
 """
-from uuid import UUID,uuid4
+from uuid import UUID
 from aiohttp import web
 from elevenbot import provider_lifecycle as core
 from elevenbot.r112_templates import TemplateError,KINDS,example_template,HOSTS,SECRET_HOSTS
@@ -117,12 +117,11 @@ def register_providers(app,pool,cfg,account,registry):
                 if replay is not None: return web.json_response({'data':replay,'request_id':request.get('r1_request_id')},status=202)
                 await core._head(conn,key,data['expected_revision']);current=await registry.configured_binding(conn,key)
                 if current['id']!=binding['id']: raise core.RegistryError('STALE_REVISION',409)
-                id=uuid4()
-                await conn.execute('INSERT INTO provider_status_observations(id,provider_key,version_id,kind,result) VALUES($1,$2,$3,$4,$5::jsonb)',id,key,UUID(binding['id']),kind,core._json(result))
-                receipt={**result,'observation_id':str(id),'version_id':binding['id']}
+                receipt=await core.record_observation(conn,key,UUID(binding['id']),kind,result)
                 await core._receipt(conn,actor,op,digest,receipt)
             return web.json_response({'data':receipt,'request_id':request.get('r1_request_id')},status=202)
-        except core.RegistryError as error: raise {403:web.HTTPForbidden,404:web.HTTPNotFound,409:web.HTTPConflict}.get(error.status,web.HTTPUnprocessableEntity)(text=error.code) from None
+        except core.RegistryError as error:
+            return web.json_response({'error':{'code':error.code,'message':error.code,'retryable':False},'request_id':request.get('r1_request_id')},status=error.status)
         except TemplateError as error: raise web.HTTPUnprocessableEntity(text=error.code) from None
         except (ValueError,TypeError,KeyError,AttributeError): raise web.HTTPUnprocessableEntity(text='INVALID_INPUT') from None
 

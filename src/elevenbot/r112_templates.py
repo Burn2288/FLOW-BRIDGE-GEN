@@ -102,7 +102,7 @@ def validate_template(config, template_kind):
                 v=mapping['constant']
                 if type(v) not in (str,int,bool,type(None)) or (isinstance(v,str) and len(v)>256) or (type(v) is int and abs(v)>1000000): fail()
             else: fail()
-        response=op['response'];object_fields(response,{'id','state','output','items','item_id','item_name','amount','currency'})
+        response=op['response'];object_fields(response,{'id','state','output','items','item_id','item_name','amount','currency','unit'})
         for path in response.values(): field_path(path)
         required={'catalog':{'items','item_id','item_name'},'balance':{'amount','currency'},'poll':{'state','output'},'generate':{'id'} if template_kind=='async_json' else {'output'}}[name]
         if not required<=response.keys(): fail()
@@ -161,7 +161,13 @@ def normalize_response(config,template_kind,operation,payload):
         try:
             if not Decimal(amount).is_finite(): fail('INVALID_RESPONSE')
         except InvalidOperation: fail('INVALID_RESPONSE')
-        return {'state':'known','amount':amount,'currency':currency,'unit':currency}
+        if 'unit' in r:
+            unit=extract(payload,r['unit'])
+            if not isinstance(unit,str) or not 1<=len(unit.strip())<=32 or any(ord(c)<32 for c in unit): fail('INVALID_RESPONSE')
+            unit=unit.strip()
+        else:
+            unit=currency
+        return {'state':'known','amount':amount,'currency':currency,'unit':unit}
     result={'provider_request_id':None,'state':'pending' if template_kind=='async_json' and operation=='generate' else 'succeeded','output':None}
     if 'id' in r:
         id=extract(payload,r['id'])
@@ -223,7 +229,7 @@ def fixture_response(op):
                 elif root[part] is None: root[part]=wanted
                 root=root[part]
     r=op['response']
-    values={'id':'fixture-job','output':'https://sync.example.invalid/result.png','amount':'0.00','currency':'USD'}
+    values={'id':'fixture-job','output':'https://sync.example.invalid/result.png','amount':'0.00','currency':'USD','unit':'USD'}
     if 'state' in r:
         values['state']=next((k for k,v in op['state_map'].items() if v=='succeeded'),next(iter(op['state_map'])))
     if 'items' in r:

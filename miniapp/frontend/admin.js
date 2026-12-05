@@ -803,45 +803,139 @@ function providerFields(config,kind,title='',key=''){
  element('provider-check').disabled=element('provider-test').disabled=!providerCurrent?.draft_version;
 }
 function providerConfig(){return {base_url:element('provider-base').value.trim(),secret_ref:element('provider-secret').value||null,auth:element('provider-auth').value==='header'?{scheme:'header',header:'X-Api-Key'}:{scheme:element('provider-auth').value},operations:JSON.parse(element('provider-operations').value),limits:{timeout_seconds:Number(element('provider-timeout').value),max_response_bytes:Number(element('provider-size').value)}};}
+function providerCompactBalance(balance){
+ if(!balance)return 'баланс: н/д';
+ if(balance.state==='unsupported')return 'баланс: не поддерживается (н/д)';
+ if((balance.state==='known'||balance.state==='stale')&&balance.amount!==null&&balance.amount!==undefined){
+  const unit=balance.unit??balance.currency??'';
+  const amountUnit=(String(balance.amount)+(unit?' '+unit:'')).trim();
+  return balance.state==='stale'?amountUnit+' (устарел)':amountUnit;
+ }
+ return 'баланс: н/д';
+}
 async function loadProviders(append=false){
  const seq=++providerSequence;element('provider-status').textContent='Загрузка подключений…';
  try{const value=await adminRequest('/api/v1/admin/providers?limit=20'+(append&&providerCursor?'&cursor='+encodeURIComponent(providerCursor):''));if(seq!==providerSequence||!adminToken)return;
  providerTemplates=value.templates??providerTemplates;if(!append)element('provider-list').replaceChildren();
- for(const item of value.items){const button=providerNode('button',item.title+' · '+item.provider_key+' · '+({published:'Опубликовано',disabled:'Отключено',draft:'Черновик',archived:'В архиве'}[item.state]??item.state)+' · ревизия '+item.revision);button.type='button';button.onclick=()=>void openProvider(item.provider_key);element('provider-list').append(button);}
+ const stateLabels={published:'Опубликовано',disabled:'Отключено',draft:'Черновик',archived:'В архиве'};
+ for(const item of value.items){
+  const displayName=item.display_name??item.title??item.provider_key;
+  const bindingId=item.binding_id??item.provider_key;
+  const stateLabel=stateLabels[item.state]??item.state;
+  const catRev=item.catalog?.catalog_revision??item.catalog_revision;
+  const observedAt=item.balance?.observed_at??item.catalog?.observed_at??item.updated_at??item.created_at;
+  const parts=[displayName,'ID '+bindingId,stateLabel,'ревизия '+item.revision,providerCompactBalance(item.balance)];
+  if(catRev!==undefined&&catRev!==null&&catRev!=='')parts.push('кат. рев. '+catRev);
+  if(observedAt)parts.push(observedAt);
+  const button=providerNode('button',parts.join(' · '));button.type='button';button.onclick=()=>void openProvider(bindingId);element('provider-list').append(button);
+ }
  if(!append&&!value.items.length)element('provider-list').append(providerNode('p','Подключений пока нет.'));
  providerCursor=value.next_cursor;element('provider-more').hidden=!providerCursor;element('provider-status').textContent='Данные загружены. Публикация не включает платные задания.';
  }catch(error){if(seq===providerSequence)providerError(error);}
 }
 function providerAction(label,action){const button=providerNode('button',label);button.type='button';button.onclick=action;return button;}
+function providerSecretSummary(dto,version){
+ const secret=dto.secret;
+ const ref=secret?secret.ref:(version?.config?.secret_ref??null);
+ if(!ref)return 'не используется';
+ if(secret&&typeof secret.available==='boolean')return ref+' · '+(secret.available?'Доступен на сервере':'Не задан на сервере')+' (значение скрыто)';
+ return ref+' (значение скрыто)';
+}
+function providerModelText(model){
+ let text=model.display_name+' · '+model.external_model_id;
+ if(model.stable_model_id)text+=' · stable: '+model.stable_model_id;
+ if(model.present_in_latest===false)text+=' (отсутствует в последнем обновлении)';
+ return text;
+}
 function renderProviderDetail(dto,observations){
- const box=element('provider-detail');box.replaceChildren(providerNode('h2',dto.title),providerNode('p','ID '+dto.provider_key+' · '+dto.state+' · ревизия '+dto.revision));
- const v=dto.published??dto.draft;if(v)box.append(providerNode('p',v.template_kind+' · версия '+v.id+' · '+v.created_at+' · секрет: '+(v.config.secret_ref??'не используется')+' (значение скрыто)'));
+ const box=element('provider-detail');
+ const displayName=dto.display_name??dto.title??dto.provider_key;
+ const bindingId=dto.binding_id??dto.provider_key;
+ const isArchived=dto.state==='archived'||dto.archived===true;
+ if(isArchived&&element('provider-form'))element('provider-form').hidden=true;
+ box.replaceChildren(providerNode('h2',displayName),providerNode('p','ID '+bindingId+' · '+dto.state+' · ревизия '+dto.revision));
+ const v=dto.published??dto.draft;
+ const createdAt=dto.created_at??v?.created_at;
+ const updatedAt=dto.updated_at??v?.created_at;
+ if(createdAt||updatedAt)box.append(providerNode('p','Создано: '+(createdAt??'н/д')+' · Обновлено: '+(updatedAt??'н/д')));
+ box.append(providerNode('p',(v?v.template_kind+' · версия '+v.id+' · ':'')+'секрет: '+providerSecretSummary(dto,v)));
  box.append(providerNode('p','Live verification: не выполнялась. Генерация отключена.'));
- if(dto.published&&!dto.archived&&dto.state!=='archived'){
-  box.append(providerAction(dto.enabled?'Отключить подключение':'Включить подключение',()=>void providerCommand(dto.enabled?'disable':'enable')));
-  for(const kind of ['catalog','balance'])box.append(providerAction(kind==='catalog'?'Обновить каталог':'Обновить баланс',()=>void refreshProvider(kind)));
+ if(isArchived){
+  const notice=providerNode('p','Подключение в архиве: новые задания запрещены, история и прошлые работы сохранены.');
+  notice.className='notice';
+  box.append(notice);
+ }else{
+  const actions=document.createElement('div');actions.className='actions';
+  if(dto.published){
+   actions.append(providerAction(dto.enabled?'Отключить подключение':'Включить подключение',()=>void providerCommand(dto.enabled?'disable':'enable')));
+   for(const kind of ['catalog','balance'])actions.append(providerAction(kind==='catalog'?'Обновить каталог':'Обновить баланс',()=>void refreshProvider(kind)));
+  }
+  const archiveConfirm=document.createElement('div');archiveConfirm.id='provider-archive-confirm';archiveConfirm.hidden=true;
+  const archiveLabel=document.createElement('label');
+  const archiveApprove=document.createElement('input');archiveApprove.type='checkbox';archiveApprove.id='provider-archive-approve';
+  archiveLabel.append(archiveApprove,document.createTextNode(' Подтверждаю архивирование: новые задания будут заблокированы, исторические работы и версии сохранятся'));
+  const archiveHint=providerNode('small','Для подтверждения укажите причину изменения в поле выше.');archiveHint.className='muted';
+  const archiveSubmit=providerAction('Подтвердить архивирование',()=>{if(!archiveApprove.checked)return;void providerCommand('archive');});
+  archiveSubmit.id='provider-archive-submit';archiveSubmit.disabled=true;
+  archiveApprove.onchange=()=>{archiveSubmit.disabled=!archiveApprove.checked;};
+  archiveConfirm.append(archiveLabel,archiveHint,archiveSubmit);
+  actions.append(providerAction('Архивировать подключение',()=>{archiveConfirm.hidden=false;archiveApprove.checked=false;archiveSubmit.disabled=true;archiveApprove.focus();}));
+  box.append(actions,archiveConfirm);
  }
- for(const kind of ['catalog','balance']){
-  const o=observations?.[kind];box.append(providerNode('h3',kind==='catalog'?'Каталог моделей':'Баланс агрегатора'));
-  if(!o||o.state!=='known'&&o.state!=='stale')box.append(providerNode('p','н/д · '+(o?.state??'unavailable')+(o?.error_code?' · '+o.error_code:'')));
-  else if(kind==='balance')box.append(providerNode('p',o.amount===null?'н/д':o.amount+' '+o.currency+' · '+o.state+' · '+o.observed_at));
-  else{for(const m of o.models??[])box.append(providerNode('p',m.display_name+' · '+m.external_model_id));box.append(providerNode('p',o.state+' · '+o.observed_at+' · Каталог не утверждает модели автоматически; показана одна ограниченная страница.'));}
+ box.append(providerNode('h3','Каталог моделей'));
+ const cat=observations?.catalog;
+ const catState=cat?.state??'unavailable';
+ const catRev=cat?.catalog_revision??dto.catalog_revision;
+ if(catRev!==undefined&&catRev!==null&&catRev!=='')box.append(providerNode('p','Ревизия каталога: '+catRev));
+ const catStateLabels={known:'актуален',stale:'устарел',unsupported:'не поддерживается',unavailable:'недоступен'};
+ const catStateLabel=catStateLabels[catState]??catState;
+ if(catState==='unsupported'){
+  box.append(providerNode('p',catStateLabel+' · н/д'));
+ }else if(catState==='known'||catState==='stale'){
+  box.append(providerNode('p',catStateLabel+(cat?.observed_at?' · '+cat.observed_at:'')));
+  for(const m of cat.models??[])box.append(providerNode('p',providerModelText(m)));
+ }else{
+  box.append(providerNode('p',catStateLabel+' · н/д'+(cat?.error_code?' · '+cat.error_code:'')+(cat?.observed_at?' · '+cat.observed_at:'')));
+  if(cat?.last_known){
+   const lk=cat.last_known;
+   box.append(providerNode('p','Последний известный каталог'+(lk.catalog_revision!==undefined&&lk.catalog_revision!==null?' (рев. '+lk.catalog_revision+')':'')+(lk.observed_at?' · '+lk.observed_at:'')+':'));
+   for(const m of lk.models??[])box.append(providerNode('p',providerModelText(m)));
+  }
+ }
+ box.append(providerNode('p','Обновление каталога не утверждает модели и цены автоматически; показана одна ограниченная страница.'));
+ box.append(providerNode('h3','Баланс агрегатора'));
+ const bal=observations?.balance;
+ const balState=bal?.state??'unavailable';
+ if(balState==='unsupported'){
+  box.append(providerNode('p','Не поддерживается · н/д'));
+ }else if((balState==='known'||balState==='stale')&&bal?.amount!==null&&bal?.amount!==undefined){
+  const unit=bal.unit??bal.currency??'';
+  const amountUnit=(String(bal.amount)+(unit?' '+unit:'')).trim();
+  box.append(providerNode('p',amountUnit+' · '+(balState==='stale'?'устарел':'актуален')+(bal.observed_at?' · '+bal.observed_at:'')));
+ }else{
+  box.append(providerNode('p','Недоступен · н/д'+(bal?.error_code?' · '+bal.error_code:'')));
+  if(bal?.last_known&&bal.last_known.amount!==null&&bal.last_known.amount!==undefined){
+   const lkUnit=bal.last_known.unit??bal.last_known.currency??'';
+   const lkAmountUnit=(String(bal.last_known.amount)+(lkUnit?' '+lkUnit:'')).trim();
+   box.append(providerNode('p','Последнее известное значение: '+lkAmountUnit+(bal.last_known.observed_at?' ('+bal.last_known.observed_at+')':'')));
+  }
  }
 }
 async function providerHistory(append=false){
  const seq=providerSequence,key=providerCurrent.provider_key;
  const h=await adminRequest('/api/v1/admin/providers/'+encodeURIComponent(key)+'/versions?limit=20'+(append&&providerHistoryCursor?'&cursor='+encodeURIComponent(providerHistoryCursor):''));
  if(seq!==providerSequence||!adminToken)return;
+ const isArchived=providerCurrent?.state==='archived'||providerCurrent?.archived===true;
  const box=element('provider-history');if(!append)box.replaceChildren(providerNode('h2','История версий'));
- for(const v of h.items){const article=providerNode('article','Версия '+v.revision+' · '+v.state+' · '+v.created_at+' · '+v.reason);const detail=document.createElement('details');detail.append(providerNode('summary','Конфигурация и автор'));const pre=providerNode('pre',JSON.stringify(v,null,2));detail.append(pre);article.append(detail);article.append(providerAction('Подготовить откат к версии '+v.revision,()=>void prepareProviderRollback(v)));box.append(article);}
+ for(const v of h.items){const article=providerNode('article','Версия '+v.revision+' · '+v.state+' · '+v.created_at+' · '+v.reason);const detail=document.createElement('details');detail.append(providerNode('summary','Конфигурация и автор'));const pre=providerNode('pre',JSON.stringify(v,null,2));detail.append(pre);article.append(detail);if(!isArchived)article.append(providerAction('Подготовить откат к версии '+v.revision,()=>void prepareProviderRollback(v)));box.append(article);}
  if(!append){const audit=document.createElement('details');audit.append(providerNode('summary','Журнал изменений'));for(const event of h.audit??[])audit.append(providerNode('p',event.action+' · '+event.created_at+' · '+event.reason+' · автор '+event.actor_id));box.append(audit);}
  providerHistoryCursor=h.next_cursor;element('provider-history-more').hidden=!providerHistoryCursor;
 }
 async function openProvider(key){
  const seq=++providerSequence;invalidateProvider();element('provider-status').textContent='Загрузка версии…';
  try{const dto=await adminRequest('/api/v1/admin/providers/'+encodeURIComponent(key));const status=await adminRequest('/api/v1/admin/providers/'+encodeURIComponent(key)+'/status');if(seq!==providerSequence||!adminToken)return;
- providerCurrent=dto;const v=dto.draft??dto.published;if(v)providerFields(v.config,v.template_kind,v.title,dto.provider_key);else element('provider-form').hidden=true;
- renderProviderDetail(dto,status);providerHistoryCursor=undefined;await providerHistory();if(seq!==providerSequence)return;element('provider-status').textContent='Сохранённая версия загружена. Для изменения укажите причину и сохраните новую версию.';
+ providerCurrent=dto;const isArchived=dto.state==='archived'||dto.archived===true;const v=dto.draft??dto.published;if(v&&!isArchived)providerFields(v.config,v.template_kind,v.title??v.display_name,dto.provider_key);else element('provider-form').hidden=true;
+ renderProviderDetail(dto,status);providerHistoryCursor=undefined;await providerHistory();if(seq!==providerSequence)return;element('provider-status').textContent=isArchived?'Подключение в архиве: новые задания запрещены, история и прошлые работы сохранены.':'Сохранённая версия загружена. Для изменения укажите причину и сохраните новую версию.';
  }catch(error){if(seq===providerSequence)providerError(error);}
 }
 async function providerCommand(action,extra={}){
@@ -853,7 +947,7 @@ async function providerCommand(action,extra={}){
 }
 async function refreshProvider(kind){
  if(!providerCurrent||mutationPending)return;const seq=providerSequence;mutationPending=true;element('provider-status').textContent='Ограниченный read-only запрос…';
- try{await adminRequest(providerPath()+'/'+(kind==='catalog'?'catalogue':kind)+'/refresh',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({expected_revision:providerCurrent.revision})});if(seq!==providerSequence||!adminToken)return;const status=await adminRequest(providerPath()+'/status');if(seq!==providerSequence||!adminToken)return;renderProviderDetail(providerCurrent,status);element('provider-status').textContent='Read-only проверка завершена. Недоступные данные показаны как н/д.';}
+ try{await adminRequest(providerPath()+'/'+(kind==='catalog'?'catalogue':kind)+'/refresh',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({expected_revision:providerCurrent.revision})});if(seq!==providerSequence||!adminToken)return;const status=await adminRequest(providerPath()+'/status');if(seq!==providerSequence||!adminToken)return;if(status?.provider)providerCurrent=status.provider;renderProviderDetail(providerCurrent,status);element('provider-status').textContent='Read-only проверка завершена. Недоступные данные показаны как н/д.';}
  catch(error){if(seq===providerSequence)providerError(error);}finally{mutationPending=false;}
 }
 element('provider-new').onclick=()=>{if(!Object.keys(providerTemplates).length)return;providerSequence++;providerCurrent=undefined;element('provider-detail').replaceChildren();element('provider-history').replaceChildren();providerFields(providerTemplates[element('provider-kind').value]??providerTemplates.sync_json,element('provider-kind').value);element('provider-key').focus();};

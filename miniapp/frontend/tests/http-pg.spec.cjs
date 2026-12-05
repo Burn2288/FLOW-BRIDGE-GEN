@@ -176,6 +176,32 @@ function localRequest(url,request){
   await page.locator('#provider-reason').fill('Synthetic provider restore');await page.getByRole('button',{name:'Включить подключение',exact:true}).click();await page.getByRole('button',{name:'Отключить подключение',exact:true}).waitFor();
   check((await page.locator('#provider-detail').textContent()).includes('published'),'R112 enable persisted');
   await page.screenshot({path:path.join(output,'r112-real-http-pg-provider.png'),fullPage:true});
+  // R113: identical display_name with distinct binding_id, masked secret metadata, n/a balance/catalog, explicit archive + history preservation.
+  await page.locator('#provider-new').click();await page.locator('#provider-kind').selectOption('sync_json');
+  await page.locator('#provider-key').fill('browser-dup');await page.locator('#provider-title').fill('Synthetic HTTP sync_json');await page.locator('#provider-reason').fill('R113 duplicate display_name binding');
+  await page.locator('#provider-save').click();await page.waitForFunction(()=>document.querySelector('#provider-status').textContent.includes('Черновик сохранён.'));
+  await page.locator('#provider-check').click();await page.waitForFunction(()=>document.querySelector('#provider-status').textContent.includes('Конфигурация проверена.'));
+  await page.locator('#provider-test').click();await page.locator('#provider-confirm:not([hidden])').waitFor();
+  await page.locator('#provider-approve').check();await page.locator('#provider-publish').click();await page.waitForFunction(()=>document.querySelector('#provider-status').textContent.includes('Изменение подтверждено сервером.'));
+  const providerButtons=await page.locator('#provider-list button').allTextContents();
+  check(providerButtons.some(t=>t.includes('Synthetic HTTP sync_json')&&t.includes('ID browser0')),'R113 original browser0 binding listed with display_name');
+  check(providerButtons.some(t=>t.includes('Synthetic HTTP sync_json')&&t.includes('ID browser-dup')),'R113 duplicate display_name binding listed with distinct binding_id');
+  const dupDetail=await page.locator('#provider-detail').textContent();
+  check(dupDetail.includes('ID browser-dup'),'R113 detail shows distinct binding_id');
+  check(dupDetail.includes('секрет: не используется')||dupDetail.includes('(значение скрыто)'),'R113 secret metadata masked');
+  check(dupDetail.includes('н/д'),'R113 unrefreshed balance and catalog stay unavailable');
+  await page.locator('#provider-reason').fill('R113 explicit archive duplicate binding');
+  await page.getByRole('button',{name:'Архивировать подключение',exact:true}).click();
+  await page.locator('#provider-archive-confirm:not([hidden])').waitFor();
+  check(await page.locator('#provider-archive-submit').isDisabled(),'R113 archive requires explicit checkbox confirmation');
+  await page.locator('#provider-archive-approve').check();await page.locator('#provider-archive-submit').click();
+  await page.waitForFunction(()=>document.querySelector('#provider-status').textContent.includes('Изменение подтверждено сервером.'));
+  const archivedDetail=await page.locator('#provider-detail').textContent();
+  check(archivedDetail.includes('archived'),'R113 archived state persisted');
+  check(archivedDetail.includes('Подключение в архиве: новые задания запрещены, история и прошлые работы сохранены.'),'R113 archived read-only notice displayed');
+  check(await page.locator('#provider-form').isHidden(),'R113 archived provider hides edit form');
+  check((await page.locator('#provider-history').textContent()).includes('История версий')&&(await page.locator('#provider-history').textContent()).includes('provider.archive'),'R113 archived provider preserves version and audit history');
+  await page.screenshot({path:path.join(output,'r113-real-http-pg-provider-archived.png'),fullPage:true});
   // R1-21 publication only in this guarded disposable fixture, never VDS legal text.
   await page.keyboard.press('Escape');await page.locator('[data-route=home]').click();await page.locator('[data-route=legal]').click();
   await page.getByText('Опубликованная версия загружена.',{exact:false}).waitFor();

@@ -74,6 +74,11 @@ class ProviderRegistry:
         from .provider_lifecycle import published_binding
         return await published_binding(conn,provider_key)
 
+    async def historical_binding(self,conn,provider_key,version_id=None):
+        """Read-only lookup of immutable historical binding, even when disabled or archived."""
+        from .provider_lifecycle import historical_binding
+        return await historical_binding(conn,provider_key,version_id)
+
     @staticmethod
     def classify_error(error, *, submission=False):
         from .provider_manifest import classify_error

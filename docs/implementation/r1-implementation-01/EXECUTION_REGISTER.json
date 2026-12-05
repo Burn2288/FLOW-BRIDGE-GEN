@@ -2165,7 +2165,10 @@
     "base_tree": "5919e156ecc0b968e6742819abd80a441e4d8840",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_R1_12_FUNCTIONAL_TEST_AUDIT",
+    "status": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
+    "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
     "active_streams": 0,
     "subagents": 0,
     "deepseek": "IDLE",
@@ -2175,7 +2178,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2185,7 +2188,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2195,7 +2198,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2205,7 +2208,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2215,7 +2218,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2249,6 +2252,98 @@
       "Frozen dependencies and existing functional blockers not automatically closed"
     ],
     "qualification_correction": "Historical finance fixture pilot_grant timestamp set at insertion inside fixed cohort; amounts/provenance/no-write assertions and product/runtime unchanged. Final exact-head CI authority is PR119 receipt."
+  },
+  "r1_13": {
+    "task_id": "R1-13-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-13/OWNER_ORDER.md",
+    "report": "../r1-13/REPORT.md",
+    "contract_delta": "../r1-13/CONTRACT_DELTA.md",
+    "base_head": "a03ea6f76401f64d7b7b03828350e0eba3155d00",
+    "base_tree": "47170223f2a5554888f760b4c4f0405e7218effa",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_R1_13_FUNCTIONAL_TEST_AUDIT",
+    "swarm_version": "2.0",
+    "active_streams": 0,
+    "waiting_streams": [
+      "s1",
+      "s2",
+      "s4"
+    ],
+    "subagents": 0,
+    "deepseek": "IDLE",
+    "tasks": [
+      {
+        "task_id": "R1-13.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-13.02",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-13.03",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-13.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-13.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "preserved_dependencies": [
+      "R1-07.05",
+      "R1-12.05"
+    ],
+    "blockers": [
+      "VDS_DISK_GUARD_3607658496_BELOW_4294967296_DEPLOY_DEFERRED_PENDING_ROTATION_APPROVAL"
+    ],
+    "engineering_progress_percent": 100,
+    "runtime_head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
+    "runtime_tree": "32869f84f481a8cb1590b83bc896b3d2d0f6ca67",
+    "runtime_note": "VDS runtime unchanged at R1-12 build pending owner approval of rotation candidates or standing rotation policy.",
+    "vds_free_bytes": 3607658496,
+    "vds_required_min_bytes": 4294967296,
+    "final_ci_authority": "Final exact-head PR119 receipt; status effective only on SUCCESS",
+    "external_conditions": [
+      "Two independent functional audits and owner-authorized merge for achieved_level",
+      "VDS deploy of R1-13 deferred until owner approves minimal disk rotation candidates or standing rotation policy (>=4 GiB plus backup/build budget)",
+      "Real balance endpoint not established; synthetic balances never persisted as real observations",
+      "Formal dependencies R1-07.05/R1-12.05 and prior functional blockers not automatically closed"
+    ]
   },
   "historical_functional_checkpoint_runtime": {
     "head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",

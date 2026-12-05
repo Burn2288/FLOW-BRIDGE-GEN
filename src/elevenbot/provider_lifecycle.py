@@ -168,19 +168,33 @@ async def get_provider(conn,key):
     if not head: raise RegistryError('NOT_FOUND',404)
     versions=await conn.fetch('SELECT * FROM provider_config_versions WHERE id=ANY($1::uuid[])',[v for v in (head['draft_id'],head['published_id']) if v])
     by_id={v['id']:v for v in versions};active=by_id.get(head['published_id']);draft=by_id.get(head['draft_id']);shown=draft or active
+    updated=await conn.fetchval('SELECT max(created_at) FROM provider_registry_audit WHERE provider_key=$1',key) or head['created_at']
     from .r112_egress import secret_available
-    return {'provider_key':key,'id':key,'title':shown['title'] if shown else key,'revision':str(head['revision']),
+    cfg=_decode(shown['config']) if shown else {}
+    ref=cfg.get('secret_ref')
+    display_name=shown['title'] if shown else key
+    return {'provider_key':key,'id':key,'binding_id':key,'title':display_name,'display_name':display_name,'revision':str(head['revision']),
         'state':'archived' if head['archived'] else 'published' if head['enabled'] else 'disabled' if active else 'draft',
-        'enabled':head['enabled'],'draft_version':str(head['draft_id']) if head['draft_id'] else None,'published_version':str(head['published_id']) if head['published_id'] else None,
-        'draft':_version(draft,head),'published':_version(active,head),'executable':bool(head['enabled'] and active and secret_available(_decode(active['config']))),
-        'live_verified':False,'generation_enabled':False,'created_at':head['created_at'].isoformat()}
+        'enabled':head['enabled'],'archived':bool(head['archived']),'catalog_revision':str(head['catalog_revision']),
+        'draft_version':str(head['draft_id']) if head['draft_id'] else None,'published_version':str(head['published_id']) if head['published_id'] else None,
+        'draft':_version(draft,head),'published':_version(active,head),
+        'executable':bool(head['enabled'] and not head['archived'] and active and secret_available(_decode(active['config']))),
+        'live_verified':False,'generation_enabled':False,'created_at':head['created_at'].isoformat(),'updated_at':updated.isoformat(),
+        'secret':{'ref':ref,'configured':ref is not None,'masked':'[server-side]' if ref else None,'available':secret_available(cfg) if ref else None}}
 
 
 async def list_providers(conn,cursor=None,limit=20):
     if type(limit) is not int or not 1<=limit<=50: raise RegistryError('INVALID_LIMIT')
     if cursor is not None: _key(cursor)
     rows=await conn.fetch('SELECT provider_key FROM provider_registry_heads WHERE ($1::text IS NULL OR provider_key>$1) ORDER BY provider_key LIMIT $2',cursor,limit+1)
-    return {'items':[await get_provider(conn,r['provider_key']) for r in rows[:limit]],'next_cursor':rows[limit-1]['provider_key'] if len(rows)>limit else None}
+    items=[]
+    for r in rows[:limit]:
+        key=r['provider_key']
+        dto=await get_provider(conn,key)
+        dto['balance']=await read_observations(conn,key,'balance')
+        dto['catalog']=await read_observations(conn,key,'catalog')
+        items.append(dto)
+    return {'items':items,'next_cursor':rows[limit-1]['provider_key'] if len(rows)>limit else None}
 
 
 async def get_draft(conn,key):
@@ -276,15 +290,121 @@ async def command(conn,actor,key,action,body,operation_id):
 
 
 async def published_binding(conn,key):
-    """Reusable adapter lookup; disabled provider cannot start a new binding."""
+    """Reusable adapter lookup; disabled or archived provider cannot start a new binding."""
     dto=await get_provider(conn,key)
+    if dto['state']=='archived': raise RegistryError('PROVIDER_ARCHIVED',409)
     if not dto['executable'] or dto['state']!='published': raise RegistryError('PROVIDER_DISABLED',409)
     return dto['published']
 
 
+async def historical_binding(conn,key,version_id=None):
+    """Read-only lookup of immutable historical binding, even when disabled or archived."""
+    head=await conn.fetchrow('SELECT * FROM provider_registry_heads WHERE provider_key=$1',_key(key))
+    if not head: raise RegistryError('NOT_FOUND',404)
+    if version_id is not None:
+        try: target=UUID(str(version_id))
+        except (ValueError,TypeError): raise RegistryError('NOT_FOUND',404) from None
+    else:
+        target=head['published_id']
+    if target is None: raise RegistryError('NOT_FOUND',404)
+    row=await conn.fetchrow('SELECT * FROM provider_config_versions WHERE id=$1 AND provider_key=$2',target,key)
+    if not row: raise RegistryError('NOT_FOUND',404)
+    value=_version(row,head)
+    value['binding_id']=key
+    return value
+
+
+def _catalog_model(row):
+    return {
+        'stable_model_id':str(row['stable_model_id']),
+        'external_model_id':row['external_model_id'],
+        'display_name':row['display_name'],
+        'first_seen_revision':str(row['first_seen_revision']),
+        'last_seen_revision':str(row['last_seen_revision']),
+        'present_in_latest':bool(row['present_in_latest']),
+        'approved':False,
+    }
+
+
 async def read_observations(conn,key,kind):
     dto=await get_provider(conn,key)
-    row=await conn.fetchrow('SELECT *,created_at<now()-interval \'5 minutes\' AS stale FROM provider_status_observations WHERE provider_key=$1 AND kind=$2 AND version_id=$3 ORDER BY created_at DESC,id DESC LIMIT 1',key,kind,UUID(dto['published_version']) if dto['published_version'] else None)
-    if not row: return {'state':'unsupported' if not dto['published'] or kind not in dto['published']['config']['operations'] else 'unavailable','amount':None,'currency':None,'models':None,'observed_at':None,'version_id':dto['published_version']}
-    result=_decode(row['result'])
-    return {**result,'state':'stale' if row['stale'] and result.get('state')=='known' else result['state'],'observed_at':row['created_at'].isoformat(),'version_id':str(row['version_id'])}
+    pub_id=UUID(dto['published_version']) if dto['published_version'] else None
+    if kind=='balance':
+        if not dto['published'] or 'balance' not in dto['published']['config']['operations']:
+            return {'state':'unsupported','amount':None,'currency':None,'unit':None,'observed_at':None,'checked_at':None,'version_id':dto['published_version'],'error_code':None,'synthetic':False,'last_known':None}
+        row=await conn.fetchrow("SELECT *,created_at<now()-interval '5 minutes' AS stale FROM provider_status_observations WHERE provider_key=$1 AND kind='balance' AND version_id=$2 ORDER BY created_at DESC,id DESC LIMIT 1",key,pub_id)
+        last_known_row=await conn.fetchrow("SELECT * FROM provider_status_observations WHERE provider_key=$1 AND kind='balance' AND version_id=$2 AND result->>'state'='known' ORDER BY created_at DESC,id DESC LIMIT 1",key,pub_id)
+        if not row:
+            return {'state':'unavailable','amount':None,'currency':None,'unit':None,'observed_at':None,'checked_at':None,'version_id':dto['published_version'],'error_code':None,'synthetic':False,'last_known':None}
+        result=_decode(row['result'])
+        if result.get('state')=='known':
+            return {**result,'state':'stale' if row['stale'] else 'known','unit':result.get('unit') or result.get('currency'),
+                'observed_at':row['created_at'].isoformat(),'checked_at':row['created_at'].isoformat(),
+                'version_id':str(row['version_id']),'error_code':None,'synthetic':False,'last_known':None}
+        lk=None
+        if last_known_row:
+            lk_res=_decode(last_known_row['result'])
+            lk={'amount':lk_res.get('amount'),'currency':lk_res.get('currency'),'unit':lk_res.get('unit') or lk_res.get('currency'),
+                'observed_at':last_known_row['created_at'].isoformat(),'version_id':str(last_known_row['version_id'])}
+        return {'state':'unavailable','amount':None,'currency':None,'unit':None,
+            'observed_at':last_known_row['created_at'].isoformat() if last_known_row else None,
+            'checked_at':row['created_at'].isoformat(),'version_id':str(row['version_id']),
+            'error_code':result.get('error_code'),'synthetic':False,'last_known':lk}
+    model_rows=await conn.fetch('SELECT stable_model_id,external_model_id,display_name,first_seen_revision,last_seen_revision,present_in_latest FROM provider_catalog_models WHERE provider_key=$1 ORDER BY present_in_latest DESC,external_model_id ASC',key)
+    catalog_revision=dto['catalog_revision']
+    if not dto['published'] or 'catalog' not in dto['published']['config']['operations']:
+        return {'state':'unsupported','models':[],'catalog_revision':catalog_revision,'observed_at':None,'checked_at':None,'version_id':dto['published_version'],'error_code':None,'auto_approved':False,'complete':False,'last_known':None}
+    row=await conn.fetchrow("SELECT *,created_at<now()-interval '5 minutes' AS stale FROM provider_status_observations WHERE provider_key=$1 AND kind='catalog' AND version_id=$2 ORDER BY created_at DESC,id DESC LIMIT 1",key,pub_id)
+    last_known_row=await conn.fetchrow("SELECT * FROM provider_status_observations WHERE provider_key=$1 AND kind='catalog' AND version_id=$2 AND result->>'state'='known' ORDER BY created_at DESC,id DESC LIMIT 1",key,pub_id)
+    persisted=[_catalog_model(r) for r in model_rows]
+    if row:
+        result=_decode(row['result'])
+        if result.get('state')=='known':
+            return {**result,'models':persisted,'catalog_revision':catalog_revision,'state':'stale' if row['stale'] else 'known',
+                'observed_at':row['created_at'].isoformat(),'checked_at':row['created_at'].isoformat(),
+                'version_id':str(row['version_id']),'error_code':None,'auto_approved':False,'complete':bool(result.get('complete',False)),'last_known':None}
+        lk=None
+        if last_known_row:
+            lk_res=_decode(last_known_row['result'])
+            lk={'catalog_revision':lk_res.get('catalog_revision') or catalog_revision,'observed_at':last_known_row['created_at'].isoformat(),
+                'models':[m for m in persisted if m['present_in_latest']]}
+        return {'state':'unavailable','models':[],'catalog_revision':catalog_revision,
+            'observed_at':last_known_row['created_at'].isoformat() if last_known_row else None,
+            'checked_at':row['created_at'].isoformat(),'version_id':str(row['version_id']),
+            'error_code':result.get('error_code'),'auto_approved':False,'complete':False,'last_known':lk}
+    return {'state':'unavailable','models':[],'catalog_revision':catalog_revision,'observed_at':None,'checked_at':None,'version_id':dto['published_version'],'error_code':None,'auto_approved':False,'complete':False,'last_known':None}
+
+
+async def record_observation(conn,key,version_id,kind,result):
+    payload=dict(result)
+    if kind=='catalog' and payload.get('state')=='known':
+        rev=await conn.fetchval('UPDATE provider_registry_heads SET catalog_revision=catalog_revision+1 WHERE provider_key=$1 RETURNING catalog_revision',key)
+        if rev is None: raise RegistryError('NOT_FOUND',404)
+        dedup={}
+        for item in payload.get('models') or []:
+            ext_id=item['external_model_id']
+            dedup[ext_id]=item['display_name']
+        ext_ids=sorted(dedup.keys())
+        for ext_id in ext_ids:
+            await conn.execute(
+                'INSERT INTO provider_catalog_models(stable_model_id,provider_key,external_model_id,display_name,first_seen_revision,last_seen_revision,present_in_latest) VALUES($1,$2,$3,$4,$5,$5,true) '
+                'ON CONFLICT(provider_key,external_model_id) DO UPDATE SET display_name=EXCLUDED.display_name,last_seen_revision=EXCLUDED.last_seen_revision,present_in_latest=true,last_seen_at=now()',
+                uuid4(),key,ext_id,dedup[ext_id],rev
+            )
+        if ext_ids:
+            await conn.execute('UPDATE provider_catalog_models SET present_in_latest=false WHERE provider_key=$1 AND present_in_latest=true AND NOT (external_model_id=ANY($2::text[]))',key,ext_ids)
+        else:
+            await conn.execute('UPDATE provider_catalog_models SET present_in_latest=false WHERE provider_key=$1 AND present_in_latest=true',key)
+        active_rows=await conn.fetch('SELECT stable_model_id,external_model_id,display_name,first_seen_revision,last_seen_revision,present_in_latest FROM provider_catalog_models WHERE provider_key=$1 AND present_in_latest=true ORDER BY external_model_id ASC',key)
+        models=[_catalog_model(r) for r in active_rows]
+        fp=hashlib.sha256(_json([{'stable_model_id':m['stable_model_id'],'external_model_id':m['external_model_id'],'display_name':m['display_name']} for m in models]).encode()).hexdigest()
+        payload.update({'models':models,'catalog_revision':str(rev),'catalog_fingerprint':fp,'auto_approved':False,'complete':bool(payload.get('complete',False))})
+    elif kind=='catalog':
+        payload.setdefault('auto_approved',False)
+        if payload.get('models') is None: payload['models']=[]
+    elif kind=='balance' and payload.get('state')=='known':
+        payload['unit']=payload.get('unit') or payload.get('currency')
+        payload.setdefault('synthetic',False)
+    obs_id=uuid4();vid=UUID(str(version_id))
+    await conn.execute('INSERT INTO provider_status_observations(id,provider_key,version_id,kind,result) VALUES($1,$2,$3,$4,$5::jsonb)',obs_id,key,vid,kind,_json(payload))
+    return {**payload,'observation_id':str(obs_id),'version_id':str(vid)}
