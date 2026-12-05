@@ -1083,7 +1083,7 @@ async def test_r114_01_active_pinned_execution_consumes_snapshot_and_historical_
                     assert snap['normalized_inputs'] == {'steps': 10, 'style': 'cinematic'}
 
 
-async def test_r114_02_client_parity_telegram_and_miniapp_shared_validation_authority(env, confirmed_credit, tmp_path):
+async def test_r114_02_client_parity_telegram_and_miniapp_shared_validation_authority(env, confirmed_credit, tmp_path, monkeypatch):
     pool, original_cfg, svc, owner = env
     other = await svc.identity(101)
     await svc.accept(other)
@@ -1117,6 +1117,7 @@ async def test_r114_02_client_parity_telegram_and_miniapp_shared_validation_auth
 
     schema = {
         'properties': {
+            'n': {'type': 'integer', 'minimum': 1, 'maximum': 1, 'default': 1},
             'style': {'type': 'enum', 'values': ['photo', 'anime']},
             'refs': {
                 'type': 'files', 'allowed_mime': ['image/png'],
@@ -1147,6 +1148,16 @@ async def test_r114_02_client_parity_telegram_and_miniapp_shared_validation_auth
     cost_spy = AsyncMock(return_value=ProviderCost(Decimal('10'), 'darkflow_token', True, 'fixture /price', '1 запрос'))
     view.pricing.adapters['clodex'].cost = cost_spy
 
+    import elevenbot.model_capabilities as mc_mod
+    orig_validate = mc_mod.validate_submission_inputs
+    val_calls = []
+
+    async def tracked_validate(conn, cfg_arg, user_arg, schema_arg, params_arg, **kw):
+        val_calls.append(deepcopy(params_arg))
+        return await orig_validate(conn, cfg_arg, user_arg, schema_arg, params_arg, **kw)
+
+    monkeypatch.setattr(mc_mod, 'validate_submission_inputs', tracked_validate)
+
     owner_user_hdrs = {**USER, 'Authorization': 'Bearer ' + 'c' * 43}
     posts = []
     async with runtime_pool(pool) as runtime, TestClient(
@@ -1171,41 +1182,46 @@ async def test_r114_02_client_parity_telegram_and_miniapp_shared_validation_auth
         pub_cap_version = (await r_pub.json())['data']['published_version']
 
         invalid_cases = [
-            ('invalid_enum', {'style': 'oil_painting', 'refs': [f'image:{valid_png_id}']}),
-            ('invalid_mime', {'style': 'photo', 'refs': [f'image:{bad_mime_id}']}),
-            ('excessive_size', {'style': 'photo', 'refs': [f'image:{oversized_png_id}']}),
-            ('excessive_count', {'style': 'photo', 'refs': [f'image:{valid_png_id}', f'image:{valid_png_id}']}),
-            ('missing_required_file', {'style': 'photo'}),
-            ('foreign_upload', {'style': 'photo', 'refs': [f'image:{foreign_png_id}']}),
+            ('invalid_enum', {'n': 1, 'style': 'oil_painting', 'refs': [f'image:{valid_png_id}']}),
+            ('invalid_mime', {'n': 1, 'style': 'photo', 'refs': [f'image:{bad_mime_id}']}),
+            ('excessive_size', {'n': 1, 'style': 'photo', 'refs': [f'image:{oversized_png_id}']}),
+            ('excessive_count', {'n': 1, 'style': 'photo', 'refs': [f'image:{valid_png_id}', f'image:{valid_png_id}']}),
+            ('missing_required_file', {'n': 1, 'style': 'photo'}),
+            ('foreign_upload', {'n': 1, 'style': 'photo', 'refs': [f'image:{foreign_png_id}']}),
         ]
         opening_ledger_count = await pool.fetchval('SELECT count(*) FROM ledger')
 
         for idx, (label, bad_params) in enumerate(invalid_cases, start=1):
-            # Mini App real entrypoint: POST /api/v1/quotes
+            # Mini App real entrypoint: POST /api/v1/quotes -> Pricing.quote -> validate_submission_inputs
+            before_val = len(val_calls)
             app_resp = await client.post('/api/v1/quotes', headers=owner_user_hdrs, json={
                 'model': 'flux-schnell', 'prompt': 'parity check', 'params': bad_params,
             })
             assert app_resp.status == 403, f'{label}: Mini App expected 403, got {app_resp.status}'
+            assert len(val_calls) == before_val + 1, f'{label}: Mini App bypassed validate_submission_inputs'
 
-            # Telegram real entrypoint: handle(Update) with aggregate context
+            # Telegram real entrypoint: handle(Update) -> Pricing.quote -> validate_submission_inputs
             await svc.aggregate_context(owner, {
                 'provider': 'clodex', 'model_id': 'flux-schnell', 'interaction': 'images.generate',
                 'title': 'FLUX Schnell', 'params': bad_params, 'history': [],
             })
+            mid_val = len(val_calls)
             before_msgs = len(bot.sent)
             await view.handle(event(9100 + idx, 'parity check', chat=100))
             new_msgs = bot.sent[before_msgs:]
             assert new_msgs and not any(
                 markup and 'confirm:' in str(markup) for _, markup in new_msgs
             ), f'{label}: Telegram unexpectedly offered confirm button'
+            assert len(val_calls) == mid_val + 1, f'{label}: Telegram bypassed validate_submission_inputs'
 
         assert await pool.fetchval('SELECT count(*) FROM task_price_quotes') == 0
         assert await pool.fetchval('SELECT count(*) FROM ledger') == opening_ledger_count
         assert posts == []
+        assert len(val_calls) == 12
         assert cost_spy.call_count == 0
 
         # Valid submission succeeds identically on BOTH Mini App and Telegram with the same pinned capability version.
-        good_params = {'style': 'photo', 'refs': [f'image:{valid_png_id}']}
+        good_params = {'n': 1, 'style': 'photo', 'refs': [f'image:{valid_png_id}']}
         app_ok = await client.post('/api/v1/quotes', headers=owner_user_hdrs, json={
             'model': 'flux-schnell', 'prompt': 'parity valid', 'params': good_params,
         })
@@ -1220,6 +1236,7 @@ async def test_r114_02_client_parity_telegram_and_miniapp_shared_validation_auth
         await view.handle(event(9200, 'parity valid', chat=100))
         tg_msgs = bot.sent[before_msgs:]
         assert any(markup and 'Генерировать' in str(markup) for _, markup in tg_msgs)
+        assert len(val_calls) == 16 and cost_spy.call_count == 2
 
         quotes = await pool.fetch("SELECT id, request::text AS req FROM task_price_quotes ORDER BY expires_at ASC")
         assert len(quotes) == 2
