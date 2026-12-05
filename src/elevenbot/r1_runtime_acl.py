@@ -65,3 +65,14 @@ async def apply_runtime_acl(conn, runtime):
         await conn.execute('GRANT SELECT,INSERT ON '+','.join(f'{schema}.{name}' for name in provider_tables)+f' TO {role}')
         await conn.execute(f'GRANT UPDATE(revision,draft_id,published_id,enabled,archived,catalog_revision) ON {schema}.provider_registry_heads TO {role}')
         await conn.execute(f'GRANT UPDATE(display_name,last_seen_revision,present_in_latest,last_seen_at) ON {schema}.provider_catalog_models TO {role}')
+
+        r114_immutable=('r114_capability_previews','r114_capability_audit','r114_route_previews',
+            'r114_route_audit','r114_admin_operations','r114_job_snapshots')
+        r114_all=(*r114_immutable,'r114_studio_route_heads','generation_route_versions','model_capability_versions')
+        await conn.execute('REVOKE ALL ON '+','.join(f'{schema}.{name}' for name in r114_all)+f' FROM {role}')
+        await conn.execute('GRANT SELECT,INSERT ON '+','.join(f'{schema}.{name}' for name in (*r114_immutable,'generation_route_versions','model_capability_versions'))+f' TO {role}')
+        await conn.execute(f'GRANT SELECT ON {schema}.r114_studio_route_heads TO {role}')
+        await conn.execute(f'GRANT UPDATE(enabled,revision,published_id,draft_id,updated_at) ON {schema}.r114_studio_route_heads TO {role}')
+        await conn.execute(f'GRANT UPDATE(state) ON {schema}.generation_route_versions TO {role}')
+        await conn.execute(f'GRANT UPDATE(published,state) ON {schema}.model_capability_versions TO {role}')
+        await conn.execute(f'GRANT UPDATE(capability_revision,capability_draft_id,provider_config_version) ON {schema}.approved_models TO {role}')

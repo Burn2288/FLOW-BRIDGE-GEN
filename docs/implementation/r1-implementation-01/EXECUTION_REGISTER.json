@@ -1582,18 +1582,26 @@
     "additional_private_auth_material_extracted": false,
     "ci_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7393385254"
   },
-  "active_engineering_task": "R1-13-DEPLOY-CLOSURE-01",
+  "active_engineering_task": "R1-14-FUNCTIONAL-IMPLEMENTATION",
   "roadmap_summary_130": {
     "source": "../../planning/ftl1-manual-acceptance-r1/ROADMAP.md",
     "total_child_tasks": 130,
     "documentation_freeze_r1_01": 5,
     "initial_batch_tasks": 25,
+    "initial_batch_implemented_code": 20,
     "initial_batch_isolated_pass": 10,
     "initial_batch_blocked": 15,
-    "independent_packages_fully_implemented": 35,
+    "independent_packages_fully_implemented": 40,
+    "independent_packages_audited_pass": 35,
+    "independent_packages_awaiting_audit_1": 5,
     "independent_packages_implemented_independent_scope": 3,
     "independent_packages_partial_dependency_blocked": 2,
-    "not_started": 60,
+    "not_started": 55,
+    "engineering_implemented_total": 65,
+    "engineering_progress_percent": 50.0,
+    "software_implemented_total": 65,
+    "software_denominator": 125,
+    "software_progress_percent": 52.0,
     "formal_achieved_level_count": 0,
     "merge_status": "NOT_MERGED",
     "separate_historical_synthetic_baseline": {
@@ -1601,7 +1609,7 @@
       "tasks": 81,
       "included_in_130": false
     },
-    "note": "5 + 25 + 35 + 3 + 2 + 60 = 130. R1-09 contains 3 IMPLEMENTED_INDEPENDENT_SCOPE (R1-09.02, R1-09.04, R1-09.05) and 2 PARTIAL_DEPENDENCY_BLOCKED (R1-09.01, R1-09.03); independent packages (R1-06, R1-08, R1-09, R1-21, R1-10, R1-11, R1-12, R1-13) hold audit_1 package-scope PASS verdicts while formal audit_2, merge, and prior dependencies/blockers remain open with achieved_level=null."
+    "note": "5 + 25 + 40 + 3 + 2 + 55 = 130. Engineering count: 20 (R1-03/04/05/07) + 35 (R1-06/08/21/10/11/12/13) + 3 (R1-09 independent) + 2 (R1-09 partial dependency-blocked) + 5 (R1-14 awaiting audit_1) = 65/130 (50.0%) and 65/125 (52.0% excluding R1-01 documentation tasks); formal audit_2, merge, and prior dependencies/blockers remain open with achieved_level=null."
   },
   "r1_06": {
     "task_id": "R1-06-FUNCTIONAL-IMPLEMENTATION",
@@ -2306,10 +2314,11 @@
     "base_tree": "47170223f2a5554888f760b4c4f0405e7218effa",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "PASS_FOR_R1_13_DEPLOY_IMPLEMENTED_SCOPE",
+    "status": "PASS_FOR_R1_13_FINAL_DISPOSITION_SCOPE",
     "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
     "audit_1_deploy": "PASS_FOR_R1_13_DEPLOY_IMPLEMENTED_SCOPE",
     "swarm_v2_normative_audit": "PASS_FOR_SWARM_V2_NORMATIVE_SCOPE",
+    "audit_1_final_disposition": "PASS_FOR_R1_13_FINAL_DISPOSITION_SCOPE",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
     "swarm_version": "2.0",
@@ -2417,6 +2426,101 @@
       "Future authorized build requires rotation under approved TEST_VDS_RELEASE_ROTATION (>=4 GiB plus backup/build budget); post-deploy free is 3557511168 bytes",
       "Real balance endpoint not established; synthetic balances never persisted as real observations",
       "Formal dependencies R1-07.05/R1-12.05 and prior functional blockers not automatically closed"
+    ]
+  },
+  "r1_14": {
+    "task_id": "R1-14-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-14/OWNER_ORDER.md",
+    "contract_delta": "../r1-14/CONTRACT_DELTA.md",
+    "report": "../r1-14/REPORT.md",
+    "base_head": "a5526048929938f146fe53ef3d1731fd46e1da51",
+    "base_tree": "d362c4fa778a440a53a9a473759623db87f91314",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_R1_14_FUNCTIONAL_TEST_AUDIT",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "swarm_version": "2.0",
+    "active_streams": 0,
+    "waiting_streams": [
+      "s1 (share parked)",
+      "s2 (read-only inherit)",
+      "s3 (clean git worktree r114-wt-s3)",
+      "s4 (share parked)",
+      "s5 (clean git worktree r114-wt-s5)"
+    ],
+    "subagents": 0,
+    "deepseek": "IDLE",
+    "tasks": [
+      {
+        "task_id": "R1-14.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-14.02",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-14.03",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-14.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-14.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "preserved_dependencies": [
+      "R1-12.05"
+    ],
+    "blockers": [],
+    "engineering_progress_percent": 100,
+    "runtime_head": "a31b406eb5fd699f6782b4947bf55d6c718a7f91",
+    "runtime_tree": "d25697eaa94d357f5ee918e3a729ba2e59f56e28",
+    "runtime_image": "sha256:2fab4bb86a6a0b63928120110eadca3c998ac5b1272bf7de97a63da8123da039",
+    "vds_deploy_status": "PREPARED_PENDING_OWNER_CUTOVER_AUTHORIZATION",
+    "vds_free_bytes": 3551690752,
+    "vds_required_min_bytes": 4294967296,
+    "final_ci_authority": "Final exact-head PR119 receipt; status effective only on SUCCESS",
+    "external_conditions": [
+      "Two independent functional audits and owner-authorized merge for achieved_level",
+      "R1-14 VDS deploy and migration 078 await explicit owner cutover authorization and minimal rotation under approved TEST_VDS_RELEASE_ROTATION (>=4 GiB plus backup/build budget)",
+      "Synthetic provider fixtures only; real paid generation and unapproved paid fallback strictly disabled",
+      "Formal dependency R1-12.05 and prior functional blockers not automatically closed"
     ]
   },
   "historical_functional_checkpoint_runtime": {

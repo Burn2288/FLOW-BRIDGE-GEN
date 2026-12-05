@@ -61,8 +61,9 @@ const cursorHistory = [];
 const resource = () => rosterKind === 'administrators' ? 'admins' : 'testers';
 const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
-const parents = {providers:'provider-settings','provider-settings':'home',broadcasts:'communications',polls:'communications',legal:'home',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
+const parents = {providers:'provider-settings',studios:'provider-settings',models:'provider-settings',routes:'provider-settings','provider-settings':'home',broadcasts:'communications',polls:'communications',legal:'home',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
+  window.__r114Routing?.reset?.();
   resetProviders();
   resetBroadcasts();
   resetPolls();
@@ -142,13 +143,13 @@ async function adminRequest(path, options = {}) {
 }
 function navigateAdmin(target) {
   if(adminConsent)return;
-  if (!['home','access','administrators','pilots','statistics','communications','legal','polls','broadcasts','provider-settings','providers'].includes(target)) return;
+  if (!['home','access','administrators','pilots','statistics','communications','legal','polls','broadcasts','provider-settings','providers','studios','models','routes'].includes(target)) return;
   if (dialog.open || mutationPending) return;
   lookupSequence++; selectedProfile = undefined;
   element('profile-result').replaceChildren(); element('profile-status').textContent = '';
   route = target;
   readSequence++;
-  for (const id of ['home','access','roster','statistics','communications','legal','polls','broadcasts','provider-settings','providers']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
+  for (const id of ['home','access','roster','statistics','communications','legal','polls','broadcasts','provider-settings','providers','studios','models','routes']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
   if(element('admin-consent')&&!adminConsent)element('admin-consent').hidden=true;
   element('admin-back').hidden = target === 'home';
   if (target === 'home') adminTelegram?.BackButton?.hide(); else adminTelegram?.BackButton?.show();
@@ -172,6 +173,7 @@ function navigateAdmin(target) {
   if (target === 'polls') void loadPolls();
   if (target === 'broadcasts') void loadBroadcasts();
   if (target === 'providers') void loadProviders();
+  if (['studios','models','routes'].includes(target)) window.__r114Routing?.load?.(target);
   const heading = document.querySelector('main > section:not([hidden]) h1');
   heading?.focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -577,7 +579,7 @@ function offerAdminConsent(docs){
  element('admin-consent-docs').replaceChildren();
  for(const field of ['terms','privacy']){const detail=document.createElement('details');detail.append(legalNode('summary',field==='terms'?'Пользовательское соглашение':'Политика обработки данных'));const doc=docs.documents?.find(d=>d.kind===field);const view=document.createElement('div');showLegalDocument(view,{...doc,kind:field,markdown:docs[field]});detail.append(view);element('admin-consent-docs').append(detail);}
  element('admin-terms-read').checked=element('admin-privacy-read').checked=false;element('admin-accept-consent').disabled=true;
- for(const id of ['home','access','roster','statistics','communications','legal','polls','broadcasts','provider-settings','providers'])element('admin-'+id).hidden=true;
+ for(const id of ['home','access','roster','statistics','communications','legal','polls','broadcasts','provider-settings','providers','studios','models','routes'])element('admin-'+id).hidden=true;
  element('admin-consent').hidden=false;sessionStatus.textContent='Необходимо актуальное согласие с обоими опубликованными документами.';
 }
 for(const id of ['admin-terms-read','admin-privacy-read'])element(id).onchange=()=>{element('admin-accept-consent').disabled=!element('admin-terms-read').checked||!element('admin-privacy-read').checked;};
@@ -977,3 +979,4 @@ async function prepareProviderRollback(version){
 element('provider-approve').onchange=()=>{element('provider-publish').disabled=!element('provider-approve').checked||!providerPreview||!providerTested||providerDirty;};
 element('provider-publish').onclick=()=>{if(!element('provider-approve').checked||!providerPreview||!providerTested||providerDirty)return;void providerCommand(providerRollback?'rollback':'publish',{preview_id:providerPreview.id??providerPreview.preview_id,fingerprint:providerPreview.fingerprint,...(providerRollback?{source_version:providerRollback}:{})});};
 element('provider-reload').onclick=()=>void loadProviders();element('provider-more').onclick=()=>void loadProviders(true);element('provider-history-more').onclick=()=>void providerHistory(true).catch(providerError);
+window.__r114AdminHost={adminRequest,element,isAuthenticated:()=>Boolean(adminToken),getRoute:()=>route,isMutationPending:()=>mutationPending,setMutationPending:value=>{mutationPending=Boolean(value);},navigateAdmin};

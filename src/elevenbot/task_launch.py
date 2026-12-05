@@ -57,9 +57,11 @@ class TaskLaunch:
         async def validate(conn, request):
             from .model_policy import admitted
             from .model_capabilities import validate_pinned
+            from .r114_routing import enforce_launch_allowed
+            await enforce_launch_allowed(conn, request)
             if request.operation=='audio.generate' or not await admitted(conn,request.provider,request.model,request.operation):
                 raise Rejected('Модель не допущена к этой операции.')
-            await validate_pinned(conn, request)
+            await validate_pinned(conn, request, user=user, cfg=self.pricing.config)
 
         async def prepare(conn,quote):
             nonlocal adapter,prepared
@@ -87,7 +89,11 @@ class TaskLaunch:
             try:
                 result = await adapter.run(user,quote,update_id,prepared,on_accepted)
             except Exception as error:
-                state='rejected' if isinstance(error,ProviderRefused) else 'uncertain'
+                from .providers import UnknownOutcome
+                # Zero paid fallback after unknown outcome: UnknownOutcome / transport timeout
+                # always transitions to 'uncertain' without retrying or failing over to another provider.
+                is_refusal = isinstance(error, ProviderRefused) and not isinstance(error, UnknownOutcome)
+                state = 'rejected' if is_refusal else 'uncertain'
                 async with pool.acquire() as conn, conn.transaction():
                     await conn.execute('UPDATE task_dispatch SET state=$2 WHERE quote_id=$1',quote.id,state)
                     await settle_task_tokens(conn,quote.id)

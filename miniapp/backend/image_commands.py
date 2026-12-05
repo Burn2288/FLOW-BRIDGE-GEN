@@ -12,6 +12,7 @@ from elevenbot.model_capabilities import FLUX_MODEL
 from elevenbot.tariff_admin import default_params
 from elevenbot.model_policy import admitted
 from elevenbot.pricing import Request
+from elevenbot.r114_routing import enforce_launch_allowed
 from elevenbot.video import DEFAULT_VIDEO_MODELS, VIDEO_PARAMS
 from elevenbot.task_wallet import settle_task_tokens
 
@@ -60,7 +61,10 @@ def add_routes(app, *, pool, cfg, view, account, scheduler=None):
             if model == MUSIC_MODEL:
                 if not view.music.enabled() or not await view.music.miniapp_access(pool, external) or await view.music.used(user):
                     raise web.HTTPForbidden()
-                quote = await view.pricing.quote(user, music_request(prompt))
+                req = music_request(prompt)
+                async with pool.acquire() as conn:
+                    await enforce_launch_allowed(conn, req)
+                quote = await view.pricing.quote(user, req)
                 return web.json_response({'quote_id': str(quote.id), 'price': quote.price}, status=201)
             if speech:
                 await view.launch.authorize_pilot(pool, user, external)
@@ -77,6 +81,7 @@ def add_routes(app, *, pool, cfg, view, account, scheduler=None):
                     raise web.HTTPForbidden()
                 req = Request('clodex', model, 'images.generate', 'FLUX Schnell', prompt, default_params('clodex', 'images.generate'))
             async with pool.acquire() as conn:
+                await enforce_launch_allowed(conn, req)
                 if not await admitted(conn, req.provider, req.model, req.operation):
                     raise Rejected('Model unavailable')
             if not view.clodex_launch_model(external, req):
@@ -122,21 +127,25 @@ def add_routes(app, *, pool, cfg, view, account, scheduler=None):
                     if old['quote_id'] != quote_id:
                         raise web.HTTPConflict(text='Ключ уже использован для другой команды.')
                     return web.json_response({'id': str(quote_id)}, status=200)
-                music = await conn.fetchval("""SELECT 1 FROM task_price_quotes WHERE id=$1 AND user_id=$2
+                music_raw = await conn.fetchval("""SELECT request::text FROM task_price_quotes WHERE id=$1 AND user_id=$2
                     AND provider='clodex' AND operation='audio.generate' AND model_id=$3""", quote_id, user, MUSIC_MODEL)
-                if music:
+                if music_raw:
+                    import json as _json
+                    await enforce_launch_allowed(conn, Request(**_json.loads(music_raw)))
                     correlation = await conn.fetchval("SELECT -nextval('http_image_correlation_seq')")
                     quote, accepted = await view.music.confirm(view.pricing, user, external, quote_id, correlation, None, http_key=key)
                     if not accepted:
                         raise web.HTTPConflict(text='Стоимость изменилась. Запросите новую оценку.')
                     return web.json_response({'id': str(quote.id)}, status=201)
-                owned = await conn.fetchval("""SELECT 1 FROM task_price_quotes WHERE id=$1 AND user_id=$2
+                owned_raw = await conn.fetchval("""SELECT request::text FROM task_price_quotes WHERE id=$1 AND user_id=$2
                     AND provider='clodex' AND ((model_id=$3 AND operation='images.generate')
                     OR (model_id=ANY($4::text[]) AND operation='video')
                     OR (model_id=$5 AND operation='audio.speech'))""", quote_id, user, FLUX_MODEL,
                     list(DEFAULT_VIDEO_MODELS), cfg.clodex_model if cfg.speech_pilot else None)
-                if not owned:
+                if not owned_raw:
                     raise web.HTTPNotFound()
+                import json as _json
+                await enforce_launch_allowed(conn, Request(**_json.loads(owned_raw)))
                 correlation = await conn.fetchval("SELECT -nextval('http_image_correlation_seq')")
                 quote, accepted, _ = await view.launch.confirm(user, external, quote_id, correlation,
                     progress=lambda _: nullcontext(), background=background_started,

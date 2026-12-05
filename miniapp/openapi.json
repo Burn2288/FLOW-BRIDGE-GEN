@@ -698,6 +698,9 @@
                     },
                     "availability": {
                       "type": "object"
+                    },
+                    "categories": {
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -8593,6 +8596,1224 @@
                 "required": [
                   "expected_revision"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/models/{id}/capabilities": {
+      "get": {
+        "summary": "Получить опубликованную схему возможностей модели для пользователя",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/models": {
+      "get": {
+        "summary": "Список допущенных привязок моделей по категориям",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "music"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/models/{id}": {
+      "get": {
+        "summary": "Карточка привязки модели по binding_id",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/models/{id}/capabilities": {
+      "get": {
+        "summary": "Текущая опубликованная и черновая схема возможностей модели",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/models/{id}/capabilities/draft": {
+      "put": {
+        "summary": "Сохранить черновик схемы возможностей модели",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Отклонить активный черновик схемы возможностей модели",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "204": {
+            "description": "Черновик удалён"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/{id}/capabilities/preview": {
+      "post": {
+        "summary": "Предпросмотр изменений и динамической формы возможностей модели",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/{id}/capabilities/publish": {
+      "post": {
+        "summary": "Опубликовать проверенный черновик возможностей модели",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/{id}/capabilities/versions": {
+      "get": {
+        "summary": "История версий и аудит возможностей модели",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/models/{id}/capabilities/rollback": {
+      "post": {
+        "summary": "Откат возможностей модели к исторической версии новой ревизией",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/{id}/visibility/preview": {
+      "post": {
+        "summary": "Предпросмотр изменения видимости модели по binding_id",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/models/{id}/visibility/confirm": {
+      "post": {
+        "summary": "Подтверждение изменения видимости модели по binding_id",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Opaque binding_id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/routes": {
+      "get": {
+        "summary": "Список переключателей студий и маршрутов категорий",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "music"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Создать черновик маршрута категории",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "201": {
+            "description": "Черновик маршрута создан"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/routes/{id}": {
+      "get": {
+        "summary": "Состояние и версия маршрута категории",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Категория или UUID версии маршрута"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/routes/{id}/draft": {
+      "put": {
+        "summary": "Сохранить черновик маршрута категории и переключателя студии",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Категория маршрута"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Отклонить активный черновик маршрута категории",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "204": {
+            "description": "Черновик удалён"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Категория маршрута"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/routes/{id}/preview": {
+      "post": {
+        "summary": "Предпросмотр изменений маршрута категории и переключателя студии",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Категория маршрута"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/routes/{id}/publish": {
+      "post": {
+        "summary": "Опубликовать проверенный черновик маршрута категории",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Категория маршрута"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/routes/{id}/versions": {
+      "get": {
+        "summary": "История версий и аудит маршрута категории",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Категория маршрута"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/routes/{id}/rollback": {
+      "post": {
+        "summary": "Откат маршрута категории к исторической версии новой ревизией",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-scope": "R1-14_FUNCTIONAL_TEST",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Категория маршрута"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
               }
             }
           }

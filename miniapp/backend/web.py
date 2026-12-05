@@ -511,9 +511,15 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         return work
 
     async def catalogue(request):
+        from elevenbot.r114_routing import OP_TO_CATEGORY, catalogue_enrichment
         user = await account(request)
         rows = []
+        row_providers = []
         availability = {}
+        async with pool.acquire() as conn:
+            enrichment = await catalogue_enrichment(conn)
+        categories = enrichment['categories']
+        by_model = enrichment['by_model']
         try:
             snap = view.catalogue_snapshot()
         except Rejected:
@@ -550,6 +556,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                         voices = [voice['task_speech_capability'] for voice in catalog(cfg)]
                         row['speech_card'] = {'model': cfg.clodex_model, 'voices': voices}
                     rows.append(row)
+                    row_providers.append('clodex')
 
         if anymodel_available(cfg):
             label = view.provider_title(None, 'anymodel')
@@ -566,12 +573,33 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                         for operation in item['operations']:
                             if (item['id'], operation) in approved:
                                 rows.append(dict(aggregator=label,id=item['id'],title=item['title'],operation=operation))
+                                row_providers.append('anymodel')
         if view.music.enabled() and await music_access(user):
             rows.append(dict(aggregator='CLODEX', id=view.music.model, title=view.music.title, operation='audio.generate',
                              music_card={'used': await view.music.used(user)}))
+            row_providers.append('clodex')
+
+        enriched_rows = []
+        for row, prov in zip(rows, row_providers):
+            meta = by_model.get((prov, row['id'], row['operation']))
+            cat = meta['category'] if meta else OP_TO_CATEGORY.get(row['operation'])
+            if cat in categories and not categories[cat]['enabled']:
+                continue
+            if meta is not None:
+                if not meta['provider_enabled']:
+                    continue
+                row['binding_id'] = meta['binding_id']
+                row['category'] = meta['category']
+                if meta['capability_version'] is not None:
+                    row['capability_version'] = meta['capability_version']
+                if meta['input_schema'] is not None:
+                    row['input_schema'] = meta['input_schema']
+            elif cat is not None:
+                row['category'] = cat
+            enriched_rows.append(row)
         # fal is restricted in the bot to its owner's active Admin Edition.
         # A regular HTTP session never inherits that privilege.
-        return web.json_response({'models': rows, 'availability': availability})
+        return web.json_response({'models': enriched_rows, 'availability': availability, 'categories': categories})
 
     async def history(request):
         user = await account(request)
@@ -722,10 +750,11 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     async def asset(request):
         scope = request_scope(request)
         name = request.match_info.get('asset', 'admin.html' if scope == 'admin' else 'index.html')
-        if name in ('admin.html', 'admin.js') and scope != 'admin':
+        if name in ('admin.html', 'admin.js', 'r114-routing.js') and scope != 'admin':
             raise web.HTTPNotFound()
         mime = {'index.html': ('index.html', 'text/html'), 'admin.html': ('admin.html', 'text/html'),
-                'admin.js': ('admin.js', 'text/javascript'), 'shell.js': ('shell.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
+                'admin.js': ('admin.js', 'text/javascript'), 'r114-routing.js': ('r114-routing.js', 'text/javascript'),
+                'shell.js': ('shell.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
                 'style.css': ('style.css', 'text/css'), 'legal-view.js': ('legal-view.js','text/javascript'),
                 'campaign-click.js': ('campaign-click.js','text/javascript'),
                 'darkflow-banner.png': ('assets/darkflow-banner.png', 'image/png')}
@@ -754,6 +783,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     register_polls(app,pool,cfg,account)
     from .r112_providers import register_providers
     register_providers(app,pool,cfg,account,getattr(view,'providers',None))
+    from .r114_routing import register_r114_routing
+    register_r114_routing(app, pool, cfg, account)
     from .r111_campaigns import register_clicks
     register_clicks(app,pool,cfg,account)
     from .r121_legal import register_legal

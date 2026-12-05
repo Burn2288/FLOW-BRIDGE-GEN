@@ -124,3 +124,20 @@ nav{padding-left:max(16px,var(--safe-left));padding-right:max(16px,var(--safe-ri
 
 /* Bounded provider editor and safe read-only request view. */
 #provider-form textarea{box-sizing:border-box;width:100%;font:inherit}#admin-providers pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}#provider-list button{display:block;width:100%;text-align:left;margin-block:.5rem;overflow-wrap:anywhere}#provider-history article{border-top:1px solid var(--border,#344767);padding-block:1rem}#provider-detail,#provider-status{overflow-wrap:anywhere}#provider-confirm input[type=checkbox],#provider-archive-confirm input[type=checkbox]{width:auto}#provider-detail .actions{margin-block:.75rem}#provider-archive-confirm{display:grid;gap:.5rem;margin-block:.75rem;padding:.75rem;border:1px solid var(--stroke);border-radius:12px}#provider-archive-confirm label{margin:0;align-items:flex-start}
+
+/* R1-14 studios, models, capabilities and routes admin surfaces. */
+.r114-list{display:grid;gap:12px;margin-block:16px}
+.r114-toolbar{display:grid;gap:12px;margin-block:16px}
+.r114-model-item{display:grid;gap:4px;width:100%;text-align:left;padding:16px;border-radius:16px}
+.r114-item-card h2{margin-top:0}
+.r114-subpanel{margin-top:24px;padding-top:16px;border-top:1px solid var(--stroke)}
+.r114-preview-box{margin-top:16px;padding:16px;border:1px solid var(--stroke);border-radius:16px;background:var(--active)}
+.r114-field-row{margin-bottom:12px;padding:12px;border:1px solid var(--stroke);border-radius:12px}
+.r114-field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.r114-binding-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--stroke);border-radius:14px;background:var(--active)}
+.r114-binding-info{display:grid;gap:4px;min-width:0;flex:1 1 200px}
+.r114-history-item{border-top:1px solid var(--stroke);padding-block:12px}
+#admin-studios pre,#admin-models pre,#admin-routes pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+#admin-studios input[type=checkbox],#admin-models input[type=checkbox],#admin-routes input[type=checkbox]{width:auto}
+#cap-schema-json{box-sizing:border-box;width:100%;font:inherit}
+@media(max-width:600px){.r114-binding-row{flex-direction:column;align-items:stretch}}
