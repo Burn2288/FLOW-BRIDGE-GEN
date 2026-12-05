@@ -674,7 +674,7 @@ async def test_r122_05_concurrency_close_race_idor_and_financial_isolation(env, 
         assert res_append['author'] == 'owner'
 
     # Direct DB trigger blocks inserting into closed ticket even bypassing Python helper
-    with pytest.raises(asyncpg.RaiseError, match='TICKET_CLOSED'):
+    with pytest.raises((asyncpg.CheckViolationError, asyncpg.RaiseError), match='TICKET_CLOSED'):
         await pool.execute(
             'INSERT INTO support_messages(ticket_id, request_id, body) VALUES($1, $2, $3)',
             tid, uuid4(), 'bypass attempt',

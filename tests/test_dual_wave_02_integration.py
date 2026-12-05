@@ -112,7 +112,7 @@ async def test_dual_wave_02_pg_report_ban_preserves_studios_library_wallet_and_o
         wid = uuid4()
         await pool.execute(
             "INSERT INTO image_works(id, update_id, user_id, model_id, prompt, image, filename) "
-            "VALUES($1, $2, $3, $4, $5, $6, 'dw02.png')",
+            "VALUES($1, $2, $3, $4, $5, $6, 'result.png')",
             wid, update_id, user, quote.request.model, quote.request.prompt, PNG_BYTES,
         )
         return wid
