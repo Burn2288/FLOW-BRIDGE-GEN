@@ -2256,19 +2256,23 @@
   "r1_13": {
     "task_id": "R1-13-FUNCTIONAL-IMPLEMENTATION",
     "owner_order": "../r1-13/OWNER_ORDER.md",
+    "deploy_closure_order": "../r1-13/DEPLOY_CLOSURE_ORDER.md",
     "report": "../r1-13/REPORT.md",
     "contract_delta": "../r1-13/CONTRACT_DELTA.md",
     "base_head": "a03ea6f76401f64d7b7b03828350e0eba3155d00",
     "base_tree": "47170223f2a5554888f760b4c4f0405e7218effa",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_R1_13_FUNCTIONAL_TEST_AUDIT",
+    "status": "READY_FOR_R1_13_DEPLOY_CLOSURE_AUDIT",
+    "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
     "swarm_version": "2.0",
     "active_streams": 0,
     "waiting_streams": [
-      "s1",
-      "s2",
-      "s4"
+      "s1 (share parked from new writes)",
+      "s2 (read-only inherit)",
+      "s4 (share parked from new writes)"
     ],
     "subagents": 0,
     "deepseek": "IDLE",
@@ -2278,7 +2282,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2288,7 +2292,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2298,7 +2302,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2308,7 +2312,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2318,7 +2322,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2328,19 +2332,23 @@
       "R1-07.05",
       "R1-12.05"
     ],
-    "blockers": [
-      "VDS_DISK_GUARD_3607658496_BELOW_4294967296_DEPLOY_DEFERRED_PENDING_ROTATION_APPROVAL"
-    ],
+    "blockers": [],
     "engineering_progress_percent": 100,
-    "runtime_head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
-    "runtime_tree": "32869f84f481a8cb1590b83bc896b3d2d0f6ca67",
-    "runtime_note": "VDS runtime unchanged at R1-12 build pending owner approval of rotation candidates or standing rotation policy.",
-    "vds_free_bytes": 3607658496,
+    "runtime_head": "a31b406eb5fd699f6782b4947bf55d6c718a7f91",
+    "runtime_tree": "d25697eaa94d357f5ee918e3a729ba2e59f56e28",
+    "runtime_image": "sha256:2fab4bb86a6a0b63928120110eadca3c998ac5b1272bf7de97a63da8123da039",
+    "previous_rollback_head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
+    "runtime_qualification": "PRESERVED_128_OLD_ROWSETS_129_OLD_TABLES_1_NEW_EMPTY_TABLE_130_TOTAL_CATALOG_REVISION_COLUMN_077_VERIFIED_HTTPS_ACL_PASS",
+    "vds_rotation_policy": "APPROVED",
+    "vds_rotation_freed_bytes": 1536671744,
+    "vds_free_after_rotation_bytes": 5133250560,
+    "vds_stage_free_bytes": 5124624384,
+    "vds_free_after_deploy_bytes": 3557511168,
     "vds_required_min_bytes": 4294967296,
     "final_ci_authority": "Final exact-head PR119 receipt; status effective only on SUCCESS",
     "external_conditions": [
       "Two independent functional audits and owner-authorized merge for achieved_level",
-      "VDS deploy of R1-13 deferred until owner approves minimal disk rotation candidates or standing rotation policy (>=4 GiB plus backup/build budget)",
+      "Future authorized build requires rotation under approved TEST_VDS_RELEASE_ROTATION (>=4 GiB plus backup/build budget); post-deploy free is 3557511168 bytes",
       "Real balance endpoint not established; synthetic balances never persisted as real observations",
       "Formal dependencies R1-07.05/R1-12.05 and prior functional blockers not automatically closed"
     ]
