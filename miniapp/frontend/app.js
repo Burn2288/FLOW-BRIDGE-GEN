@@ -128,6 +128,7 @@ function clearAccess(error) {
     'owner-support-list', 'owner-support-history', 'referral-finances-history']) {
     document.getElementById(id).replaceChildren();
   }
+  resetR119Topup();
   for (const id of ['referral-code', 'referral-link', 'referrer-status', 'referral-copy-status',
     'referral-finances-summary', 'job-id', 'job-status', 'invoice-notice']) document.getElementById(id).textContent = '';
   document.querySelector('#owner-support-text').value = '';
@@ -156,15 +157,445 @@ const paymentStates = {pending: 'Ожидает оплаты', succeeded: 'Оп�
 let paymentPage = 0;
 let balanceRevision = 0;
 
+const r119TopupStates = {
+  new: 'Готов к оплате', creating: 'Создание платежа', unknown: 'Проверяем исход создания',
+  pending: 'Ожидает оплаты', paid: 'Оплачено', partially_refunded: 'Частичный возврат',
+  cancelled: 'Отменён', expired: 'Срок оплаты истёк', error: 'Ошибка',
+  review: 'Требуется сверка', refunded: 'Возвращён',
+};
+const r119AccountDeniedCodes = new Set(['AUTH_REQUIRED', 'SESSION_EXPIRED', 'ADMISSION_DENIED', 'ADMISSION_REVOKED', 'CONSENT_REQUIRED']);
+let r119GatewaysData = null;
+let r119SelectedGatewayId = null;
+let r119TopupOrder = null;
+let r119TopupPending = false;
+let r119TopupOp = null;
+let r119TopupStatusText = '';
+let r119TopupStatusError = false;
+let r119CustomDraftValue = '';
+
+function resetR119Topup() {
+  r119GatewaysData = null;
+  r119SelectedGatewayId = null;
+  r119TopupOrder = null;
+  r119TopupPending = false;
+  r119TopupOp = null;
+  r119TopupStatusText = '';
+  r119TopupStatusError = false;
+  r119CustomDraftValue = '';
+  const box = document.getElementById('r119-topup-box');
+  if (box) {
+    box.replaceChildren();
+    box.hidden = true;
+  }
+}
+
+function r119FormatMinor(minor, currency) {
+  const raw = String(minor ?? '').trim();
+  const cur = String(currency || '').toUpperCase();
+  if (!/^\d+$/.test(raw)) return `${raw || 'н/д'}${cur ? ' ' + cur : ''}`;
+  if (cur === 'XTR') return `${raw} XTR`;
+  const padded = raw.padStart(3, '0');
+  const whole = padded.slice(0, -2);
+  const frac = padded.slice(-2);
+  const formatted = frac === '00' ? whole : `${whole}.${frac}`;
+  return cur === 'RUB' ? `${formatted} ₽` : `${formatted}${cur ? ' ' + cur : ''}`;
+}
+
+function r119ParseCustomMinor(text, currency) {
+  const trimmed = String(text ?? '').trim();
+  const cur = String(currency || '').toUpperCase();
+  if (cur === 'XTR') {
+    if (!/^[1-9]\d{0,9}$/.test(trimmed)) return null;
+    const val = Number(trimmed);
+    return Number.isSafeInteger(val) && val > 0 ? val : null;
+  }
+  const m = trimmed.match(/^(\d{1,8})(?:[.,](\d{1,2}))?$/);
+  if (!m) return null;
+  const minorStr = (m[1] + (m[2] ?? '').padEnd(2, '0')).replace(/^0+/, '') || '0';
+  const val = Number(minorStr);
+  return Number.isSafeInteger(val) && val > 0 ? val : null;
+}
+
+async function r119TopupRequest(path, options = {}) {
+  if (accessFailure) throw accessFailure;
+  const revision = accessRevision;
+  const current = () => { if (revision !== accessRevision) throw accessFailure; };
+  let response;
+  try {
+    response = await fetch(path, {
+      ...options,
+      headers: {
+        'X-Contract-Version': 'r1',
+        'X-Request-ID': crypto.randomUUID(),
+        ...(options.headers ?? {}),
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    throw Object.assign(Error('Нет связи с сервером. Проверьте подключение.'), { networkError: true });
+  }
+  current();
+  let body = null;
+  const raw = await response.text();
+  current();
+  if (raw) {
+    try { body = JSON.parse(raw); } catch { body = null; }
+  }
+  if (response.status === 428) {
+    let docs = body?.data ?? body;
+    if (!docs?.documents) {
+      const res = await fetch('/api/v1/legal');
+      if (!res.ok) throw Error('Актуальные документы недоступны. Повторите позже.');
+      const val = await res.json();
+      docs = val.data ?? val;
+    }
+    offerConsent(docs);
+    throw Object.assign(Error('Прочитайте документы и подтвердите согласие.'), { status: 428, documents: docs });
+  }
+  const code = body?.error?.code ?? body?.code ?? (raw && /^[A-Z0-9_]+$/.test(raw.trim()) ? raw.trim() : undefined);
+  if (response.status === 401 || (response.status === 403 && r119AccountDeniedCodes.has(code))) {
+    const err = Object.assign(Error(response.status === 401
+      ? 'Откройте приложение заново из Telegram.'
+      : 'Откройте бот и проверьте доступ к аккаунту.'), { status: response.status, code });
+    clearAccess(err);
+    throw err;
+  }
+  if (!response.ok) {
+    const serverMsg = body?.error?.message ?? body?.message;
+    const msg = serverMsg || (response.status === 403 ? 'Операция недоступна для текущего шлюза или суммы.'
+      : response.status === 409 ? 'Параметры пополнения изменились. Обновите баланс.'
+      : response.status === 422 ? 'Проверьте выбранную сумму или валюту.'
+      : 'Не удалось выполнить операцию пополнения.');
+    throw Object.assign(Error(msg), { status: response.status, code });
+  }
+  return body?.data ?? body;
+}
+
+async function fetchR119PaymentGateways() {
+  try {
+    return await r119TopupRequest('/api/v1/payment-gateways');
+  } catch (error) {
+    if (error?.status === 404) return null;
+    if (accessFailure) throw error;
+    return { _error: error?.message || 'Пополнение временно недоступно.' };
+  }
+}
+
+function ensureR119TopupBox() {
+  let box = document.getElementById('r119-topup-box');
+  if (box) return box;
+  const balanceSection = document.querySelector('#balance');
+  if (!balanceSection) return null;
+  box = document.createElement('div');
+  box.id = 'r119-topup-box';
+  box.className = 'card';
+  box.hidden = true;
+  const anchor = balanceSection.querySelector('h2');
+  if (anchor) balanceSection.insertBefore(box, anchor);
+  else balanceSection.append(box);
+  return box;
+}
+
+function renderR119OrderNode() {
+  if (!r119TopupOrder) return null;
+  const order = r119TopupOrder;
+  const wrap = document.createElement('div');
+  wrap.id = 'r119-topup-order';
+  wrap.className = 'r114-preview-box';
+  const orderId = order.payment_id ?? order.id ?? '';
+  const stateLabel = r119TopupStates[order.state] ?? order.state ?? 'неизвестно';
+  const title = document.createElement('h3');
+  title.textContent = `Заявка на пополнение (${stateLabel})`;
+  wrap.append(title);
+  const amtLine = document.createElement('p');
+  const creditsPart = order.credit_units !== undefined && order.credit_units !== null
+    ? ` → ${order.credit_units} ${order.unit || 'токенов'}`
+    : '';
+  amtLine.textContent = `Сумма: ${r119FormatMinor(order.amount_minor ?? order.amount, order.currency)}${creditsPart}`;
+  wrap.append(amtLine);
+  if (orderId) {
+    const idLine = document.createElement('p');
+    idLine.className = 'muted';
+    idLine.textContent = `ID платежа: ${orderId}`;
+    wrap.append(idLine);
+  }
+  if (order.expires_at) {
+    const expLine = document.createElement('p');
+    expLine.className = 'muted';
+    expLine.textContent = `Действует до: ${order.expires_at}`;
+    wrap.append(expLine);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  if (typeof order.checkout_url === 'string' && /^https:\/\//i.test(order.checkout_url)) {
+    const link = document.createElement('a');
+    link.href = order.checkout_url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Перейти к оплате';
+    actions.append(link);
+  }
+  if (orderId) {
+    const checkBtn = document.createElement('button');
+    checkBtn.id = 'r119-check-order';
+    checkBtn.type = 'button';
+    checkBtn.disabled = r119TopupPending || !!accessFailure;
+    checkBtn.textContent = 'Проверить статус';
+    checkBtn.onclick = () => void refreshR119Order(orderId);
+    actions.append(checkBtn);
+  }
+  if (actions.childNodes.length) wrap.append(actions);
+  return wrap;
+}
+
+function renderR119TopupBox() {
+  const box = ensureR119TopupBox();
+  if (!box) return;
+  if (!r119GatewaysData) {
+    box.replaceChildren();
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  box.replaceChildren();
+  const heading = document.createElement('h2');
+  heading.textContent = 'Пополнение баланса';
+  box.append(heading);
+
+  if (r119GatewaysData._error) {
+    const errP = document.createElement('p');
+    errP.id = 'r119-topup-status';
+    errP.className = 'notice';
+    errP.dataset.error = 'true';
+    errP.setAttribute('role', 'status');
+    errP.textContent = r119GatewaysData._error;
+    box.append(errP);
+    const ord = renderR119OrderNode();
+    if (ord) box.append(ord);
+    return;
+  }
+
+  const gateways = Array.isArray(r119GatewaysData.gateways) ? r119GatewaysData.gateways : [];
+  const presets = Array.isArray(r119GatewaysData.presets) ? r119GatewaysData.presets : [];
+  const readyGateways = gateways.filter(g => g && g.enabled !== false && (g.availability ? g.availability === 'ready' : g.deployment_available !== false));
+
+  if (!readyGateways.length) {
+    const msgP = document.createElement('p');
+    msgP.id = 'r119-topup-message';
+    msgP.className = 'notice';
+    msgP.textContent = r119GatewaysData.message || 'На данный момент пополнения не принимаются';
+    box.append(msgP);
+    if (r119TopupStatusText) {
+      const st = document.createElement('p');
+      st.id = 'r119-topup-status';
+      st.className = 'notice';
+      st.dataset.error = r119TopupStatusError ? 'true' : 'false';
+      st.setAttribute('role', 'status');
+      st.textContent = r119TopupStatusText;
+      box.append(st);
+    }
+    const ord = renderR119OrderNode();
+    if (ord) box.append(ord);
+    return;
+  }
+
+  if (r119GatewaysData.message) {
+    const msgP = document.createElement('p');
+    msgP.id = 'r119-topup-message';
+    msgP.className = 'notice';
+    msgP.textContent = r119GatewaysData.message;
+    box.append(msgP);
+  }
+
+  const selectedGateway = readyGateways.find(g => g.id === r119SelectedGatewayId) ?? readyGateways[0];
+  r119SelectedGatewayId = selectedGateway.id;
+
+  const gwRow = document.createElement('div');
+  gwRow.id = 'r119-gateway-buttons';
+  gwRow.className = 'actions';
+  for (const gw of readyGateways) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.gatewayId = gw.id;
+    btn.disabled = r119TopupPending || !!accessFailure;
+    btn.textContent = `${gw.display_name || gw.id} (${gw.currency})`;
+    if (gw.id === selectedGateway.id) {
+      btn.className = 'primary';
+      btn.setAttribute('aria-pressed', 'true');
+    } else {
+      btn.setAttribute('aria-pressed', 'false');
+    }
+    btn.onclick = () => {
+      if (r119SelectedGatewayId === gw.id) return;
+      r119SelectedGatewayId = gw.id;
+      r119TopupStatusText = '';
+      r119TopupStatusError = false;
+      renderR119TopupBox();
+    };
+    gwRow.append(btn);
+  }
+  box.append(gwRow);
+
+  const gwPresets = presets
+    .filter(p => p && p.gateway_id === selectedGateway.id && (p.enabled ?? p.active ?? true))
+    .sort((a, b) => ((a.position ?? a.order ?? 0) - (b.position ?? b.order ?? 0)) || String(a.id).localeCompare(String(b.id)));
+
+  const presetRow = document.createElement('div');
+  presetRow.id = 'r119-preset-buttons';
+  presetRow.className = 'actions';
+  if (!gwPresets.length && !selectedGateway.custom_enabled) {
+    const emptyP = document.createElement('p');
+    emptyP.className = 'muted';
+    emptyP.textContent = 'Доступных сумм для выбранного шлюза пока нет.';
+    box.append(emptyP);
+  } else {
+    for (const p of gwPresets) {
+      const minor = p.amount_minor ?? p.minor_amount ?? p.amount;
+      const cur = p.currency || selectedGateway.currency;
+      const pBtn = document.createElement('button');
+      pBtn.type = 'button';
+      pBtn.dataset.presetId = p.id;
+      pBtn.disabled = r119TopupPending || !!accessFailure;
+      const creditsText = p.credit_units !== undefined && p.credit_units !== null
+        ? ` · ${p.credit_units} ${p.unit || 'токенов'}`
+        : '';
+      pBtn.textContent = `${r119FormatMinor(minor, cur)}${creditsText}`;
+      pBtn.onclick = () => void submitR119Topup({ gateway: selectedGateway, preset: p });
+      presetRow.append(pBtn);
+    }
+    if (gwPresets.length) box.append(presetRow);
+  }
+
+  if (selectedGateway.custom_enabled) {
+    const form = document.createElement('form');
+    form.id = 'r119-custom-form';
+    form.className = 'form-field';
+    const lbl = document.createElement('label');
+    lbl.htmlFor = 'r119-custom-amount';
+    const curLabel = selectedGateway.currency === 'RUB' ? '₽' : selectedGateway.currency;
+    lbl.textContent = `Своя сумма (${curLabel}, от ${r119FormatMinor(selectedGateway.minimum_minor, selectedGateway.currency)} до ${r119FormatMinor(selectedGateway.maximum_minor, selectedGateway.currency)})`;
+    const inp = document.createElement('input');
+    inp.id = 'r119-custom-amount';
+    inp.type = 'text';
+    inp.inputMode = selectedGateway.currency === 'XTR' ? 'numeric' : 'decimal';
+    inp.autocomplete = 'off';
+    inp.disabled = r119TopupPending || !!accessFailure;
+    inp.value = r119CustomDraftValue;
+    inp.oninput = () => { r119CustomDraftValue = inp.value; };
+    const submitBtn = document.createElement('button');
+    submitBtn.id = 'r119-custom-submit';
+    submitBtn.type = 'submit';
+    submitBtn.className = 'primary';
+    submitBtn.disabled = r119TopupPending || !!accessFailure;
+    submitBtn.textContent = 'Пополнить на свою сумму';
+    form.onsubmit = event => {
+      event.preventDefault();
+      const parsedMinor = r119ParseCustomMinor(inp.value, selectedGateway.currency);
+      if (!parsedMinor) {
+        r119TopupStatusText = selectedGateway.currency === 'XTR'
+          ? 'Введите целое положительное число XTR.'
+          : 'Введите положительную сумму (до 2 знаков после запятой).';
+        r119TopupStatusError = true;
+        renderR119TopupBox();
+        return;
+      }
+      void submitR119Topup({ gateway: selectedGateway, amountMinor: parsedMinor });
+    };
+    form.append(lbl, inp, submitBtn);
+    box.append(form);
+  }
+
+  const st = document.createElement('p');
+  st.id = 'r119-topup-status';
+  st.className = 'notice';
+  st.dataset.error = r119TopupStatusError ? 'true' : 'false';
+  st.setAttribute('role', 'status');
+  st.setAttribute('aria-live', 'polite');
+  st.textContent = r119TopupStatusText;
+  box.append(st);
+
+  const ord = renderR119OrderNode();
+  if (ord) box.append(ord);
+}
+
+async function submitR119Topup({ gateway, preset = null, amountMinor = null }) {
+  if (r119TopupPending || !token || accessFailure) return;
+  const payload = {
+    gateway_id: gateway.id,
+    currency: gateway.currency,
+    ...(gateway.revision !== undefined && gateway.revision !== null ? { expected_revision: String(gateway.revision) } : {}),
+    ...(preset ? { preset_id: preset.id } : { amount_minor: amountMinor }),
+  };
+  const serialized = JSON.stringify(payload);
+  if (!r119TopupOp || r119TopupOp.payload !== serialized) {
+    r119TopupOp = { payload: serialized, key: crypto.randomUUID() };
+  }
+  const currentOp = r119TopupOp;
+  r119TopupPending = true;
+  r119TopupStatusText = 'Создание заявки на пополнение…';
+  r119TopupStatusError = false;
+  renderR119TopupBox();
+  try {
+    const order = await r119TopupRequest('/api/v1/topups', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': currentOp.key,
+      },
+      body: serialized,
+    });
+    if (accessFailure) return;
+    r119TopupOp = null;
+    r119TopupOrder = order;
+    r119TopupStatusText = `Счёт сформирован: ${r119TopupStates[order.state] ?? order.state ?? 'принят'}.`;
+    r119TopupStatusError = false;
+  } catch (error) {
+    if (accessFailure) return;
+    const codePart = error?.code ? ` (${error.code})` : '';
+    r119TopupStatusText = `${error?.message || 'Не удалось создать пополнение.'}${codePart}`;
+    r119TopupStatusError = true;
+  } finally {
+    r119TopupPending = false;
+    if (!accessFailure) renderR119TopupBox();
+  }
+}
+
+async function refreshR119Order(orderId) {
+  if (r119TopupPending || !token || accessFailure) return;
+  r119TopupPending = true;
+  r119TopupStatusText = 'Проверка статуса платежа…';
+  r119TopupStatusError = false;
+  renderR119TopupBox();
+  try {
+    const order = await r119TopupRequest('/api/v1/topups/' + encodeURIComponent(orderId));
+    if (accessFailure) return;
+    r119TopupOrder = order;
+    r119TopupStatusText = `Статус платежа: ${r119TopupStates[order.state] ?? order.state ?? 'неизвестно'}.`;
+    r119TopupStatusError = false;
+  } catch (error) {
+    if (accessFailure) return;
+    const codePart = error?.code ? ` (${error.code})` : '';
+    r119TopupStatusText = `${error?.message || 'Не удалось проверить статус платежа.'}${codePart}`;
+    r119TopupStatusError = true;
+  } finally {
+    r119TopupPending = false;
+    if (!accessFailure) renderR119TopupBox();
+  }
+}
+
 async function showBalance(target = 0) {
   const revision = ++balanceRevision;
-  const [wallet, history] = await Promise.all([
+  const [wallet, history, gatewaysPayload] = await Promise.all([
     request('/api/v1/wallet').then(r => r.json()),
     request('/api/v1/stars/payments?page=' + target).then(r => r.json()),
+    fetchR119PaymentGateways(),
   ]);
   if (revision !== balanceRevision) return;
   document.querySelector('#available').textContent = wallet.available;
   document.querySelector('#reserved').textContent = wallet.reserved;
+  r119GatewaysData = gatewaysPayload;
+  renderR119TopupBox();
   buyStars.hidden = !history.checkout_enabled || !telegram?.openInvoice || !telegram.isVersionAtLeast('6.1');
   document.querySelector('#stars-pack').hidden = buyStars.hidden;
   document.querySelector('#stars-history').replaceChildren(...(history.payments.length
