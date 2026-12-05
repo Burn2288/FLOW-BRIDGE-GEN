@@ -138,7 +138,7 @@ class TopupUI:
         settings=await self.payments.settings()
         rate=await self.app.pool.fetchrow('SELECT * FROM task_ruble_equivalent WHERE id=1')
         choices=await self.app.pool.fetch("""SELECT * FROM topup_presets
-            WHERE enabled AND amount BETWEEN $1 AND $2 ORDER BY position,id""",settings['minimum'],settings['maximum'])
+            WHERE enabled AND NOT archived AND gateway_id='platega' AND amount BETWEEN $1 AND $2 ORDER BY position,id""",settings['minimum'],settings['maximum'])
         page=max(0,min(page,max(0,(len(choices)-1)//8)))
         code=uuid4().hex[:12]
         await self.app.svc.aggregate_context(user,{'topup_pick':code})
@@ -256,7 +256,10 @@ class TopupUI:
                 f"Введите сумму от {rubles(settings['minimum'])} до {rubles(settings['maximum'])} ₽.",
                 [[('← Назад','topups:0')]])
             return
-        choice=await self.app.pool.fetchrow('SELECT * FROM topup_presets WHERE id=$1 AND enabled',uid(arg.split(':')[0]))
+        choice=await self.app.pool.fetchrow(
+            "SELECT * FROM topup_presets WHERE id=$1 AND enabled AND NOT archived AND gateway_id='platega'",
+            uid(arg.split(':')[0]),
+        )
         if not choice:
             raise Rejected('Этот вариант больше недоступен.')
         await self.quote(user,chat,choice['amount'],code)
@@ -322,6 +325,18 @@ class TopupUI:
             if active_cnt >= 12:
                 raise Rejected('Достигнут лимит активных пресетов (12) для шлюза.')
 
+    async def _ensure_preset_baseline(self, conn, existing, actor):
+        await conn.execute(
+            """INSERT INTO r119_preset_versions(
+                   id, preset_id, gateway_id, revision, amount, currency,
+                   enabled, archived, position, actor_id, action, reason)
+               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'preset.baseline_snapshot','Preserved pre-mutation preset revision snapshot')
+               ON CONFLICT (preset_id, revision) DO NOTHING""",
+            uuid4(), existing['id'], existing['gateway_id'], existing['revision'],
+            existing['amount'], existing['currency'], existing['enabled'], existing['archived'],
+            existing['position'], actor or existing.get('changed_by'),
+        )
+
     async def _record_preset_history(self, conn, *, gw, saved, actor, action, reason):
         await conn.execute(
             """INSERT INTO r119_preset_versions(
@@ -373,6 +388,8 @@ class TopupUI:
         async with self.app.pool.acquire() as conn,conn.transaction():
             await conn.execute('SELECT id FROM topup_settings WHERE id=1 FOR UPDATE')
             if form['action']=='limits':
+                if await self._r119_active(conn):
+                    raise Rejected('Лимиты и произвольная сумма управляются в разделе платёжных шлюзов.')
                 if len(fields)!=2:
                     raise Rejected('Введите минимальную и максимальную сумму через пробел.')
                 minimum,maximum=map(amount,fields)
@@ -415,6 +432,7 @@ class TopupUI:
                     amount_minor=value,min_minor=min_minor,max_minor=max_minor,
                     exclude_id=ident,will_be_active=bool(existing['enabled'] and not existing['archived']),
                 )
+                await self._ensure_preset_baseline(conn,existing,user)
                 saved=await conn.fetchrow(
                     """UPDATE topup_presets
                        SET amount=$2,revision=revision+1,changed_by=$3,changed_at=now()
@@ -460,6 +478,10 @@ class TopupUI:
             rows.append([('← К настройкам','tuadmin')])
             await self.screen(chat,'Готовые суммы',rows);return
         if route in ('tuadd','tulimits'):
+            if route=='tulimits':
+                async with pool.acquire() as conn:
+                    if await self._r119_active(conn):
+                        raise Rejected('Лимиты и произвольная сумма управляются в разделе платёжных шлюзов.')
             await self.app.svc.aggregate_context(user,{'topup_admin':{
                 'action':'add' if route=='tuadd' else 'limits'}})
             await self.screen(chat,'Введите сумму в рублях.' if route=='tuadd' else
@@ -467,6 +489,9 @@ class TopupUI:
                               [[('← К настройкам','tuadmin')]])
             return
         if route=='tucustom':
+            async with pool.acquire() as conn:
+                if await self._r119_active(conn):
+                    raise Rejected('Лимиты и произвольная сумма управляются в разделе платёжных шлюзов.')
             await pool.execute('UPDATE topup_settings SET custom_enabled=NOT custom_enabled,revision=revision+1 WHERE id=1')
             await self.admin(user,chat,'tuadmin','');return
         parts=arg.split(':')
@@ -497,6 +522,7 @@ class TopupUI:
                         amount_minor=int(existing['amount']),min_minor=min_minor,max_minor=max_minor,
                         exclude_id=ident,will_be_active=True,
                     )
+                    await self._ensure_preset_baseline(conn,existing,user)
                     saved=await conn.fetchrow(
                         """UPDATE topup_presets
                            SET enabled=true,revision=revision+1,changed_by=$2,changed_at=now()
@@ -515,6 +541,7 @@ class TopupUI:
                         or bool(await conn.fetchval('SELECT EXISTS(SELECT 1 FROM r119_preset_versions WHERE preset_id=$1)',ident))
                     )
                     if managed:
+                        await self._ensure_preset_baseline(conn,existing,user)
                         saved=await conn.fetchrow(
                             """UPDATE topup_presets
                                SET enabled=false,revision=revision+1,changed_by=$2,changed_at=now()
@@ -541,6 +568,7 @@ class TopupUI:
                     ident,
                 ))
                 if referenced:
+                    await self._ensure_preset_baseline(conn,existing,user)
                     saved=await conn.fetchrow(
                         """UPDATE topup_presets
                            SET enabled=false,archived=true,revision=revision+1,changed_by=$2,changed_at=now()

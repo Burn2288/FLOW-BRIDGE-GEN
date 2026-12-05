@@ -291,6 +291,12 @@ def register_r119_gateways(app, pool, cfg, account, view=None):
                 },
                 {'gateway_id'},
             )
+            if (data.get('preset_id') is not None) == (data.get('amount_minor') is not None):
+                raise core.GatewayError(
+                    'AMOUNT_SELECTOR_CONFLICT',
+                    'Укажите либо preset_id, либо amount_minor (не оба одновременно).',
+                    422,
+                )
             async with pool.acquire() as conn, conn.transaction():
                 await conn.execute("SET LOCAL statement_timeout='5s'")
                 user = await account(request, conn)
@@ -299,15 +305,6 @@ def register_r119_gateways(app, pool, cfg, account, view=None):
                     await require_economic_admission(conn, user)
                 except Rejected as exc:
                     raise core.GatewayError('FORBIDDEN', str(exc), 403) from None
-                snapshot = await core.validate_topup_request(
-                    conn,
-                    cfg,
-                    gateway_id=data['gateway_id'],
-                    preset_id=data.get('preset_id'),
-                    amount_minor=data.get('amount_minor'),
-                    currency=data.get('currency'),
-                    expected_config_revision=data.get('expected_config_revision'),
-                )
                 chat_id = await conn.fetchval(
                     "SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1",
                     user,
@@ -329,21 +326,20 @@ def register_r119_gateways(app, pool, cfg, account, view=None):
             if topups is None:
                 topups = Topups(pool, cfg)
 
-            quoted = await topups.quote(user, chat_id, snapshot['amount_minor'], req_key)
-            await pool.execute(
-                """UPDATE topup_orders
-                   SET gateway_id=$2, gateway_version_id=$3, preset_id=$4,
-                       preset_revision=$5, selector_kind=$6
-                   WHERE payment_id=$1 AND selector_kind IS NULL""",
-                quoted['id'],
-                snapshot['gateway_id'],
-                snapshot['gateway_version_id'],
-                snapshot['preset_id'],
-                snapshot['preset_revision'],
-                snapshot['selector_kind'],
+            quoted = await topups.quote(
+                user,
+                chat_id,
+                data.get('amount_minor'),
+                req_key,
+                gateway_id=data['gateway_id'],
+                preset_id=data.get('preset_id'),
+                selector_kind='preset' if data.get('preset_id') is not None else 'custom',
+                enforce_r119_gate=True,
+                expected_config_revision=data.get('expected_config_revision'),
+                currency=data.get('currency'),
             )
             try:
-                await topups.create(user, quoted['id'])
+                await topups.create(user, quoted['id'], enforce_r119_gate=True)
             except Rejected as exc:
                 row = await pool.fetchrow(_ORDER_SELECT + ' WHERE p.id=$1 AND p.user_id=$2', quoted['id'], user)
                 if row is not None and row['state'] == 'unknown':

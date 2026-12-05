@@ -792,6 +792,29 @@ async def list_admin_presets(conn, cfg, *, gateway_id=None, include_archived=Fal
     }
 
 
+async def ensure_preset_version_snapshot(conn, row, *, actor=None, reason='Preserved pre-mutation preset revision snapshot'):
+    """Persist the pre-mutation preset revision row immutably when absent."""
+    row_actor = row['changed_by'] if 'changed_by' in row else None
+    await conn.execute(
+        """INSERT INTO r119_preset_versions(
+               id, preset_id, gateway_id, revision, amount, currency,
+               enabled, archived, position, actor_id, action, reason)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'preset.baseline_snapshot',$11)
+           ON CONFLICT (preset_id, revision) DO NOTHING""",
+        uuid4(),
+        row['id'],
+        row['gateway_id'],
+        row['revision'],
+        row['amount'],
+        row['currency'],
+        row['enabled'],
+        row['archived'],
+        row['position'],
+        actor if actor is not None else row_actor,
+        reason,
+    )
+
+
 async def upsert_admin_preset(conn, cfg, actor, body, operation_id=None):
     reason = _parse_reason(body, required=False, default='Admin preset change')
     preset_id_raw = body.get('id') if body.get('id') is not None else body.get('preset_id')
@@ -962,6 +985,13 @@ async def upsert_admin_preset(conn, cfg, actor, body, operation_id=None):
             'SELECT EXISTS(SELECT 1 FROM topup_orders WHERE preset_id=$1)',
             preset_id,
         ))
+        # Preserve pre-mutation revision snapshot (e.g. legacy/initial rev=1) before bumping revision.
+        await ensure_preset_version_snapshot(
+            conn,
+            existing,
+            actor=actor,
+            reason='Preserved pre-mutation preset revision snapshot',
+        )
         # Always archive instead of hard delete to preserve topup_orders FK and immutable preset version history.
         saved = await conn.fetchrow(
             """UPDATE topup_presets

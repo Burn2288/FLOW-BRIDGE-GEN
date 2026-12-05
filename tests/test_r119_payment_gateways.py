@@ -1677,3 +1677,147 @@ async def test_r119_pg_dw01_b02_topup_orders_snapshot_integrity_and_legacy_recon
             ) == before_bal + 1750
     finally:
         await payments.client.close()
+
+
+@requires_pg
+async def test_r119_pg_legacy01_predeploy_gate_invariants_and_atomic_snapshot(env):
+    """LEGACY-01 gate: unconditional rev-0 XTR ban, atomic Mini App snapshot, rev-1 baseline lock, and legacy admin block."""
+    from miniapp.backend.web import create_app as create_miniapp
+    r119, pool, cfg, owner, ordinary, payments, gateway = await _pg_setup(env)
+    tg = TelegramApp(pool, cfg, BroadcastTransport(pool))
+    tg.topups = payments
+    tg.topup_ui.payments = payments
+    app = create_miniapp(pool, cfg, view=tg)
+    headers = {'X-MerchantId': MERCHANT, 'X-Secret': SECRET}
+    try:
+        async with TestClient(TestServer(app)) as http:
+            # 1. Unconditional active XTR ban even at rev 0 with changed_by IS NULL.
+            with pytest.raises(asyncpg.CheckViolationError):
+                await pool.execute(
+                    """INSERT INTO topup_presets(id, amount, enabled, position, gateway_id, currency, revision, archived, changed_by)
+                       VALUES($1, 100, true, 1, 'telegram_stars', 'XTR', 1, false, NULL)""",
+                    uuid4(),
+                )
+
+            # Enable platega via managed API (rev 0 -> 1).
+            r_en = await http.put(
+                '/api/v1/admin/payment-gateways/platega',
+                json={'enabled': True, 'minimum_minor': 5000, 'maximum_minor': 500000,
+                      'custom_enabled': True, 'display_order': 10,
+                      'expected_revision': 0, 'reason': 'enable platega for legacy-01'},
+                headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+            )
+            assert r_en.status == 200, await r_en.text()
+
+            platega_ver_id = await pool.fetchval(
+                "SELECT published_id FROM r119_gateway_heads WHERE gateway_id='platega'"
+            )
+            platega_preset = await pool.fetchrow(
+                "SELECT id, revision, amount FROM topup_presets WHERE gateway_id='platega' AND amount=10000 AND enabled LIMIT 1"
+            )
+            assert platega_preset['revision'] == 1
+
+            # 2. Mini App POST /api/v1/topups writes immutable snapshot atomically and persists rev=1 baseline row.
+            r_topup = await http.post(
+                '/api/v1/topups',
+                json={'gateway_id': 'platega', 'preset_id': str(platega_preset['id']), 'expected_config_revision': '1'},
+                headers=USER | {'Idempotency-Key': str(uuid4())},
+            )
+            assert r_topup.status == 202, await r_topup.text()
+            inv_id = UUID(_unwrap(json.loads(await r_topup.text()))['id'])
+            ord_row = await pool.fetchrow('SELECT * FROM topup_orders WHERE payment_id=$1', inv_id)
+            assert ord_row['gateway_id'] == 'platega'
+            assert ord_row['gateway_version_id'] == platega_ver_id
+            assert ord_row['preset_id'] == platega_preset['id']
+            assert ord_row['preset_revision'] == 1
+            assert ord_row['selector_kind'] == 'preset'
+            snap_1 = await pool.fetchrow(
+                "SELECT amount FROM r119_preset_versions WHERE preset_id=$1 AND revision=1",
+                platega_preset['id'],
+            )
+            assert snap_1 is not None and snap_1['amount'] == 10000
+
+            # 3. Admin edit of preset (10000 -> 15000, rev 1 -> 2) preserves both rev=1 and rev=2 snapshots; Invoice A reconciles.
+            r_edit = await http.post(
+                '/api/v1/admin/presets',
+                json={'id': str(platega_preset['id']), 'gateway_id': 'platega', 'currency': 'RUB',
+                      'minor_amount': 15000, 'order': 20, 'active': True, 'reason': 'edit after invoice'},
+                headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+            )
+            assert r_edit.status in (200, 201), await r_edit.text()
+            revs = {
+                r['revision']: r['amount']
+                for r in await pool.fetch(
+                    'SELECT revision, amount FROM r119_preset_versions WHERE preset_id=$1',
+                    platega_preset['id'],
+                )
+            }
+            assert revs == {1: 10000, 2: 15000}
+
+            # Disable gateway and confirm Invoice A still reconciles at historical 10000 RUB (2000 tokens).
+            r_dis = await http.put(
+                '/api/v1/admin/payment-gateways/platega',
+                json={'enabled': False, 'minimum_minor': 5000, 'maximum_minor': 500000,
+                      'custom_enabled': True, 'display_order': 10,
+                      'expected_revision': 1, 'reason': 'disable before callback'},
+                headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+            )
+            assert r_dis.status == 200, await r_dis.text()
+            before_bal = await pool.fetchval(
+                "SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", ordinary
+            )
+            r_cb = await http.post(
+                '/api/v1/payments/platega/callbacks',
+                data=gateway.event(inv_id, 'CONFIRMED'),
+                headers=headers,
+            )
+            assert r_cb.status == 200, await r_cb.text()
+            assert (await payments.owned(ordinary, inv_id))['state'] == 'paid'
+            assert await pool.fetchval(
+                "SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", ordinary
+            ) == before_bal + 2000
+
+            # 4. Preset mutated to rev=2 without rev=1 snapshot row in r119_preset_versions cannot anchor preset_revision=1 order.
+            other_preset_id = await pool.fetchval(
+                "SELECT id FROM topup_presets WHERE gateway_id='platega' AND amount=5000 AND enabled LIMIT 1"
+            )
+            await pool.execute(
+                'UPDATE topup_presets SET revision=2, changed_by=$2 WHERE id=$1',
+                other_preset_id, owner,
+            )
+            async with pool.acquire() as conn:
+                tx = conn.transaction()
+                await tx.start()
+                try:
+                    pid = uuid4()
+                    await conn.execute(
+                        """INSERT INTO payments(id,user_id,amount,credits,currency,tariff,status,provider,creation_state)
+                           VALUES($1,$2,5000,1000,'RUB','topup-v1','pending','platega','new')""",
+                        pid, ordinary,
+                    )
+                    with pytest.raises(asyncpg.ForeignKeyViolationError):
+                        async with conn.transaction():
+                            await conn.execute(
+                                """INSERT INTO topup_orders(
+                                       payment_id,user_id,chat_id,request_key,mode,merchant_id,rate_tokens,rate_rubles,
+                                       gateway_id,gateway_version_id,preset_id,preset_revision,selector_kind
+                                   ) VALUES($1,$2,101,$3,'live',$4,100,10,'platega',$5,$6,1,'preset')""",
+                                pid, ordinary, uuid4().hex[:12], UUID(MERCHANT),
+                                platega_ver_id, other_preset_id,
+                            )
+                finally:
+                    await tx.rollback()
+
+            # 5. Legacy Telegram tulimits/tucustom blocked when R1-19 is active (revision > 0).
+            before_settings = await pool.fetchrow('SELECT minimum, maximum, custom_enabled FROM topup_settings WHERE id=1')
+            await tg.handle(event(1, '/admin', chat=100))
+            await tg.handle(event(2, cfg.admin_password, chat=100))
+            with pytest.raises(Rejected, match='Лимиты и произвольная сумма'):
+                await tg.topup_ui.callback(owner, 100, 'tulimits', '')
+            with pytest.raises(Rejected, match='Лимиты и произвольная сумма'):
+                await tg.topup_ui.callback(owner, 100, 'tucustom', '')
+            after_settings = await pool.fetchrow('SELECT minimum, maximum, custom_enabled FROM topup_settings WHERE id=1')
+            assert dict(after_settings) == dict(before_settings)
+    finally:
+        await payments.client.close()
+

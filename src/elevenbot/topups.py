@@ -233,7 +233,8 @@ class Topups:
     async def quote(self,user,chat,minor,key,*,test_session=False,
                     gateway_id='platega',preset_id=None,selector_kind=None,
                     gateway_version_id=None,preset_revision=None,
-                    enforce_r119_gate=False,expected_config_revision=None):
+                    enforce_r119_gate=False,expected_config_revision=None,
+                    currency=None):
         if self.cfg.topup_mode=='test' and not test_session:
             raise Rejected('Тестовое пополнение доступно администратору.')
         key_pattern=r'[A-Za-z0-9_-]{12,64}' if enforce_r119_gate else r'[a-f0-9]{12}'
@@ -265,13 +266,13 @@ class Topups:
                 if preset_id is not None and selector_kind!='custom':
                     validated=await r119.validate_topup_request(
                         conn,self.cfg,gateway_id=gateway_id,preset_id=preset_id,
-                        amount_minor=None,expected_config_revision=expected_config_revision)
+                        amount_minor=None,currency=currency,expected_config_revision=expected_config_revision)
                     if minor is not None and (type(minor) is not int or minor!=validated['minor_amount']):
                         raise _gateway_error(r119,'PRESET_STALE','Выбранный пресет устарел. Обновите панель.',409)
                 else:
                     validated=await r119.validate_topup_request(
                         conn,self.cfg,gateway_id=gateway_id,preset_id=None,
-                        amount_minor=minor,expected_config_revision=expected_config_revision)
+                        amount_minor=minor,currency=currency,expected_config_revision=expected_config_revision)
                 minor=validated['minor_amount']
                 gateway_id=validated['gateway_id']
                 currency=validated.get('currency','RUB')
@@ -315,6 +316,19 @@ class Topups:
             provider='telegram' if gateway_id=='telegram_stars' else (gateway_id or 'platega')
             await conn.execute("""INSERT INTO payments(id,user_id,amount,credits,currency,tariff,status,provider,creation_state)
                 VALUES($1,$2,$3,$4,$5,'topup-v1','pending',$6,'new')""",order,user,minor,tokens,currency,provider)
+            if enforce_r119_gate and selector_kind=='preset' and preset_uid is not None and preset_rev is not None:
+                p_row=await conn.fetchrow('SELECT * FROM topup_presets WHERE id=$1',preset_uid)
+                if p_row is not None and int(p_row['revision'])==preset_rev:
+                    await conn.execute(
+                        """INSERT INTO r119_preset_versions(
+                               id,preset_id,gateway_id,revision,amount,currency,
+                               enabled,archived,position,actor_id,action,reason)
+                           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'preset.baseline_snapshot','Snapshot at preset invoice creation')
+                           ON CONFLICT (preset_id, revision) DO NOTHING""",
+                        uuid4(),p_row['id'],p_row['gateway_id'],preset_rev,p_row['amount'],
+                        p_row['currency'],p_row['enabled'],p_row['archived'],p_row['position'],
+                        p_row['changed_by'] if 'changed_by' in p_row else None,
+                    )
             await self._insert_topup_order(
                 conn,order,user,chat,key,mode,merchant,rate['bot_amount'],rate['rubles'],
                 snapshot_gateway_id,gw_ver_uid,preset_uid,preset_rev,selector_kind)
