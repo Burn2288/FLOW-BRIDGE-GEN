@@ -271,8 +271,11 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
                 }, uuid4())
 
         pub_n = await pub_tariff(0, bps=500, kind='percent', reason='DW01 N')
+        gen_cfg = replace(cfg, payments_enabled=False, platega_enabled=False, topup_mode='off')
+        tg_gen = app_with_fixture(pool, gen_cfg, Bot(), gen_http)
+        tg_gen.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
         req = Request('fixture', 'fixture/dw01-img', 'images.generate', 'DW01 Img', 'mountain', {'n': 1})
-        quote_a = await tg.pricing.quote(user, req)
+        quote_a = await tg_gen.pricing.quote(user, req)
         assert quote_a.price['total'] == '11'
 
         pub_n1 = await pub_tariff(int(pub_n['revision']), fixed=15, kind='fixed', reason='DW01 N+1')
@@ -280,7 +283,7 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
 
         # Setup synthetic adapter execution producing valid PNG in image_works
         png_bytes = b'\x89PNG\r\n\x1a\ndw01-joint'
-        adapter = tg.providers.launches['fixture']
+        adapter = tg_gen.providers.launches['fixture']
         adapter.prepare = AsyncMock(return_value=None)
 
         async def run_joint(u, quote, update_id, prepared, on_accepted):
@@ -295,13 +298,13 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
         adapter.run = run_joint
 
         # 5. Confirm Quote A under single wallets/ledger -> exact 11 captured, wallet available=989, reserved=0!
-        accepted, ok, work_id = await tg.launch.confirm(
+        accepted, ok, work_id = await tg_gen.launch.confirm(
             user, 101, quote_a.id, 9901, progress=lambda _: nullcontext(), background=None,
         )
         assert ok is True and accepted.price['total'] == '11' and work_id is not None
-        wallet_after = await tg.svc.wallet(user)
+        wallet_after = await tg_gen.svc.wallet(user)
         assert (wallet_after['available'], wallet_after['reserved']) == (989, 0)
-        assert await tg.svc.reconcile() == 0
+        assert await tg_gen.svc.reconcile() == 0
 
         # Trace funding allocation from R1-19 topup credit lot -> R1-15 task_reserve!
         lineage = await pool.fetch("""

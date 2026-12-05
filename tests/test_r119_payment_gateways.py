@@ -979,12 +979,12 @@ async def test_r119_pg_zero_one_gateways_telegram_miniapp_parity_and_direct_api_
             assert r_dis2.status == 200, await r_dis2.text()
 
             # Clicking stale tupick & tuown buttons in Telegram -> rejected, 0 new orders, 0 new posts!
-            sent_before_stale = len(tg.bot.sent)
+            msg_count_before_stale = len(tg.bot.messages)
             await tg_send(callback=stale_pick, chat=101)
-            assert len(tg.bot.sent) > sent_before_stale and tg.bot.sent[-1][0]
-            sent_before_own = len(tg.bot.sent)
+            assert len(tg.bot.messages) > msg_count_before_stale and list(tg.bot.messages.values())[-1][1]
+            msg_count_before_own = len(tg.bot.messages)
             await tg_send(callback=stale_own, chat=101)
-            assert len(tg.bot.sent) > sent_before_own and tg.bot.sent[-1][0]
+            assert len(tg.bot.messages) > msg_count_before_own and list(tg.bot.messages.values())[-1][1]
             assert await pool.fetchval('SELECT count(*) FROM topup_orders') == orders_before_disable
             assert len(gateway.posts) == posts_before_disable
     finally:
