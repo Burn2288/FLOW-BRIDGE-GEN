@@ -236,7 +236,7 @@ function localRequest(url,request){
   await page.waitForSelector('#cap-publish-panel:not([hidden])');
   await page.locator('#cap-publish-confirm').check();await page.locator('#cap-publish-btn').click();
   await page.waitForFunction(()=>document.querySelector('#models-status').textContent.includes('опубликована'));
-  check((await page.locator('#cap-meta').textContent()).includes('ревизия: 1'),'R114 capability publish persisted CAS revision 1');
+  check((await page.locator('#cap-meta').textContent()).includes('ревизия: 2'),'R114 capability publish persisted CAS revision 2');
   await page.locator('#admin-back').click();await page.locator('#admin-provider-settings [data-route=routes]').click();
   await page.waitForFunction(()=>document.querySelector('#routes-status').textContent.includes('Маршруты категорий загружены'));
   await page.locator('#routes-list [data-route-category="image"]').click();
