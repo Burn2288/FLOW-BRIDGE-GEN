@@ -100,7 +100,9 @@ class TopupUI:
             rows=[]
             for choice in gw_presets[page*8:(page+1)*8]:
                 pid=choice.get('id') or choice.get('preset_id')
-                minor=choice['minor_amount'] if choice.get('minor_amount') is not None else choice['amount']
+                minor=choice.get('amount_minor')
+                if minor is None:
+                    minor=choice['minor_amount'] if choice.get('minor_amount') is not None else choice['amount']
                 p_cur=choice.get('currency') or currency
                 label=f"{minor} XTR" if p_cur=='XTR' else rubles(minor)+' ₽'
                 if rate and p_cur=='RUB':

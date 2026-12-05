@@ -841,11 +841,18 @@ async def upsert_admin_preset(conn, cfg, actor, body, operation_id=None):
         )
 
     has_amount_minor = 'amount_minor' in body and body['amount_minor'] is not None
+    has_minor_amount = 'minor_amount' in body and body['minor_amount'] is not None
     has_amount = 'amount' in body and body['amount'] is not None
-    if has_amount_minor and has_amount and body['amount_minor'] != body['amount']:
-        raise GatewayError('VALIDATION_ERROR', 'Поля amount_minor и amount не совпадают.', 422)
+    amt_candidates = [
+        body[k] for k in ('amount_minor', 'minor_amount', 'amount')
+        if k in body and body[k] is not None
+    ]
+    if len(set(amt_candidates)) > 1:
+        raise GatewayError('VALIDATION_ERROR', 'Поля суммы пресета не совпадают.', 422)
     if has_amount_minor:
         amount_minor = _parse_int(body['amount_minor'], 'amount_minor')
+    elif has_minor_amount:
+        amount_minor = _parse_int(body['minor_amount'], 'minor_amount')
     elif has_amount:
         amount_minor = _parse_int(body['amount'], 'amount')
     elif existing is not None:
@@ -858,12 +865,19 @@ async def upsert_admin_preset(conn, cfg, actor, body, operation_id=None):
 
     has_display_order = 'display_order' in body and body['display_order'] is not None
     has_position = 'position' in body and body['position'] is not None
-    if has_display_order and has_position and body['display_order'] != body['position']:
-        raise GatewayError('VALIDATION_ERROR', 'Поля display_order и position не совпадают.', 422)
+    has_order = 'order' in body and body['order'] is not None
+    ord_candidates = [
+        body[k] for k in ('display_order', 'position', 'order')
+        if k in body and body[k] is not None
+    ]
+    if len(set(ord_candidates)) > 1:
+        raise GatewayError('VALIDATION_ERROR', 'Поля порядка пресета не совпадают.', 422)
     if has_display_order:
         order = _parse_order(body['display_order'])
     elif has_position:
         order = _parse_order(body['position'])
+    elif has_order:
+        order = _parse_order(body['order'])
     elif existing is not None:
         order = int(existing['position'])
     else:
@@ -879,6 +893,8 @@ async def upsert_admin_preset(conn, cfg, actor, body, operation_id=None):
         enabled = False
     elif 'enabled' in body and body['enabled'] is not None:
         enabled = _parse_bool(body['enabled'], 'enabled')
+    elif 'active' in body and body['active'] is not None:
+        enabled = _parse_bool(body['active'], 'active')
     elif existing is not None:
         enabled = bool(existing['enabled'])
     else:
@@ -1235,6 +1251,7 @@ async def validate_topup_request(
         'gateway_revision': int(gw_row['head_revision']),
         'currency': gw_currency,
         'amount_minor': resolved_minor,
+        'minor_amount': resolved_minor,
         'credits': credits,
         'rate': {
             'bot_amount': str(rate['bot_amount']),

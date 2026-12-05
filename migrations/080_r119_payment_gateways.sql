@@ -165,9 +165,6 @@ ALTER TABLE topup_presets
 ALTER TABLE topup_presets
     ADD CONSTRAINT topup_presets_order_check CHECK (position BETWEEN 0 AND 9999);
 
-CREATE UNIQUE INDEX topup_presets_active_unique
-    ON topup_presets(gateway_id, currency, amount) WHERE enabled AND NOT archived;
-
 CREATE INDEX topup_presets_gateway_order_idx
     ON topup_presets(gateway_id, enabled, position, id);
 

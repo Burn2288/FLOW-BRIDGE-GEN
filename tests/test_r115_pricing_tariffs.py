@@ -739,6 +739,7 @@ async def test_r115_pg_cas_role_revoke_disabled_route_concurrency_and_settlement
         adapter = app.providers.launches['fixture']
         adapter.prepare = AsyncMock(return_value=None)
         req = Request('fixture', 'fixture/r115-guard', 'images.generate', 'R115 Guard', 'prompt')
+        base_avail = (await svc.wallet(owner))['available']
 
         # 1. Disabled studio BEFORE confirm -> rejected with 0 reserve!
         q_dis = await app.pricing.quote(owner, req)
@@ -755,7 +756,7 @@ async def test_r115_pg_cas_role_revoke_disabled_route_concurrency_and_settlement
             await app.launch.confirm(owner, 100, q_ref.id, 9002, progress=lambda _: nullcontext(), background=None)
         assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', q_ref.id) == 'rejected'
         assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", q_ref.id) == 1
-        assert (await svc.wallet(owner))['available'] == 500 and (await svc.wallet(owner))['reserved'] == 0
+        assert (await svc.wallet(owner))['available'] == base_avail and (await svc.wallet(owner))['reserved'] == 0
 
         # 3. UnknownOutcome -> uncertain, reserve HELD, zero paid retry/fallback!
         q_unk = await app.pricing.quote(owner, req)
@@ -771,7 +772,7 @@ async def test_r115_pg_cas_role_revoke_disabled_route_concurrency_and_settlement
         assert len(unk_calls) == 1
         assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', q_unk.id) == 'uncertain'
         assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind IN ('task_capture','task_release')", q_unk.id) == 0
-        assert (await svc.wallet(owner))['available'] == 490 and (await svc.wallet(owner))['reserved'] == 10
+        assert (await svc.wallet(owner))['available'] == base_avail - 10 and (await svc.wallet(owner))['reserved'] == 10
 
         # 4. Concurrent duplicate confirm -> exactly 1 accepted, 1 reserve, 1 capture!
         q_dup = await app.pricing.quote(owner, req)

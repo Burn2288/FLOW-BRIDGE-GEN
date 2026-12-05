@@ -216,8 +216,10 @@ def register_r119_gateways(app, pool, cfg, account, view=None):
             request,
             {
                 'id', 'preset_id', 'gateway_id', 'currency',
-                'amount_minor', 'amount', 'display_order', 'position',
-                'enabled', 'archived', 'delete', 'expected_revision', 'reason',
+                'amount_minor', 'minor_amount', 'amount',
+                'display_order', 'position', 'order',
+                'enabled', 'active', 'archived', 'delete',
+                'expected_revision', 'reason',
             },
             set(),
         )

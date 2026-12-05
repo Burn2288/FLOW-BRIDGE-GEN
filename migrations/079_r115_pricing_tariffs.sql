@@ -2,7 +2,7 @@
 -- Preserves all legacy task_price_quotes, task_price_rules, task_markup_modes, and financial ledger rows without backfill.
 
 CREATE TABLE r115_tariff_heads (
-    binding_id uuid PRIMARY KEY REFERENCES approved_models(binding_id),
+    binding_id uuid PRIMARY KEY,
     revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
     published_id uuid,
     draft_id uuid,
@@ -11,7 +11,7 @@ CREATE TABLE r115_tariff_heads (
 
 CREATE TABLE pricing_policy_versions (
     id uuid PRIMARY KEY,
-    binding_id uuid NOT NULL REFERENCES approved_models(binding_id),
+    binding_id uuid NOT NULL,
     revision bigint NOT NULL CHECK (revision >= 0),
     state text NOT NULL CHECK (state IN ('draft','published','superseded','discarded')),
     source_cost numeric(38,12) CHECK (source_cost IS NULL OR source_cost >= 0),
@@ -104,7 +104,7 @@ CREATE TRIGGER pricing_policy_versions_r115_guard
 
 CREATE TABLE r115_tariff_previews (
     id uuid PRIMARY KEY,
-    binding_id uuid NOT NULL REFERENCES approved_models(binding_id),
+    binding_id uuid NOT NULL,
     version_id uuid NOT NULL REFERENCES pricing_policy_versions(id),
     head_revision bigint NOT NULL CHECK (head_revision >= 0),
     fingerprint text NOT NULL,
@@ -119,7 +119,7 @@ CREATE INDEX r115_tariff_previews_lookup_idx
 
 CREATE TABLE r115_tariff_audit (
     id uuid PRIMARY KEY,
-    binding_id uuid NOT NULL REFERENCES approved_models(binding_id),
+    binding_id uuid NOT NULL,
     revision bigint NOT NULL CHECK (revision >= 0),
     version_id uuid REFERENCES pricing_policy_versions(id),
     actor_id uuid NOT NULL REFERENCES users(id),
@@ -143,7 +143,7 @@ CREATE TABLE r115_admin_operations (
 -- Additive nullable snapshot columns on task_price_quotes (NO backfill of legacy rows).
 ALTER TABLE task_price_quotes
     ADD COLUMN created_at timestamptz,
-    ADD COLUMN binding_id uuid REFERENCES approved_models(binding_id),
+    ADD COLUMN binding_id uuid,
     ADD COLUMN provider_version_id uuid REFERENCES provider_config_versions(id),
     ADD COLUMN route_version_id uuid REFERENCES generation_route_versions(id),
     ADD COLUMN capability_version uuid REFERENCES model_capability_versions(version),

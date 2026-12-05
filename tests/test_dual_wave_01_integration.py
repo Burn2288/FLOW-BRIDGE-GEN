@@ -5,6 +5,7 @@ from contextlib import nullcontext
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -186,12 +187,12 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
         admin_tok = 'A' * 43
         user_tok = 'U' * 43
         await pool.execute(
-            "INSERT INTO miniapp_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '1 hour')",
-            scoped_hash(admin_tok, 'admin'), owner,
+            "INSERT INTO miniapp_sessions(token_hash,init_hash,user_id,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",
+            scoped_hash(admin_tok, 'admin'), hashlib.sha256(b'dw01-admin-init').digest(), owner,
         )
         await pool.execute(
-            "INSERT INTO miniapp_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '1 hour')",
-            scoped_hash(user_tok, 'user'), user,
+            "INSERT INTO miniapp_sessions(token_hash,init_hash,user_id,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",
+            scoped_hash(user_tok, 'user'), hashlib.sha256(b'dw01-user-init').digest(), user,
         )
         ADMIN_H = {'Host': 'admin.flowgen.jcmir.ru', 'Origin': ORIGINS['admin'], 'Authorization': 'Bearer ' + admin_tok, 'X-Contract-Version': 'r1'}
         USER_H = {'Host': 'flowgen.jcmir.ru', 'Origin': ORIGINS['user'], 'Authorization': 'Bearer ' + user_tok, 'X-Contract-Version': 'r1'}
