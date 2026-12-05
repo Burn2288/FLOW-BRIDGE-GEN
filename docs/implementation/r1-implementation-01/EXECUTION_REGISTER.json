@@ -1383,20 +1383,23 @@
     }
   },
   "current_runtime": {
-    "head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",
-    "tree": "7a2bc815b300912f579b441f1b4b0dbbd55ba162",
-    "image": "sha256:07ce5019aa8fac7e6ad3492ae49ed13dfff521418e3a6aee45e3c46d30727954",
-    "attested_at": "2026-12-03T21:54:14Z",
-    "preserved_tables_at_cutover": 85,
+    "head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
+    "tree": "32869f84f481a8cb1590b83bc896b3d2d0f6ca67",
+    "image": "sha256:e47f63a30c3f6b918b2d533bafb265ec9c64a85a514570cb7b641433b886ed19",
+    "attested_at": "2026-12-05T00:01:32Z",
+    "preserved_tables_at_cutover": 123,
+    "new_empty_tables": 6,
+    "total_tables": 129,
     "configuration_bytes_preserved": true,
-    "schema_change": false,
+    "schema_change": true,
+    "new_migration": "076_r112_providers.sql",
     "source_hashes_services": [
       "bot",
       "worker",
       "miniapp"
     ],
-    "evidence": "final-qualification/NATIVE_LOGOUT_EVIDENCE.json",
-    "note": "Later final publication changes docs/evidence and two Node test fixtures only; deployed production source unchanged."
+    "evidence": "../r1-12/REPORT.md",
+    "note": "R112 test runtime; final delivery changes docs/register only. Prior functional logout checkpoint preserved separately; no synthetic provider rows imported."
   },
   "effective_criteria_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md",
   "criterion_field_semantics": "criterion retains frozen historical wording; effective_criterion, when present, is the current owner-approved surface delta; all other guarantees persist.",
@@ -2162,7 +2165,7 @@
     "base_tree": "5919e156ecc0b968e6742819abd80a441e4d8840",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "IN_PROGRESS",
+    "status": "READY_FOR_R1_12_FUNCTIONAL_TEST_AUDIT",
     "active_streams": 0,
     "subagents": 0,
     "deepseek": "IDLE",
@@ -2170,8 +2173,8 @@
       {
         "task_id": "R1-12.01",
         "weight_percent": 20,
-        "implementation_status": "IMPLEMENTED_PENDING_TEST",
-        "verification_status": "LOCAL_FOCUSED_PASS",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2180,8 +2183,8 @@
       {
         "task_id": "R1-12.02",
         "weight_percent": 20,
-        "implementation_status": "IMPLEMENTED_PENDING_TEST",
-        "verification_status": "LOCAL_FOCUSED_PASS",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2190,8 +2193,8 @@
       {
         "task_id": "R1-12.03",
         "weight_percent": 20,
-        "implementation_status": "IMPLEMENTED_PENDING_TEST",
-        "verification_status": "PENDING_CI",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2200,8 +2203,8 @@
       {
         "task_id": "R1-12.04",
         "weight_percent": 20,
-        "implementation_status": "IMPLEMENTED_PENDING_TEST",
-        "verification_status": "PENDING_CI",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2210,8 +2213,8 @@
       {
         "task_id": "R1-12.05",
         "weight_percent": 20,
-        "implementation_status": "IMPLEMENTED_PENDING_TEST",
-        "verification_status": "PENDING_CI",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
@@ -2223,11 +2226,43 @@
       "R1-03.05"
     ],
     "blockers": [],
-    "engineering_progress_percent": 40,
-    "runtime_head": "b7059023113c2c43a77b571d7a227059ab308d43",
-    "runtime_tree": "fd1ab6bfc25da20b38c829be1c5d99c21f3a8eda",
+    "engineering_progress_percent": 100,
+    "runtime_head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
+    "runtime_tree": "32869f84f481a8cb1590b83bc896b3d2d0f6ca67",
     "delivery_policy": "OFFLINE_FIXTURE_NO_PAID_JOBS_NO_REAL_SECRETS_TO_TEST_SERVICES",
     "image_cleanup_authorization": "Only flowbridge-vds-test:56562263a2ab explicitly approved and removed; no other deletion permission",
-    "free_after_approved_cleanup_bytes": 4336361472
+    "free_after_approved_cleanup_bytes": 4336361472,
+    "runtime_image": "sha256:e47f63a30c3f6b918b2d533bafb265ec9c64a85a514570cb7b641433b886ed19",
+    "runtime_qualification": "PRESERVED_123_OLD_TABLES_6_NEW_EMPTY_TABLES_129_TOTAL_HTTPS_ACL_PASS",
+    "final_ci_authority": "Final exact-head PR119 receipt; status effective only on SUCCESS",
+    "code_ci": {
+      "checks_success": 102,
+      "workflow_runs_success": 90,
+      "one_infrastructure_retry_run": 47448521936,
+      "run_attempt": 2
+    },
+    "future_build_guard": "4_GIB_PLUS_BACKUP_REQUIRED; POSTCHECK_FREE_3642937344_BYTES_NO_NEW_CLEANUP_AUTHORITY",
+    "external_conditions": [
+      "Two independent functional audits and owner-authorized merge for achieved_level",
+      "Real provider endpoints/keys/live verification not supplied or exercised; no real balance endpoint invented",
+      "Future authorized build requires >=4GiB plus backup/build budget; historical cleanup permissions not reusable",
+      "Frozen dependencies and existing functional blockers not automatically closed"
+    ]
+  },
+  "historical_functional_checkpoint_runtime": {
+    "head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",
+    "tree": "7a2bc815b300912f579b441f1b4b0dbbd55ba162",
+    "image": "sha256:07ce5019aa8fac7e6ad3492ae49ed13dfff521418e3a6aee45e3c46d30727954",
+    "attested_at": "2026-12-03T21:54:14Z",
+    "preserved_tables_at_cutover": 85,
+    "configuration_bytes_preserved": true,
+    "schema_change": false,
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ],
+    "evidence": "final-qualification/NATIVE_LOGOUT_EVIDENCE.json",
+    "note": "Later final publication changes docs/evidence and two Node test fixtures only; deployed production source unchanged."
   }
 }
