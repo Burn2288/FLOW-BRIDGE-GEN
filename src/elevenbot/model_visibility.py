@@ -87,7 +87,7 @@ async def confirm(conn, actor, provider, model, operation, visibility, expected_
     if not conn.is_in_transaction():
         raise RuntimeError('Visibility confirmation requires a transaction')
     # Role writers use a conflicting table lock. Also serialize with user blocking.
-    await conn.execute('LOCK TABLE http_admin_role_events IN SHARE MODE')
+    await conn.execute('SELECT r1_lock_authority()')
     await conn.fetchval('SELECT 1 FROM users WHERE id=$1 FOR SHARE', actor)
     await authorize(conn, actor)
     _typed(visibility, rollback_of)

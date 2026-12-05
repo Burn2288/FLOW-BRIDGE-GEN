@@ -55,7 +55,7 @@ async def show_objects(app, user, external, section, offset=0, *, choice=None):
             raise Rejected('Объект недоступен.')
         object_id = ids[int(index)]
     try:
-        async with app.pool.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
+        async with app.pool.acquire() as conn, conn.transaction(isolation='repeatable_read'):
             result = await read_objects(conn,user,app.providers,section,object_id=object_id,
                                         offset=0 if object_id else offset,limit=PAGE_SIZE)
     except OperationsDenied:
@@ -99,7 +99,7 @@ async def show_support(app,user,external,ticket=None):
 
     if app.pool is None:
         raise Rejected('Очередь поддержки недоступна.')
-    async with app.pool.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
+    async with app.pool.acquire() as conn, conn.transaction(isolation='repeatable_read'):
         if not has_capability(await current_capabilities(conn,user),'support.operate'):
             raise Rejected('Очередь поддержки недоступна.')
         result = await operator_inbox(conn,ticket)

@@ -42,7 +42,7 @@ async def test_ft006_integrated_smoke(env):
 
     other = await service.identity(101)
     await service.accept(other, docs['version'])
-    async with TestClient(TestServer(create_app(pool, cfg))) as client:
+    async with TestClient(TestServer(create_app(pool, cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         response = await client.post('/api/v1/session', json={'initData': signed('fixture', 100)})
         assert response.status == 200
         owner_headers = {'Authorization': 'Bearer ' + (await response.json())['token']}

@@ -148,7 +148,8 @@ class MusicPilot:
             """, chat, *self.session_host, remaining, self.password_tag())
 
     async def miniapp_access(self, conn, chat):
-        return self.owner(chat) and bool(self.cfg.admin_password) and await conn.fetchval("""
+        from .admin_authority import is_admin_telegram
+        return self.owner(chat) and await is_admin_telegram(conn,chat) and bool(self.cfg.admin_password) and await conn.fetchval("""
             SELECT EXISTS(SELECT 1 FROM miniapp_music_sessions s JOIN pg_stat_activity a
                 ON a.pid=s.backend_pid AND a.backend_start=s.backend_started_at AND a.datname=current_database()
                 WHERE s.chat_id=$1 AND s.expires_at>clock_timestamp() AND s.password_tag=$2)
@@ -156,7 +157,7 @@ class MusicPilot:
 
     def owner(self, chat):
         return self.cfg.access_mode == 'private' and not self.cfg.payments_enabled and (
-            chat in self.cfg.admin_ids and chat > 0 and (chat == self.cfg.clodex_music_owner
+            chat > 0 and (chat == self.cfg.clodex_music_owner
                                            or chat in self.cfg.fixture_music_owners)
         )
 
@@ -181,11 +182,13 @@ class MusicPilot:
         if not self.owner(chat):
             raise Rejected('Пилот недоступен.')
         async with self.pool.acquire() as conn, conn.transaction():
+            from .admin_authority import current_capabilities
+            if await current_capabilities(conn,user) is None:
+                raise Rejected('Действие доступно только администратору.')
             amount = await conn.fetchval("""
                 SELECT (q.price->>'total')::bigint FROM task_price_quotes q
                 JOIN identities i ON i.user_id=q.user_id AND i.platform='telegram'
-                WHERE q.id=$1 AND q.user_id=$2 AND i.external_id=$3 AND i.terms_version='1'
-                  AND i.accepted_at IS NOT NULL AND q.state='pending' AND q.expires_at>now()
+                WHERE q.id=$1 AND q.user_id=$2 AND i.external_id=$3 AND r121_consent_current(i.user_id) AND q.state='pending' AND q.expires_at>now()
                   AND q.provider=$6 AND q.model_id=$4 AND q.operation=$5
                 """, quote_id,user,chat,self.model,OPERATION,self.provider)
             if not amount or amount < 0:

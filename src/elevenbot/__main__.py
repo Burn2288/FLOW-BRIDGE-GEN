@@ -125,7 +125,7 @@ async def main(config_override=None):
                     from .fal import FalMusicPilot
                     tasks.append(asyncio.create_task(FalMusicPilot(pool,cfg).loop(bot)))
                 from .broadcasts import Broadcasts,BroadcastWorker
-                tasks.append(asyncio.create_task(BroadcastWorker(Broadcasts(pool),bot,buttons).loop()))
+                tasks.append(asyncio.create_task(BroadcastWorker(Broadcasts(pool,cfg=cfg),bot,buttons).loop()))
                 try:
                     async with app.music.host_miniapp_session():
                         await poll(pool,cfg,bot,app=app)

@@ -23,6 +23,7 @@ async def test_versioned_quotes_and_dispatch_preserve_snapshots(env, confirmed_c
         return httpx.Response(200, json={'answer': 'mock result'})
     async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(respond)) as client:
         app = app_with_fixture(pool, cfg, Bot(), client)
+        app.request_admin.set((100, True))  # synthetic verified update; domain still checks DB
         app.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
         await pool.execute("INSERT INTO approved_models VALUES('fixture','fixture/chat','chat','Fixture')")
         await confirmed_credit(pool, cfg, user, 1000)
@@ -67,10 +68,7 @@ async def test_versioned_quotes_and_dispatch_preserve_snapshots(env, confirmed_c
         restarted = Pricing(pool, app.cfg, app.pricing.adapters)
         quote_b = await restarted.quote(user, req)
         assert quote_b.request.model_version['version'] == str(b)
-        await pool.execute('''
-            INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-            VALUES($1,$1,'SETTINGS_OPERATOR','synthetic visibility grant')
-        ''', user)
+        # Explicit ADMIN bootstrap in env already grants equal visibility authority.
         async with pool.acquire() as conn, conn.transaction():
             event = await confirm(conn, user, 'fixture', 'fixture/chat', 'chat', 'HIDDEN', 0, uuid4())
         with pytest.raises(Rejected):
@@ -124,12 +122,13 @@ async def test_telegram_and_miniapp_catalogues_share_revoke(account_db):
     SnapshotStore(cfg.catalogue_path).write(snap)
     await pool.execute("INSERT INTO approved_models VALUES('clodex','fixture/image','images.generate','Fixture')")
     bot = TelegramApp(pool, cfg, Bot())
+    bot.request_admin.set((100, True))  # synthetic verified update; domain still checks DB
     policy = bot.models
     schema = {'properties': {'n': {'type': 'integer', 'minimum': 1, 'maximum': 1}}, 'required': []}
     version = await policy.stage_capabilities(user, 100, 'clodex', 'fixture/image', 'images.generate', schema)
     await policy.publish_capabilities(user, 100, 'clodex', 'fixture/image', 'images.generate', version)
     assert await bot.store_models(snap, 'image', None) == [0]
-    async with TestClient(TestServer(create_app(pool, cfg))) as client:
+    async with TestClient(TestServer(create_app(pool, cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         response = await client.post('/api/v1/session', json={'initData': signed(cfg.token, 100)})
         assert response.status == 200
         headers = {'Authorization': 'Bearer ' + (await response.json())['token']}
@@ -153,7 +152,9 @@ async def test_external_model_key_is_scoped_to_provider(env):
     from elevenbot.telegram import TelegramApp
     pool, cfg, _, user = env
     cfg = replace(cfg, access_mode='private', admin_ids=(100,))
-    policy = TelegramApp(pool, cfg, Bot()).models
+    app = TelegramApp(pool, cfg, Bot())
+    app.request_admin.set((100, True))  # synthetic verified update; domain still checks DB
+    policy = app.models
     for provider in ('fixture_one', 'fixture_two'):
         await pool.execute('INSERT INTO approved_models VALUES($1,$2,$3,$4)', provider, 'shared', 'chat', provider)
     with pytest.raises(asyncpg.UniqueViolationError):
@@ -176,6 +177,7 @@ async def test_legacy_quote_is_not_retroactively_versioned(env, confirmed_credit
         return httpx.Response(200, json={'answer': 'legacy'})
     async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(respond)) as client:
         app = app_with_fixture(pool, cfg, Bot(), client)
+        app.request_admin.set((100, True))  # synthetic verified update; domain still checks DB
         app.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
         await pool.execute("INSERT INTO approved_models VALUES('fixture','fixture/chat','chat','Fixture')")
         await confirmed_credit(pool, cfg, user, 100)
@@ -202,6 +204,7 @@ async def test_inflight_dispatch_keeps_pinned_version_during_republish(env, conf
         return httpx.Response(200, json={'answer': 'completed'})
     async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(respond)) as client:
         app = app_with_fixture(pool, cfg, Bot(), client)
+        app.request_admin.set((100, True))  # synthetic verified update; domain still checks DB
         adapter = app.providers.launches['fixture']
         adapter.prepare = AsyncMock(wraps=adapter.prepare)
         app.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)

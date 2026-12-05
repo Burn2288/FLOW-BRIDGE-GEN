@@ -134,13 +134,13 @@ async def exercise_broadcast_ui(pool, cfg, admin_chat=100):
         await send(label)
         assert bot.messages[delivery] == ('photo', caption, None)
     await send('/admin_logout')
-    assert '📣 Рассылки' not in routes(await panel())
-    await send(callback='brlist')
-    assert bot.answers[-1][1]['text'] == 'Войдите через /admin.'
-    await send(callback=confirm)
-    assert bot.answers[-1][1]['text'] == 'Войдите через /admin.'
-    await send(callback=f'brstop:{broadcast}')
-    assert bot.answers[-1][1]['text'] == 'Войдите через /admin.'
+    assert '📣 Рассылки' in routes(await panel())  # legacy logout does not revoke DB ADMIN
+    await send(callback='brlist',chat=admin_chat+1)
+    assert bot.answers[-1][1]['text'] == 'Админ-доступ закрыт.'
+    await send(callback=confirm,chat=admin_chat+1)
+    assert bot.answers[-1][1]['text'] == 'Админ-доступ закрыт.'
+    await send(callback=f'brstop:{broadcast}',chat=admin_chat+1)
+    assert bot.answers[-1][1]['text'] == 'Админ-доступ закрыт.'
     await send(callback='brlist', chat=admin_chat+1)
     assert bot.answers[-1][1]['text'] == 'Админ-доступ закрыт.'
     print('BROADCAST_UI user_hidden=true admin_position=true back=true logout_denied=true '
@@ -199,7 +199,11 @@ async def test_broadcast_bulk_snapshot_restart_and_stop(env):
 
     await BroadcastWorker(queue, bot, buttons).deliver(await queue.claim())
     # Neither a known success nor an in-flight send with an unknown response is retried.
-    assert (await queue.claim())[1] == 101
+    abandoned = await queue.claim()
+    assert abandoned[1] == 101
+    assert await queue.dispatch(abandoned[0]['id'],101,abandoned[0]['_claim_token'])
+    # Simulate the documented crash after dispatch, with the old lease expired.
+    await pool.execute("UPDATE telegram_broadcast_deliveries SET lease_until=now()-interval '1 second' WHERE chat_id=101")
     restarted = Broadcasts(pool)
     await restarted.recover()
     worker = BroadcastWorker(restarted, bot, buttons)

@@ -2,23 +2,37 @@
 <html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DarkFlow | Gen</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FLOW BRIDGE — Студия</title>
   <link rel="stylesheet" href="/assets/style.css">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="/assets/app.js" defer></script>
+  <script src="/assets/legal-view.js" defer></script><script src="/assets/app.js" defer></script>
+  <script src="/assets/shell.js" defer></script>
 </head>
 <body>
-<main>
-  <header class="brand"><img src="/assets/darkflow-banner.png" alt="DarkFlow | Gen"></header>
+<a class="skip-link" href="#content">К содержимому</a>
+<main id="content">
+  <header class="brand"><span class="wordmark">FLOW<br>BRIDGE</span><span class="badge">Личное пространство</span></header>
   <p id="status" class="notice" role="status">Подключение…</p>
+  <button id="user-logout" type="button" hidden>Выйти</button>
   <button id="retry-startup" hidden>Повторить загрузку</button>
+<section id="home" aria-labelledby="home-title"><p class="eyebrow">Создавайте. Храните. Возвращайтесь.</p><h1 id="home-title" tabindex="-1">Ваше пространство идей</h1><p class="lead">Генерация и ваши работы — в одном месте.</p><div class="section-grid">
+<button class="section-card" data-panel="studio"><span class="section-icon" aria-hidden="true">✧</span><span><strong>Открыть студию</strong><small>Фото, видео, озвучка и музыка</small></span><span aria-hidden="true">›</span></button>
+<button class="section-card" data-panel="account"><span class="section-icon" aria-hidden="true">◉</span><span><strong>Личный кабинет</strong><small>Баланс, профиль и настройки</small></span><span aria-hidden="true">›</span></button>
+<button class="section-card" data-panel="referral"><span class="section-icon" aria-hidden="true">↗</span><span><strong>Реферальная система</strong><small>Приглашения и начисления</small></span><span aria-hidden="true">›</span></button>
+<button class="section-card" data-panel="support"><span class="section-icon" aria-hidden="true">?</span><span><strong>Тех. поддержка</strong><small>Ваши обращения и ответы</small></span><span aria-hidden="true">›</span></button>
+<button class="section-card" data-panel="information"><span class="section-icon" aria-hidden="true">i</span><span><strong>Информация</strong><small>Документы и помощь</small></span><span aria-hidden="true">›</span></button></div></section>
+<section id="studio" hidden><h1 tabindex="-1">Студия</h1><p class="lead">Выберите действие</p><div class="section-grid"><button class="section-card" data-panel="catalogue">Каталог моделей <span aria-hidden="true">›</span></button><button class="section-card" data-panel="work-library">Мои работы <span aria-hidden="true">›</span></button><button class="section-card" data-panel="library">Задания и история <span aria-hidden="true">›</span></button></div></section>
+<section id="account" hidden><h1 tabindex="-1">Личный кабинет</h1><div class="section-grid"><button class="section-card" data-panel="balance">Баланс и платежи <span aria-hidden="true">›</span></button><button class="section-card" data-panel="profile">Профиль и документы <span aria-hidden="true">›</span></button><button class="section-card" data-panel="settings">Тема оформления <span aria-hidden="true">›</span></button></div></section>
+<section id="information" hidden><h1 tabindex="-1">Информация</h1><div class="card"><h2>Документы</h2><p>Актуальные версии документов загружаются из профиля.</p><button data-panel="profile">Открыть документы</button></div><div class="card"><h2>Помощь</h2><p>Войдите через личный чат с ботом. Доступность моделей, цены и результат операции определяет сервер. При неизвестном результате проверьте статус перед повтором.</p><p>Новые предметные разделы вне текущего этапа ещё недоступны.</p><button data-panel="support">Связаться с поддержкой</button></div></section>
   <section id="consent" aria-labelledby="consent-title" hidden>
     <h1 id="consent-title">Условия доступа</h1>
     <div id="consent-documents"></div>
-    <button id="accept-consent" type="button">Принять условия и продолжить</button>
+    <label><input id="consent-terms-read" type="checkbox"> Я ознакомился с пользовательским соглашением</label>
+    <label><input id="consent-privacy-read" type="checkbox"> Я ознакомился с политикой обработки данных</label>
+    <button id="accept-consent" type="button" disabled>Принять условия и продолжить</button>
   </section>
-  <section id="catalogue" aria-labelledby="catalogue-title">
+  <section id="catalogue" hidden aria-labelledby="catalogue-title">
     <h1 id="catalogue-title">Каталог</h1>
     <label for="studio-select">Студия</label>
     <select id="studio-select" disabled>
@@ -40,6 +54,42 @@
       </form>
     </template>
     <ul id="models" class="cards"></ul>
+  </section>
+  <section id="work-library" hidden aria-labelledby="work-library-title">
+    <h1 id="work-library-title" tabindex="-1">Моя библиотека</h1>
+    <p>Выберите тип работ. Просмотр не запускает генерацию и не списывает средства.</p>
+    <div class="paging"><button data-library-kind="image" disabled>🖼 Фото</button><button data-library-kind="video" disabled>📹 Видео</button></div>
+    <p><button data-library-kind="audio" disabled>🗣 Озвучка текста</button></p>
+    <p><button data-library-kind="music" disabled>🎧 Музыка</button></p>
+  </section>
+  <section id="work-list" hidden aria-labelledby="work-list-title">
+    <h1 id="work-list-title" tabindex="-1">Работы</h1>
+    <p id="work-list-status" role="status"></p>
+    <button id="work-list-retry" hidden>Повторить загрузку</button>
+    <ul id="work-list-items" class="cards"></ul>
+    <div class="paging"><button id="work-list-prev" hidden>Предыдущая</button><button id="work-list-next" hidden>Следующая</button></div>
+  </section>
+  <section id="work-detail" hidden aria-labelledby="work-detail-title">
+    <h1 id="work-detail-title" tabindex="-1">Карточка работы</h1>
+    <p id="work-detail-status" role="status"></p>
+    <article id="work-detail-body" class="card" hidden>
+      <p id="work-detail-meta"></p><p id="work-detail-price"></p>
+      <h2>Полный промпт</h2><p id="work-detail-prompt"></p>
+      <h2>Параметры</h2><pre id="work-detail-inputs"></pre>
+      <p id="work-media-status" role="status"></p><div id="work-media-preview"></div>
+      <div class="actions"><button id="work-view" disabled>Открыть результат</button><button id="work-download" disabled>Скачать</button><button id="work-repeat" disabled>Повторить</button></div>
+    </article>
+  </section>
+  <section id="work-draft" hidden aria-labelledby="work-draft-title">
+    <h1 id="work-draft-title" tabindex="-1">Новый черновик</h1>
+    <p>Исходные параметры скопированы. Историческая цена не переносится. Для нового расчёта нажмите «Пересчитать». Генерация здесь не запускается.</p>
+    <p id="work-draft-status" role="status"></p><ul id="work-draft-warnings"></ul>
+    <form id="work-draft-form" hidden>
+      <label for="work-draft-prompt">Промпт</label><textarea id="work-draft-prompt" rows="6"></textarea>
+      <label for="work-draft-params">Остальные исходные параметры (JSON)</label><textarea id="work-draft-params" rows="6" spellcheck="false"></textarea>
+      <button id="work-recalculate" type="submit">Пересчитать</button>
+    </form>
+    <article id="work-new-quote" class="card" hidden><h2>Новый расчёт</h2><pre id="work-new-price"></pre><p>Это оценка, а не запуск. Резервирование и генерация не выполнены.</p></article>
   </section>
   <section id="library" aria-labelledby="works-title" hidden>
     <h1 id="works-title">Мои работы</h1>
@@ -124,15 +174,6 @@
     <div id="admin-report"></div>
   </section>
 </main>
-<nav aria-label="Разделы приложения">
-  <button data-panel="catalogue" aria-current="page">Каталог</button>
-  <button data-panel="library">Мои работы</button>
-  <button data-panel="balance">Баланс</button>
-  <button data-panel="settings">Настройки</button>
-  <button data-panel="profile">Профиль</button>
-  <button data-panel="support">Поддержка</button>
-  <button data-panel="referral">Приглашения</button>
-  <button data-panel="administration">Администрирование</button>
-</nav>
+<nav aria-label="Основная навигация"><button data-panel="home" aria-current="page">⌂ Главная</button><button id="shell-back" hidden>← Назад</button></nav>
 </body>
 </html>

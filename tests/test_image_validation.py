@@ -387,7 +387,7 @@ async def test_unvalidated_provider_media_is_saved_delivered_and_reopened_withou
         await service.accept(other)
         with pytest.raises(Rejected):
             await app.svc.image_work(other, work["id"])
-        async with TestClient(TestServer(create_app(pool, config))) as miniapp:
+        async with TestClient(TestServer(create_app(pool, config)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as miniapp:
             login = await miniapp.post("/api/v1/session", json={"initData": signed("fixture", 100)})
             assert login.status == 200
             owner_headers = {"Authorization": "Bearer " + (await login.json())["token"]}

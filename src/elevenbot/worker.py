@@ -134,7 +134,7 @@ class Worker:
                 self.storage.path(r['storage_key']).unlink(missing_ok=True)
                 await c.execute('UPDATE files SET deleted_at=now() WHERE job_id=$1',r['job_id'])
                 await c.execute("UPDATE deliveries SET status='expired' WHERE job_id=$1",r['job_id'])
-            await c.execute("UPDATE quotes SET text_content=NULL WHERE created_at<now()-interval '7 days' AND id NOT IN (SELECT quote_id FROM jobs WHERE status IN ('queued','dispatching','uncertain'))")
+            await c.execute("UPDATE quotes SET text_content=NULL WHERE created_at<now()-interval '7 days' AND id NOT IN (SELECT quote_id FROM jobs)")
             known={r['storage_key'] for r in await c.fetch('SELECT storage_key FROM files')}
             active={str(r['id']) for r in await c.fetch("SELECT id FROM jobs WHERE status IN ('dispatching','uncertain')")}
             for path in self.storage.root.iterdir():
@@ -142,12 +142,13 @@ class Worker:
                 if path.name in known or path.name.split('_')[0] in active:continue
                 if time.time()-path.stat().st_mtime>7*86400:path.unlink(missing_ok=True)
             await c.execute("UPDATE conversations SET aggregate_context=NULL,text_content=NULL,step='home' WHERE updated_at<now()-interval '1 day'")
-            await c.execute("DELETE FROM image_works WHERE expires_at<=now()")
-            await c.execute("DELETE FROM task_speech_works WHERE expires_at<=now()")
+            await c.execute("UPDATE image_works SET image=NULL WHERE expires_at<=now() AND image IS NOT NULL")
+            await c.execute("UPDATE task_speech_works SET audio=NULL WHERE expires_at<=now() AND audio IS NOT NULL")
             await c.execute("DELETE FROM task_chat_works WHERE expires_at<=now()")
             await settle_task_tokens(c)
             await c.execute("DELETE FROM anymodel_image_jobs WHERE expires_at<=now()")
-            await c.execute("DELETE FROM video_jobs WHERE expires_at<=now() OR (status='quoted' AND quote_expires_at<=now())")
+            await c.execute("UPDATE video_jobs SET video=NULL WHERE expires_at<=now() AND video IS NOT NULL")
+            await c.execute("DELETE FROM video_jobs WHERE status='quoted' AND quote_expires_at<=now()")
             await c.execute("DELETE FROM rate_limits WHERE minute<now()-interval '1 day'")
             await c.execute("DELETE FROM inbox WHERE done AND error_code IS NULL AND created_at<now()-interval '1 day'")
     async def _poll_work(self, operation):

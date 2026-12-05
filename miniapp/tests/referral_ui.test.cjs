@@ -12,13 +12,14 @@ function deferred() {
 }
 
 function response(data, status = 200) {
-  return {ok: status >= 200 && status < 300, status, json: async () => data};
+  return new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json'}});
 }
 
 async function until(predicate) {
-  for (let i = 0; i < 100; i++) {
+  const deadline = performance.now() + 5000;
+  while (performance.now() < deadline) {
     if (predicate()) return;
-    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setTimeout(resolve, 10));
   }
   assert.fail('condition was not reached');
 }
@@ -32,15 +33,16 @@ test('referral tab selected during delayed login loads once, reports failure, re
       append(...children) { this.children.push(...children); },
       setAttribute(name, value) { this[name] = value; },
       removeAttribute(name) { delete this[name]; },
+      focus() {},
     });
     return elements.get(selector);
   }
-  const panels = ['catalogue', 'library', 'balance', 'settings', 'referral'];
-  for (const panel of panels) element(panel).hidden = panel !== 'catalogue';
+  const panels = ['home', 'studio', 'account', 'catalogue', 'library', 'balance', 'settings', 'referral'];
+  for (const panel of panels) Object.assign(element(panel), {id: panel, hidden: panel !== 'home'});
   const tabs = panels.map(panel => Object.assign(element(`tab:${panel}`), {dataset: {panel}}));
   const document = {
     querySelector: element,
-    querySelectorAll: selector => selector === 'nav [data-panel]' ? tabs : [],
+    querySelectorAll: selector => selector === '[data-panel]' ? tabs : selector === 'main > section' ? panels.map(element) : [],
     getElementById: element,
     createElement: () => element(`created:${elements.size}`),
   };
@@ -48,8 +50,14 @@ test('referral tab selected during delayed login loads once, reports failure, re
   const firstReferral = deferred();
   let referralCalls = 0;
   let sessionCalls = 0;
-  async function fetch(url) {
-    if (url === '/api/v1/session') { sessionCalls++; return session.promise; }
+  async function fetch(url, options = {}) {
+    if (url === '/api/v1/session') {
+      const body = JSON.parse(options.body);
+      assert.equal(options.method, 'POST');
+      assert.equal(body.requested_scope, 'user');
+      assert.equal(body.origin, 'https://flowgen.jcmir.ru');
+      sessionCalls++; return session.promise;
+    }
     if (url === '/api/v1/referral') {
       referralCalls++;
       return referralCalls === 1 ? firstReferral.promise
@@ -71,10 +79,11 @@ test('referral tab selected during delayed login loads once, reports failure, re
   let clipboard;
   const context = {
     navigator: {clipboard: {writeText: async value => { clipboard = value; }}},
-    window: {Telegram: {WebApp: telegram}}, document, fetch,
+    window: {Telegram: {WebApp: telegram}, scrollTo() {}}, document, fetch,
+    location: {origin: 'https://flowgen.jcmir.ru'},
     crypto: webcrypto, TextEncoder, Promise, setImmediate,
     history: {state: {}, replaceState(state) { this.state = state; }},
-    sessionStorage: {getItem: () => null, setItem() {}},
+    sessionStorage: {getItem: () => null, setItem() {}, removeItem() {}},
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/app.js'), 'utf8'), context);
 

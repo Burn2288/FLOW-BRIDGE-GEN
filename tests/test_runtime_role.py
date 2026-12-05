@@ -11,6 +11,9 @@ async def test_nonsuperuser_runtime_permissions(env):
         await admin.execute(f'GRANT USAGE ON SCHEMA {schema} TO {role}')
         await admin.execute(f'GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA {schema} TO {role}')
         await admin.execute(f'GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA {schema} TO {role}')
+        from elevenbot.r1_runtime_acl import apply_runtime_acl
+        async with pool.acquire() as conn:
+            await apply_runtime_acl(conn,role)
         parts=urlsplit(os.environ['TEST_DATABASE_URL'])
         netloc=f'{role}:{secret}@{parts.hostname}:{parts.port or 5432}'
         dsn=urlunsplit(parts._replace(netloc=netloc))
@@ -20,6 +23,16 @@ async def test_nonsuperuser_runtime_permissions(env):
         q,_=await svc.quote(v,'Runtime role','demo');await svc.confirm(v,q)
         assert (await svc.wallet(v))['reserved']==12
         async with runtime.acquire() as c:
+            for statement in (
+                'DELETE FROM r1_admin_members',
+                'UPDATE r1_authority_state SET revision=revision+1',
+                'DELETE FROM r1_pilot_members',
+                'UPDATE r1_pilot_state SET revision=revision+1',
+                'SELECT * FROM r1_mutation_receipts',
+            ):
+                with pytest.raises(asyncpg.InsufficientPrivilegeError):await c.execute(statement)
+            with pytest.raises(asyncpg.InsufficientPrivilegeError):
+                await c.execute("INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason) VALUES($1,$1,'ADMIN','direct SQL forbidden')",u)
             with pytest.raises(asyncpg.InsufficientPrivilegeError):await c.execute('ALTER TABLE ledger DISABLE TRIGGER ALL')
             with pytest.raises(asyncpg.RaiseError):await c.execute('DELETE FROM ledger')
     finally:

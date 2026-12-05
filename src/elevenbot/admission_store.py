@@ -108,7 +108,10 @@ async def require_on(conn, telegram_id):
 
 async def shadow_compare(pool, config, telegram_id):
     """Return legacy decision and mismatch category; never enables DB policy."""
-    legacy = admitted(config, telegram_id)
+    # Historical comparison only, never consulted by live admission. Preserve
+    # the old env snapshot so the inert diagnostic remains reproducible.
+    legacy = (config.access_mode=='public' or telegram_id in config.admin_ids
+              or telegram_id in config.pilot_user_ids)
     try:
         async with pool.acquire() as conn, conn.transaction():
             shadow = await decide_on(conn, telegram_id)
@@ -122,3 +125,81 @@ async def shadow_compare(pool, config, telegram_id):
 
 def enable_authoritative_policy():
     raise CutoverBlocked('authoritative cutover and rollback are not implemented')
+
+# R1 live policy is deliberately separate from the historical shadow candidate.
+async def current_admission(conn, telegram_id):
+    from .admin_authority import telegram_id as validate, is_admin_telegram
+    validate(telegram_id)
+    if await is_admin_telegram(conn, telegram_id):
+        return True
+    if await conn.fetchval('SELECT EXISTS(SELECT 1 FROM r1_authority_state s,r1_admin_members m WHERE s.id=1 AND m.telegram_id=$1 AND m.active)', telegram_id):
+        return True
+    return bool(await conn.fetchval('''SELECT EXISTS(SELECT 1 FROM r1_pilot_state s,
+        r1_pilot_members m WHERE s.id=1 AND m.telegram_id=$1 AND m.active)''', telegram_id))
+
+
+async def import_pilots(conn, *, actor, telegram_ids, approval, mode="private"):
+    from .admin_authority import require_admin, telegram_id, roster_digest, AuthorityConflict
+    ids = {telegram_id(v) for v in telegram_ids}
+    if not isinstance(approval, str) or not 1 <= len(approval.strip()) <= 200:
+        raise ValueError('approval reference required')
+    if mode not in ('private','public'):
+        raise ValueError('invalid admission mode')
+    digest = roster_digest(ids)
+    async with conn.transaction():
+        await require_admin(conn, actor)
+        await conn.execute('LOCK TABLE r1_pilot_state IN EXCLUSIVE MODE')
+        old = await conn.fetchrow('SELECT * FROM r1_pilot_state WHERE id=1')
+        if old:
+            if old['import_digest'] != digest:
+                raise AuthorityConflict('IMPORT_ROSTER_CHANGED')
+            return old['revision']
+        await conn.execute('INSERT INTO r1_pilot_state(id,import_digest,approval,mode) VALUES(1,$1,$2,$3)', digest, approval.strip(), mode)
+        await conn.executemany('INSERT INTO r1_pilot_members(telegram_id) VALUES($1)', [(v,) for v in sorted(ids)])
+        return 0
+
+
+async def list_pilots(conn, query='', *, after=0, limit=100):
+    if type(after) is not int or after<0 or type(limit) is not int or not 1<=limit<=100:
+        raise ValueError('invalid pagination')
+    state = await conn.fetchval('SELECT revision FROM r1_pilot_state WHERE id=1')
+    if state is None:
+        raise PolicyUnavailable('ADMISSION_UNAVAILABLE')
+    rows = await conn.fetch('''SELECT m.telegram_id,m.active,m.revision,i.user_id FROM r1_pilot_members m
+        LEFT JOIN identities i ON i.platform='telegram' AND i.external_id=m.telegram_id
+        WHERE m.telegram_id::text LIKE $1 AND m.telegram_id>$2 ORDER BY m.telegram_id LIMIT $3''', '%' + str(query) + '%',after,limit+1)
+    next_cursor = rows[limit-1]['telegram_id'] if len(rows)>limit else None
+    rows = rows[:limit]
+    return {'revision': state, 'next_cursor': next_cursor, 'items': [dict(telegram_id=r['telegram_id'],active=r['active'],revision=r['revision'],user_id=str(r['user_id']) if r['user_id'] else None) for r in rows]}
+
+
+async def mutate_pilot(conn, *, actor, telegram_id, enabled, expected_revision, operation_id, reason,
+                       return_member=False):
+    from .admin_authority import _mutate
+    raw=await _mutate(conn, 'pilot_member', actor, telegram_id, enabled, expected_revision, operation_id, reason)
+    member=json.loads(raw) if isinstance(raw,str) else raw
+    return member if return_member else int(member['revision'])
+
+
+async def read_policy(conn):
+    row = await conn.fetchrow('SELECT mode,revision FROM r1_pilot_state WHERE id=1')
+    if row is None:
+        raise PolicyUnavailable('ADMISSION_UNAVAILABLE')
+    return dict(row)
+
+
+async def set_policy(conn, *, actor, mode, expected_revision, operation_id, reason):
+    from .admin_authority import AuthorityConflict, AuthorityDenied
+    if mode not in ('private','public') or type(expected_revision) is not int or expected_revision < 0 or not isinstance(operation_id, UUID):
+        raise ValueError('invalid policy metadata')
+    if not isinstance(reason,str) or not 1<=len(reason.strip())<=200:
+        raise ValueError('reason required')
+    try:
+        return await conn.fetchval('SELECT r1_set_admission_policy($1,$2,$3,$4,$5)',actor,mode,expected_revision,operation_id,reason.strip())
+    except Exception as exc:
+        message=str(exc)
+        if 'CONFLICT' in message:
+            raise AuthorityConflict(message) from None
+        if 'ADMIN_REQUIRED' in message or '_UNAVAILABLE' in message:
+            raise AuthorityDenied(message) from None
+        raise

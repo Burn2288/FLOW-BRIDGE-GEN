@@ -76,7 +76,7 @@ async def test_music_closed_pilot(env,tmp_path,outcome):
         return bot.messages[(await app.navigation.read(chat)).active_id]
 
     await send(text=MENU[2])
-    assert 'тестовый баланс' not in (await screen())[1]
+    assert 'тестовый баланс' in (await screen())[1]
     await send(text='/admin')
     await send(text=cfg.admin_password)
     await send(callback='agroot:clodex')
@@ -87,12 +87,13 @@ async def test_music_closed_pilot(env,tmp_path,outcome):
     old=routes(await screen())['Генерировать']
     assert '0.2 USD' in (await screen())[1]
     await send(text='/admin_logout')
-    await send(callback=old)
-    assert bot.answers[-1][1]['text']=='Войдите через /admin.'
-    await send(callback='musicprompt')
-    assert bot.answers[-1][1]['text']=='Войдите через /admin.'
+    # Legacy password logout cannot revoke the protected PostgreSQL ADMIN.
+    from elevenbot.admin_authority import current_capabilities
+    async with pool.acquire() as conn:
+        assert (await current_capabilities(conn,owner))['protected_owner']
+    assert not await pool.fetchval('SELECT count(*) FROM clodex_music_jobs')
     await send(text=MENU[2])
-    assert 'тестовый баланс' not in (await screen())[1]
+    assert 'тестовый баланс' in (await screen())[1]
     await send(chat=102,text='/admin')
     await send(chat=102,text=cfg.admin_password)
     await send(chat=102,callback='music')
@@ -117,7 +118,7 @@ async def test_music_closed_pilot(env,tmp_path,outcome):
     from aiohttp.test_utils import TestClient, TestServer
     from miniapp.backend.web import create_app
     from miniapp.tests.test_miniapp import signed
-    async with TestClient(TestServer(create_app(pool,cfg))) as web:
+    async with TestClient(TestServer(create_app(pool,cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as web:
         session=await web.post('/api/v1/session',json={'initData':signed(cfg.token,100)})
         assert session.status==200
         headers={'Authorization':'Bearer '+(await session.json())['token']}
@@ -155,7 +156,7 @@ async def test_music_closed_pilot(env,tmp_path,outcome):
         assert bot.audio[-1][0][1].data==mp3
         await send(text='/admin_logout')
         await send(text=MENU[1])
-        assert 'Работ пока нет' in (await screen())[1]
+        assert 'Результат сохранён' in (await screen())[1]  # DB ADMIN persists across legacy logout
         await pool.execute("UPDATE clodex_music_jobs SET expires_at=now()-interval '1 second' WHERE id=$1",job['id'])
         assert not await app.svc.history(owner,include_music=True)
         with pytest.raises(Rejected):await app.music.work(owner,job['id'])

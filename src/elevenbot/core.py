@@ -17,6 +17,22 @@ def uid(value):
 class Service:
     def __init__(self,pool,config): self.pool,self.cfg=pool,config
 
+    async def library_page(self,user,kind,cursor=None,limit=5):
+        from .r106_library import library_page
+        return await library_page(self,user,kind,cursor,limit)
+
+    async def library_work(self,user,kind,ident):
+        from .r106_library import library_work
+        return await library_work(self,user,kind,ident)
+
+    async def library_repeat(self,user,kind,ident):
+        from .r106_library import library_repeat
+        return await library_repeat(self,user,kind,ident)
+
+    async def library_media(self,user,kind,ident):
+        from .r106_library import library_media
+        return await library_media(self,user,kind,ident)
+
     async def welcome_message(self,chat):
         return await self.pool.fetchval(
             "SELECT welcome_message_id FROM identities WHERE platform='telegram' AND external_id=$1",chat,
@@ -27,11 +43,17 @@ class Service:
             "UPDATE identities SET welcome_message_id=$2 WHERE platform='telegram' AND external_id=$1",chat,message_id,
         )
 
-    async def identity(self,external,platform='telegram',*,referral_code=None):
-        from .admission import admitted
-        if not admitted(self.cfg,external,platform):
-            raise Rejected('Доступ к закрытому пилоту ограничен.')
-        async with self.pool.acquire() as c,c.transaction():
+    async def identity(self,external,platform='telegram',*,referral_code=None,connection=None):
+        from .admission import is_admitted
+        async def materialize(c):
+            existing=await c.fetchval('SELECT user_id FROM identities WHERE platform=$1 AND external_id=$2',platform,external)
+            if existing is not None:
+                if not await is_admitted(c,self.cfg,external,platform):
+                    raise Rejected('Доступ к закрытому пилоту ограничен.')
+                return existing
+            await c.execute('SELECT r1_lock_identity()')
+            if not await is_admitted(c,self.cfg,external,platform):
+                raise Rejected('Доступ к закрытому пилоту ограничен.')
             await c.execute('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',f'{platform}:{external}')
             u=await c.fetchval('SELECT user_id FROM identities WHERE platform=$1 AND external_id=$2',platform,external)
             if not u:
@@ -42,44 +64,79 @@ class Service:
                 await c.execute('INSERT INTO conversations(user_id) VALUES($1)',u)
                 from .referrals import attribute_new_user
                 await attribute_new_user(c,u,referral_code)
+            if platform=='telegram':
+                await c.execute('SELECT r1_materialize_admin($1,$2)',external,u)
             return u
+
+        if connection is not None:
+            if not connection.is_in_transaction():
+                raise ValueError('identity transaction required')
+            return await materialize(connection)
+        async with self.pool.acquire() as c,c.transaction():
+            return await materialize(c)
 
     async def referral_info(self,u):
         from .referrals import own_info
         return await own_info(self,u)
 
     async def authorize(self,c,u,terms=True):
+        from .admission import is_admitted
+        external = await c.fetchval("SELECT external_id FROM identities WHERE user_id=$1 AND platform='telegram'", u)
+        if not await is_admitted(c,self.cfg,external):
+            raise Rejected('Доступ к закрытому пилоту ограничен.')
         r=await c.fetchrow('SELECT * FROM users WHERE id=$1',u)
         if not r or r['blocked']: raise Rejected('Доступ временно ограничен. Обратитесь в поддержку.')
         if terms and not await self.has_current_consent(c,u):
             raise ConsentRequired('Сначала примите условия через /start.')
 
     def get_consent_documents(self):
+        # Package bootstrap/demo compatibility only; runtime clients use DB below.
         from .consent import documents
         return documents()
+
+    async def consent_documents(self, connection=None):
+        from .r121_legal import bundle
+        if connection is not None:
+            return await bundle(connection)
+        async with self.pool.acquire() as conn:
+            return await bundle(conn)
 
     async def has_current_consent(self,c,u):
         from .consent import is_current
         return await is_current(c,u)
 
-    async def accept(self,u,presented_version=None,*,connection=None):
-        from . import consent
-        # Existing Telegram callback has no version; never carry that fallback to a new version.
-        if presented_version is None and consent.CURRENT_VERSION == consent.LEGACY_VERSION:
-            presented_version = consent.LEGACY_VERSION
-        if presented_version != consent.CURRENT_VERSION:
-            raise ConsentRequired('Условия изменились. Откройте их заново.')
+    async def accept(self,u,presented_version=None,*,connection=None,channel='bot'):
         if connection is None:
             async with self.pool.acquire() as c,c.transaction():
-                await self._store_consent(c,u,presented_version)
+                await self._store_consent(c,u,presented_version,channel)
             return
         if not connection.is_in_transaction():
             raise RuntimeError('Consent must be saved in a transaction')
-        await self._store_consent(connection,u,presented_version)
+        await self._store_consent(connection,u,presented_version,channel)
 
-    async def _store_consent(self,connection,u,presented_version):
+    async def _store_consent(self,connection,u,presented_version,channel):
+        from . import r121_legal as legal
         await self.authorize(connection,u,False)
-        await connection.execute("UPDATE identities SET terms_version=$2,accepted_at=now() WHERE user_id=$1",u,presented_version)
+        shown = await legal.bundle(connection)
+        # Legacy internal callers may accept only the unmodified bootstrap pair.
+        # New clients carry exact versions/hashes or the exact pair fingerprint.
+        if not isinstance(presented_version,list):
+            package = await connection.fetchval("SELECT bool_and(v.source_kind='package_import') FROM legal_document_heads h JOIN legal_document_versions v ON v.id=h.published_id")
+            if presented_version != shown['version'] and not (package and presented_version in (None,'1')):
+                raise ConsentRequired('Условия изменились. Откройте их заново.')
+            presented_version = shown['documents']
+        try:
+            await legal.accept(connection,u,presented_version,channel,uuid.uuid4())
+        except legal.LegalError as error:
+            raise ConsentRequired('Условия изменились. Откройте их заново.') from error
+        await self.project_consent(connection,u)
+
+    async def project_consent(self,connection,u):
+        from .r121_legal import bundle,is_current
+        if not await is_current(connection,u):return
+        shown=await bundle(connection)
+        package=await connection.fetchval("SELECT bool_and(v.source_kind='package_import') FROM legal_document_heads h JOIN legal_document_versions v ON v.id=h.published_id")
+        await connection.execute('UPDATE identities SET terms_version=$2,accepted_at=(SELECT recorded_at FROM legal_consent_events WHERE user_id=$1 ORDER BY id DESC LIMIT 1) WHERE user_id=$1',u,'1' if package else shown['version'])
         if self.cfg.balance_wallet_mode=='demo':
             await self.movement(connection,u,'demo',f'demo:{u}','demo_grant',10000,0)
 
@@ -120,6 +177,8 @@ class Service:
             return await self.reserve_interaction_on(c,u,update_id,unlimited=unlimited)
 
     async def reserve_interaction_on(self,c,u,update_id,*,unlimited):
+        from .financial_review import require_economic_admission
+        await require_economic_admission(c,u)
         await c.execute('SELECT pg_advisory_xact_lock(921186)')
         if await c.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'):
             raise Rejected('Запуск временно остановлен.')
@@ -136,12 +195,15 @@ class Service:
         if (
             not self.cfg.speech_pilot or self.cfg.mode!='clodex'
             or not self.cfg.generation_enabled or self.cfg.access_mode!='private'
-            or self.cfg.payments_enabled or external not in self.cfg.admin_ids
+            or self.cfg.payments_enabled
             or not 1<=amount<=3000
         ):
             raise Rejected('Пилотные кредиты доступны только администратору в закрытом режиме без платежей.')
         user=await self.identity(external)
         async with self.pool.acquire() as c,c.transaction():
+            from .admin_authority import current_capabilities
+            if await current_capabilities(c,user) is None:
+                raise Rejected('Действие доступно только администратору.')
             await self.authorize(c,user)
             return bool(await self.movement(c,user,'live',f'speech-pilot:{user}','pilot_grant',amount,0))
 
@@ -156,6 +218,8 @@ class Service:
         cost=max(1,len(text)*(self.cfg.cost_per_char if mode=='live' else 1))
         async with self.pool.acquire() as c,c.transaction():
             await self.authorize(c,u)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(c,u)
             await c.execute('INSERT INTO quotes(id,user_id,mode,text_content,voice,speed,price,cost_bound,tariff) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',q,u,mode,text,voice,Decimal(str(speed)),price,cost,'retail-v1')
         return q,price
 
@@ -163,6 +227,8 @@ class Service:
         q=uid(q)
         async with self.pool.acquire() as c,c.transaction():
             await self.authorize(c,u)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(c,u)
             await c.fetchrow('SELECT * FROM wallets WHERE user_id=$1 AND mode=$2 FOR UPDATE',u,self.cfg.wallet_mode)
             old=await c.fetchrow('SELECT * FROM jobs WHERE quote_id=$1 AND user_id=$2',q,u)
             if old:return old['id']
@@ -408,6 +474,8 @@ class Service:
         if not self.cfg.payments_enabled or self.cfg.mode=='mock' or self.cfg.payment_backend!='stars': raise Rejected('Покупка временно недоступна.')
         async with self.pool.acquire() as c,c.transaction():
             await self.authorize(c,u)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(c,u)
             if await c.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'): raise Rejected('Покупка временно недоступна.')
             p=uuid.uuid4()
             await c.execute("INSERT INTO payments(id,user_id,amount,credits,currency,tariff,status) VALUES($1,$2,100,10000,'XTR','pack-v1','pending')",p,u)

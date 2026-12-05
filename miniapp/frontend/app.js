@@ -12,9 +12,48 @@ let previewRevision = 0;
 let openPreview;
 let referralLoaded = false;
 let referralRequest;
-let activePanel = 'catalogue';
+let activePanel = 'home';
+let accessRevision = 0;
+let accessFailure;
+let userLaunch;
+let userSignedOut = false;
+let logoutPending = false;
+let r106Revision = 0;
+let r106Kind;
+let r106Pages = [];
+let r106Index = 0;
+let r106Work;
+let r106Draft;
+let r106Quote;
+let r106ListScroll = 0;
+const r106URLs = new Set();
+const logoutButton = document.querySelector('#user-logout');
+const logoutMessage = 'Вы вышли. Закройте окно и откройте «Приложение» кнопкой в боте Telegram.';
+logoutButton.onclick = async () => {
+  if (!token || accessFailure || logoutPending) return;
+  logoutPending = true;
+  logoutButton.disabled = true;
+  status.textContent = 'Выполняется выход…';
+  try {
+    const response = await request('/api/v1/session', {method:'DELETE'});
+    if (response.status !== 204) throw Error('Неожиданный ответ сервера.');
+    // UI-only marker for this consumed launch; never a credential or new proof.
+    sessionStorage.setItem('miniapp.user.logout', userLaunch);
+    userSignedOut = true;
+    clearAccess(Error(logoutMessage));
+    status.dataset.error = 'false';
+  } catch (error) {
+    showError(Error('Выход не подтверждён сервером. ' + error.message));
+  } finally {
+    logoutPending = false;
+    logoutButton.disabled = !token;
+  }
+};
 
 async function request(path, options = {}) {
+  if (accessFailure) throw accessFailure;
+  const revision = accessRevision;
+  const current = () => { if (revision !== accessRevision) throw accessFailure; };
   let response;
   try {
     response = await fetch(path, {
@@ -25,13 +64,83 @@ async function request(path, options = {}) {
     if (!(error instanceof TypeError)) throw error;
     throw Object.assign(Error('Нет связи с сервером. Проверьте подключение.'), {networkError: true});
   }
-  if (response.status === 401) throw Object.assign(Error('Откройте приложение заново из Telegram.'), {status: 401});
-  if (response.status === 403) throw Object.assign(Error('Откройте бот и проверьте доступ к аккаунту.'), {status: 403});
-  if (response.status === 428 && path === '/api/v1/session') {
-    throw Object.assign(Error('Прочитайте документы и подтвердите согласие.'), {documents: await response.json()});
+  // A confirmed logout receipt remains valid after a concurrent denial.
+  if (path === '/api/v1/session' && options.method === 'DELETE' && response.status === 204) return response;
+  current();
+  if (response.status === 401 || response.status === 403) {
+    let body, plainCode;
+    try { body = await response.clone().json(); } catch { plainCode = (await response.clone().text()).trim(); }
+    current();
+    const code = body?.error?.code ?? body?.code ?? plainCode;
+    const operationDenied = response.status === 403 && ['REPORT_BANNED', 'PROTECTED_OWNER'].includes(code);
+    const accountDenied = ['AUTH_REQUIRED', 'SESSION_EXPIRED', 'ADMISSION_DENIED', 'ADMISSION_REVOKED', 'CONSENT_REQUIRED'].includes(code);
+    const adminDenied = response.status === 403 && path.startsWith('/api/v1/admin/') && !accountDenied;
+    const error = Object.assign(Error(response.status === 401
+      ? 'Откройте приложение заново из Telegram.'
+      : operationDenied ? 'Операция недоступна. Доступ к аккаунту сохранён.'
+      : adminDenied ? 'Административный раздел недоступен.'
+      : 'Откройте бот и проверьте доступ к аккаунту.'), {status: response.status, code});
+    if (!operationDenied && !adminDenied) clearAccess(error);
+    else if (adminDenied) {
+      adminRequest++;
+      document.querySelector('#admin-report').replaceChildren();
+      document.querySelector('#admin-status').textContent = error.message;
+    }
+    throw error;
+  }
+  if (response.status === 428 || (response.status===409 && ['/api/v1/session','/api/v1/consents'].includes(path))) {
+    let documents;
+    if (path === '/api/v1/session' && response.status===428) documents = await response.json();
+    else {
+      const currentDocuments = await fetch('/api/v1/legal');
+      if (!currentDocuments.ok) throw Error('Актуальные документы недоступны. Повторите позже.');
+      const data = await currentDocuments.json(); documents = data.data ?? data;
+    }
+    offerConsent(documents);
+    throw Object.assign(Error('Прочитайте документы и подтвердите согласие.'), {documents});
   }
   if (!response.ok) throw Object.assign(Error('Не удалось получить данные.'), { status: response.status });
+  // A denial from another concurrent request also invalidates bodies already
+  // received but not yet decoded, so they cannot restore cached private data.
+  for (const method of ['json', 'blob']) {
+    const read = response[method].bind(response);
+    response[method] = async () => { const value = await read(); current(); return value; };
+  }
   return response;
+}
+
+function clearAccess(error) {
+  accessFailure = error;
+  accessRevision++;
+  token = undefined;
+  clearR106Library();
+  logoutButton.hidden = true;
+  sessionStorage.removeItem('miniapp.user.session');
+  worksRevision++; balanceRevision++; cardRevision++; ownerSupportRevision++; adminRequest++;
+  referralFinanceRequest++;
+  closePreview();
+  referralLoaded = false;
+  referralRequest = null;
+  pendingSupport = null;
+  catalogueEntries = [];
+  history.replaceState({...history.state, jobId: null}, '');
+  for (const id of ['works', 'jobs', 'models', 'profile-documents', 'admin-report', 'stars-history',
+    'owner-support-list', 'owner-support-history', 'referral-finances-history']) {
+    document.getElementById(id).replaceChildren();
+  }
+  for (const id of ['referral-code', 'referral-link', 'referrer-status', 'referral-copy-status',
+    'referral-finances-summary', 'job-id', 'job-status', 'invoice-notice']) document.getElementById(id).textContent = '';
+  document.querySelector('#owner-support-text').value = '';
+  document.querySelector('#profile-status').textContent = '';
+  document.querySelector('#admin-status').textContent = '';
+  document.querySelector('#available').textContent = document.querySelector('#reserved').textContent = '—';
+  document.querySelector('#job-card').hidden = true;
+  document.querySelector('#library-overview').hidden = false;
+  for (const id of ['buy-stars', 'stars-pack', 'job-result', 'cancel-job', 'retry-startup']) document.getElementById(id).hidden = true;
+  document.querySelector('#job-result').onclick = null;
+  document.querySelectorAll('main button:not([data-panel]), main input, main select, main textarea')
+    .forEach(control => { control.disabled = true; });
+  showError(error);
 }
 
 function listItem(text) {
@@ -76,11 +185,11 @@ buyStars.onclick = async () => {
     telegram.openInvoice(invoice.url, async outcome => {
       invoiceNotice.textContent = outcome === 'cancelled' ? 'Окно оплаты закрыто.' : '';
       try { await showBalance(); } catch (error) { showError(error); }
-      finally { buyStars.disabled = false; }
+      finally { buyStars.disabled = !!accessFailure; }
     });
   } catch (error) {
     invoiceNotice.textContent = 'Не удалось открыть счёт. ' + error.message;
-    buyStars.disabled = false;
+    buyStars.disabled = !!accessFailure;
   }
 };
 document.querySelector('#stars-prev').onclick = () => showBalance(paymentPage - 1).catch(showError);
@@ -88,8 +197,8 @@ document.querySelector('#stars-next').onclick = () => showBalance(paymentPage + 
 document.querySelector('#stars-refresh').onclick = () => showBalance().catch(showError);
 
 function showError(error) {
-  status.dataset.error = 'true';
-  status.textContent = error.message;
+  status.dataset.error = userSignedOut ? 'false' : 'true';
+  status.textContent = (accessFailure ?? error).message;
 }
 
 async function download(work) {
@@ -167,9 +276,10 @@ async function showWorks(target) {
   const revision = ++worksRevision;
   closePreview();
   works.replaceChildren();
-  const data = await (await request('/api/v1/works?page=' + target)).json();
+  const data = await (await request('/api/v1/works?page=' + Math.floor(target / 2))).json();
   if (revision !== worksRevision) return;
-  for (const work of data.works) {
+  const visibleWorks = data.works.slice((target % 2) * 5, (target % 2) * 5 + 5);
+  for (const work of visibleWorks) {
     const kinds = { image: 'Изображение', video: 'Видео', audio: 'Аудио', chat: 'Текст', music: 'Музыка' };
     const states = { queued: 'В очереди', dispatching: 'Выполняется', succeeded: 'Готово',
       failed: 'Ошибка', cancelled: 'Отменено', uncertain: 'Требует проверки' };
@@ -213,10 +323,10 @@ async function showWorks(target) {
     }
     works.append(item);
   }
-  if (!data.works.length) works.append(listItem('Работ пока нет.'));
+  if (!visibleWorks.length) works.append(listItem('Работ пока нет.'));
   page = target;
   document.querySelector('#previous').disabled = !page;
-  document.querySelector('#next').disabled = data.works.length < 10;
+  document.querySelector('#next').disabled = target % 2 === 0 ? data.works.length <= 5 : data.works.length < 10;
 }
 
 function generationForm(model, operation, voices) {
@@ -320,6 +430,19 @@ const consentAccept = document.querySelector('#accept-consent');
 const navigation = document.querySelector('nav');
 let presentedTerms;
 
+function offerConsent(docs) {
+  presentedTerms = docs;
+  selectPanel('consent'); navigation.hidden = true; consentPanel.hidden = false;
+  showDocuments(document.querySelector('#consent-documents'),docs);
+  document.querySelector('#consent-terms-read').checked = false;
+  document.querySelector('#consent-privacy-read').checked = false;
+  consentAccept.disabled = true;
+  status.textContent = 'Прочитайте оба документа и подтвердите актуальное согласие.';
+}
+for (const id of ['consent-terms-read','consent-privacy-read']) document.querySelector('#'+id).onchange = () => {
+  consentAccept.disabled = !document.querySelector('#consent-terms-read').checked || !document.querySelector('#consent-privacy-read').checked;
+};
+
 function showDocuments(container, docs) {
   const version = document.createElement('p');
   version.textContent = 'Версия документов ' + docs.version + (docs.test_only ? ' · Тестовые документы' : '');
@@ -327,21 +450,25 @@ function showDocuments(container, docs) {
   for (const [field, label] of [['terms', 'Условия использования'], ['privacy', 'Обработка данных']]) {
     const details = document.createElement('details');
     const title = document.createElement('summary');
-    const text = document.createElement('pre');
+    const text = document.createElement('div'); text.className='legal-copy';
     title.textContent = label;
-    text.textContent = docs[field];
+    const meta = docs.documents?.find(d => d.kind === field);
+    if (window.renderLegal) window.renderLegal(text,{...meta,markdown:docs[field]}); else text.textContent = docs[field];
+    if (meta) { const hash = document.createElement('p'); hash.textContent = 'Версия '+meta.version_id+' · SHA-256 '+meta.hash; details.append(hash); }
     details.append(title, text);
     container.append(details);
   }
 }
 
 async function showProfile() {
+  const session = token;
   const notice = document.querySelector('#profile-status');
   const docs = document.querySelector('#profile-documents');
   notice.textContent = 'Загружаем профиль…';
   docs.replaceChildren();
   try {
     const profile = await (await request('/api/v1/profile')).json();
+    if (token !== session || accessFailure) return;
     notice.textContent = 'Telegram ID: ' + profile.telegram_id + ' · Условия приняты';
     showDocuments(docs, profile.documents);
   } catch (error) {
@@ -352,27 +479,36 @@ async function showProfile() {
 document.querySelector('#reload-profile').onclick = () => { if (token) void showProfile(); };
 
 async function start(termsVersion) {
+  if (logoutPending || accessFailure) return;
   telegram?.ready();
   if (!telegram?.initData) {
-    const hint = telegram?.sendData
-      ? 'Для входа закройте окно, отправьте /miniapp и нажмите «Открыть каталог».'
-      : 'Для входа отправьте /miniapp в личном чате с ботом и нажмите «Открыть каталог».';
-    status.textContent = hint;
+    status.textContent = 'Откройте приложение кнопкой «Приложение» в сообщении бота Telegram.';
     return;
   }
   // initData is single-use. Resume only the session for this launch in this tab.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(telegram.initData));
   const launch = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-  const saved = JSON.parse(sessionStorage.getItem('miniapp.session'));
+  userLaunch = launch;
+  if (sessionStorage.getItem('miniapp.user.logout') === launch) {
+    userSignedOut = true;
+    clearAccess(Error(logoutMessage));
+    status.dataset.error = 'false';
+    return;
+  }
+  sessionStorage.removeItem('miniapp.user.logout');
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem('miniapp.user.session')); } catch { sessionStorage.removeItem('miniapp.user.session'); }
   if (saved?.launch === launch) token = saved.token;
   if (!token) {
     history.replaceState({ ...history.state, jobId: null }, '');
     try {
       const session = await request('/api/v1/session', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({initData: telegram.initData, terms_version: termsVersion ?? null}),
+        body: JSON.stringify({initData: telegram.initData, requested_scope: 'user', origin: location.origin, terms_version: termsVersion?.version ?? termsVersion ?? null, ...(termsVersion?.documents ? {documents:termsVersion.documents.map(({kind,version_id,hash})=>({kind,version_id,hash}))} : {})}),
       });
-      token = (await session.json()).token;
+      const identity = await session.json();
+      if (accessFailure) throw accessFailure;
+      token = identity.token;
     } catch (error) {
       if (!error.documents) throw error;
       selectPanel('consent');
@@ -380,15 +516,15 @@ async function start(termsVersion) {
       status.textContent = error.message;
       consentPanel.hidden = false;
       showDocuments(document.querySelector('#consent-documents'), error.documents);
-      presentedTerms = error.documents.version;
+      offerConsent(error.documents);
       return;
     }
-    sessionStorage.setItem('miniapp.session', JSON.stringify({ launch, token }));
+    sessionStorage.setItem('miniapp.user.session', JSON.stringify({ launch, token }));
   }
   if (activePanel === 'consent') {
     consentPanel.hidden = true;
     navigation.hidden = false;
-    selectPanel('catalogue');
+    selectPanel('home');
   }
   // The user may select a panel while authentication is still pending.
   if (activePanel === 'support') void showSupport();
@@ -401,12 +537,17 @@ async function start(termsVersion) {
     request('/api/v1/settings').then(response => response.json()),
     showWorks(0),
   ]);
+  if (accessFailure) throw accessFailure;
   document.querySelector('#available').textContent = wallet.available;
   document.querySelector('#reserved').textContent = wallet.reserved;
   applyTheme(settings.theme);
-  themeInputs.forEach(input => input.disabled = false);
+  themeInputs.forEach(input => input.disabled = !!accessFailure);
   renderCatalogue(catalogue);
-  status.textContent = '';
+  status.dataset.error = 'false';
+  status.textContent = 'Подключено';
+  logoutButton.hidden = false;
+  logoutButton.disabled = false;
+  document.querySelectorAll('[data-library-kind]').forEach(button => { button.disabled = false; });
   if (!document.querySelector('#balance').hidden) await showBalance();
   if (history.state?.jobId) {
     selectPanel('library');
@@ -421,8 +562,10 @@ let catalogueEntries = [];
 function filterStudios() {
   const studio = studioSelect.value || '';
   let visible = 0;
-  for (const {item, operation} of catalogueEntries) {
-    item.hidden = Boolean(studio) && operation !== studio;
+  for (const {item, operation, unavailable} of catalogueEntries) {
+    // Provider availability has no studio attribution. Keep uncertainty visible
+    // across filters rather than presenting an unavailable catalogue as empty.
+    item.hidden = !unavailable && Boolean(studio) && operation !== studio;
     if (!item.hidden) visible++;
   }
   catalogueEmpty.hidden = visible > 0;
@@ -479,7 +622,7 @@ function renderCatalogue(catalogue) {
     if (!available) {
       const item = listItem(name + ' · каталог временно недоступен');
       models.append(item);
-      catalogueEntries.push({item});
+      catalogueEntries.push({item, unavailable: true});
     }
   }
   studioSelect.disabled = false;
@@ -508,7 +651,7 @@ async function saveTheme() {
     themeStatus.textContent = 'Не удалось сохранить тему. ' + error.message;
     retryTheme.hidden = false;
   } finally {
-    themeInputs.forEach(input => input.disabled = false);
+    themeInputs.forEach(input => input.disabled = !!accessFailure);
   }
 }
 
@@ -519,7 +662,246 @@ for (const input of themeInputs) input.onchange = () => {
 };
 retryTheme.onclick = saveTheme;
 
-const tabs = [...document.querySelectorAll('nav [data-panel]')];
+// R1-06 library. Legacy showWorks/job workflows remain separate.
+const r106Titles = {image:'Фото',video:'Видео',audio:'Озвучка текста',music:'Музыка'};
+function r106Element(id) { return document.getElementById(id); }
+function r106Price(price) {
+  if (!price) return 'Цена неизвестна';
+  const amount = typeof price.amount === 'string' ? price.amount : null;
+  const exact = amount === null ? '' : amount + (price.unit ? ' ' + price.unit : '');
+  if (price.funding === 'grant') return exact ? exact + ' · Грант' : 'Грант · Цена неизвестна';
+  if (price.funding === 'free') return exact ? exact + ' · Бесплатно' : 'Бесплатно';
+  if (amount === null) return 'Цена неизвестна';
+  if (price.funding === 'unknown') return exact + ' · Источник финансирования неизвестен';
+  return exact + (price.funding === 'mixed' ? ' · Смешанная оплата' : ' · Оплачено');
+}
+function clearR106Media() {
+  r106Element('work-media-preview').replaceChildren();
+  for (const url of r106URLs) URL.revokeObjectURL(url);
+  r106URLs.clear();
+}
+function clearR106Library() {
+  r106Revision++;
+  clearR106Media();
+  r106Pages = []; r106Kind = undefined; r106Work = undefined;
+  r106Draft = undefined; r106Quote = undefined; r106Index = 0; r106ListScroll = 0;
+  for (const id of ['work-list-items','work-draft-warnings']) r106Element(id).replaceChildren();
+  for (const id of ['work-list-status','work-detail-status','work-detail-meta','work-detail-price',
+    'work-detail-prompt','work-detail-inputs','work-media-status','work-draft-status','work-new-price']) r106Element(id).textContent = '';
+  for (const id of ['work-draft-prompt','work-draft-params']) r106Element(id).value = '';
+  for (const id of ['work-detail-body','work-draft-form','work-new-quote','work-list-prev','work-list-next','work-list-retry']) r106Element(id).hidden = true;
+}
+function r106Switch(panel) {
+  r106Revision++;
+  clearR106Media();
+  closePreview();
+  selectPanel(panel);
+}
+function r106Current(revision, session, panel) {
+  return revision === r106Revision && session === token && !!token && !accessFailure && activePanel === panel;
+}
+function r106Path(work) {
+  return '/api/v1/works/' + encodeURIComponent(work.kind) + '/' + encodeURIComponent(work.id);
+}
+function r106Failure(error) {
+  if (error.status === 410) return 'Файл больше недоступен. История работы сохранена.';
+  if (error.status === 404) return 'Работа не найдена или недоступна.';
+  return error.message;
+}
+function r106RenderList() {
+  const result = r106Pages[r106Index]?.data;
+  const list = r106Element('work-list-items');
+  list.replaceChildren();
+  if (!result) return;
+  for (const work of result.items.slice(0,5)) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.workId = work.id;
+    button.textContent = (work.excerpt || 'Без промпта') + ' | ' + r106Price(work.price);
+    button.onclick = () => { void r106OpenWork(work); };
+    item.append(button); list.append(item);
+  }
+  r106Element('work-list-status').textContent = result.items.length ? 'Страница ' + (r106Index+1) : 'Работ пока нет.';
+  r106Element('work-list-prev').hidden = r106Index === 0;
+  r106Element('work-list-next').hidden = !result.next_cursor;
+  r106Element('work-list-retry').hidden = true;
+}
+async function r106LoadPage(index, cursor = null) {
+  if (!token || accessFailure) return;
+  r106Switch('work-list');
+  const revision = r106Revision, session = token;
+  r106Index = index;
+  r106Element('work-list-title').textContent = 'Моя библиотека · ' + r106Titles[r106Kind];
+  r106Element('work-list-items').replaceChildren();
+  r106Element('work-list-status').textContent = 'Загружаем работы…';
+  for (const id of ['work-list-prev','work-list-next','work-list-retry']) r106Element(id).hidden = true;
+  try {
+    if (!r106Pages[index]) {
+      const query = new URLSearchParams({kind:r106Kind,limit:'5'});
+      if (cursor) query.set('cursor', cursor);
+      const data = await (await request('/api/v1/works?' + query)).json();
+      if (!r106Current(revision,session,'work-list')) return;
+      if (!Array.isArray(data.items)) throw Error('Некорректный ответ библиотеки.');
+      r106Pages[index] = {data,cursor};
+    }
+    if (r106Current(revision,session,'work-list')) r106RenderList();
+  } catch (error) {
+    if (r106Current(revision,session,'work-list')) {
+      r106Element('work-list-status').textContent = r106Failure(error);
+      r106Element('work-list-retry').hidden = false;
+    }
+  }
+}
+async function r106OpenWork(reference, restore = false) {
+  if (!token || accessFailure) return;
+  if (!restore) r106ListScroll = window.scrollY;
+  r106Switch('work-detail');
+  const revision = r106Revision, session = token;
+  r106Work = undefined;
+  r106Element('work-detail-body').hidden = true;
+  r106Element('work-detail-status').textContent = 'Загружаем карточку…';
+  try {
+    const work = await (await request(r106Path(reference) + '/metadata')).json();
+    if (!r106Current(revision,session,'work-detail')) return;
+    r106Work = work;
+    r106Element('work-detail-meta').textContent = [r106Titles[work.kind], work.created_at,
+      work.model?.title || work.model?.model_id, work.status].filter(Boolean).join(' · ');
+    const priceSource = {quote:'Исходный расчёт',ledger:'История расчётов',legacy_unknown:'Нет подтверждённых данных'};
+    r106Element('work-detail-price').textContent = 'Историческая цена: ' + r106Price(work.price) +
+      ' · ' + (priceSource[work.price?.source] || 'Нет подтверждённых данных');
+    r106Element('work-detail-prompt').textContent = work.prompt || '';
+    r106Element('work-detail-inputs').textContent = JSON.stringify(work.inputs,null,2);
+    r106Element('work-media-status').textContent = work.media?.state === 'available' ? '' : 'Файл недоступен; история сохранена.';
+    for (const id of ['work-view','work-download']) r106Element(id).disabled = work.media?.state !== 'available';
+    r106Element('work-repeat').disabled = false;
+    r106Element('work-detail-status').textContent = '';
+    r106Element('work-detail-body').hidden = false;
+  } catch (error) {
+    if (r106Current(revision,session,'work-detail')) r106Element('work-detail-status').textContent = r106Failure(error);
+  }
+}
+async function r106Deliver(downloadFile) {
+  if (!r106Work || !token || accessFailure) return;
+  clearR106Media();
+  const revision = ++r106Revision, session = token, work = r106Work;
+  const current = () => r106Current(revision,session,'work-detail');
+  r106Element('work-media-status').textContent = 'Загружаем файл…';
+  try {
+    const response = await request(r106Path(work));
+    const blob = await response.blob();
+    if (!current()) return;
+    const url = URL.createObjectURL(blob);
+    r106URLs.add(url);
+    if (downloadFile) {
+      const link = document.createElement('a'); link.href = url;
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+      link.download = encodedName ? decodeURIComponent(encodedName) : disposition.match(/filename="([^"]+)"/)?.[1] || 'work';
+      link.click();
+    } else {
+      const tag = work.kind === 'image' ? 'img' : work.kind === 'video' ? 'video' : 'audio';
+      const media = document.createElement(tag);
+      if (tag === 'img') media.alt = 'Результат работы';
+      else { media.controls = true; if (tag === 'video') media.playsInline = true; }
+      media.style.maxWidth = '100%'; media.src = url;
+      media.onerror = () => { if (current()) r106Element('work-media-status').textContent = 'Результат можно скачать для просмотра.'; };
+      r106Element('work-media-preview').replaceChildren(media);
+    }
+    r106Element('work-media-status').textContent = downloadFile ? 'Файл отправлен на скачивание.' : 'Результат загружен.';
+  } catch (error) { if (current()) r106Element('work-media-status').textContent = r106Failure(error); }
+}
+function r106ClearQuote() {
+  r106Quote = undefined;
+  r106Element('work-new-quote').hidden = true;
+  r106Element('work-new-price').textContent = '';
+}
+async function r106Repeat() {
+  if (!r106Work || !token || accessFailure) return;
+  const work = r106Work;
+  r106Switch('work-draft');
+  r106Draft = undefined; r106ClearQuote();
+  const revision = r106Revision, session = token;
+  r106Element('work-draft-form').hidden = true;
+  r106Element('work-draft-prompt').value = r106Element('work-draft-params').value = '';
+  r106Element('work-draft-warnings').replaceChildren();
+  r106Element('work-draft-status').textContent = 'Готовим новый черновик…';
+  try {
+    const result = await (await request(r106Path(work) + '/repeat', {method:'POST'})).json();
+    if (!r106Current(revision,session,'work-draft')) return;
+    r106Draft = structuredClone(result.draft);
+    const {prompt, ...params} = r106Draft.inputs;
+    r106Element('work-draft-prompt').value = prompt ?? '';
+    r106Element('work-draft-params').value = JSON.stringify(params,null,2);
+    r106Element('work-draft-warnings').replaceChildren(...(result.warnings || []).map(text => listItem(text)));
+    r106Element('work-draft-form').hidden = false;
+    r106Element('work-recalculate').disabled = false;
+    r106Element('work-draft-status').textContent = 'Новый черновик готов. Запуск и списание не выполнены.';
+  } catch (error) { if (r106Current(revision,session,'work-draft')) r106Element('work-draft-status').textContent = r106Failure(error); }
+}
+async function r106Recalculate(event) {
+  event.preventDefault();
+  if (!r106Draft || !r106Work || !token || accessFailure) return;
+  r106ClearQuote();
+  let draft;
+  try {
+    const params = JSON.parse(r106Element('work-draft-params').value);
+    if (!params || typeof params !== 'object' || Array.isArray(params) || Object.hasOwn(params,'prompt')) throw Error();
+    draft = {...structuredClone(r106Draft), inputs:{...params,prompt:r106Element('work-draft-prompt').value}};
+  } catch {
+    r106Element('work-draft-status').textContent = 'Параметры должны быть JSON-объектом. Промпт изменяется в отдельном поле.';
+    return;
+  }
+  const revision = ++r106Revision, session = token;
+  const current = () => r106Current(revision,session,'work-draft');
+  r106Element('work-recalculate').disabled = true;
+  r106Element('work-draft-status').textContent = 'Рассчитываем новую цену…';
+  try {
+    const response = await request(r106Path(r106Work) + '/repeat/quote', {
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft)});
+    const result = await response.json();
+    if (!current()) return;
+    if (response.status !== 201 || !result.quote_id || !result.price) throw Error('Некорректный ответ нового расчёта.');
+    r106Quote = result;
+    r106Element('work-new-price').textContent = JSON.stringify(result.price,null,2);
+    r106Element('work-new-quote').hidden = false;
+    r106Element('work-draft-status').textContent = 'Новая цена рассчитана. Генерация и резервирование не выполнены.';
+  } catch (error) {
+    if (current()) r106Element('work-draft-status').textContent = 'Не удалось рассчитать: ' +
+      ([409,422].includes(error.status) ? 'Модель или параметры больше не поддерживаются.' : r106Failure(error)) + ' Черновик сохранён.';
+  } finally { if (current()) r106Element('work-recalculate').disabled = false; }
+}
+function r106Back() {
+  if (activePanel === 'work-draft' && r106Work) { void r106OpenWork(r106Work,true); return true; }
+  if (activePanel === 'work-detail') {
+    const selected = r106Work?.id;
+    r106Switch('work-list'); r106RenderList();
+    window.scrollTo(0,r106ListScroll);
+    [...r106Element('work-list-items').querySelectorAll('button')].find(button => button.dataset.workId === selected)?.focus({preventScroll:true});
+    return true;
+  }
+  if (activePanel === 'work-list') { r106Switch('work-library'); return true; }
+  return false;
+}
+for (const button of document.querySelectorAll('[data-library-kind]')) button.onclick = () => {
+  if (!token || accessFailure) return;
+  r106Kind = button.dataset.libraryKind; r106Pages = []; r106Work = undefined;
+  r106Draft = undefined; r106ClearQuote();
+  void r106LoadPage(0);
+};
+r106Element('work-list-prev').onclick = () => { void r106LoadPage(r106Index-1); };
+r106Element('work-list-next').onclick = () => { void r106LoadPage(r106Index+1,r106Pages[r106Index].data.next_cursor); };
+r106Element('work-list-retry').onclick = () => { void r106LoadPage(r106Index,r106Pages[r106Index-1]?.data.next_cursor); };
+r106Element('work-view').onclick = () => { void r106Deliver(false); };
+r106Element('work-download').onclick = () => { void r106Deliver(true); };
+r106Element('work-repeat').onclick = () => { void r106Repeat(); };
+r106Element('work-draft-form').onsubmit = r106Recalculate;
+for (const id of ['work-draft-prompt','work-draft-params']) r106Element(id).oninput = () => {
+  r106Revision++; r106ClearQuote();
+  r106Element('work-draft-status').textContent = 'Черновик изменён. Нужен новый расчёт.';
+  r106Element('work-recalculate').disabled = !token || !!accessFailure;
+};
+
+const tabs = [...document.querySelectorAll('[data-panel]')];
 const card = document.querySelector('#job-card');
 const overview = document.querySelector('#library-overview');
 const jobStatus = document.querySelector('#job-status');
@@ -533,15 +915,25 @@ const states = {
 };
 let cardRevision = 0;
 
+const shellParents = {studio:'home', catalogue:'studio',library:'studio','work-library':'studio','work-list':'work-library','work-detail':'work-list','work-draft':'work-detail',account:'home',balance:'account',profile:'account',settings:'account',referral:'home',support:'home',information:'home',consent:'home'};
+function shellBack() { if (!r106Back()) navigate(shellParents[activePanel] ?? 'home'); }
 function selectPanel(panel) {
+  if (!Object.hasOwn(shellParents, panel) && panel !== 'home') return;
   activePanel = panel;
+  for (const section of document.querySelectorAll('main > section')) section.hidden = section.id !== panel;
   for (const button of tabs) {
-    const selected = button.dataset.panel === panel;
-    document.getElementById(button.dataset.panel).hidden = !selected;
-    if (selected) button.setAttribute('aria-current', 'page');
+    if (button.dataset.panel === panel) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
+  document.querySelector('#shell-back').hidden = panel === 'home' || panel === 'consent';
+  if (panel === 'home' || panel === 'consent') telegram?.BackButton?.hide();
+  else telegram?.BackButton?.show();
+  const heading = document.querySelector('#' + panel + ' h1');
+  if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
+  window.scrollTo(0,0);
 }
+document.querySelector('#shell-back').onclick = shellBack;
+telegram?.BackButton?.onClick(shellBack);
 
 async function showReferral() {
   if (referralLoaded) return;
@@ -557,6 +949,7 @@ async function showReferral() {
     try {
       const response = await request('/api/v1/referral');
       const referral = await response.json();
+      if (accessFailure) return;
       document.querySelector('#referral-code').textContent = referral.code;
       const link = document.querySelector('#referral-link');
       link.textContent = referral.link ?? '';
@@ -571,7 +964,7 @@ async function showReferral() {
       status.textContent = `Не удалось загрузить приглашения. ${error.message}`;
       retry.hidden = false;
     } finally {
-      retry.disabled = false;
+      retry.disabled = !!accessFailure;
       if (referralRequest === pending) referralRequest = null;
     }
   })();
@@ -635,6 +1028,7 @@ document.querySelector('#retry-referral').onclick = () => { void showReferral();
 
 async function showJobs() {
   const { jobs } = await (await request('/api/v1/jobs')).json();
+  if (accessFailure) return;
   document.querySelector('#jobs-title').hidden = jobs.length === 0;
   document.querySelector('#jobs').replaceChildren(...jobs.map(job => {
     const item = listItem(job.model + ' · ' + (states[job.state] ?? job.state));
@@ -1323,12 +1717,14 @@ ownerSupportCreate.onclick = async () => {
   } catch (error) {
     if (token === session && activePanel === 'support') ownerSupportStatus.textContent = error.message;
   } finally {
-    ownerSupportCreate.disabled = false;
-    ownerSupportDraft.disabled = false;
+    ownerSupportCreate.disabled = !!accessFailure;
+    ownerSupportDraft.disabled = !!accessFailure;
   }
 };
 
 function navigate(panel) {
+  r106Revision++;
+  clearR106Media();
   cardRevision++;
   if (panel !== 'library') closePreview();
   history.replaceState({ ...history.state, jobId: null }, '');
@@ -1353,14 +1749,15 @@ document.querySelector('#next').onclick = () => showWorks(page + 1).catch(showEr
 const retryStartup = document.querySelector('#retry-startup');
 retryStartup.onclick = () => location.reload();
 consentAccept.onclick = async () => {
-  if (!presentedTerms || consentAccept.disabled) return;
+  if (!presentedTerms || consentAccept.disabled || !document.querySelector('#consent-terms-read').checked || !document.querySelector('#consent-privacy-read').checked) return;
   consentAccept.disabled = true;
   try {
+    if (token) await request('/api/v1/consents',{method:'POST',headers:{'Content-Type':'application/json','X-Request-ID':crypto.randomUUID()},body:JSON.stringify({documents:presentedTerms.documents.map(({kind,version_id,hash})=>({kind,version_id,hash}))})});
     await start(presentedTerms);
   } catch (error) {
     showError(error);
   } finally {
-    consentAccept.disabled = false;
+    consentAccept.disabled = !document.querySelector('#consent-terms-read').checked || !document.querySelector('#consent-privacy-read').checked;
   }
 };
 start().catch(error => {

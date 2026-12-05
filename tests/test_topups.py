@@ -248,7 +248,9 @@ async def test_topup_ui_and_admin_isolation(env):
     assert posts <= app.bot.messages.keys()
     await send('/admin_logout')
     await send(callback='tuadmin')
-    assert app.bot.answers[-1][1]['text']=='Войдите через /admin.'
+    assert 'Предпросмотр' in routes(app.bot.messages[(await app.navigation.read(100)).active_id])
+    await send(callback='tuadmin',chat=101)
+    assert app.bot.answers[-1][1]['text']=='Админ-доступ закрыт.'
     await payments.client.close()
 
 
@@ -386,22 +388,29 @@ async def test_topup_presets_limits_and_session_isolation(env):
     assert not any('✅ Баланс' in message[1] for message in app.bot.messages.values())
     await send('/admin_logout')
     prior=await pool.fetchval('SELECT custom_enabled FROM topup_settings WHERE id=1')
-    await send(callback='tucustom')
+    await send(callback='tucustom',chat=101)
     assert prior==await pool.fetchval('SELECT custom_enabled FROM topup_settings WHERE id=1')
     await payments.client.close()
 
 
-@pytest.mark.parametrize('chat,denial', [(100, 'Войдите через /admin.'), (101, 'Админ-доступ закрыт.')])
+@pytest.mark.parametrize('chat,denial', [(101, 'Войдите через /admin.'), (102, 'Админ-доступ закрыт.')])
 async def test_topup_audit_denied_without_privileges(env, chat, denial):
     pool, cfg, _, _ = env
-    cfg = replace(cfg, access_mode='private', admin_ids=(100,), pilot_user_ids=(101,),
+    cfg = replace(cfg, access_mode='private', admin_ids=(101,), pilot_user_ids=(101,102),
                   admin_password='fixture-password', topup_mode='off')
     bot = BroadcastTransport(pool)
     app = TelegramApp(pool, cfg, bot)
     before = await pool.fetch('SELECT * FROM payments')
     await app.handle(event(501, callback='tuaudit:0', chat=chat))
     assert bot.answers[-1][1]['text'] == denial
-    assert not bot.messages and await pool.fetch('SELECT * FROM payments') == before
+    # Only the authorized one-time cleanup carrier may be visible on denial.
+    from aiogram.types import ReplyKeyboardRemove
+    assert len(bot.messages) == 1
+    _, text, markup = next(iter(bot.messages.values()))
+    assert text == 'Главное меню' and isinstance(markup, ReplyKeyboardRemove)
+    assert markup.remove_keyboard is True
+    assert not hasattr(markup, 'keyboard') and not hasattr(markup, 'inline_keyboard')
+    assert await pool.fetch('SELECT * FROM payments') == before
 
 
 

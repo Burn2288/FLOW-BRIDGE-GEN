@@ -34,10 +34,21 @@ async def account_db(tmp_path):
         await provision(url.hostname, url.port or 5432, unquote(url.username), unquote(url.password or ''), name, folder)
         creds = json.loads((folder / 'database.credentials.json').read_text())
         roles = [urlsplit(creds[k]).username for k in ('DATABASE_URL', 'DATABASE_MIGRATION_URL')]
+        # Fixture-only provisioning of the approved synthetic R1 roster.
         cfg = Config(token='fixture', interaction_mode='mock', access_mode='private', admin_ids=(100,),
                      pilot_user_ids=(101, 102), anymodel_test_enabled=True, storage=tmp_path/'audio',
                      catalogue_path=str(tmp_path/'catalogue.json'))
         async with asyncpg.create_pool(creds['DATABASE_URL'], min_size=1, max_size=4) as pool:
+            provisioning=Service(pool,replace(cfg,access_mode='public'))
+            owner=await provisioning.identity(100)
+            from elevenbot.admin_authority import bootstrap_authority
+            from elevenbot.admission_store import import_pilots
+            conn=await asyncpg.connect(creds['DATABASE_MIGRATION_URL'])
+            try:
+                await bootstrap_authority(conn,100,[],approval='synthetic backup fixture')
+                await import_pilots(conn,actor=owner,telegram_ids=[101,102],approval='synthetic backup fixture')
+            finally:
+                await conn.close()
             yield pool, cfg
     finally:
         await admin.execute(f'DROP DATABASE IF EXISTS {identifier(name)} WITH (FORCE)')
@@ -80,10 +91,14 @@ async def test_full_backup_restore_of_combined_candidate(image_api, account_db, 
     creds = json.loads((tmp_path/'private/database.credentials.json').read_text())
     runtime = tmp_path/'runtime.env'
     runtime.write_text('DATABASE_URL='+creds['DATABASE_URL']+'\nAUDIO_STORAGE_DIR=audio\nCATALOGUE_PATH=catalogue.json\n', encoding='utf-8')
+    with pytest.raises(RuntimeError,match='Backup command failed'):
+        await backup(runtime,tmp_path/'runtime-denied-backup')
+    private_backup=tmp_path/'backup.env'
+    private_backup.write_text('DATABASE_URL='+creds['DATABASE_MIGRATION_URL']+'\nAUDIO_STORAGE_DIR=audio\nCATALOGUE_PATH=catalogue.json\n',encoding='utf-8')
     target = tmp_path/'backup'
-    assert (await backup(runtime, target))['catalogue_present']
+    assert (await backup(private_backup, target))['catalogue_present']
     bad_runtime = tmp_path/'bad.env'
-    bad_runtime.write_text('DATABASE_URL='+creds['DATABASE_URL']+'\nAUDIO_STORAGE_DIR=audio\nCATALOGUE_PATH=bad.env\n', encoding='utf-8')
+    bad_runtime.write_text('DATABASE_URL='+creds['DATABASE_MIGRATION_URL']+'\nAUDIO_STORAGE_DIR=audio\nCATALOGUE_PATH=bad.env\n', encoding='utf-8')
     with pytest.raises(ValueError, match='Runtime configuration'):
         await backup(bad_runtime, tmp_path/'bad-backup')
     assert not (tmp_path/'bad-backup/catalogue/models.json').exists()

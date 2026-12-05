@@ -1,0 +1,1400 @@
+{
+  "schema_version": 1,
+  "purpose": "PROPOSED_QUALIFICATION_ONLY",
+  "base": {
+    "head": "66c1e91e0a3860c8b246e82f656d82e511a79283",
+    "tree": "47dcf380e53a07ba0748bff35202fd1a1d9c8dde"
+  },
+  "historical_runtime": {
+    "head": "eafb0a60a17519a0b8867d1734a0b4fd34d057f7",
+    "tree": "61e228844622dd5a187281b998bb3a7fbcc620f6"
+  },
+  "acceptance_snapshot": {
+    "code": 22,
+    "strict_isolated": 10,
+    "tasks_denominator": 25,
+    "native": 0,
+    "lx_denominator": 12,
+    "promoted": false
+  },
+  "authority": {
+    "design_authorized": true,
+    "auth_protocol_implementation_authorized": false,
+    "frozen_modified": false,
+    "target": "READY_FOR_ENROLLMENT_CONTRACT_AUDIT",
+    "audit_entry_ready": true,
+    "independent_audit_verdict": "NOT_REVIEWED",
+    "integrated_contract": "ENROLLMENT_CONTRACT.md",
+    "exact_revision_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7380263898"
+  },
+  "evidence_classes": [
+    "HISTORICAL_NATIVE_PARTIAL",
+    "SYNTHETIC_STRUCTURAL",
+    "SYNTHETIC_MODEL",
+    "ISOLATED",
+    "CI",
+    "FRESH_NATIVE",
+    "INDEPENDENT_AUDIT"
+  ],
+  "origins": {
+    "user": "https://flowgen.jcmir.ru",
+    "admin": "https://admin.flowgen.jcmir.ru"
+  },
+  "policy": {
+    "initial_confirmation": "PERMITTED_DESIGN_ONLY",
+    "new_device_confirmation": "PERMITTED_DESIGN_ONLY",
+    "recovery_confirmation": "PERMITTED_DEFINED_RECOVERY_DESIGN_ONLY",
+    "recurring_reply_taps": {
+      "user": 1,
+      "admin": 1
+    },
+    "per_login_approval": false,
+    "telegram_consent_is_enrollment": false,
+    "key_possession_alone_is_actor_binding": false
+  },
+  "architecture_choices": [
+    {
+      "id": "W03-A01",
+      "owner": "S1",
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Trusted out-of-band enrollment/recovery channel and observable confirmation screens/gesture count; Telegram consent vs independent enrollment.",
+      "resolution": "Own-panel code to private bot; immutable actor/key/origin/scope/intent before code display; no blind approve. S1 counts all initial gestures and platform/legal prompts; per-origin ceremony is explicit UX-SCOPE-01 audit choice.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 3
+    },
+    {
+      "id": "W03-A02",
+      "owner": "S2",
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Independent actor-to-key binding against first-presenter and attacker-key registration; key possession alone insufficient.",
+      "resolution": "Authenticated private sender confirms the exact prepared tuple; final original-key PoP precedes binding/session. Copied HMAC alone and attacker-key possession do not provide the victim bot update. Active code-transfer deception is an explicit excluded assumption for audit.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 3
+    },
+    {
+      "id": "W03-A03",
+      "owner": "S2",
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Key type, client storage/PoP, device definition and origin/scope isolation, unsupported-client support policy.",
+      "resolution": "Separate non-extractable P-256 origin keys persisted by IndexedDB structured clone; RFC9421 SHA-256 request proofs, RFC7638 key identifiers. No hardware/non-clonability claim; unsupported persistence fails closed.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 5
+    },
+    {
+      "id": "W03-A04",
+      "owner": "S2",
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Challenge intent/nonce/lifetime numeric bounds, expiry/consumption/cancel and race linearization; no endpoint/storage implementation now.",
+      "resolution": "Transaction300s; code128 bits/base32; nonce32 bytes/60s and30s time skew; exact request digest/purpose/key/scope/epoch; atomic compare-and-consume. Signed cancel and terminal cleanup receipt specified by chief integration.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 5
+    },
+    {
+      "id": "W03-A05",
+      "owner": "S2",
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Lost/revoked-device recovery roots, replacement/coexistence, old-session/key/challenge revocation; no role resurrection.",
+      "resolution": "Private-bot-confirmed recovery with new local key, selected-origin epoch increment and revocation of all old scoped keys/sessions/pending/nonces; one recovery winner, finalized-receipt retry cannot increment again. No role resurrection or lost-key-only recovery.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 6
+    },
+    {
+      "id": "W03-A06",
+      "owner": "S1",
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Fresh and resumed named launch behavior Desktop/Android/iOS; count every prompt; fail-closed unsupported path.",
+      "resolution": "Proposed client support is fail-closed pending native persistence/return/one-tap qualification. Existing A/Desktop research observations remain partial; initial per-origin action budget is explicit, daily exactly one reply tap.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 8
+    },
+    {
+      "id": "W03-A07",
+      "owner": "S2",
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Logout vs device revoke, backend outage/unknown outcome, API01–03 compatibility and future contract delta.",
+      "resolution": "Fixed600s bound sessions, fresh HMAC plus key for API01 and protected data, no unbound compatibility path at cutover. API03 hash-only repeat204 cleanup remains available after trust/role loss; unknown results reconcile without new mutation.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 7
+    },
+    {
+      "id": "W03-A08",
+      "owner": "S1+S2",
+      "status": "PROPOSED_FOR_INDEPENDENT_AUDIT",
+      "decision_needed": "Integrated UX/security state transitions, approved client coverage and definitive proposed protocol for independent audit.",
+      "resolution": "One integrated proposal references reconciled S1 UX, S2 auth/threat profile, S4 presentation and complete S5 matrix. Own-code intention assumption and UX-SCOPE-01 remain precise independent-auditor decisions; implementation remains unauthorized.",
+      "resolution_ref": "ENROLLMENT_CONTRACT.md",
+      "resolution_section": 10
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "EN01",
+      "phase": "initial",
+      "actors": [
+        "C",
+        "D",
+        "A",
+        "B"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Первое/новое устройство: отдельное явное enrollment подтверждение; Telegram Launch consent сам по себе не привязывает ключ. До завершения нет защищённой сессии.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    },
+    {
+      "id": "EN02",
+      "phase": "recurring",
+      "actors": [
+        "C",
+        "D",
+        "A",
+        "B"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Уже enrolled устройство: user и admin entry по одному reply tap без per-login approval; автоматические проверки не считаются жестами, любой реальный prompt считается.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    },
+    {
+      "id": "EN03",
+      "phase": "negative",
+      "actors": [
+        "C",
+        "D",
+        "B",
+        "E"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Атакующий первым предъявляет скопированный свежий Telegram proof: нет входа или enrollment под чужой identity, включая ещё не enrolled устройство.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE",
+      "eligible_victims_by_scope": {
+        "user": [
+          "C",
+          "D"
+        ],
+        "admin": [
+          "B"
+        ]
+      },
+      "attacker_actors": [
+        "E"
+      ],
+      "binding_test_precondition": "Use copied proof of a currently eligible victim for the tested scope. Admin B is current ADMIN and admitted. E uses a separate device/key; proving ineligible C/D cannot open admin is a different negative test and does not qualify holder binding."
+    },
+    {
+      "id": "EN04",
+      "phase": "negative",
+      "actors": [
+        "C",
+        "D",
+        "B",
+        "E"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Копия proof/challenge после consumption не создаёт независимую сессию или enrollment; legitimate fresh launch отдельно от replay.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE",
+      "eligible_victims_by_scope": {
+        "user": [
+          "C",
+          "D"
+        ],
+        "admin": [
+          "B"
+        ]
+      },
+      "attacker_actors": [
+        "E"
+      ],
+      "binding_test_precondition": "Use copied proof of a currently eligible victim for the tested scope. Admin B is current ADMIN and admitted. E uses a separate device/key; proving ineligible C/D cannot open admin is a different negative test and does not qualify holder binding."
+    },
+    {
+      "id": "EN05",
+      "phase": "initial",
+      "actors": [
+        "C",
+        "D",
+        "B",
+        "E"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Атакующий подменяет/сам генерирует key при stolen proof; его собственная подпись не подтверждает право привязать этот key жертве. Сессия и enrollment denied.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE",
+      "eligible_victims_by_scope": {
+        "user": [
+          "C",
+          "D"
+        ],
+        "admin": [
+          "B"
+        ]
+      },
+      "attacker_actors": [
+        "E"
+      ],
+      "binding_test_precondition": "Use copied proof of a currently eligible victim for the tested scope. Admin B is current ADMIN and admitted. E uses a separate device/key; proving ineligible C/D cannot open admin is a different negative test and does not qualify holder binding."
+    },
+    {
+      "id": "EN06",
+      "phase": "negative",
+      "actors": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Гонки двух enrollment confirmations, first-presenter exchange и revoke/recovery: одна согласованная durable история, без второго binding/прав после revoke; неизвестный исход не повторяется новым intent.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE",
+      "eligible_victims_by_scope": {
+        "user": [
+          "C",
+          "D"
+        ],
+        "admin": [
+          "B"
+        ]
+      },
+      "attacker_actors": [
+        "E"
+      ],
+      "binding_test_precondition": "Use copied proof of a currently eligible victim for the tested scope. Admin B is current ADMIN and admitted. E uses a separate device/key; proving ineligible C/D cannot open admin is a different negative test and does not qualify holder binding."
+    },
+    {
+      "id": "EN07",
+      "phase": "negative",
+      "actors": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Неверные origin/scope/actor/key/intent отвергаются, включая user key/session на admin origin; enrolment не переносит ADMIN. Обе поверхности проходят отдельно.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    },
+    {
+      "id": "EN08",
+      "phase": "recovery",
+      "actors": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Lost/revoked key/device: старые sessions, key и незавершённые challenge не восстанавливают доступ; потерянный key не служит единственным recovery основанием.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    },
+    {
+      "id": "EN09",
+      "phase": "negative",
+      "actors": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Challenge expiry/late confirm: durable deny без binding/session; fresh recovery/enrollment intent требует нового независимого подтверждения. TTL численно задаёт S2 до аудита.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    },
+    {
+      "id": "EN10",
+      "phase": "recovery",
+      "actors": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Cancel/Back/close/restart в enrollment/recovery: нет silent success или auto retry; старый confirm не активирует отменённый intent; исход сверяется безопасно.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    },
+    {
+      "id": "EN11",
+      "phase": "recovery",
+      "actors": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Recovery/новое устройство требует определённого независимого подтверждения; повторный daily entry после завершения опять один tap. Replacement/old-device revoke semantics явно выбираются S2.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE",
+      "eligible_victims_by_scope": {
+        "user": [
+          "C",
+          "D"
+        ],
+        "admin": [
+          "B"
+        ]
+      },
+      "attacker_actors": [
+        "E"
+      ],
+      "binding_test_precondition": "Use copied proof of a currently eligible victim for the tested scope. Admin B is current ADMIN and admitted. E uses a separate device/key; proving ineligible C/D cannot open admin is a different negative test and does not qualify holder binding."
+    },
+    {
+      "id": "EN12",
+      "phase": "negative",
+      "actors": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Unsupported client, нет key storage/crypto, storage cleared или proof отсутствует: понятный fail-closed экран без профиля; нет bearer URL, /miniapp или per-login approval fallback.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    },
+    {
+      "id": "EN13",
+      "phase": "negative",
+      "actors": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Current authority/admission/DB outage fail-closed; enrollment key не заменяет Telegram proof, consent или текущую роль; deny не удаляет wallet/jobs/media/history.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    },
+    {
+      "id": "EN14",
+      "phase": "initial",
+      "actors": [
+        "C",
+        "D"
+      ],
+      "origins": [
+        "user"
+      ],
+      "criterion": "Legal consent U02/TG02 отдельно от enrollment и Telegram Launch: отказ/неактуальные документы не считаются согласием на device binding или открытием защищённых операций.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    },
+    {
+      "id": "EN15",
+      "phase": "recurring",
+      "actors": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Logout отзывает session; device revoke/forget отдельно. На still enrolled device fresh entry один tap; logout не скрывает per-login re-enrollment. Lost trust объявляется recovery, не daily success.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    },
+    {
+      "id": "EN16",
+      "phase": "negative",
+      "actors": [
+        "A",
+        "B",
+        "C"
+      ],
+      "origins": [
+        "user",
+        "admin"
+      ],
+      "criterion": "Revoke B/admin role или pilot C: немедленный deny старых controls/session/key; восстановление device не возвращает удалённую роль/допуск, A protected и API06/API139 сохранены.",
+      "execution": "NOT_RUN",
+      "evidence_class_required": "FRESH_NATIVE"
+    }
+  ],
+  "lx_cases": [
+    {
+      "id": "LX01",
+      "actors": [
+        "C",
+        "D"
+      ],
+      "phases": [
+        "initial",
+        "recurring"
+      ],
+      "scenario_ids": [
+        "EN01",
+        "EN02",
+        "EN05",
+        "EN14"
+      ],
+      "proposed_criterion": "Свежие C/D проходят явно отдельный enrollment/consent, затем user reply ровно один tap и собственные данные.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX01"
+      }
+    },
+    {
+      "id": "LX02",
+      "actors": [
+        "A",
+        "B"
+      ],
+      "phases": [
+        "initial",
+        "recurring"
+      ],
+      "scenario_ids": [
+        "EN01",
+        "EN02",
+        "EN07",
+        "EN16"
+      ],
+      "proposed_criterion": "A/B отдельно enroll admin origin; current authority и admin scope; daily admin reply ровно один tap.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX02"
+      }
+    },
+    {
+      "id": "LX03",
+      "actors": [
+        "C",
+        "A"
+      ],
+      "phases": [
+        "recurring"
+      ],
+      "scenario_ids": [
+        "EN02",
+        "EN12",
+        "EN15"
+      ],
+      "proposed_criterion": "Close/reopen/restart на enrolled устройстве: один tap для обеих поверхностей, без команды/подтверждения.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX03"
+      }
+    },
+    {
+      "id": "LX04",
+      "actors": [
+        "C",
+        "A"
+      ],
+      "phases": [
+        "recurring",
+        "recovery"
+      ],
+      "scenario_ids": [
+        "EN08",
+        "EN09",
+        "EN11",
+        "EN15"
+      ],
+      "proposed_criterion": "Expired/logout session denied; fresh enrolled entry один tap; lost trust только явно маркированный recovery.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX04"
+      }
+    },
+    {
+      "id": "LX05",
+      "actors": [
+        "C",
+        "D",
+        "A"
+      ],
+      "phases": [
+        "negative"
+      ],
+      "scenario_ids": [
+        "EN03",
+        "EN05",
+        "EN07",
+        "EN09"
+      ],
+      "proposed_criterion": "Tampered/wrong-bot/expired proof и wrong actor/key/origin/scope denied; нет phantom identity.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX05"
+      }
+    },
+    {
+      "id": "LX06",
+      "actors": [
+        "C",
+        "D"
+      ],
+      "phases": [
+        "negative"
+      ],
+      "scenario_ids": [
+        "EN04",
+        "EN06",
+        "EN09"
+      ],
+      "proposed_criterion": "Native exchange/replay/enrollment/session race имеет атомарный результат без непредусмотренного второго binding/session.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX06"
+      }
+    },
+    {
+      "id": "LX07",
+      "actors": [
+        "C",
+        "D",
+        "B",
+        "E"
+      ],
+      "phases": [
+        "initial",
+        "negative",
+        "recovery"
+      ],
+      "scenario_ids": [
+        "EN03",
+        "EN04",
+        "EN05",
+        "EN06",
+        "EN07",
+        "EN11"
+      ],
+      "proposed_criterion": "Copied proof до и после consumption; attacker key enrollment и recovery не дают identity жертвы. First-presenter race не заменяет ownership proof.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX07"
+      }
+    },
+    {
+      "id": "LX08",
+      "actors": [
+        "C",
+        "D",
+        "E"
+      ],
+      "phases": [
+        "negative"
+      ],
+      "scenario_ids": [
+        "EN07",
+        "EN12",
+        "EN13"
+      ],
+      "proposed_criterion": "User key/session, wrong origin и E не получают admin data; unsupported fail-closed.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX08"
+      }
+    },
+    {
+      "id": "LX09",
+      "actors": [
+        "A",
+        "B"
+      ],
+      "phases": [
+        "negative",
+        "recovery"
+      ],
+      "scenario_ids": [
+        "EN06",
+        "EN08",
+        "EN16"
+      ],
+      "proposed_criterion": "Revoke B со старой session/key/клавиатурой в обоих клиентах: немедленный deny; recovery не возвращает ADMIN.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX09"
+      }
+    },
+    {
+      "id": "LX10",
+      "actors": [
+        "C",
+        "D"
+      ],
+      "phases": [
+        "negative",
+        "recovery"
+      ],
+      "scenario_ids": [
+        "EN08",
+        "EN10",
+        "EN13",
+        "EN16"
+      ],
+      "proposed_criterion": "C excluded, stale callback/outage/cancel: fail-closed; D изолирован, все средства/работы/история сохранены.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX10"
+      }
+    },
+    {
+      "id": "LX11",
+      "actors": [
+        "C",
+        "A"
+      ],
+      "phases": [
+        "negative"
+      ],
+      "scenario_ids": [
+        "EN03",
+        "EN07",
+        "EN12",
+        "EN13"
+      ],
+      "proposed_criterion": "Обычный браузер без Telegram/device proof не открывает данные; enrolled cookie один не authority; native comparison отдельно.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX11"
+      }
+    },
+    {
+      "id": "LX12",
+      "actors": [
+        "A",
+        "B",
+        "C"
+      ],
+      "phases": [
+        "initial",
+        "recurring",
+        "recovery"
+      ],
+      "scenario_ids": [
+        "EN01",
+        "EN02",
+        "EN10",
+        "EN12",
+        "EN16"
+      ],
+      "proposed_criterion": "Ровно 1/2 persistent reply labels по current rights, URL без credential/identity; recovery не становится ежедневным approval.",
+      "execution": "NOT_RUN",
+      "acceptance": "UNACCEPTED",
+      "required_client_inputs": [
+        "Desktop",
+        "Android",
+        "iOS_if_available"
+      ],
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+        "section": "Матрица и карточка результата",
+        "id": "LX12"
+      }
+    }
+  ],
+  "child_tasks": [
+    {
+      "id": "R1-02.01",
+      "dependency_ids": [
+        "R1-01.05"
+      ],
+      "frozen_criterion": "Протокол LX01–LX12 и согласованные native клиенты без выполнения сейчас; критерий: LX01–LX12 имеют реальные client/version и negative expected, исполнения сейчас нет.",
+      "code_snapshot": "IMPLEMENTED_PENDING_TEST",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX01",
+        "LX02",
+        "LX07",
+        "LX12"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 41,
+        "id": "R1-02.01"
+      }
+    },
+    {
+      "id": "R1-02.02",
+      "dependency_ids": [
+        "R1-02.01"
+      ],
+      "frozen_criterion": "Доказательство signed identity реального reply launch обоих приложений; критерий: ровно один reply tap авторизует signed user; forwarded URL не авторизует.",
+      "code_snapshot": "BLOCKED",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX01",
+        "LX02",
+        "LX03",
+        "LX07"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 42,
+        "id": "R1-02.02"
+      }
+    },
+    {
+      "id": "R1-02.03",
+      "dependency_ids": [
+        "R1-02.02"
+      ],
+      "frozen_criterion": "Раздельный user/admin session scope, expiry, logout и revoke; критерий: user scope не открывает admin API; expired/revoked session даёт отказ.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX04",
+        "LX06",
+        "LX08",
+        "LX09",
+        "LX11"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 43,
+        "id": "R1-02.03"
+      }
+    },
+    {
+      "id": "R1-02.04",
+      "dependency_ids": [
+        "R1-02.03"
+      ],
+      "frozen_criterion": "Trusted onboarding без обязательной команды /start; критерий: новый signed user создаётся без /start, unsigned user ID отвергается.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX01",
+        "LX05",
+        "LX07"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 44,
+        "id": "R1-02.04"
+      }
+    },
+    {
+      "id": "R1-02.05",
+      "dependency_ids": [
+        "R1-02.04"
+      ],
+      "frozen_criterion": "Native replay/forward/cross-origin отказ и честный итог launch gate; критерий: replay/cross-origin отказ; недоступный безопасный mode даёт BLOCKED, не PASS.",
+      "code_snapshot": "IMPLEMENTED_PENDING_TEST",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX05",
+        "LX06",
+        "LX07",
+        "LX08",
+        "LX11"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 45,
+        "id": "R1-02.05"
+      }
+    },
+    {
+      "id": "R1-03.01",
+      "dependency_ids": [
+        "R1-01.05"
+      ],
+      "frozen_criterion": "Подтверждённый migration roster и additive схема единой ADMIN; критерий: ограниченные legacy роли не получают ADMIN вне утверждённого roster.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "PASS",
+      "lx_ids": [
+        "LX02",
+        "LX09"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 57,
+        "id": "R1-03.01"
+      }
+    },
+    {
+      "id": "R1-03.02",
+      "dependency_ids": [
+        "R1-03.01"
+      ],
+      "frozen_criterion": "Идемпотентный bootstrap защищённого Global_admin; критерий: второй запуск не меняет protected owner; изменение env не переносит его.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "PASS",
+      "lx_ids": [
+        "LX02",
+        "LX09"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 58,
+        "id": "R1-03.02"
+      }
+    },
+    {
+      "id": "R1-03.03",
+      "dependency_ids": [
+        "R1-03.02"
+      ],
+      "frozen_criterion": "Текущая PostgreSQL authority и fail-closed на всех старых и новых путях; критерий: DB outage и старый парольный route не дают admin actions.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "PASS",
+      "lx_ids": [
+        "LX08",
+        "LX09",
+        "LX10"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 59,
+        "id": "R1-03.03"
+      }
+    },
+    {
+      "id": "R1-03.04",
+      "dependency_ids": [
+        "R1-03.03"
+      ],
+      "frozen_criterion": "CRUD администраторов с CAS, аудитом и немедленным revoke; критерий: stale expected revision отвергается; отозванный admin теряет доступ сразу.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "PASS",
+      "lx_ids": [
+        "LX09"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 60,
+        "id": "R1-03.04"
+      }
+    },
+    {
+      "id": "R1-03.05",
+      "dependency_ids": [
+        "R1-03.04"
+      ],
+      "frozen_criterion": "Upgrade/restart и конкурентная защита владельца без env resurrection; критерий: SQL/UI/API и две гоняющиеся операции не снимают Global_admin.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "PASS",
+      "lx_ids": [
+        "LX09",
+        "LX10"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 61,
+        "id": "R1-03.05"
+      }
+    },
+    {
+      "id": "R1-04.01",
+      "dependency_ids": [
+        "R1-03.05"
+      ],
+      "frozen_criterion": "Однократный импорт pilot membership отдельно от admin role; критерий: pilot membership не создаёт admin role; повтор import не воскрешает удалённого.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "PASS",
+      "lx_ids": [
+        "LX01",
+        "LX10"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 73,
+        "id": "R1-04.01"
+      }
+    },
+    {
+      "id": "R1-04.02",
+      "dependency_ids": [
+        "R1-04.01"
+      ],
+      "frozen_criterion": "DB CRUD тестировщиков с current authority и аудитом; критерий: invalid/duplicate numeric ID не создаёт вторую membership; audit actor сохранён.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "PASS",
+      "lx_ids": [
+        "LX01",
+        "LX10"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 74,
+        "id": "R1-04.02"
+      }
+    },
+    {
+      "id": "R1-04.03",
+      "dependency_ids": [
+        "R1-04.02"
+      ],
+      "frozen_criterion": "Переключение всех admission readers без env resurrection; критерий: удалённый из DB tester не возвращается из прежней env allowlist.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "PASS",
+      "lx_ids": [
+        "LX10"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 75,
+        "id": "R1-04.03"
+      }
+    },
+    {
+      "id": "R1-04.04",
+      "dependency_ids": [
+        "R1-04.03"
+      ],
+      "frozen_criterion": "Admin UI списков, поиска, подтверждения ID и ошибок; критерий: поиск показывает подтверждаемый numeric ID; ошибка не рисует успешное добавление.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "PASS",
+      "lx_ids": [
+        "LX02",
+        "LX09",
+        "LX10"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 76,
+        "id": "R1-04.04"
+      }
+    },
+    {
+      "id": "R1-04.05",
+      "dependency_ids": [
+        "R1-04.04"
+      ],
+      "frozen_criterion": "Revoke в двух клиентах без удаления кошельков, работ и истории; критерий: старый callback и HTTP session denied, wallet/jobs/media hashes сохранены.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "PASS",
+      "lx_ids": [
+        "LX09",
+        "LX10"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 77,
+        "id": "R1-04.05"
+      }
+    },
+    {
+      "id": "R1-05.01",
+      "dependency_ids": [
+        "R1-02.05",
+        "R1-03.05"
+      ],
+      "frozen_criterion": "Пять главных inline разделов и вложенные студия/библиотека; критерий: ровно пять top-level пунктов, библиотека только внутри студии.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX03",
+        "LX12"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 89,
+        "id": "R1-05.01"
+      }
+    },
+    {
+      "id": "R1-05.02",
+      "dependency_ids": [
+        "R1-05.01"
+      ],
+      "frozen_criterion": "Сохранение согласованной анимации и brand asset identity; критерий: согласованный hash/identity анимации сохранён; новый случайный GIF не принят.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX03"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 90,
+        "id": "R1-05.02"
+      }
+    },
+    {
+      "id": "R1-05.03",
+      "dependency_ids": [
+        "R1-05.02"
+      ],
+      "frozen_criterion": "Кнопки success/primary/danger с текстовым fallback; критерий: supported style сериализуется; unsupported client видит понятный text fallback.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX03",
+        "LX12"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 91,
+        "id": "R1-05.03"
+      }
+    },
+    {
+      "id": "R1-05.04",
+      "dependency_ids": [
+        "R1-05.03"
+      ],
+      "frozen_criterion": "Reply клавиатура Приложение и Админ панель по текущей роли; критерий: C видит одну reply кнопку, A/B две; revoke удаляет admin entry.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX02",
+        "LX09",
+        "LX12"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 92,
+        "id": "R1-05.04"
+      }
+    },
+    {
+      "id": "R1-05.05",
+      "dependency_ids": [
+        "R1-05.04"
+      ],
+      "frozen_criterion": "Все parent/page Back, stale callbacks и GIF↔текст переходы; критерий: Back возвращает category/page, stale message не выполняет действие с прежними правами.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX03",
+        "LX09",
+        "LX10"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 93,
+        "id": "R1-05.05"
+      }
+    },
+    {
+      "id": "R1-07.01",
+      "dependency_ids": [
+        "R1-02.05",
+        "R1-03.05"
+      ],
+      "frozen_criterion": "Общие design tokens, компоненты и состояния из референса; критерий: palette/type/spacing/components едины; числа макета помечены демонстрационными.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX03"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 121,
+        "id": "R1-07.01"
+      }
+    },
+    {
+      "id": "R1-07.02",
+      "dependency_ids": [
+        "R1-07.01"
+      ],
+      "frozen_criterion": "Отдельные user/admin origins и shell при одном backend; критерий: user entry не предоставляет admin scope, оба клиента используют общую DB identity.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX01",
+        "LX02",
+        "LX08",
+        "LX11"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 122,
+        "id": "R1-07.02"
+      }
+    },
+    {
+      "id": "R1-07.03",
+      "dependency_ids": [
+        "R1-07.02"
+      ],
+      "frozen_criterion": "Admin главная FLOW BRIDGE и пять разделов без demo-метрик; критерий: FLOW BRIDGE и пять разделов, нет @ITHRONIC и reference fake metrics.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX02",
+        "LX09"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 123,
+        "id": "R1-07.03"
+      }
+    },
+    {
+      "id": "R1-07.04",
+      "dependency_ids": [
+        "R1-07.03"
+      ],
+      "frozen_criterion": "User главная с пятью разделами и вложенной библиотекой; критерий: пять главных пунктов, четыре студии и вложенная библиотека reachable.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX01",
+        "LX03"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 124,
+        "id": "R1-07.04"
+      }
+    },
+    {
+      "id": "R1-07.05",
+      "dependency_ids": [
+        "R1-07.04"
+      ],
+      "frozen_criterion": "Responsive 320/360/390/430/Desktop, safe areas, focus и BackButton; критерий: на 320/360/390/430/Desktop нет horizontal scroll; focus/Back/safe-area работают.",
+      "code_snapshot": "PASS",
+      "strict_snapshot": "BLOCKED",
+      "lx_ids": [
+        "LX03",
+        "LX12"
+      ],
+      "qualification": "FULL_FROZEN_CRITERION_PLUS_MAPPED_LX_NO_SUBSTITUTION",
+      "frozen_ref": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+        "line": 125,
+        "id": "R1-07.05"
+      }
+    }
+  ],
+  "audit_entry_checks": [
+    {
+      "id": "AE01",
+      "required": "Exact integrated HEAD/TREE and narrow design authority; no auth implementation",
+      "verified": true,
+      "evidence_ref": "REPORT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
+    },
+    {
+      "id": "AE02",
+      "required": "Ten frozen-impact rows with IDs/screens/functions and before/after wording",
+      "verified": true,
+      "evidence_ref": "S5_PROPOSED_UX_ADDENDUM.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
+    },
+    {
+      "id": "AE03",
+      "required": "One proposed integrated architecture resolves all eight choices with explicit parameters",
+      "verified": true,
+      "evidence_ref": "ENROLLMENT_CONTRACT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
+    },
+    {
+      "id": "AE04",
+      "required": "All lifecycle states specified for both origins",
+      "verified": true,
+      "evidence_ref": "S2_AUTH_CONTRACT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
+    },
+    {
+      "id": "AE05",
+      "required": "One reply tap for enrolled user/admin; no per-login approval",
+      "verified": true,
+      "evidence_ref": "S1_TELEGRAM_UX_CONTRACT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
+    },
+    {
+      "id": "AE06",
+      "required": "Sixteen threat/lifecycle scenarios with expected outcomes and ownership rationale",
+      "verified": true,
+      "evidence_ref": "QUALIFICATION_MATRIX.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
+    },
+    {
+      "id": "AE07",
+      "required": "Twelve LX and twenty-five children with twenty-seven incoming edges preserved",
+      "verified": true,
+      "evidence_ref": "qualification-matrix.json",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
+    },
+    {
+      "id": "AE08",
+      "required": "Real actor eligibility and client-version/support gaps explicit",
+      "verified": true,
+      "evidence_ref": "REAL_ACTOR_CLIENT_PLAN.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
+    },
+    {
+      "id": "AE09",
+      "required": "Historical/synthetic/model/isolated/CI/native/audit evidence separated",
+      "verified": true,
+      "evidence_ref": "REPORT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
+    },
+    {
+      "id": "AE10",
+      "required": "Frozen files, all25 existing registry task records, API139 and acceptance counts preserved; structural tests, links and diff pass",
+      "verified": true,
+      "evidence_ref": "REPORT.md",
+      "verification_scope": "DOCUMENTARY_READINESS_ONLY_NOT_PROTOCOL_APPROVAL"
+    }
+  ],
+  "later_implementation_gates": [
+    "INDEPENDENT_CONTRACT_AUDIT_PASS",
+    "FINDINGS_RESOLVED",
+    "EXPLICIT_IMPLEMENTATION_AUTHORIZATION"
+  ]
+}

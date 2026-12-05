@@ -1,0 +1,97 @@
+{
+  "classification": "VDS_RUNTIME",
+  "observed_at": "2026-12-02T20:23:15.239998+00:00",
+  "executor": "WINDOWS_LOCAL",
+  "ssh": "PASS",
+  "host_key": "OWNER_CONSOLE_CONFIRMED_MATCH",
+  "hostname": "vps45293.virterion.net",
+  "hostname_approval": "Owner explicitly confirmed this exact FQDN in the current Codex chat",
+  "os": "Ubuntu 24.04",
+  "cpu_count": 1,
+  "memory_kib": 983544,
+  "swap_kib": 2097148,
+  "initial_root_available_kib": 11075780,
+  "compose_project": "flowbridge-vds-test",
+  "sandbox_db_container_volume_credential_binding": "PASS",
+  "initial_source_checkout_head": "2f57ef221f765a61ee13f725582d05451b282b1a",
+  "initial_source_checkout_tree": "022df97bd738a50597f156d227d815de3ee617fc",
+  "initial_running_image_revision": "NOT_ESTABLISHED",
+  "initial_requested_candidate_deployed_and_attested": {
+    "head": "c04968956aa3e42665e9ed957be6b53bc53b91ba",
+    "tree": "71fefacd9bd0f4c47ef1194c0465c69239ee868a",
+    "image": "sha256:694b4598de9c8f885befa148781dc3baf60777d640b0c711728f663c846b67b9",
+    "archive_sha256": "52289f4a5ca72dc63213397da15269d7763208846b8387884753eeb5597c0805"
+  },
+  "deployed_backend": {
+    "head": "d392088e62dd5225c26ef1e40093acca4a069c45",
+    "tree": "2abb129eaa4a29a9bd2a520e729e81bf256040b1",
+    "image": "sha256:44f518cf543e02ac1847bf304a126d84317f289fb0e3d469acdf893fb27886f3",
+    "archive_sha256": "fe2468e0571ba40b4356b4f51e9b27d9ebe18751f4d3de9eb40ea3d677b93c1b",
+    "verified_source_files_per_app_container": 173,
+    "app_containers_attested": 3,
+    "code_bind_mounts": false
+  },
+  "database": {
+    "manifest_before": 67,
+    "manifest_after": 70,
+    "added": [
+      "065_r1_admin_authority.sql",
+      "066_r1_pilot_admission.sql",
+      "067_r1_authority_member_receipts.sql"
+    ],
+    "baseline_tables_restored_and_equal": 75,
+    "existing_data_tables_equal_after_upgrade": 74,
+    "source_equals_upgraded_restore": true,
+    "all_tables_equal_after_anonymous_http": true,
+    "pre067_receipts": 0,
+    "actual_runtime_acl": "PASS",
+    "scratch_rolled_back_denial_probes_passed": 5,
+    "schema_or_table_owner_runtime": false,
+    "superuser_runtime": false
+  },
+  "private_backup": {
+    "db": "PASS",
+    "media": "PASS",
+    "configuration": "PASS",
+    "isolated_database_restore": "PASS",
+    "dump_and_media_sha256_verification": "PASS",
+    "restored_audio_files_equal": 0,
+    "restored_catalogue_files_equal": 2,
+    "source_database_overwritten": false
+  },
+  "containers": {
+    "bot": "HEALTHY_RESTARTS_0",
+    "worker": "HEALTHY_RESTARTS_0",
+    "miniapp": "RUNNING_HTTP_HEALTH_PASS_RESTARTS_0",
+    "db": "HEALTHY"
+  },
+  "backend_tracebacks_recent": 0,
+  "paid_generation": false,
+  "payments": false,
+  "topup_mode": "off",
+  "disposable_profile": false,
+  "backend_binding": "127.0.0.1:8091",
+  "postgres_public_binding": false,
+  "owner_bootstrap": "PASS_EXISTING_VERIFIED_OWNER_ONLY",
+  "additional_admins_or_pilots_required_for_initial_bootstrap": false,
+  "native_lx01_lx12": "NOT_RUN_NOT_AUTHORIZED",
+  "deployed_sha_ci_checks": "PASS_102_OF_102_CHECKS; 45_OF_45_PUSH_RUNS",
+  "qualification": "VDS_READY_WITH_NATIVE_GATE",
+  "financial_readonly_diagnostics": {
+    "referral_payment_reviews": 0,
+    "funding_mismatches": 0,
+    "read_only": true,
+    "referral_obligation_mismatches": 0,
+    "actual_runtime_principal": true,
+    "wallet_mismatches": 0
+  },
+  "intermediate_backend_d808": {
+    "head": "d808a29a73016dd926a8f45e0ecf274822fc3bd6",
+    "tree": "85cd6cae12e7391d620758c7d1eddc3ebcea1c7f",
+    "image": "sha256:6a317f7bda86f39d3033a8c6ad6b1413ef1f44fd9e32d2a9209ac894b11d3296",
+    "archive_sha256": "4f0194b8ec8cb7d6ee254834399e53e027633cd7a94ddf8d1d13ad30c6bf424a",
+    "verified_source_files": 173,
+    "code_bind_mounts": false
+  },
+  "owner_runtime_evidence": "owner-bootstrap-runtime.json"
+}

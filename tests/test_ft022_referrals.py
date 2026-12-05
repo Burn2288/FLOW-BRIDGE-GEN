@@ -76,7 +76,7 @@ async def test_real_start_first_attribution_restart_and_miniapp(env):
     own = (await restarted.svc.referral_info(user))['code']
     assert own in restarted.bot.sent[-1][0]
     assert await pool.fetchval('SELECT count(*) FROM ledger WHERE user_id=$1',user) == before
-    async with TestClient(TestServer(create_app(pool,cfg))) as client:
+    async with TestClient(TestServer(create_app(pool,cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         response = await client.post('/api/v1/session', json={'initData':signed_start(cfg.token,201,'ref_'+other_code)})
         assert response.status == 200
         headers = {'Authorization':'Bearer '+(await response.json())['token']}
@@ -147,6 +147,10 @@ async def test_invitation_requires_consent_and_admission(env):
     unconsented = await svc.identity(405)
     with pytest.raises(Rejected):
         await svc.referral_info(unconsented)
+    from elevenbot.admission_store import set_policy
+    async with pool.acquire() as conn:
+        await set_policy(conn,actor=env[3],mode='private',expected_revision=0,
+            operation_id=uuid4(),reason='synthetic private referral admission')
     private = Service(pool, replace(cfg, access_mode='private', admin_ids=(100,), pilot_user_ids=()))
     with pytest.raises(Rejected):
         await private.identity(406, referral_code='AAAAAAAAAAAAAAAA')
@@ -190,7 +194,7 @@ async def test_configured_invitation_link_in_both_clients(env, monkeypatch):
     app = TelegramApp(pool, cfg, bot)
     await app.handle(event(601, '/referral', chat=100))
     assert link in bot.sent[-1][0]
-    async with TestClient(TestServer(create_app(pool, cfg))) as client:
+    async with TestClient(TestServer(create_app(pool, cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         login = await client.post('/api/v1/session', json={'initData': signed_start(cfg.token, 100, 'ref_' + code)})
         assert login.status == 200
         headers = {'Authorization': 'Bearer ' + (await login.json())['token']}
@@ -248,7 +252,7 @@ async def test_paid_durable_task_reward_in_both_clients(env, confirmed_credit, m
     await app.handle(event(3, '/referral', chat=100))
     assert 'Приглашено: 1' in transport.sent[-1][0]
     assert 'Начисление: 50' in transport.sent[-1][0]
-    async with TestClient(TestServer(create_app(pool, cfg))) as client:
+    async with TestClient(TestServer(create_app(pool, cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         for external in (100, 201):
             session = await client.post('/api/v1/session',
                                         json={'initData': signed_start(cfg.token, external, 'ref_' + code)})

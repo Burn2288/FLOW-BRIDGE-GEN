@@ -1,0 +1,1388 @@
+{
+  "task_id": "R1-FUNCTIONAL-SCOPE-REALIGNMENT-01",
+  "base_head": "26b476c2b255717410e4f220e7d977764878ed46",
+  "base_tree": "be0de1a511c7e1dc9b0ede03aa7b10afaf880b91",
+  "target_level": "FUNCTIONAL_TEST",
+  "achieved_level": null,
+  "counts": {
+    "tasks": 25,
+    "edges": 27,
+    "code": 22,
+    "strict_isolated": 10,
+    "native_pass": 0,
+    "native_total": 12,
+    "ec_documentary": 5,
+    "ec_closed": 0,
+    "ec_total": 7
+  },
+  "tasks": [
+    {
+      "task_id": "R1-02.01",
+      "parent_id": "R1-02",
+      "dependency_ids": [
+        "R1-01.05"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "2. Reply-клавиатура, вход и два Mini App",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L41",
+      "mandatory_functional_test_scope": "Протокол LX01–LX12 и согласованные native клиенты без выполнения сейчас; критерий: LX01–LX12 имеют реальные client/version и negative expected, исполнения сейчас нет.",
+      "already_implemented": {
+        "status": "IMPLEMENTED_PENDING_TEST",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Ordinary supported USER/ADMIN launch remains blocked; obtain allowed EC03/EC06 disposition before any proposed enrollment implementation, then qualify mandatory launch cases. Owner-only research is not ordinary launch.",
+      "mandatory_verification": {
+        "criterion": "Протокол LX01–LX12 и согласованные native клиенты без выполнения сейчас; критерий: LX01–LX12 имеют реальные client/version и negative expected, исполнения сейчас нет.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "NATIVE_LX01_LX12"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "IMPLEMENTED_PENDING_TEST",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S2_SUPPORTED_LAUNCH_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-02.01"
+    },
+    {
+      "task_id": "R1-02.02",
+      "parent_id": "R1-02",
+      "dependency_ids": [
+        "R1-02.01"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "2. Reply-клавиатура, вход и два Mini App",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L42",
+      "mandatory_functional_test_scope": "Доказательство signed identity реального reply launch обоих приложений; критерий: ровно один reply tap авторизует signed user; forwarded URL не авторизует.",
+      "already_implemented": {
+        "status": "BLOCKED",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Ordinary supported USER/ADMIN launch remains blocked; obtain allowed EC03/EC06 disposition before any proposed enrollment implementation, then qualify mandatory launch cases. Owner-only research is not ordinary launch.",
+      "mandatory_verification": {
+        "criterion": "Доказательство signed identity реального reply launch обоих приложений; критерий: ровно один reply tap авторизует signed user; forwarded URL не авторизует.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "NATIVE_LX01_LX12"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "BLOCKED",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S2_SUPPORTED_LAUNCH_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-02.02"
+    },
+    {
+      "task_id": "R1-02.03",
+      "parent_id": "R1-02",
+      "dependency_ids": [
+        "R1-02.02"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "2. Reply-клавиатура, вход и два Mini App",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L43",
+      "mandatory_functional_test_scope": "Раздельный user/admin session scope, expiry, logout и revoke; критерий: user scope не открывает admin API; expired/revoked session даёт отказ.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Ordinary supported USER/ADMIN launch remains blocked; obtain allowed EC03/EC06 disposition before any proposed enrollment implementation, then qualify mandatory launch cases. Owner-only research is not ordinary launch.",
+      "mandatory_verification": {
+        "criterion": "Раздельный user/admin session scope, expiry, logout и revoke; критерий: user scope не открывает admin API; expired/revoked session даёт отказ.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "NATIVE_LX01_LX12"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S2_SUPPORTED_LAUNCH_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-02.03"
+    },
+    {
+      "task_id": "R1-02.04",
+      "parent_id": "R1-02",
+      "dependency_ids": [
+        "R1-02.03"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "2. Reply-клавиатура, вход и два Mini App",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L44",
+      "mandatory_functional_test_scope": "Trusted onboarding без обязательной команды /start; критерий: новый signed user создаётся без /start, unsigned user ID отвергается.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Ordinary supported USER/ADMIN launch remains blocked; obtain allowed EC03/EC06 disposition before any proposed enrollment implementation, then qualify mandatory launch cases. Owner-only research is not ordinary launch.",
+      "mandatory_verification": {
+        "criterion": "Trusted onboarding без обязательной команды /start; критерий: новый signed user создаётся без /start, unsigned user ID отвергается.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "NATIVE_LX01_LX12"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S2_SUPPORTED_LAUNCH_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-02.04"
+    },
+    {
+      "task_id": "R1-02.05",
+      "parent_id": "R1-02",
+      "dependency_ids": [
+        "R1-02.04"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "2. Reply-клавиатура, вход и два Mini App",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L45",
+      "mandatory_functional_test_scope": "Native replay/forward/cross-origin отказ и честный итог launch gate; критерий: replay/cross-origin отказ; недоступный безопасный mode даёт BLOCKED, не PASS.",
+      "already_implemented": {
+        "status": "IMPLEMENTED_PENDING_TEST",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Ordinary supported USER/ADMIN launch remains blocked; obtain allowed EC03/EC06 disposition before any proposed enrollment implementation, then qualify mandatory launch cases. Owner-only research is not ordinary launch.",
+      "mandatory_verification": {
+        "criterion": "Native replay/forward/cross-origin отказ и честный итог launch gate; критерий: replay/cross-origin отказ; недоступный безопасный mode даёт BLOCKED, не PASS.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "NATIVE_LX01_LX12"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "IMPLEMENTED_PENDING_TEST",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S2_SUPPORTED_LAUNCH_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-02.05"
+    },
+    {
+      "task_id": "R1-03.01",
+      "parent_id": "R1-03",
+      "dependency_ids": [
+        "R1-01.05"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "3. Global_admin, единая модель администраторов и закрытый пилот",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L57",
+      "mandatory_functional_test_scope": "Подтверждённый migration roster и additive схема единой ADMIN; критерий: ограниченные legacy роли не получают ADMIN вне утверждённого roster.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve accepted isolated authority tests; resolve local username lookup/confirmed-ID source gap; ordinary native A/B authority evidence remains outstanding. Include known profile/name/username, added_by/date and history UI sufficiency under A04/A07/A09/A13; DB audit alone is insufficient.",
+      "mandatory_verification": {
+        "criterion": "Подтверждённый migration roster и additive схема единой ADMIN; критерий: ограниченные legacy роли не получают ADMIN вне утверждённого roster.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "PASS",
+        "blockers": []
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "PASS",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S3_AUTHORITY_ADMISSION_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-03.01"
+    },
+    {
+      "task_id": "R1-03.02",
+      "parent_id": "R1-03",
+      "dependency_ids": [
+        "R1-03.01"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "3. Global_admin, единая модель администраторов и закрытый пилот",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L58",
+      "mandatory_functional_test_scope": "Идемпотентный bootstrap защищённого Global_admin; критерий: второй запуск не меняет protected owner; изменение env не переносит его.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve accepted isolated authority tests; resolve local username lookup/confirmed-ID source gap; ordinary native A/B authority evidence remains outstanding. Include known profile/name/username, added_by/date and history UI sufficiency under A04/A07/A09/A13; DB audit alone is insufficient.",
+      "mandatory_verification": {
+        "criterion": "Идемпотентный bootstrap защищённого Global_admin; критерий: второй запуск не меняет protected owner; изменение env не переносит его.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "PASS",
+        "blockers": []
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "PASS",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S3_AUTHORITY_ADMISSION_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-03.02"
+    },
+    {
+      "task_id": "R1-03.03",
+      "parent_id": "R1-03",
+      "dependency_ids": [
+        "R1-03.02"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "3. Global_admin, единая модель администраторов и закрытый пилот",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L59",
+      "mandatory_functional_test_scope": "Текущая PostgreSQL authority и fail-closed на всех старых и новых путях; критерий: DB outage и старый парольный route не дают admin actions.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve accepted isolated authority tests; resolve local username lookup/confirmed-ID source gap; ordinary native A/B authority evidence remains outstanding. Include known profile/name/username, added_by/date and history UI sufficiency under A04/A07/A09/A13; DB audit alone is insufficient.",
+      "mandatory_verification": {
+        "criterion": "Текущая PostgreSQL authority и fail-closed на всех старых и новых путях; критерий: DB outage и старый парольный route не дают admin actions.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "PASS",
+        "blockers": []
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "PASS",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S3_AUTHORITY_ADMISSION_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-03.03"
+    },
+    {
+      "task_id": "R1-03.04",
+      "parent_id": "R1-03",
+      "dependency_ids": [
+        "R1-03.03"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "3. Global_admin, единая модель администраторов и закрытый пилот",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L60",
+      "mandatory_functional_test_scope": "CRUD администраторов с CAS, аудитом и немедленным revoke; критерий: stale expected revision отвергается; отозванный admin теряет доступ сразу.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve accepted isolated authority tests; resolve local username lookup/confirmed-ID source gap; ordinary native A/B authority evidence remains outstanding. Include known profile/name/username, added_by/date and history UI sufficiency under A04/A07/A09/A13; DB audit alone is insufficient.",
+      "mandatory_verification": {
+        "criterion": "CRUD администраторов с CAS, аудитом и немедленным revoke; критерий: stale expected revision отвергается; отозванный admin теряет доступ сразу.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "PASS",
+        "blockers": []
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "PASS",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S3_AUTHORITY_ADMISSION_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-03.04"
+    },
+    {
+      "task_id": "R1-03.05",
+      "parent_id": "R1-03",
+      "dependency_ids": [
+        "R1-03.04"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "3. Global_admin, единая модель администраторов и закрытый пилот",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L61",
+      "mandatory_functional_test_scope": "Upgrade/restart и конкурентная защита владельца без env resurrection; критерий: SQL/UI/API и две гоняющиеся операции не снимают Global_admin.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve accepted isolated authority tests; resolve local username lookup/confirmed-ID source gap; ordinary native A/B authority evidence remains outstanding. Include known profile/name/username, added_by/date and history UI sufficiency under A04/A07/A09/A13; DB audit alone is insufficient.",
+      "mandatory_verification": {
+        "criterion": "Upgrade/restart и конкурентная защита владельца без env resurrection; критерий: SQL/UI/API и две гоняющиеся операции не снимают Global_admin.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "PASS",
+        "blockers": []
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "PASS",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S3_AUTHORITY_ADMISSION_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-03.05"
+    },
+    {
+      "task_id": "R1-04.01",
+      "parent_id": "R1-04",
+      "dependency_ids": [
+        "R1-03.05"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "3. Global_admin, единая модель администраторов и закрытый пилот",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L73",
+      "mandatory_functional_test_scope": "Однократный импорт pilot membership отдельно от admin role; критерий: pilot membership не создаёт admin role; повтор import не воскрешает удалённого.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve accepted isolated admission tests; reconcile search/discovery requirement against current numeric-ID-only interface and verify ordinary native management when launch permits. Include known profile/name/username, added_by/date and history UI sufficiency under A04/A07/A09/A13; DB audit alone is insufficient.",
+      "mandatory_verification": {
+        "criterion": "Однократный импорт pilot membership отдельно от admin role; критерий: pilot membership не создаёт admin role; повтор import не воскрешает удалённого.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "PASS",
+        "blockers": []
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "PASS",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S3_AUTHORITY_ADMISSION_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-04.01"
+    },
+    {
+      "task_id": "R1-04.02",
+      "parent_id": "R1-04",
+      "dependency_ids": [
+        "R1-04.01"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "3. Global_admin, единая модель администраторов и закрытый пилот",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L74",
+      "mandatory_functional_test_scope": "DB CRUD тестировщиков с current authority и аудитом; критерий: invalid/duplicate numeric ID не создаёт вторую membership; audit actor сохранён.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve accepted isolated admission tests; reconcile search/discovery requirement against current numeric-ID-only interface and verify ordinary native management when launch permits. Include known profile/name/username, added_by/date and history UI sufficiency under A04/A07/A09/A13; DB audit alone is insufficient.",
+      "mandatory_verification": {
+        "criterion": "DB CRUD тестировщиков с current authority и аудитом; критерий: invalid/duplicate numeric ID не создаёт вторую membership; audit actor сохранён.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "PASS",
+        "blockers": []
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "PASS",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S3_AUTHORITY_ADMISSION_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-04.02"
+    },
+    {
+      "task_id": "R1-04.03",
+      "parent_id": "R1-04",
+      "dependency_ids": [
+        "R1-04.02"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "3. Global_admin, единая модель администраторов и закрытый пилот",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L75",
+      "mandatory_functional_test_scope": "Переключение всех admission readers без env resurrection; критерий: удалённый из DB tester не возвращается из прежней env allowlist.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve accepted isolated admission tests; reconcile search/discovery requirement against current numeric-ID-only interface and verify ordinary native management when launch permits. Include known profile/name/username, added_by/date and history UI sufficiency under A04/A07/A09/A13; DB audit alone is insufficient.",
+      "mandatory_verification": {
+        "criterion": "Переключение всех admission readers без env resurrection; критерий: удалённый из DB tester не возвращается из прежней env allowlist.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "PASS",
+        "blockers": []
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "PASS",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S3_AUTHORITY_ADMISSION_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-04.03"
+    },
+    {
+      "task_id": "R1-04.04",
+      "parent_id": "R1-04",
+      "dependency_ids": [
+        "R1-04.03"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "3. Global_admin, единая модель администраторов и закрытый пилот",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L76",
+      "mandatory_functional_test_scope": "Admin UI списков, поиска, подтверждения ID и ошибок; критерий: поиск показывает подтверждаемый numeric ID; ошибка не рисует успешное добавление.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve accepted isolated admission tests; reconcile search/discovery requirement against current numeric-ID-only interface and verify ordinary native management when launch permits. Include known profile/name/username, added_by/date and history UI sufficiency under A04/A07/A09/A13; DB audit alone is insufficient.",
+      "mandatory_verification": {
+        "criterion": "Admin UI списков, поиска, подтверждения ID и ошибок; критерий: поиск показывает подтверждаемый numeric ID; ошибка не рисует успешное добавление.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "PASS",
+        "blockers": []
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "PASS",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S3_AUTHORITY_ADMISSION_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-04.04"
+    },
+    {
+      "task_id": "R1-04.05",
+      "parent_id": "R1-04",
+      "dependency_ids": [
+        "R1-04.04"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "3. Global_admin, единая модель администраторов и закрытый пилот",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L77",
+      "mandatory_functional_test_scope": "Revoke в двух клиентах без удаления кошельков, работ и истории; критерий: старый callback и HTTP session denied, wallet/jobs/media hashes сохранены.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve accepted isolated admission tests; reconcile search/discovery requirement against current numeric-ID-only interface and verify ordinary native management when launch permits. Include known profile/name/username, added_by/date and history UI sufficiency under A04/A07/A09/A13; DB audit alone is insufficient.",
+      "mandatory_verification": {
+        "criterion": "Revoke в двух клиентах без удаления кошельков, работ и истории; критерий: старый callback и HTTP session denied, wallet/jobs/media hashes сохранены.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "PASS",
+        "blockers": []
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "No required authority/admission/launch guarantee is shifted to a later package.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "PASS",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S3_AUTHORITY_ADMISSION_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-04.05"
+    },
+    {
+      "task_id": "R1-05.01",
+      "parent_id": "R1-05",
+      "dependency_ids": [
+        "R1-02.05",
+        "R1-03.05"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "1. Telegram: структура inline-меню",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L89",
+      "mandatory_functional_test_scope": "Пять главных inline разделов и вложенные студия/библиотека; критерий: ровно пять top-level пунктов, библиотека только внутри студии.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve implemented tree/GIF/style/reply/Back behavior; qualify required native navigation and available client styles after ordinary launch. UNAVAILABLE must not conceal a required first-batch route.",
+      "mandatory_verification": {
+        "criterion": "Пять главных inline разделов и вложенные студия/библиотека; критерий: ровно пять top-level пунктов, библиотека только внутри студии.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "R1-02.05 mandatory predecessor"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "R1-08 statistics; R1-09/10/11 communications; R1-12/13/14/15 model/provider/pricing; R1-16/17 studios; R1-18/19/20 finance/referrals; R1-21/22/23 legal/support/notifications; R1-24 walkthrough. These remain FUNCTIONAL_TEST tasks in later packages.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S4_UX_ROADMAP_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-05.01"
+    },
+    {
+      "task_id": "R1-05.02",
+      "parent_id": "R1-05",
+      "dependency_ids": [
+        "R1-05.01"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "1. Telegram: структура inline-меню",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L90",
+      "mandatory_functional_test_scope": "Сохранение согласованной анимации и brand asset identity; критерий: согласованный hash/identity анимации сохранён; новый случайный GIF не принят.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Resolve actual home-media mismatch: source home sends welcome.png while MP4 is used in aggregator route. Preserved asset bytes alone do not prove required GIF on home. Reconcile approved identity and implement only necessary presentation correction after audit, then native verify.",
+      "mandatory_verification": {
+        "criterion": "Сохранение согласованной анимации и brand asset identity; критерий: согласованный hash/identity анимации сохранён; новый случайный GIF не принят.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "R1-02.05 mandatory predecessor"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "R1-08 statistics; R1-09/10/11 communications; R1-12/13/14/15 model/provider/pricing; R1-16/17 studios; R1-18/19/20 finance/referrals; R1-21/22/23 legal/support/notifications; R1-24 walkthrough. These remain FUNCTIONAL_TEST tasks in later packages.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S4_UX_ROADMAP_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-05.02"
+    },
+    {
+      "task_id": "R1-05.03",
+      "parent_id": "R1-05",
+      "dependency_ids": [
+        "R1-05.02"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "1. Telegram: структура inline-меню",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L91",
+      "mandatory_functional_test_scope": "Кнопки success/primary/danger с текстовым fallback; критерий: supported style сериализуется; unsupported client видит понятный text fallback.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve implemented tree/GIF/style/reply/Back behavior; qualify required native navigation and available client styles after ordinary launch. UNAVAILABLE must not conceal a required first-batch route.",
+      "mandatory_verification": {
+        "criterion": "Кнопки success/primary/danger с текстовым fallback; критерий: supported style сериализуется; unsupported client видит понятный text fallback.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "R1-02.05 mandatory predecessor"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "R1-08 statistics; R1-09/10/11 communications; R1-12/13/14/15 model/provider/pricing; R1-16/17 studios; R1-18/19/20 finance/referrals; R1-21/22/23 legal/support/notifications; R1-24 walkthrough. These remain FUNCTIONAL_TEST tasks in later packages.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S4_UX_ROADMAP_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-05.03"
+    },
+    {
+      "task_id": "R1-05.04",
+      "parent_id": "R1-05",
+      "dependency_ids": [
+        "R1-05.03"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "1. Telegram: структура inline-меню",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L92",
+      "mandatory_functional_test_scope": "Reply клавиатура Приложение и Админ панель по текущей роли; критерий: C видит одну reply кнопку, A/B две; revoke удаляет admin entry.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve implemented tree/GIF/style/reply/Back behavior; qualify required native navigation and available client styles after ordinary launch. UNAVAILABLE must not conceal a required first-batch route.",
+      "mandatory_verification": {
+        "criterion": "Reply клавиатура Приложение и Админ панель по текущей роли; критерий: C видит одну reply кнопку, A/B две; revoke удаляет admin entry.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "R1-02.05 mandatory predecessor"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "R1-08 statistics; R1-09/10/11 communications; R1-12/13/14/15 model/provider/pricing; R1-16/17 studios; R1-18/19/20 finance/referrals; R1-21/22/23 legal/support/notifications; R1-24 walkthrough. These remain FUNCTIONAL_TEST tasks in later packages.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S4_UX_ROADMAP_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-05.04"
+    },
+    {
+      "task_id": "R1-05.05",
+      "parent_id": "R1-05",
+      "dependency_ids": [
+        "R1-05.04"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "1. Telegram: структура inline-меню",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L93",
+      "mandatory_functional_test_scope": "Все parent/page Back, stale callbacks и GIF↔текст переходы; критерий: Back возвращает category/page, stale message не выполняет действие с прежними правами.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve implemented tree/GIF/style/reply/Back behavior; qualify required native navigation and available client styles after ordinary launch. UNAVAILABLE must not conceal a required first-batch route.",
+      "mandatory_verification": {
+        "criterion": "Все parent/page Back, stale callbacks и GIF↔текст переходы; критерий: Back возвращает category/page, stale message не выполняет действие с прежними правами.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "R1-02.05 mandatory predecessor"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "R1-08 statistics; R1-09/10/11 communications; R1-12/13/14/15 model/provider/pricing; R1-16/17 studios; R1-18/19/20 finance/referrals; R1-21/22/23 legal/support/notifications; R1-24 walkthrough. These remain FUNCTIONAL_TEST tasks in later packages.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S4_UX_ROADMAP_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-05.05"
+    },
+    {
+      "task_id": "R1-07.01",
+      "parent_id": "R1-07",
+      "dependency_ids": [
+        "R1-02.05",
+        "R1-03.05"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "Mini App user/admin visual requirements; frozen UX contracts",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L121",
+      "mandatory_functional_test_scope": "Общие design tokens, компоненты и состояния из референса; критерий: palette/type/spacing/components едины; числа макета помечены демонстрационными.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve shell/tokens/origins/real states; finish native shell/focus/Back qualification after launch. Domain statistics and disabled later-task modules are not first-batch implementation.",
+      "mandatory_verification": {
+        "criterion": "Общие design tokens, компоненты и состояния из референса; критерий: palette/type/spacing/components едины; числа макета помечены демонстрационными.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "R1-02.05 mandatory predecessor"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "R1-08 statistics; R1-09/10/11 communications; R1-12/13/14/15 model/provider/pricing; R1-16/17 studios; R1-18/19/20 finance/referrals; R1-21/22/23 legal/support/notifications; R1-24 walkthrough. These remain FUNCTIONAL_TEST tasks in later packages.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S4_UX_ROADMAP_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-07.01"
+    },
+    {
+      "task_id": "R1-07.02",
+      "parent_id": "R1-07",
+      "dependency_ids": [
+        "R1-07.01"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "Mini App user/admin visual requirements; frozen UX contracts",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L122",
+      "mandatory_functional_test_scope": "Отдельные user/admin origins и shell при одном backend; критерий: user entry не предоставляет admin scope, оба клиента используют общую DB identity.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve shell/tokens/origins/real states; finish native shell/focus/Back qualification after launch. Domain statistics and disabled later-task modules are not first-batch implementation.",
+      "mandatory_verification": {
+        "criterion": "Отдельные user/admin origins и shell при одном backend; критерий: user entry не предоставляет admin scope, оба клиента используют общую DB identity.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "R1-02.05 mandatory predecessor"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "R1-08 statistics; R1-09/10/11 communications; R1-12/13/14/15 model/provider/pricing; R1-16/17 studios; R1-18/19/20 finance/referrals; R1-21/22/23 legal/support/notifications; R1-24 walkthrough. These remain FUNCTIONAL_TEST tasks in later packages.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S4_UX_ROADMAP_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-07.02"
+    },
+    {
+      "task_id": "R1-07.03",
+      "parent_id": "R1-07",
+      "dependency_ids": [
+        "R1-07.02"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "Mini App user/admin visual requirements; frozen UX contracts",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L123",
+      "mandatory_functional_test_scope": "Admin главная FLOW BRIDGE и пять разделов без demo-метрик; критерий: FLOW BRIDGE и пять разделов, нет @ITHRONIC и reference fake metrics.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve shell/tokens/origins/real states; finish native shell/focus/Back qualification after launch. Domain statistics and disabled later-task modules are not first-batch implementation. Resolve shell subtitle: current Управление и доступ versus owner Управление и аналитика. Dashboard remains R1-08.",
+      "mandatory_verification": {
+        "criterion": "Admin главная FLOW BRIDGE и пять разделов без demo-метрик; критерий: FLOW BRIDGE и пять разделов, нет @ITHRONIC и reference fake metrics.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "R1-02.05 mandatory predecessor"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "R1-08 statistics; R1-09/10/11 communications; R1-12/13/14/15 model/provider/pricing; R1-16/17 studios; R1-18/19/20 finance/referrals; R1-21/22/23 legal/support/notifications; R1-24 walkthrough. These remain FUNCTIONAL_TEST tasks in later packages.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S4_UX_ROADMAP_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-07.03"
+    },
+    {
+      "task_id": "R1-07.04",
+      "parent_id": "R1-07",
+      "dependency_ids": [
+        "R1-07.03"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "Mini App user/admin visual requirements; frozen UX contracts",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L124",
+      "mandatory_functional_test_scope": "User главная с пятью разделами и вложенной библиотекой; критерий: пять главных пунктов, четыре студии и вложенная библиотека reachable.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve shell/tokens/origins/real states; finish native shell/focus/Back qualification after launch. Domain statistics and disabled later-task modules are not first-batch implementation.",
+      "mandatory_verification": {
+        "criterion": "User главная с пятью разделами и вложенной библиотекой; критерий: пять главных пунктов, четыре студии и вложенная библиотека reachable.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "R1-02.05 mandatory predecessor"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "R1-08 statistics; R1-09/10/11 communications; R1-12/13/14/15 model/provider/pricing; R1-16/17 studios; R1-18/19/20 finance/referrals; R1-21/22/23 legal/support/notifications; R1-24 walkthrough. These remain FUNCTIONAL_TEST tasks in later packages.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S4_UX_ROADMAP_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-07.04"
+    },
+    {
+      "task_id": "R1-07.05",
+      "parent_id": "R1-07",
+      "dependency_ids": [
+        "R1-07.04"
+      ],
+      "original_owner_source": {
+        "path": "docs/planning/ftl1-manual-acceptance-r1/sources/OWNER_REQUIREMENTS.md",
+        "section": "Mini App user/admin visual requirements; frozen UX contracts",
+        "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df"
+      },
+      "frozen_child_source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md#L125",
+      "mandatory_functional_test_scope": "Responsive 320/360/390/430/Desktop, safe areas, focus и BackButton; критерий: на 320/360/390/430/Desktop нет horizontal scroll; focus/Back/safe-area работают.",
+      "already_implemented": {
+        "status": "PASS",
+        "evidence": [
+          "REPORT.md",
+          "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+          "corrections/CORRECTION_R1_REPORT.md"
+        ],
+        "scope": "Synthetic/disposable code verification; does not close target-environment external conditions."
+      },
+      "remaining_work": "Preserve shell/tokens/origins/real states; finish native shell/focus/Back qualification after launch. Domain statistics and disabled later-task modules are not first-batch implementation.",
+      "mandatory_verification": {
+        "criterion": "Responsive 320/360/390/430/Desktop, safe areas, focus и BackButton; критерий: на 320/360/390/430/Desktop нет horizontal scroll; focus/Back/safe-area работают.",
+        "frozen_sources": [
+          "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+          "docs/planning/ftl1-manual-acceptance-r1/FIRST_IMPLEMENTATION_BATCH.md"
+        ],
+        "current_status": "BLOCKED",
+        "blockers": [
+          "R1-02.05 mandatory predecessor"
+        ]
+      },
+      "later_proposed_expansions": "Full proposed WAVE03 72-cell enrollment/client matrix and 10-case lifecycle are unimplemented proposals, not new frozen acceptance IDs. Necessary cases follow approved mechanism; no blanket waiver of native/auth criteria.",
+      "deferrable_standard_high_production": "Only non-required hardening/extended support and operational depth; no frozen child criterion is deferred.",
+      "later_roadmap_functions": "R1-08 statistics; R1-09/10/11 communications; R1-12/13/14/15 model/provider/pricing; R1-16/17 studios; R1-18/19/20 finance/referrals; R1-21/22/23 legal/support/notifications; R1-24 walkthrough. These remain FUNCTIONAL_TEST tasks in later packages.",
+      "target_level": "FUNCTIONAL_TEST",
+      "achieved_level": null,
+      "implementation_status": "PASS",
+      "verification_status": {
+        "legacy_strict_status": "BLOCKED",
+        "scope": "existing isolated acceptance, not native or final product acceptance",
+        "native": "NOT_ACCEPTED",
+        "base_ci": "102/102 at26b476c; source evidence only"
+      },
+      "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+      "merge_status": "NOT_MERGED",
+      "analysis_refs": [
+        "OWNER_SCOPE_TRACEABILITY.md",
+        "S4_UX_ROADMAP_SCOPE.md"
+      ],
+      "owner_requirement_trace": "OWNER_SCOPE_TRACEABILITY.md §2/§3, row R1-07.05"
+    }
+  ],
+  "scope_reduction_authorized": false,
+  "runtime_change_authorized_for_this_task": false,
+  "readiness_levels": {
+    "FUNCTIONAL_TEST": {
+      "definition": "Working prototype, basic operation, agreed visual quality and minimum necessary qualification",
+      "achievement_gate": "criteria plus two independent same-candidate audits plus authorized main merge"
+    },
+    "STANDARD": {
+      "definition": "Basic operational readiness, ordinary errors and surface weaknesses",
+      "achievement_gate": "criteria plus two independent same-candidate audits plus authorized main merge"
+    },
+    "HIGH_PRODUCTION": {
+      "definition": "Full production readiness and deep extended qualification",
+      "status": "OUT_OF_SCOPE_NOT_ASSESSED"
+    }
+  }
+}

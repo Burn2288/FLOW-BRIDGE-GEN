@@ -1,0 +1,102 @@
+{
+  "classification": "NATIVE_DESKTOP_UI_OBSERVED_PLUS_WHITELIST_SERVER_EVENTS_PARTIAL_OWNER_ONLY",
+  "runtime_head": "75c037217a3b52bfd0a2f091e1cf5b80806f9b4a",
+  "runtime_tree": "cd0f100cfecc40aaf3808b2b1ee206312afde737",
+  "client": "Telegram Desktop7.4.7.0",
+  "os": "Windows10.0.19045.0",
+  "actor_alias": "A",
+  "operator_links": {
+    "user": "https://t.me/FLOW_BRIDGE_GEN_BOT/GEN",
+    "admin": "https://t.me/FLOW_BRIDGE_GEN_BOT/ADMIN"
+  },
+  "observed_sequence": [
+    {
+      "case": "user-reply",
+      "reply_taps": 1,
+      "additional_launch_prompts": 0,
+      "connected_shell_observed": true,
+      "bootstrap_window_remained": true
+    },
+    {
+      "case": "admin-reply",
+      "reply_taps": 1,
+      "additional_launch_prompts": 0,
+      "connected_shell_observed": true,
+      "bootstrap_window_remained": true
+    },
+    {
+      "case": "user-reopen",
+      "reply_taps": 1,
+      "additional_launch_prompts": 0,
+      "connected_shell_observed": true,
+      "bootstrap_window_remained": true
+    },
+    {
+      "case": "admin-reopen",
+      "reply_taps": 1,
+      "additional_launch_prompts": 0,
+      "connected_shell_observed": true,
+      "bootstrap_window_remained": true
+    }
+  ],
+  "server_events": [
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T12:14:58.723828+00:00",
+      "scope": "user",
+      "origin": "https://flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    },
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T12:17:07.270450+00:00",
+      "scope": "admin",
+      "origin": "https://admin.flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    },
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T12:19:01.633128+00:00",
+      "scope": "user",
+      "origin": "https://flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    },
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T12:20:07.017674+00:00",
+      "scope": "admin",
+      "origin": "https://admin.flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    }
+  ],
+  "other_observations": {
+    "admin_roster_read": true,
+    "pilot_roster_read": true,
+    "native_back_navigation": true,
+    "user_studio_navigation": true,
+    "mutations_or_paid_generations": false
+  },
+  "limitations": [
+    "Owner A only; prior named launch consent had been granted.",
+    "Fresh named controls on previous271fbfb each required an additional Launch confirmation.",
+    "An extra bootstrap window remained and had poor text contrast; cleanup is separate subsequent work.",
+    "LX07 before-consumption ownership binding and multi-user/client matrix unqualified.",
+    "No full LX or child-task acceptance promoted."
+  ]
+}

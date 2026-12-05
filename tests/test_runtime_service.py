@@ -20,12 +20,12 @@ def test_saved_settings_reload_after_process_restart(tmp_path,clean_env):
     write_configuration(path,token,100,'postgresql://runtime:fixture@localhost/db')
     first=Config.env(path)
     clean_env.clear();second=Config.env(path)
-    assert first==second and second.token==token and second.admin_ids==(100,)
+    assert first==second and second.token==token and second.Global_admin==100 and second.admin_ids==()
     assert second.access_mode=='private' and second.mode=='catalogue'
     assert not second.generation_enabled and not second.payments_enabled
     if os.name!='nt':assert path.stat().st_mode&0o777==0o600
     with pytest.raises(FileExistsError):write_configuration(path,token,999,'postgresql://r:p@localhost/db')
-    clean_env.clear();assert Config.env(path).admin_ids==(100,)
+    clean_env.clear();assert Config.env(path).Global_admin==100
 
 def test_paths_relative_to_config_not_current_directory(tmp_path,clean_env,monkeypatch):
     folder=tmp_path/'config';folder.mkdir();p=folder/'.env';p.write_text('CATALOGUE_PATH=data/модели.json\nAUDIO_STORAGE_DIR=data/audio\n',encoding='utf-8')
@@ -45,18 +45,34 @@ def test_invalid_config_does_not_disclose_values(tmp_path,clean_env,text):
     with pytest.raises(ValueError) as e:load_env_file(p)
     assert 'secret' not in str(e.value) and not (set(clean_env)-{'PYTEST_CURRENT_TEST'})
 
-@pytest.mark.parametrize('values',[{'PROVIDER_MODE':'catalogue','GENERATION_ENABLED':'true'},{'PROVIDER_MODE':'catalogue','PAYMENTS_ENABLED':'true'},{'ACCESS_MODE':'private'}])
+@pytest.mark.parametrize('values',[{'PROVIDER_MODE':'catalogue','GENERATION_ENABLED':'true'},{'PROVIDER_MODE':'catalogue','PAYMENTS_ENABLED':'true'},{'Global_admin':'-1'}])
 def test_catalogue_and_owner_fail_closed(clean_env,values):
     clean_env.update(values)
     with pytest.raises(ValueError):Config.env()
 
-async def test_non_admin_in_private_pilot_can_accept_terms_and_open_user_menu():
-    bot=Bot();app=TelegramApp(None,Config(access_mode='private',admin_ids=(999,),pilot_user_ids=(100,)),bot);app.svc=FakeService()
-    await app.handle(event('/start'))
+async def test_non_admin_in_private_pilot_can_accept_terms_and_open_user_menu(env):
+    import uuid
+    from elevenbot.core import Service
+    from elevenbot.admission_store import mutate_pilot,set_policy
+    pool,cfg,_,owner=env
+    user_svc=Service(pool,cfg)
+    tester=await user_svc.identity(101)
+    async with pool.acquire() as conn:
+        rev=await conn.fetchval('SELECT revision FROM r1_pilot_state WHERE id=1')
+        await mutate_pilot(conn,actor=owner,telegram_id=101,enabled=True,expected_revision=rev,operation_id=uuid.uuid4(),reason='synthetic tester')
+        rev=await conn.fetchval('SELECT revision FROM r1_pilot_state WHERE id=1')
+        await set_policy(conn,actor=owner,mode='private',expected_revision=rev,operation_id=uuid.uuid4(),reason='synthetic private pilot')
+    bot=Bot();app=TelegramApp(pool,replace(cfg,access_mode='private'),bot)
+    from test_admin_access import event as update
+    await app.handle(update(700,'/start',chat=101))
     assert bot.sent[-1][1].inline_keyboard[0][0].callback_data.startswith('accept:')
-    await app.handle(event(callback=bot.sent[-1][1].inline_keyboard[0][0].callback_data))
-    assert app.svc.accepted and bot.photos
-    await app.handle(event('/price_report'))
+    await app.handle(update(701,callback=bot.sent[-1][1].inline_keyboard[0][0].callback_data,chat=101))
+    assert await user_svc.has_current_consent(pool,tester)
+    assert bot.photos or bot.animations
+    await app.handle(update(702,'/price_report',chat=101))
+    from elevenbot.admin_authority import current_capabilities
+    async with pool.acquire() as conn:
+        assert await current_capabilities(conn,tester) is None
     assert bot.sent[-1][0]=='Админ-доступ закрыт.'
 
 async def test_no_os_specific_provider_required_and_assets_independent_of_cwd(tmp_path,monkeypatch):

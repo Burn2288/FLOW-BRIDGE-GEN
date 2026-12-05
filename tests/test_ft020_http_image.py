@@ -65,7 +65,7 @@ async def image_api(account_db, monkeypatch, request):
     monkeypatch.setattr(httpx, 'AsyncClient', fixture_client)
     app = create_app(pool, cfg, view=view, job_scheduler=None if offline else deferred.append)
     app[TEST_VIEW] = view
-    async with TestClient(TestServer(app)) as client:
+    async with TestClient(TestServer(app), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         headers = []
         for ext in (100,101):
             response = await client.post('/api/v1/session', json={'initData':signed(cfg.token, ext)})

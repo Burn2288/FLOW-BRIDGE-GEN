@@ -1,0 +1,248 @@
+{
+  "observed_at": "2026-12-02T17:50:38.640871+00:00",
+  "candidate_head": "c04968956aa3e42665e9ed957be6b53bc53b91ba",
+  "candidate_tree": "71fefacd9bd0f4c47ef1194c0465c69239ee868a",
+  "deployed_identity": "NOT_ESTABLISHED_REQUIRES_VDS_RUNTIME_EVIDENCE",
+  "evidence_scope": "READ_ONLY_PUBLIC_DNS_AND_NETWORK_OBSERVATIONS_NOT_NATIVE",
+  "system_resolver": "getent ahostsv4; no DNS override",
+  "transport": "curl IPv4 direct --noproxy *; system CA trust; no -k; no redirect following",
+  "configured_proxy_variables_present": [
+    "HTTP_PROXY",
+    "HTTPS_PROXY"
+  ],
+  "dns": [
+    {
+      "host": "flowgen.jcmir.ru",
+      "started_at": "2026-12-02T17:50:36.323952+00:00",
+      "exit_code": 0,
+      "addresses": [
+        "103.65.231.24"
+      ],
+      "expected_ipv4": "103.65.231.24",
+      "expected_matches": true,
+      "stderr": ""
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "started_at": "2026-12-02T17:50:36.324329+00:00",
+      "exit_code": 0,
+      "addresses": [
+        "103.65.231.24"
+      ],
+      "expected_ipv4": "103.65.231.24",
+      "expected_matches": true,
+      "stderr": ""
+    }
+  ],
+  "http": [
+    {
+      "url": "https://flowgen.jcmir.ru/",
+      "started_at": "2026-12-02T17:50:36.349554+00:00",
+      "method": "GET",
+      "auth": "NONE",
+      "direct_no_proxy": true,
+      "tls_validation": "DEFAULT_TRUST_REQUIRED_NO_INSECURE_FLAGS",
+      "curl_exit_code": 7,
+      "stderr": "curl: (7) Failed to connect to flowgen.jcmir.ru port 443 after 26 ms: Could not connect to server",
+      "metrics": {
+        "http_code": 0,
+        "ssl_verify_result": 0,
+        "time_namelookup": 0.025822,
+        "time_connect": 0.0,
+        "time_appconnect": 0.0,
+        "time_total": 0.026128,
+        "size_download": 0,
+        "num_redirects": 0,
+        "url_effective": "https://flowgen.jcmir.ru/",
+        "exitcode": 7,
+        "errormsg": "Failed to connect to flowgen.jcmir.ru port 443 after 26 ms: Could not connect to server"
+      },
+      "classification": "BLOCKED_NO_PUBLIC_HTTP_RESPONSE",
+      "headers_file": null,
+      "body_file": null
+    },
+    {
+      "url": "https://flowgen.jcmir.ru/healthz",
+      "started_at": "2026-12-02T17:50:36.349662+00:00",
+      "method": "GET",
+      "auth": "NONE",
+      "direct_no_proxy": true,
+      "tls_validation": "DEFAULT_TRUST_REQUIRED_NO_INSECURE_FLAGS",
+      "curl_exit_code": 7,
+      "stderr": "curl: (7) Failed to connect to flowgen.jcmir.ru port 443 after 3 ms: Could not connect to server",
+      "metrics": {
+        "http_code": 0,
+        "ssl_verify_result": 0,
+        "time_namelookup": 0.003351,
+        "time_connect": 0.0,
+        "time_appconnect": 0.0,
+        "time_total": 0.003858,
+        "size_download": 0,
+        "num_redirects": 0,
+        "url_effective": "https://flowgen.jcmir.ru/healthz",
+        "exitcode": 7,
+        "errormsg": "Failed to connect to flowgen.jcmir.ru port 443 after 3 ms: Could not connect to server"
+      },
+      "classification": "BLOCKED_NO_PUBLIC_HTTP_RESPONSE",
+      "headers_file": null,
+      "body_file": null
+    },
+    {
+      "url": "https://flowgen.jcmir.ru/api/v1/session",
+      "started_at": "2026-12-02T17:50:36.362600+00:00",
+      "method": "GET",
+      "auth": "NONE",
+      "direct_no_proxy": true,
+      "tls_validation": "DEFAULT_TRUST_REQUIRED_NO_INSECURE_FLAGS",
+      "curl_exit_code": 7,
+      "stderr": "curl: (7) Failed to connect to flowgen.jcmir.ru port 443 after 3 ms: Could not connect to server",
+      "metrics": {
+        "http_code": 0,
+        "ssl_verify_result": 0,
+        "time_namelookup": 0.002784,
+        "time_connect": 0.0,
+        "time_appconnect": 0.0,
+        "time_total": 0.003038,
+        "size_download": 0,
+        "num_redirects": 0,
+        "url_effective": "https://flowgen.jcmir.ru/api/v1/session",
+        "exitcode": 7,
+        "errormsg": "Failed to connect to flowgen.jcmir.ru port 443 after 3 ms: Could not connect to server"
+      },
+      "classification": "BLOCKED_NO_PUBLIC_HTTP_RESPONSE",
+      "headers_file": null,
+      "body_file": null
+    },
+    {
+      "url": "https://admin.flowgen.jcmir.ru/",
+      "started_at": "2026-12-02T17:50:36.373583+00:00",
+      "method": "GET",
+      "auth": "NONE",
+      "direct_no_proxy": true,
+      "tls_validation": "DEFAULT_TRUST_REQUIRED_NO_INSECURE_FLAGS",
+      "curl_exit_code": 7,
+      "stderr": "curl: (7) Failed to connect to admin.flowgen.jcmir.ru port 443 after 3 ms: Could not connect to server",
+      "metrics": {
+        "http_code": 0,
+        "ssl_verify_result": 0,
+        "time_namelookup": 0.0029,
+        "time_connect": 0.0,
+        "time_appconnect": 0.0,
+        "time_total": 0.003098,
+        "size_download": 0,
+        "num_redirects": 0,
+        "url_effective": "https://admin.flowgen.jcmir.ru/",
+        "exitcode": 7,
+        "errormsg": "Failed to connect to admin.flowgen.jcmir.ru port 443 after 3 ms: Could not connect to server"
+      },
+      "classification": "BLOCKED_NO_PUBLIC_HTTP_RESPONSE",
+      "headers_file": null,
+      "body_file": null
+    },
+    {
+      "url": "https://admin.flowgen.jcmir.ru/healthz",
+      "started_at": "2026-12-02T17:50:36.384999+00:00",
+      "method": "GET",
+      "auth": "NONE",
+      "direct_no_proxy": true,
+      "tls_validation": "DEFAULT_TRUST_REQUIRED_NO_INSECURE_FLAGS",
+      "curl_exit_code": 7,
+      "stderr": "curl: (7) Failed to connect to admin.flowgen.jcmir.ru port 443 after 24 ms: Could not connect to server",
+      "metrics": {
+        "http_code": 0,
+        "ssl_verify_result": 0,
+        "time_namelookup": 0.024319,
+        "time_connect": 0.0,
+        "time_appconnect": 0.0,
+        "time_total": 0.024688,
+        "size_download": 0,
+        "num_redirects": 0,
+        "url_effective": "https://admin.flowgen.jcmir.ru/healthz",
+        "exitcode": 7,
+        "errormsg": "Failed to connect to admin.flowgen.jcmir.ru port 443 after 24 ms: Could not connect to server"
+      },
+      "classification": "BLOCKED_NO_PUBLIC_HTTP_RESPONSE",
+      "headers_file": null,
+      "body_file": null
+    },
+    {
+      "url": "https://admin.flowgen.jcmir.ru/api/v1/session",
+      "started_at": "2026-12-02T17:50:36.389798+00:00",
+      "method": "GET",
+      "auth": "NONE",
+      "direct_no_proxy": true,
+      "tls_validation": "DEFAULT_TRUST_REQUIRED_NO_INSECURE_FLAGS",
+      "curl_exit_code": 7,
+      "stderr": "curl: (7) Failed to connect to admin.flowgen.jcmir.ru port 443 after 2238 ms: Could not connect to server",
+      "metrics": {
+        "http_code": 0,
+        "ssl_verify_result": 0,
+        "time_namelookup": 0.203085,
+        "time_connect": 0.0,
+        "time_appconnect": 0.0,
+        "time_total": 2.238517,
+        "size_download": 0,
+        "num_redirects": 0,
+        "url_effective": "https://admin.flowgen.jcmir.ru/api/v1/session",
+        "exitcode": 7,
+        "errormsg": "Failed to connect to admin.flowgen.jcmir.ru port 443 after 2238 ms: Could not connect to server"
+      },
+      "classification": "BLOCKED_NO_PUBLIC_HTTP_RESPONSE",
+      "headers_file": null,
+      "body_file": null
+    },
+    {
+      "url": "http://flowgen.jcmir.ru/",
+      "started_at": "2026-12-02T17:50:36.418362+00:00",
+      "method": "GET",
+      "auth": "NONE",
+      "direct_no_proxy": true,
+      "tls_validation": "DEFAULT_TRUST_REQUIRED_NO_INSECURE_FLAGS",
+      "curl_exit_code": 7,
+      "stderr": "curl: (7) Failed to connect to flowgen.jcmir.ru port 80 after 3 ms: Could not connect to server",
+      "metrics": {
+        "http_code": 0,
+        "ssl_verify_result": 0,
+        "time_namelookup": 0.002622,
+        "time_connect": 0.0,
+        "time_appconnect": 0.0,
+        "time_total": 0.003023,
+        "size_download": 0,
+        "num_redirects": 0,
+        "url_effective": "http://flowgen.jcmir.ru/",
+        "exitcode": 7,
+        "errormsg": "Failed to connect to flowgen.jcmir.ru port 80 after 3 ms: Could not connect to server"
+      },
+      "classification": "BLOCKED_NO_PUBLIC_HTTP_RESPONSE",
+      "headers_file": null,
+      "body_file": null
+    },
+    {
+      "url": "http://admin.flowgen.jcmir.ru/",
+      "started_at": "2026-12-02T17:50:36.432231+00:00",
+      "method": "GET",
+      "auth": "NONE",
+      "direct_no_proxy": true,
+      "tls_validation": "DEFAULT_TRUST_REQUIRED_NO_INSECURE_FLAGS",
+      "curl_exit_code": 7,
+      "stderr": "curl: (7) Failed to connect to admin.flowgen.jcmir.ru port 80 after 1010 ms: Could not connect to server",
+      "metrics": {
+        "http_code": 0,
+        "ssl_verify_result": 0,
+        "time_namelookup": 0.003015,
+        "time_connect": 0.0,
+        "time_appconnect": 0.0,
+        "time_total": 1.010455,
+        "size_download": 0,
+        "num_redirects": 0,
+        "url_effective": "http://admin.flowgen.jcmir.ru/",
+        "exitcode": 7,
+        "errormsg": "Failed to connect to admin.flowgen.jcmir.ru port 80 after 1010 ms: Could not connect to server"
+      },
+      "classification": "BLOCKED_NO_PUBLIC_HTTP_RESPONSE",
+      "headers_file": null,
+      "body_file": null
+    }
+  ],
+  "redaction": "Internal proxy socket address/port omitted; HTTP/DNS/TLS outcomes retained."
+}

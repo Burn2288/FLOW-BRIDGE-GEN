@@ -116,7 +116,7 @@ async def test_image_owner_enforced_in_service_telegram_and_http(env):
     foreign_app=TelegramApp(pool,cfg,Bot())
     with pytest.raises(Rejected):await foreign_app.open_work(other,101,'image',str(row['id']))
     with pytest.raises(Rejected):await foreign_app.callback(other,101,'image:'+str(row['id']))
-    async with TestClient(TestServer(create_app(pool,cfg))) as client:
+    async with TestClient(TestServer(create_app(pool,cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         login=await client.post('/api/v1/session',json={'initData':signed('fixture',101)})
         assert login.status==200
         token=(await login.json())['token']

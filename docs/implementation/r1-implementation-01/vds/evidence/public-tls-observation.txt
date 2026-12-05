@@ -1,0 +1,8 @@
+Strict curl default trust via configured HTTPS proxy; no insecure flags.
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519MLKEM768 / id-ecPublicKey
+*  subject: CN=flowgen.jcmir.ru
+*  start date: Dec  2 14:01:27 2026 GMT
+*  expire date: Dec  2 14:02:27 2027 GMT
+*  subjectAltName: host "flowgen.jcmir.ru" matched cert's "flowgen.jcmir.ru"
+*  issuer: C=US; ST=California; L=San Francisco; O=OpenAI, LLC; CN=openai.com
+*  SSL certificate verify ok.

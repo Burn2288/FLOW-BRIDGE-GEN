@@ -110,7 +110,7 @@ async def test_admin_and_background_preserve_another_chat(funded_env, monkeypatc
             await send(chat,callback=routes(await panel(chat))[label])
 
         async def model_list():
-            await send(101,'/menu')
+            await send(101,'/aggregators')
             await click(101,'Агрегатор 3')
             await click(101,'💬 Классический чат')
 
@@ -140,7 +140,8 @@ async def test_admin_and_background_preserve_another_chat(funded_env, monkeypatc
 
         await send(100,'/admin')
         await send(100,cfg.admin_password)
-        assert app.has_admin_session(100)
+        assert not app.has_admin_session(100)  # cleared outside the verified request
+        assert sum(map(len,(await app.main_menu(100)).inline_keyboard))==7
         await send(100,'/menu')
         await send(100,telegram.RUBLE_MENU)
         code=(await app.svc.aggregate_context(admin))['price_rate']['code']
@@ -209,7 +210,11 @@ async def test_admin_and_background_preserve_another_chat(funded_env, monkeypatc
         await model_list()
         assert 'Added' in routes(await panel(101))
         await send(101,MENU[2])
-        assert (await app.navigation.read(101)).keyboard_labels[2].endswith('≈ 200 ₽' if scenario!='quote' else '≈ 150 ₽')
+        assert (await app.navigation.read(101)).keyboard_labels==()
+        expected_available=750 if scenario=='quote' else 1000
+        assert f'Кредиты: {expected_available}' in (await panel(101))[1]
+        assert (await app.svc.wallet(guest))['available']==expected_available
+        assert await pool.fetchval('SELECT rubles FROM task_ruble_equivalent WHERE id=1')==20
 
         await send(100,'/admin')
         if not app.has_admin_session(100):

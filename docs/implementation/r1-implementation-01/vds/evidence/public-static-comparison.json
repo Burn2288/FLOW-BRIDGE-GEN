@@ -1,0 +1,9 @@
+{
+  "candidate_head": "c04968956aa3e42665e9ed957be6b53bc53b91ba",
+  "candidate_file": "miniapp/frontend/index.html",
+  "candidate_sha256": "902a29823027b681866d25ac262bfb896679aaa4172ea72f2b56777485cfc08a",
+  "observed_public_document_sha256": "9de0d977802f949df3a87e335b6b0f0a99f4b25114408e7fdaec9d4409338dbb",
+  "byte_identical": false,
+  "deployed_head_tree": "NOT_ESTABLISHED_STATIC_HASH_IS_NOT_A_DEPLOYMENT_IDENTITY",
+  "redaction": "Internal proxy socket address/port omitted; HTTP/DNS/TLS outcomes retained."
+}

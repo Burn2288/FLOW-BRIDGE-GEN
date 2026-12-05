@@ -1,3 +1,4 @@
+from test_aggregate import callback as telegram_callback, telegram_context
 import asyncio
 from collections import Counter
 from contextlib import nullcontext
@@ -91,50 +92,50 @@ async def test_third_provider_catalogue_and_tariff_preview(funded_env):
         app=app_with_fixture(pool,cfg,bot,http)
         await app.pricing.set_rate(user,100,'fixture_token','1',provider='fixture')
         await pool.execute("INSERT INTO approved_models VALUES('fixture',$1,'chat','Fixture chat')",model)
-        await app.show_providers(100)
-        await app.callback(user,100,routes(bot)['Тарифы моделей'])
-        await app.callback(user,100,routes(bot)['Fixture provider'])
-        await app.callback(user,100,routes(bot)['Fixture chat'])
-        await app.callback(user,100,routes(bot)['Чат'])
+        await telegram_context(app,100,app.show_providers(100))
+        await telegram_callback(app,user,100,routes(bot)['Тарифы моделей'])
+        await telegram_callback(app,user,100,routes(bot)['Fixture provider'])
+        await telegram_callback(app,user,100,routes(bot)['Fixture chat'])
+        await telegram_callback(app,user,100,routes(bot)['Чат'])
         assert 'Действующий источник: API' in bot.sent[-1][0]
-        await app.callback(user,100,routes(bot)['max_tokens · 128'])
-        await app.callback(user,100,routes(bot)['Задать ручную ставку'])
+        await telegram_callback(app,user,100,routes(bot)['max_tokens · 128'])
+        await telegram_callback(app,user,100,routes(bot)['Задать ручную ставку'])
         code=(await app.svc.aggregate_context(user))['tariff_admin']['code']
         await app.pricing.set_rule(user,100,'fixture',model,'percent','25')
-        await app.price_admin(user,100,'/tariff_set',[code,'request','darkflow_token','80','fixture-source'])
+        await telegram_context(app,100,app.price_admin(user,100,'/tariff_set',[code,'request','darkflow_token','80','fixture-source']))
         assert all(s in bot.sent[-1][0] for s in ('Предпросмотр',model,'80','без срока','100 токенов'))
         assert not await pool.fetchval('SELECT count(*) FROM task_manual_tariffs')
-        await app.callback(user,100,routes(bot)['Сохранить ставки'])
+        await telegram_callback(app,user,100,routes(bot)['Сохранить ставки'])
         assert await pool.fetchval('SELECT amount FROM task_manual_tariffs')==80
-        await app.show_providers(100)
-        await app.callback(user,100,routes(bot)['Fixture provider'])
+        await telegram_context(app,100,app.show_providers(100))
+        await telegram_callback(app,user,100,routes(bot)['Fixture provider'])
         assert list(routes(bot))==['💬 Классический чат','📁 Мои работы','⚙️ Управление агрегатором','← Агрегаторы']
-        await app.callback(user,100,routes(bot)['⚙️ Управление агрегатором'])
+        await telegram_callback(app,user,100,routes(bot)['⚙️ Управление агрегатором'])
         assert list(routes(bot))==['Наши модели','Курс и калькулятор','Все модели','Функции и возможности','← К агрегатору']
-        await app.callback(user,100,routes(bot)['Функции и возможности'])
-        await app.callback(user,100,routes(bot)['Fixture function'])
+        await telegram_callback(app,user,100,routes(bot)['Функции и возможности'])
+        await telegram_callback(app,user,100,routes(bot)['Fixture function'])
         assert 'Метод: GET /price' in bot.sent[-1][0]
-        await app.callback(user,100,routes(bot)['Все функции'])
-        await app.callback(user,100,routes(bot)['← К управлению'])
-        await app.callback(user,100,routes(bot)['← К агрегатору'])
-        await app.callback(user,100,routes(bot)['💬 Классический чат'])
+        await telegram_callback(app,user,100,routes(bot)['Все функции'])
+        await telegram_callback(app,user,100,routes(bot)['← К управлению'])
+        await telegram_callback(app,user,100,routes(bot)['← К агрегатору'])
+        await telegram_callback(app,user,100,routes(bot)['💬 Классический чат'])
         origin=dict(routes(bot))
-        await app.callback(user,100,routes(bot)['Fixture chat'])
+        await telegram_callback(app,user,100,routes(bot)['Fixture chat'])
         assert [label for label in routes(bot) if label.startswith('←')]==['← К списку моделей']
-        await app.callback(user,100,routes(bot)['← К списку моделей'])
+        await telegram_callback(app,user,100,routes(bot)['← К списку моделей'])
         assert routes(bot)==origin
-        await app.callback(user,100,routes(bot)['Fixture chat'])
-        await app.callback(user,100,routes(bot)['Рассчитать стоимость · Диалог'])
+        await telegram_callback(app,user,100,routes(bot)['Fixture chat'])
+        await telegram_callback(app,user,100,routes(bot)['Рассчитать стоимость · Диалог'])
         await app.handle(event('Hello'))
         assert 'Оценка: 125' in bot.sent[-1][0] and requests['/generate']==0
         confirm=routes(bot)['Генерировать']
-        await app.callback(user,100,confirm,request_id=2)
+        await telegram_callback(app,user,100,confirm,request_id=2)
         with pytest.raises(Rejected):
-            await app.callback(user,100,confirm,request_id=3)
+            await telegram_callback(app,user,100,confirm,request_id=3)
         assert requests['/generate']==1
         assert 'Fixture result' in bot.sent[-1][0]
-        await app.callback(user,100,'history:0')
-        await app.callback(user,100,routes(bot)['Открыть работу №1'])
+        await telegram_callback(app,user,100,'history:0')
+        await telegram_callback(app,user,100,routes(bot)['Открыть работу №1'])
         assert 'Fixture result' in bot.sent[-1][0]
 
 
@@ -321,7 +322,7 @@ async def test_process_restart_after_acceptance_before_post(funded_env,boundary,
         await notify_interrupted(pool,bot)
         assert len(bot.sent)==count
         with pytest.raises(Rejected):
-            await app.confirm_price(user,100,q.id,8)
+            await telegram_context(app,100,app.confirm_price(user,100,q.id,8))
         assert counts=={'GET':1} and await pool.fetchval('SELECT count(*) FROM interaction_attempts')==1
         assert not await pool.fetchval('SELECT count(*) FROM task_chat_works')
         print(f'restart {boundary}: 2 price GET, 0 generation POST, accepted price 100, state {terminal}',flush=True)

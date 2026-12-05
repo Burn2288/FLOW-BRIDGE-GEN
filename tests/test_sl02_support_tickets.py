@@ -68,8 +68,14 @@ async def test_support_rejects_attachments_unknown_blocked_and_revoked_subjects(
         await pool.execute("UPDATE support_messages SET body='changed' WHERE ticket_id=$1", ticket['id'])
     with pytest.raises(asyncpg.RaiseError, match='immutable ledger'):
         await pool.execute("DELETE FROM support_tickets WHERE id=$1", ticket['id'])
+    from elevenbot.admission_store import set_policy,mutate_pilot
+    async with pool.acquire() as conn:
+        await set_policy(conn,actor=env[3],mode='private',expected_revision=0,
+            operation_id=uuid4(),reason='synthetic support private policy')
+        await mutate_pilot(conn,actor=env[3],telegram_id=101,enabled=False,expected_revision=1,
+            operation_id=uuid4(),reason='synthetic support revoke')
     with pytest.raises(Rejected, match='Поддержка недоступна'):
-        await SupportTickets(pool, replace(cfg, pilot_user_ids=(102,))).read(101, ticket['id'])
+        await SupportTickets(pool, replace(cfg, pilot_user_ids=(101,102))).read(101, ticket['id'])
     await pool.execute('UPDATE users SET blocked=true WHERE id=$1', owner)
     with pytest.raises(Rejected, match='Поддержка недоступна'):
         await support.append(101, ticket['id'], uuid4(), 'Заблокирован')
@@ -84,7 +90,13 @@ async def test_telegram_delivers_owner_support_without_purchase_consent(env):
     from test_ft022_referrals import signed_start
     from test_telegram_consent import DocumentTransport
 
-    pool, cfg, _, operator = env
+    pool, cfg, service, global_owner = env
+    operator = await service.identity(102)
+    await service.accept(operator)
+    from elevenbot.admin_authority import mutate_admin
+    async with pool.acquire() as conn:
+        await mutate_admin(conn,actor=global_owner,telegram_id=102,enabled=True,expected_revision=0,
+            operation_id=uuid4(),reason='synthetic support operator approval')
     cfg = replace(cfg, token='fixture', access_mode='private', admin_ids=(100,), pilot_user_ids=(101,102))
     app = TelegramApp(pool,cfg,DocumentTransport())
     await app.handle(event(500,'/support',chat=101))
@@ -105,20 +117,20 @@ async def test_telegram_delivers_owner_support_without_purchase_consent(env):
     assert await pool.fetchval('SELECT count(*) FROM support_messages')==1
 
     reply = 'О'*2000
-    async with TestClient(TestServer(create_app(pool,cfg))) as client:
-        session = await client.post('/api/v1/session', json={
-            'initData': signed_start(cfg.token,100,'telegram-support-fixture')})
+    async with TestClient(TestServer(create_app(pool,cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
+        admin_origin = {'Host':'admin.flowgen.jcmir.ru','Origin':'https://admin.flowgen.jcmir.ru'}
+        session = await client.post('/api/v1/session',headers=admin_origin,json={
+            'initData': signed_start(cfg.token,102,'telegram-support-fixture')})
         assert session.status==200
-        headers = {'Authorization':'Bearer '+(await session.json())['token']}
-        await pool.execute("""INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-            VALUES($1,$1,'SUPPORT_OPERATOR','synthetic grant')""", operator)
+        headers = {**admin_origin,'Authorization':'Bearer '+(await session.json())['token']}
         inbox = await client.get('/api/v1/admin/support', headers=headers)
         assert (await inbox.json())['tickets'][0]['id']==str(ticket)
         payload = {'ticket_id':str(ticket),'request_id':str(uuid4()),'text':reply}
         response = await client.post('/api/v1/admin/support/reply',json=payload,headers=headers)
         assert response.status==200
-        await pool.execute("""INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-            VALUES($1,$1,NULL,'synthetic revoke')""", operator)
+        async with pool.acquire() as conn:
+            await mutate_admin(conn,actor=global_owner,telegram_id=102,enabled=False,expected_revision=1,
+                operation_id=uuid4(),reason='synthetic support operator revoke')
         assert (await client.post('/api/v1/admin/support/reply',json=payload,headers=headers)).status==403
 
     async def click(number,label):

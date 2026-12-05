@@ -1,0 +1,75 @@
+{
+  "classification": "REAL_NATIVE_DERIVED_HTTPS_NEGATIVES_NOT_CROSS_ACTOR_HOLDER_PROOF",
+  "explicit_owner_authorization": "sources/OWNER_DESKTOP_ONLY_QUALIFICATION.md",
+  "raw_payload_export_count": 1,
+  "records": [
+    {
+      "classification": "NATIVE_DERIVED_REAL_HTTPS_NEGATIVE_CHECKS_NOT_FULL_LX_ACCEPTANCE",
+      "runtime_head": "72d9a388cdfe3433d1f0b0d2bada3d9dd7465857",
+      "origin": "https://flowgen.jcmir.ru",
+      "observed_at": "2026-12-03T20:51:59Z",
+      "results": [
+        {
+          "case": "two_replays_after_legitimate_native_exchange",
+          "statuses": [
+            409,
+            409
+          ],
+          "limit": "not a fresh-proof race or cross-actor LX07 test"
+        },
+        {
+          "case": "native_derived_tamper_telegram_id",
+          "status": 401
+        },
+        {
+          "case": "native_derived_tamper_signature",
+          "status": 401
+        },
+        {
+          "case": "native_derived_tamper_auth_date",
+          "status": 401
+        },
+        {
+          "case": "native_derived_tamper_other_bot_hash",
+          "status": 401
+        },
+        {
+          "case": "ordinary_native_proof_to_admin",
+          "status": 403
+        },
+        {
+          "case": "wrong_requested_scope",
+          "status": 403
+        },
+        {
+          "case": "wrong_declared_origin",
+          "status": 403
+        }
+      ],
+      "raw_proof_published": false,
+      "cross_actor_first_presenter_tested": false
+    },
+    {
+      "classification": "NATIVE_DERIVED_REAL_HTTPS_NEGATIVE_CHECKS_NOT_FULL_LX_ACCEPTANCE",
+      "runtime_head": "72d9a388cdfe3433d1f0b0d2bada3d9dd7465857",
+      "origin": "https://flowgen.jcmir.ru",
+      "observed_at": "2026-12-03T20:56:42Z",
+      "results": [
+        {
+          "case": "unchanged_native_proof_after_auth_date_TTL",
+          "status": 401
+        }
+      ],
+      "raw_proof_published": false,
+      "cross_actor_first_presenter_tested": false
+    }
+  ],
+  "limits": [
+    "Payload taken privately from actual X native UI document URL; no injected SDK or real bot-secret export",
+    "Server confirmed proof already exchanged for a live own session before replay",
+    "Two409 responses prove post-consumption refusal, not a fresh-proof race or LX07 first-presenter resistance",
+    "Wrong-bot-hash case uses a fixture other-bot key over native fields; not a second actual bot launch",
+    "No native bearer extracted; user-token-to-admin API case remains separately unproved",
+    "Only safe codes/observations exported to Git; no raw proof/token/actor fields"
+  ]
+}

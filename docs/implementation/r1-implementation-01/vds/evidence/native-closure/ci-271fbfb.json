@@ -1,0 +1,928 @@
+{
+  "classification": "GITHUB_CI",
+  "head": "271fbfbc6fb312fac245b3fd4c859096b86cd0c2",
+  "tree": "8fd82be40a9de7651467cc097ddaebb1f2ad0270",
+  "observed_at": "2026-12-03T08:13:05.6515249+00:00",
+  "total": 102,
+  "success": 102,
+  "checks": [
+    {
+      "id": 144098798612,
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779382/job/144098798612",
+      "started_at": "2026-12-03T07:55:49Z",
+      "completed_at": "2026-12-03T07:58:03Z"
+    },
+    {
+      "id": 144098794460,
+      "name": "bounded-queue",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779198/job/144098794460",
+      "started_at": "2026-12-03T07:59:50Z",
+      "completed_at": "2026-12-03T08:01:21Z"
+    },
+    {
+      "id": 144098791647,
+      "name": "math",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779625/job/144098791647",
+      "started_at": "2026-12-03T07:54:53Z",
+      "completed_at": "2026-12-03T07:55:00Z"
+    },
+    {
+      "id": 144098791304,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779560/job/144098791304",
+      "started_at": "2026-12-03T07:55:47Z",
+      "completed_at": "2026-12-03T07:56:48Z"
+    },
+    {
+      "id": 144098790715,
+      "name": "queue-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779388/job/144098790715",
+      "started_at": "2026-12-03T07:56:48Z",
+      "completed_at": "2026-12-03T07:57:44Z"
+    },
+    {
+      "id": 144098790603,
+      "name": "consent-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779420/job/144098790603",
+      "started_at": "2026-12-03T07:55:20Z",
+      "completed_at": "2026-12-03T07:55:52Z"
+    },
+    {
+      "id": 144098790322,
+      "name": "boundaries",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779389/job/144098790322",
+      "started_at": "2026-12-03T07:59:50Z",
+      "completed_at": "2026-12-03T08:00:32Z"
+    },
+    {
+      "id": 144098790252,
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779215/job/144098790252",
+      "started_at": "2026-12-03T07:56:51Z",
+      "completed_at": "2026-12-03T08:02:22Z"
+    },
+    {
+      "id": 144098790242,
+      "name": "Markdown structure and links",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779368/job/144098790242",
+      "started_at": "2026-12-03T07:55:49Z",
+      "completed_at": "2026-12-03T07:56:00Z"
+    },
+    {
+      "id": 144098790239,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779370/job/144098790239",
+      "started_at": "2026-12-03T07:59:35Z",
+      "completed_at": "2026-12-03T08:00:26Z"
+    },
+    {
+      "id": 144098790165,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779229/job/144098790165",
+      "started_at": "2026-12-03T07:57:39Z",
+      "completed_at": "2026-12-03T07:58:38Z"
+    },
+    {
+      "id": 144098790107,
+      "name": "speech",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779268/job/144098790107",
+      "started_at": "2026-12-03T07:58:55Z",
+      "completed_at": "2026-12-03T08:00:38Z"
+    },
+    {
+      "id": 144098790092,
+      "name": "postgres-primitives",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779213/job/144098790092",
+      "started_at": "2026-12-03T07:54:50Z",
+      "completed_at": "2026-12-03T07:55:26Z"
+    },
+    {
+      "id": 144098790050,
+      "name": "image-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779226/job/144098790050",
+      "started_at": "2026-12-03T07:56:25Z",
+      "completed_at": "2026-12-03T07:57:10Z"
+    },
+    {
+      "id": 144098789899,
+      "name": "pc01-compatibility",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779229/job/144098789899",
+      "started_at": "2026-12-03T07:57:39Z",
+      "completed_at": "2026-12-03T07:58:40Z"
+    },
+    {
+      "id": 144098789760,
+      "name": "combined-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779261/job/144098789760",
+      "started_at": "2026-12-03T07:57:49Z",
+      "completed_at": "2026-12-03T07:58:35Z"
+    },
+    {
+      "id": 144098789711,
+      "name": "manifest",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778939/job/144098789711",
+      "started_at": "2026-12-03T07:59:03Z",
+      "completed_at": "2026-12-03T07:59:29Z"
+    },
+    {
+      "id": 144098789684,
+      "name": "combined",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779161/job/144098789684",
+      "started_at": "2026-12-03T07:56:04Z",
+      "completed_at": "2026-12-03T07:56:52Z"
+    },
+    {
+      "id": 144098789673,
+      "name": "s2",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779216/job/144098789673",
+      "started_at": "2026-12-03T07:56:11Z",
+      "completed_at": "2026-12-03T08:02:37Z"
+    },
+    {
+      "id": 144098789432,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779150/job/144098789432",
+      "started_at": "2026-12-03T07:57:09Z",
+      "completed_at": "2026-12-03T07:57:58Z"
+    },
+    {
+      "id": 144098789365,
+      "name": "seeded-migrations",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778990/job/144098789365",
+      "started_at": "2026-12-03T07:59:47Z",
+      "completed_at": "2026-12-03T08:00:39Z"
+    },
+    {
+      "id": 144098789356,
+      "name": "s2",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778990/job/144098789356",
+      "started_at": "2026-12-03T07:55:18Z",
+      "completed_at": "2026-12-03T08:02:44Z"
+    },
+    {
+      "id": 144098789348,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779073/job/144098789348",
+      "started_at": "2026-12-03T07:56:17Z",
+      "completed_at": "2026-12-03T07:57:44Z"
+    },
+    {
+      "id": 144098789323,
+      "name": "full-regression",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778990/job/144098789323",
+      "started_at": "2026-12-03T07:59:42Z",
+      "completed_at": "2026-12-03T08:06:02Z"
+    },
+    {
+      "id": 144098789291,
+      "name": "client-compatibility",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778939/job/144098789291",
+      "started_at": "2026-12-03T07:58:20Z",
+      "completed_at": "2026-12-03T07:59:01Z"
+    },
+    {
+      "id": 144098789164,
+      "name": "validate",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778633/job/144098789164",
+      "started_at": "2026-12-03T07:54:53Z",
+      "completed_at": "2026-12-03T07:54:58Z"
+    },
+    {
+      "id": 144098789028,
+      "name": "model-only",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061779022/job/144098789028",
+      "started_at": "2026-12-03T07:54:18Z",
+      "completed_at": "2026-12-03T07:54:23Z"
+    },
+    {
+      "id": 144098788859,
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778990/job/144098788859",
+      "started_at": "2026-12-03T07:54:59Z",
+      "completed_at": "2026-12-03T07:55:06Z"
+    },
+    {
+      "id": 144098788846,
+      "name": "worker-process",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778845/job/144098788846",
+      "started_at": "2026-12-03T07:59:32Z",
+      "completed_at": "2026-12-03T08:00:23Z"
+    },
+    {
+      "id": 144098788712,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778800/job/144098788712",
+      "started_at": "2026-12-03T07:58:06Z",
+      "completed_at": "2026-12-03T07:59:34Z"
+    },
+    {
+      "id": 144098788708,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778933/job/144098788708",
+      "started_at": "2026-12-03T07:58:38Z",
+      "completed_at": "2026-12-03T08:00:20Z"
+    },
+    {
+      "id": 144098788675,
+      "name": "disposable-postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778935/job/144098788675",
+      "started_at": "2026-12-03T07:55:02Z",
+      "completed_at": "2026-12-03T07:56:08Z"
+    },
+    {
+      "id": 144098788674,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778810/job/144098788674",
+      "started_at": "2026-12-03T07:59:43Z",
+      "completed_at": "2026-12-03T08:01:20Z"
+    },
+    {
+      "id": 144098788557,
+      "name": "capacity",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778992/job/144098788557",
+      "started_at": "2026-12-03T07:58:54Z",
+      "completed_at": "2026-12-03T07:59:32Z"
+    },
+    {
+      "id": 144098788552,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778790/job/144098788552",
+      "started_at": "2026-12-03T07:58:05Z",
+      "completed_at": "2026-12-03T07:58:56Z"
+    },
+    {
+      "id": 144098788501,
+      "name": "transport",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778898/job/144098788501",
+      "started_at": "2026-12-03T07:56:05Z",
+      "completed_at": "2026-12-03T07:56:46Z"
+    },
+    {
+      "id": 144098788432,
+      "name": "timeline-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778754/job/144098788432",
+      "started_at": "2026-12-03T07:58:58Z",
+      "completed_at": "2026-12-03T07:59:40Z"
+    },
+    {
+      "id": 144098788394,
+      "name": "lifecycle",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778736/job/144098788394",
+      "started_at": "2026-12-03T07:57:53Z",
+      "completed_at": "2026-12-03T07:58:17Z"
+    },
+    {
+      "id": 144098788345,
+      "name": "library-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778747/job/144098788345",
+      "started_at": "2026-12-03T07:59:05Z",
+      "completed_at": "2026-12-03T07:59:47Z"
+    },
+    {
+      "id": 144098788279,
+      "name": "projection-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778583/job/144098788279",
+      "started_at": "2026-12-03T07:59:08Z",
+      "completed_at": "2026-12-03T07:59:44Z"
+    },
+    {
+      "id": 144098788210,
+      "name": "https-preflight",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778606/job/144098788210",
+      "started_at": "2026-12-03T07:54:16Z",
+      "completed_at": "2026-12-03T07:56:12Z"
+    },
+    {
+      "id": 144098788177,
+      "name": "offline-schema",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778707/job/144098788177",
+      "started_at": "2026-12-03T07:55:55Z",
+      "completed_at": "2026-12-03T07:56:08Z"
+    },
+    {
+      "id": 144098788111,
+      "name": "dev-release-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778651/job/144098788111",
+      "started_at": "2026-12-03T07:59:37Z",
+      "completed_at": "2026-12-03T08:01:03Z"
+    },
+    {
+      "id": 144098788092,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778711/job/144098788092",
+      "started_at": "2026-12-03T07:55:29Z",
+      "completed_at": "2026-12-03T07:57:35Z"
+    },
+    {
+      "id": 144098787868,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778690/job/144098787868",
+      "started_at": "2026-12-03T07:58:59Z",
+      "completed_at": "2026-12-03T08:00:15Z"
+    },
+    {
+      "id": 144098787854,
+      "name": "shared-postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778655/job/144098787854",
+      "started_at": "2026-12-03T07:56:15Z",
+      "completed_at": "2026-12-03T07:58:13Z"
+    },
+    {
+      "id": 144098787846,
+      "name": "isolated",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778605/job/144098787846",
+      "started_at": "2026-12-03T07:58:44Z",
+      "completed_at": "2026-12-03T08:01:38Z"
+    },
+    {
+      "id": 144098787813,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778651/job/144098787813",
+      "started_at": "2026-12-03T07:59:31Z",
+      "completed_at": "2026-12-03T08:00:19Z"
+    },
+    {
+      "id": 144098787753,
+      "name": "smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778696/job/144098787753",
+      "started_at": "2026-12-03T07:55:03Z",
+      "completed_at": "2026-12-03T07:56:02Z"
+    },
+    {
+      "id": 144098787473,
+      "name": "isolated-role-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778507/job/144098787473",
+      "started_at": "2026-12-03T07:58:15Z",
+      "completed_at": "2026-12-03T07:59:06Z"
+    },
+    {
+      "id": 144098787347,
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061778544/job/144098787347",
+      "started_at": "2026-12-03T07:56:10Z",
+      "completed_at": "2026-12-03T07:57:22Z"
+    },
+    {
+      "id": 144098763958,
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769170/job/144098763958",
+      "started_at": "2026-12-03T07:55:56Z",
+      "completed_at": "2026-12-03T08:02:35Z"
+    },
+    {
+      "id": 144098759489,
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769763/job/144098759489",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:55:18Z"
+    },
+    {
+      "id": 144098759244,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769699/job/144098759244",
+      "started_at": "2026-12-03T07:58:25Z",
+      "completed_at": "2026-12-03T07:59:38Z"
+    },
+    {
+      "id": 144098759036,
+      "name": "smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769741/job/144098759036",
+      "started_at": "2026-12-03T07:56:55Z",
+      "completed_at": "2026-12-03T07:57:50Z"
+    },
+    {
+      "id": 144098758980,
+      "name": "math",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769554/job/144098758980",
+      "started_at": "2026-12-03T07:57:13Z",
+      "completed_at": "2026-12-03T07:57:21Z"
+    },
+    {
+      "id": 144098758929,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769649/job/144098758929",
+      "started_at": "2026-12-03T07:58:44Z",
+      "completed_at": "2026-12-03T07:59:47Z"
+    },
+    {
+      "id": 144098758869,
+      "name": "combined-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769721/job/144098758869",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:54:56Z"
+    },
+    {
+      "id": 144098758726,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769664/job/144098758726",
+      "started_at": "2026-12-03T07:55:06Z",
+      "completed_at": "2026-12-03T07:56:14Z"
+    },
+    {
+      "id": 144098758715,
+      "name": "combined",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769702/job/144098758715",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:54:53Z"
+    },
+    {
+      "id": 144098758624,
+      "name": "worker-process",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769631/job/144098758624",
+      "started_at": "2026-12-03T07:54:10Z",
+      "completed_at": "2026-12-03T07:54:59Z"
+    },
+    {
+      "id": 144098758588,
+      "name": "library-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769700/job/144098758588",
+      "started_at": "2026-12-03T07:54:10Z",
+      "completed_at": "2026-12-03T07:54:53Z"
+    },
+    {
+      "id": 144098758566,
+      "name": "https-preflight",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769716/job/144098758566",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:56:03Z"
+    },
+    {
+      "id": 144098758528,
+      "name": "model-only",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769646/job/144098758528",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:54:15Z"
+    },
+    {
+      "id": 144098758524,
+      "name": "pc01-compatibility",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769649/job/144098758524",
+      "started_at": "2026-12-03T07:58:01Z",
+      "completed_at": "2026-12-03T07:59:00Z"
+    },
+    {
+      "id": 144098758423,
+      "name": "isolated-role-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769695/job/144098758423",
+      "started_at": "2026-12-03T07:57:47Z",
+      "completed_at": "2026-12-03T07:58:41Z"
+    },
+    {
+      "id": 144098758409,
+      "name": "client-compatibility",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769433/job/144098758409",
+      "started_at": "2026-12-03T07:57:46Z",
+      "completed_at": "2026-12-03T07:58:22Z"
+    },
+    {
+      "id": 144098758383,
+      "name": "regression",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769656/job/144098758383",
+      "started_at": "2026-12-03T07:54:10Z",
+      "completed_at": "2026-12-03T07:56:30Z"
+    },
+    {
+      "id": 144098758355,
+      "name": "s2",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769657/job/144098758355",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:59:29Z"
+    },
+    {
+      "id": 144098758323,
+      "name": "bounded-queue",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769641/job/144098758323",
+      "started_at": "2026-12-03T07:55:13Z",
+      "completed_at": "2026-12-03T07:56:22Z"
+    },
+    {
+      "id": 144098758203,
+      "name": "transport",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769669/job/144098758203",
+      "started_at": "2026-12-03T07:57:20Z",
+      "completed_at": "2026-12-03T07:58:03Z"
+    },
+    {
+      "id": 144098758143,
+      "name": "isolated",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769504/job/144098758143",
+      "started_at": "2026-12-03T07:55:01Z",
+      "completed_at": "2026-12-03T07:57:29Z"
+    },
+    {
+      "id": 144098758112,
+      "name": "speech",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769532/job/144098758112",
+      "started_at": "2026-12-03T07:55:20Z",
+      "completed_at": "2026-12-03T07:56:30Z"
+    },
+    {
+      "id": 144098758069,
+      "name": "postgres-primitives",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769604/job/144098758069",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:54:47Z"
+    },
+    {
+      "id": 144098757972,
+      "name": "manifest",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769433/job/144098757972",
+      "started_at": "2026-12-03T07:56:33Z",
+      "completed_at": "2026-12-03T07:56:57Z"
+    },
+    {
+      "id": 144098757970,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769333/job/144098757970",
+      "started_at": "2026-12-03T07:54:26Z",
+      "completed_at": "2026-12-03T07:55:44Z"
+    },
+    {
+      "id": 144098757926,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769282/job/144098757926",
+      "started_at": "2026-12-03T07:56:06Z",
+      "completed_at": "2026-12-03T07:57:17Z"
+    },
+    {
+      "id": 144098757885,
+      "name": "boundaries",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769286/job/144098757885",
+      "started_at": "2026-12-03T07:58:13Z",
+      "completed_at": "2026-12-03T07:58:51Z"
+    },
+    {
+      "id": 144098757884,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769275/job/144098757884",
+      "started_at": "2026-12-03T07:54:30Z",
+      "completed_at": "2026-12-03T07:55:46Z"
+    },
+    {
+      "id": 144098757878,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769378/job/144098757878",
+      "started_at": "2026-12-03T07:55:24Z",
+      "completed_at": "2026-12-03T07:57:01Z"
+    },
+    {
+      "id": 144098757870,
+      "name": "queue-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769598/job/144098757870",
+      "started_at": "2026-12-03T07:54:56Z",
+      "completed_at": "2026-12-03T07:55:54Z"
+    },
+    {
+      "id": 144098757842,
+      "name": "disposable-postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769416/job/144098757842",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:55:03Z"
+    },
+    {
+      "id": 144098757829,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769261/job/144098757829",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:55:21Z"
+    },
+    {
+      "id": 144098757811,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769218/job/144098757811",
+      "started_at": "2026-12-03T07:57:24Z",
+      "completed_at": "2026-12-03T07:58:10Z"
+    },
+    {
+      "id": 144098757796,
+      "name": "projection-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769229/job/144098757796",
+      "started_at": "2026-12-03T07:56:33Z",
+      "completed_at": "2026-12-03T07:57:06Z"
+    },
+    {
+      "id": 144098757789,
+      "name": "lifecycle",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769381/job/144098757789",
+      "started_at": "2026-12-03T07:57:25Z",
+      "completed_at": "2026-12-03T07:57:46Z"
+    },
+    {
+      "id": 144098757787,
+      "name": "dev-release-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769349/job/144098757787",
+      "started_at": "2026-12-03T07:58:41Z",
+      "completed_at": "2026-12-03T07:59:55Z"
+    },
+    {
+      "id": 144098757626,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769205/job/144098757626",
+      "started_at": "2026-12-03T07:57:32Z",
+      "completed_at": "2026-12-03T07:58:56Z"
+    },
+    {
+      "id": 144098757596,
+      "name": "Markdown structure and links",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769216/job/144098757596",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:54:13Z"
+    },
+    {
+      "id": 144098757587,
+      "name": "capacity",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769350/job/144098757587",
+      "started_at": "2026-12-03T07:54:21Z",
+      "completed_at": "2026-12-03T07:54:50Z"
+    },
+    {
+      "id": 144098757573,
+      "name": "s2",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769380/job/144098757573",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T08:00:43Z"
+    },
+    {
+      "id": 144098757563,
+      "name": "consent-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769207/job/144098757563",
+      "started_at": "2026-12-03T07:57:04Z",
+      "completed_at": "2026-12-03T07:57:35Z"
+    },
+    {
+      "id": 144098757536,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769488/job/144098757536",
+      "started_at": "2026-12-03T07:57:54Z",
+      "completed_at": "2026-12-03T07:58:51Z"
+    },
+    {
+      "id": 144098757495,
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769380/job/144098757495",
+      "started_at": "2026-12-03T07:54:10Z",
+      "completed_at": "2026-12-03T07:54:27Z"
+    },
+    {
+      "id": 144098757436,
+      "name": "full-regression",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769380/job/144098757436",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T08:00:37Z"
+    },
+    {
+      "id": 144098757430,
+      "name": "image-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769330/job/144098757430",
+      "started_at": "2026-12-03T07:54:56Z",
+      "completed_at": "2026-12-03T07:55:46Z"
+    },
+    {
+      "id": 144098757418,
+      "name": "timeline-smoke",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769439/job/144098757418",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:54:50Z"
+    },
+    {
+      "id": 144098757371,
+      "name": "validate",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769237/job/144098757371",
+      "started_at": "2026-12-03T07:55:09Z",
+      "completed_at": "2026-12-03T07:55:17Z"
+    },
+    {
+      "id": 144098757316,
+      "name": "postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769349/job/144098757316",
+      "started_at": "2026-12-03T07:57:00Z",
+      "completed_at": "2026-12-03T07:57:52Z"
+    },
+    {
+      "id": 144098757170,
+      "name": "shared-postgres",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769287/job/144098757170",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:55:15Z"
+    },
+    {
+      "id": 144098757087,
+      "name": "offline-schema",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769339/job/144098757087",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:54:18Z"
+    },
+    {
+      "id": 144098757053,
+      "name": "seeded-migrations",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/actions/runs/47061769380/job/144098757053",
+      "started_at": "2026-12-03T07:54:09Z",
+      "completed_at": "2026-12-03T07:55:10Z"
+    }
+  ]
+}

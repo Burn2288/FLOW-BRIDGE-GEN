@@ -224,8 +224,11 @@ async def test_real_deadlock_aborts_one_transaction_without_committing_policy(tr
                      asyncio.create_task(writer.execute('UPDATE admission_policy_shadow SET version=version+1 WHERE id=1'))]
             done, _ = await asyncio.wait(tasks, timeout=10, return_when=asyncio.FIRST_COMPLETED)
             assert done, 'deadlock detection did not complete'
-            results = [task.exception() for task in done if not task.cancelled()]
-            assert any(isinstance(error, asyncpg.DeadlockDetectedError) for error in results)
+            # The survivor can complete before the deadlock victim resumes in
+            # asyncio. Inspect both bounded outcomes, not only FIRST_COMPLETED.
+            results = await asyncio.wait_for(asyncio.gather(*tasks, return_exceptions=True),10)
+            assert sum(isinstance(error,asyncpg.DeadlockDetectedError) for error in results)==1
+            assert all(not isinstance(error,BaseException) or isinstance(error,asyncpg.DeadlockDetectedError) for error in results)
         finally:
             if tasks:
                 await asyncio.wait_for(asyncio.gather(*tasks, return_exceptions=True), 10)

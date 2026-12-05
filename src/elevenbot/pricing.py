@@ -163,6 +163,7 @@ class Request:
     params: dict = field(default_factory=dict)
     history: list = field(default_factory=list)
     model_version: dict | None = None
+    routing_snapshot: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -323,14 +324,23 @@ class Pricing:
 
     async def quote(self, user, request):
         from .model_capabilities import snapshot
+        from .r114_routing import build_quote_routing_snapshot, enforce_launch_allowed
         async with self.pool.acquire() as conn:
             await self.service.authorize(conn, user)
-            await snapshot(conn, request)  # Reject invalid input before any provider call.
+            from .financial_review import require_economic_admission
+            await require_economic_admission(conn,user)
+            await enforce_launch_allowed(conn, request)
+            await snapshot(conn, request, user=user, cfg=self.config)  # Reject invalid input before any provider call.
         cost = await self.cost(request)
         async with self.pool.acquire() as conn, conn.transaction():
             await self.service.authorize(conn, user)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(conn,user)
             await conn.execute('SELECT pg_advisory_xact_lock($1::bigint)', POLICY_LOCK)
-            request = replace(request, model_version=await snapshot(conn, request))
+            await enforce_launch_allowed(conn, request)
+            cap_snap = await snapshot(conn, request, user=user, cfg=self.config)
+            route_snap = await build_quote_routing_snapshot(conn, request)
+            request = replace(request, model_version=cap_snap, routing_snapshot=route_snap)
             await conn.execute("""
                 UPDATE task_price_quotes SET state='superseded' WHERE user_id=$1 AND state='pending'
                 AND provider=$2 AND model_id=$3 AND operation=$4
@@ -349,19 +359,25 @@ class Pricing:
             self.confirming.discard(quote_id)
 
     async def confirm_once(self, user, quote_id, update_id, prepare, *, live_wallet, validate, track_interaction):
+        from .r114_routing import enforce_launch_allowed, pin_job_snapshot
         async with self.pool.acquire() as conn:
             await self.service.authorize(conn, user)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(conn,user)
             raw = await conn.fetchval("""
                 SELECT request::text FROM task_price_quotes WHERE id=$1 AND user_id=$2 AND state='pending'
                 """, quote_id, user)
             if not raw:
                 raise Rejected('Оценка отменена или запрос уже принят.')
             request = Request(**json.loads(raw))
+            await enforce_launch_allowed(conn, request)
             if validate is not None:
                 await validate(conn,request)
         cost = await self.cost(request)
         async with self.pool.acquire() as conn, conn.transaction():
             await self.service.authorize(conn, user)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(conn,user)
             await conn.execute('SELECT pg_advisory_xact_lock($1::bigint)', POLICY_LOCK)
             row = await conn.fetchrow("""
                 SELECT price::text,expires_at<=clock_timestamp() AS expired
@@ -369,6 +385,7 @@ class Pricing:
                 """, quote_id, user)
             if not row:
                 raise Rejected('Оценка отменена или запрос уже принят.')
+            await enforce_launch_allowed(conn, request)
             if validate is not None:
                 await validate(conn,request)
             price = await self.calculate(conn, request, cost)
@@ -394,6 +411,7 @@ class Pricing:
             await conn.execute("""
                 UPDATE task_price_quotes SET state='accepted',accepted_at=now(),update_id=$2 WHERE id=$1
                 """, quote_id, update_id)
+            await pin_job_snapshot(conn, quote)
             return quote, True
 
     async def invalidate(self, user, provider, model, operation):
@@ -414,7 +432,8 @@ class Pricing:
                 """, quote_id,user,music,provider)
 
     async def admin(self, conn, user, external):
-        if external not in self.config.admin_ids:
+        from .admin_authority import current_capabilities
+        if await current_capabilities(conn,user) is None:
             raise Rejected('Действие доступно только администратору.')
         await self.service.authorize(conn, user)
         if not await conn.fetchval("""

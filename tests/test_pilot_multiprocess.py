@@ -11,7 +11,7 @@ import aiohttp
 import pytest
 
 from elevenbot.interaction import MOCK_IMAGE
-from miniapp.backend.web import token_hash
+from miniapp.backend.session_security import scoped_hash
 from miniapp.tests.test_miniapp import signed
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,6 +63,11 @@ async def request(client, url, *, body=None, headers=None):
 
 async def test_private_admission_across_three_processes(env):
     pool, _, service, admin = env
+    from elevenbot.admission_store import set_policy
+    from uuid import uuid4
+    async with pool.acquire() as conn:
+        await set_policy(conn,actor=admin,mode='private',expected_revision=0,
+            operation_id=uuid4(),reason='synthetic private subprocess policy')
     schema = await pool.fetchval('SELECT current_schema()')
     admin_work = await service.save_image_work(admin, -901, 'fixture/image', 'fixture',
         SimpleNamespace(image=MOCK_IMAGE, filename='test.png'))
@@ -75,7 +80,7 @@ async def test_private_admission_across_three_processes(env):
         a, url_a = await launch('telegram', True)
         b, url_b = await launch('telegram', True)
         mini, url_m = await launch('miniapp', True)
-        async with aiohttp.ClientSession() as client:
+        async with aiohttp.ClientSession(headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
             metas = [(await request(client, u + '/fixture/metadata'))[1] for u in (url_a, url_b, url_m)]
             assert len({m['pid'] for m in metas}) == 3
             assert len({m['backend'] for m in metas}) == 3
@@ -116,25 +121,28 @@ async def test_private_admission_across_three_processes(env):
             assert (await request(client, url_m + '/api/v1/session', body={'initData': signed('fixture', 101, age=360)}))[0] == 401
             status, expiring = await request(client, url_m + '/api/v1/session', body={'initData': signed('fixture', 101, age=2)})
             assert status == 200
-            await pool.execute("UPDATE miniapp_sessions SET expires_at=now()-interval '1 second' WHERE token_hash=$1", token_hash(expiring['token']))
+            await pool.execute("UPDATE miniapp_sessions SET expires_at=now()-interval '1 second' WHERE token_hash=$1", scoped_hash(expiring['token'],'user'))
             assert (await request(client, url_m + '/api/v1/wallet', headers={'Authorization': 'Bearer ' + expiring['token']}))[0] == 401
 
-            # Config is a per-process snapshot. Replacing A does not update B or Mini App.
+            # Admission is PostgreSQL policy, not per-process env snapshots.
             financial_before = await counts(pool)
+            from elevenbot.admission_store import mutate_pilot, set_policy
+            from uuid import uuid4
+            async with pool.acquire() as conn:
+                await mutate_pilot(conn,actor=admin,telegram_id=101,enabled=False,expected_revision=1,
+                    operation_id=uuid4(),reason='synthetic immediate revoke')
             revoked_at = time.monotonic()
+            for url in (url_a,url_b):
+                assert (await request(client,url+'/fixture/telegram',body={'user':101,'callback':'history:0'}))[1]['denied']
+            assert (await request(client,url_m+'/api/v1/wallet',headers=headers))[0] == 403
+            # Restart cannot resurrect membership from stale env allowlists.
             await stop_process(a)
-            a, url_a = await launch('telegram', False)
-            assert (await request(client, url_a + '/fixture/telegram', body={'user': 101, 'callback': 'history:0'}))[1]['denied']
-            assert not (await request(client, url_b + '/fixture/telegram', body={'user': 101, 'callback': 'history:0'}))[1]['denied']
-            assert (await request(client, url_m + '/api/v1/wallet', headers=headers))[0] == 200
-            # Restart only Mini App: old session is denied there while B remains stale.
+            a,url_a = await launch('telegram',True)
             await stop_process(mini)
-            mini, url_m = await launch('miniapp', False)
-            assert (await request(client, url_m + '/api/v1/wallet', headers=headers))[0] == 403
-            assert not (await request(client, url_b + '/fixture/telegram', body={'user': 101, 'callback': 'history:0'}))[1]['denied']
+            mini,url_m = await launch('miniapp',True)
             await stop_process(b)
-            b, url_b = await launch('telegram', False)
-            window = time.monotonic() - revoked_at
+            b,url_b = await launch('telegram',True)
+            window = time.monotonic()-revoked_at
             callbacks = ('accept', 'providers', 'am', 'slist:current:video:0', 'history:0', 'image:' + str(admin_work))
             for url in (url_a, url_b):
                 for callback in callbacks:

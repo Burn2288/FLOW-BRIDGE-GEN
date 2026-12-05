@@ -4,6 +4,9 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
+# Both product surfaces use the same R1 labels; the legacy DTO stays compatible.
+from .r106_library import grapheme_excerpt, price_label, work_label
+
 
 @dataclass(frozen=True)
 class LibraryItem:

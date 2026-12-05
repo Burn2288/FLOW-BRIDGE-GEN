@@ -1,6 +1,7 @@
 """One durable dispatch boundary shared by registered execution adapters."""
 
-from dataclasses import dataclass
+from copy import deepcopy
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from .core import Rejected
@@ -29,7 +30,7 @@ class TaskLaunch:
     async def authorize_pilot(self,conn,user,external):
         # Paid pilot eligibility is independent of the Admin Edition session.
         cfg = self.pricing.config
-        if cfg.access_mode!='private' or cfg.payments_enabled or external not in cfg.admin_ids:
+        if cfg.access_mode!='private' or cfg.payments_enabled:
             raise Rejected('Тестовый запуск для этого аккаунта недоступен.')
         await self.pricing.admin(conn,user,external)
 
@@ -57,9 +58,11 @@ class TaskLaunch:
         async def validate(conn, request):
             from .model_policy import admitted
             from .model_capabilities import validate_pinned
+            from .r114_routing import enforce_launch_allowed
+            await enforce_launch_allowed(conn, request)
             if request.operation=='audio.generate' or not await admitted(conn,request.provider,request.model,request.operation):
                 raise Rejected('Модель не допущена к этой операции.')
-            await validate_pinned(conn, request)
+            await validate_pinned(conn, request, user=user, cfg=self.pricing.config)
 
         async def prepare(conn,quote):
             nonlocal adapter,prepared
@@ -75,19 +78,57 @@ class TaskLaunch:
         if not accepted:
             return quote,False,None
         request = quote.request
+        dispatch_quote = quote
         kind = adapter.background(request.operation)
 
         async def dispatch(on_accepted=None):
+            nonlocal dispatch_quote
             claimed = await pool.fetchval("""
                 UPDATE task_dispatch SET state='dispatching' WHERE quote_id=$1 AND state='pending'
                 RETURNING quote_id
                 """,quote.id)
             if not claimed:
                 raise Rejected('Задача уже принята. Повтора не будет.')
+            from .r114_routing import load_pinned_execution_context
+            async with pool.acquire() as conn:
+                pinned_ctx = await load_pinned_execution_context(conn, quote.id)
+            dispatch_quote = quote
+            if pinned_ctx is not None:
+                snap = pinned_ctx['snapshot']
+                prev_rs = quote.request.routing_snapshot if isinstance(quote.request.routing_snapshot, dict) else {}
+                pinned_rs = {
+                    **prev_rs,
+                    'binding_id': snap['binding_id'],
+                    'category': snap['category'],
+                    'route_id': snap['route_id'],
+                    'route_revision': snap['route_revision'],
+                    'provider_config_version': snap['provider_config_version'],
+                    'provider_config': pinned_ctx['provider_config'],
+                    'selection_reason': snap['selection_reason'],
+                    'allow_paid_fallback_after_unknown': False,
+                }
+                pinned_mv = (
+                    {'version': snap['capability_version'], 'schema': deepcopy(snap['capability_schema'])}
+                    if snap['capability_version'] is not None else quote.request.model_version
+                )
+                pinned_req = replace(
+                    quote.request,
+                    provider=snap['provider'],
+                    model=snap['model_id'],
+                    operation=snap['operation'],
+                    params=deepcopy(snap['normalized_inputs']),
+                    model_version=pinned_mv,
+                    routing_snapshot=pinned_rs,
+                )
+                dispatch_quote = replace(quote, request=pinned_req)
             try:
-                result = await adapter.run(user,quote,update_id,prepared,on_accepted)
+                result = await adapter.run(user,dispatch_quote,update_id,prepared,on_accepted)
             except Exception as error:
-                state='rejected' if isinstance(error,ProviderRefused) else 'uncertain'
+                from .providers import UnknownOutcome
+                # Zero paid fallback after unknown outcome: UnknownOutcome / transport timeout
+                # always transitions to 'uncertain' without retrying or failing over to another provider.
+                is_refusal = isinstance(error, ProviderRefused) and not isinstance(error, UnknownOutcome)
+                state = 'rejected' if is_refusal else 'uncertain'
                 async with pool.acquire() as conn, conn.transaction():
                     await conn.execute('UPDATE task_dispatch SET state=$2 WHERE quote_id=$1',quote.id,state)
                     await settle_task_tokens(conn,quote.id)
@@ -100,7 +141,7 @@ class TaskLaunch:
 
         async def run():
             if kind:
-                return await dispatch(lambda job:background(request,kind,job))
+                return await dispatch(lambda job:background(dispatch_quote.request,kind,job))
             async with progress(request):
                 return await dispatch()
 

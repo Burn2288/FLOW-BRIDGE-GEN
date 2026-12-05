@@ -1,14 +1,14 @@
 from contextvars import ContextVar
 """Telegram transport. Durable inbox polling; business rules live in core."""
-import asyncio,hashlib,json,re,time
+import asyncio,hashlib,json,os,re,time
 from datetime import datetime,timedelta,timezone
 from hmac import compare_digest
 from pathlib import Path
 from uuid import UUID, uuid4, uuid5
 from aiogram import Bot
 from aiogram.types import (Message,Update,InlineKeyboardMarkup,InlineKeyboardButton,ReplyKeyboardMarkup,
-                           KeyboardButton,FSInputFile,BufferedInputFile,LabeledPrice,BotCommand,
-                           BotCommandScopeDefault,BotCommandScopeChat,ForceReply,MenuButtonCommands,WebAppInfo)
+                           ReplyKeyboardRemove,FSInputFile,BufferedInputFile,LabeledPrice,BotCommand,
+                           BotCommandScopeDefault,BotCommandScopeChat,ForceReply,MenuButtonCommands)
 from .admin_access import AdminAccess, PASSWORD_PROMPT, digest
 from .broadcasts import Broadcasts, BroadcastUI, ROUTES as BROADCAST_ROUTES
 from .topups import Topups
@@ -25,6 +25,7 @@ from .anymodel_speech import FISH,FISH_TITLE,SpeechPilot,voice_key
 from .anymodel_image_jobs import AnyModelImageJobs
 from .anymodel_pricing import AnyModelPricing
 from .navigation import Navigation
+from .telegram_navigation import ReadNavigation, Page, STALE, launch_entries, unstyled, style_unsupported
 from .support_tickets import SupportTickets
 from .model_capabilities import FLUX_MODEL, flux_card
 from .model_policy import ModelPolicy,ROUTES as MODEL_POLICY_ROUTES
@@ -38,6 +39,7 @@ from .aggregate import ProviderRegistry
 from .tariff_admin import ROUTES as TARIFF_ROUTES,RUBLE_MENU,TariffAdmin,default_params,rate_button,tariff_fields,tariff_params
 from .progress import ReportedTaskError,TaskProgress,UNKNOWN,WAITING
 import httpx
+from asyncpg import PostgresError
 
 MENU=['🌐 Агрегаторы','📁 Мои работы','💳 Баланс','❓ Помощь']
 MODEL_LIST_BACK='← К списку моделей'
@@ -104,27 +106,23 @@ def store_rows():
     rows.extend([[('📁 Мои работы','history:0')],[(STORE_SECTIONS['chat'][0],'slist:current:chat:0')]])
     return rows
 
-# Re-send the keyboard once when its options change for existing chats.
-KEYBOARD_REVISION = 1
+# Retire persistent keyboards installed by previous revisions once per chat.
+KEYBOARD_REVISION = 4
 CHOOSER_HINT = 'Выберите агрегатор ниже.'
 
 
 def menu(*,admin_rates=False,balance=None,miniapp_url=""):
-    labels=[MENU[0],MENU[1],balance or MENU[2],MENU[3]]
-    labels.insert(3,TOPUP_MENU)
-    if admin_rates:labels.insert(4,RUBLE_MENU)
-    rows = [[KeyboardButton(text=label)] for label in labels]
-    if miniapp_url:
-        rows.insert(0, [KeyboardButton(text='Приложение', web_app=WebAppInfo(url=miniapp_url))])
-    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=False,
-                               one_time_keyboard=False)
+    # Legacy call sites may request a menu carrier, never a reply keyboard.
+    return ReplyKeyboardRemove()
 
 
 def keyboard_signature(markup):
+    if isinstance(markup, ReplyKeyboardRemove):
+        return ()
     return tuple(
         button.text if button.web_app is None else
         button.text + ':' + hashlib.sha256(button.web_app.url.encode()).hexdigest()
-        for row in markup.keyboard for button in row
+        for row in markup.inline_keyboard for button in row
     )
 
 
@@ -137,6 +135,8 @@ class TelegramApp:
         self.operation_object_choices = {}
         self.admin_access=AdminAccess()
         self.navigation = Navigation(pool,bot)
+        self.read_navigation = ReadNavigation()
+        self.r1_recovery = {}
         self.pending_speech = {}
         self.running_tasks = set()
         self.progress = TaskProgress(bot,pool)
@@ -156,9 +156,10 @@ class TelegramApp:
         self.launch = TaskLaunch(self.pricing,self.providers.launches)
         self.tariffs = TariffAdmin(self,buttons)
         self.models = ModelPolicy(self,buttons)
-        self.broadcasts = BroadcastUI(self,Broadcasts(pool),buttons)
+        self.broadcasts = BroadcastUI(self,Broadcasts(pool,cfg=cfg),buttons)
         self.topups = Topups(pool,cfg)
         self.topup_ui = TopupUI(self,buttons)
+        self.request_admin = ContextVar('telegram_request_admin', default=None)
         self.panel_source = ContextVar("panel_source", default=None)
     async def say(self,chat,text,markup=None):
         if not isinstance(markup,ReplyKeyboardMarkup):
@@ -168,7 +169,7 @@ class TelegramApp:
     async def consent_files(self, user, chat, names, *, offer=False):
         if offer:
             self.consent_offers.pop(user, None)
-        bundle = self.svc.get_consent_documents()
+        bundle = await self.svc.consent_documents() if hasattr(self.svc,'consent_documents') else self.svc.get_consent_documents()
         try:
             for name in names:
                 file = BufferedInputFile(bundle[name].encode('utf-8'), filename=name + '.md')
@@ -181,7 +182,7 @@ class TelegramApp:
             title = 'Тестовые документы' if bundle['test_only'] else 'Документы'
             await self.say(chat, f'{self.cfg.brand} · {title}. Принять показанные условия и политику?',
                            buttons([[('Принять', key)]]))
-            self.consent_offers[user] = (key, bundle['version'])
+            self.consent_offers[user] = (key, bundle.get('documents',bundle['version']))
 
     @staticmethod
     def balance_label(row):
@@ -190,22 +191,62 @@ class TelegramApp:
             label+=f" ≈ {decimal_text(ruble_value(row['available'],row))} ₽"
         return label
 
-    async def reply_menu(self,chat):
-        row=None
+    async def current_menu_admin(self, chat):
         if self.pool is not None:
-            row=await self.pool.fetchrow("""
-                SELECT w.available,r.bot_amount,r.rubles
-                FROM identities i JOIN users u ON u.id=i.user_id JOIN wallets w ON w.user_id=u.id
-                LEFT JOIN task_ruble_equivalent r ON r.id=1
-                WHERE i.platform='telegram' AND i.external_id=$1 AND w.mode=$2
-                    AND i.terms_version='1' AND i.accepted_at IS NOT NULL AND NOT u.blocked
-                """,chat,self.cfg.balance_wallet_mode)
-        return self.role_keyboard(chat,self.balance_label(row) if row else None)
+            try:
+                from .admin_authority import is_admin_telegram
+                return await is_admin_telegram(self.pool, chat)
+            except Exception:
+                pass
+        return False
+
+    async def main_menu(self, chat):
+        return self.read_navigation.render(chat, Page('home'),
+                                          admin=await self.current_menu_admin(chat))[1]
+
+    async def reply_menu(self,chat):
+        # Compatibility for legacy carriers; owner Option B removes all reply UI,
+        # including the former research-owner exception.
+        return menu()
 
     def role_keyboard(self,chat,balance=None):
-        return menu(admin_rates=self.has_admin_session(chat) and self.pool is not None
-                    and self.cfg.access_mode=='private',balance=balance,
-                    miniapp_url=self.cfg.miniapp_url if chat is not None and chat>0 else '')
+        return menu()
+
+    async def refresh_main_menu(self, chat):
+        nav = self.read_navigation
+        page = nav.pages.get(chat)
+        state = await self.navigation.read(chat)
+        message_id = state.panel_ids.get('r1')
+        if (message_id is None or chat in nav.retired
+                or (page is not None and page.screen != 'home')):
+            return
+        admin = await self.current_menu_admin(chat)
+        if page is not None and nav.admin.get(chat) == admin:
+            return
+        # After restart neither the old page nor its handles are trustworthy.
+        # Retire its controls in place; only an explicit navigation action may
+        # publish a new home. Never send over a legacy card/history/recovery.
+        markup = launch_entries(nav.markups[chat], admin=admin) if page is not None else None
+        try:
+            try:
+                await self.bot.edit_message_reply_markup(chat_id=chat,
+                    message_id=message_id, reply_markup=markup)
+            except TelegramBadRequest as error:
+                if 'message is not modified' not in str(error).lower():
+                    if markup is None or not style_unsupported(error):
+                        raise
+                    markup = unstyled(markup)
+                    await self.bot.edit_message_reply_markup(chat_id=chat,
+                        message_id=message_id, reply_markup=markup)
+        except (ClientDecodeError, TelegramAPIError):
+            # Missing/deleted/uneditable messages and unknown delivery outcomes
+            # never trigger a replacement send. Backend role checks still apply.
+            return
+        if page is None:
+            nav.retired.add(chat)
+        else:
+            nav.admin[chat] = admin
+            nav.markups[chat] = markup
 
     async def navigation_keyboard(self,chat,text,markup,*,force=False):
         async with self.navigation.serial(chat):
@@ -260,7 +301,8 @@ class TelegramApp:
                 panel='chooser_detail'
             replace_main=panel=='chooser' and (keyboard_text is not None or state.active_panel!='chooser')
             fresh_panel=(fresh_panel or replace_main or
-                         (panel is not None and panel!='chooser'))
+                         (panel=='r1' and state.active_panel!='r1') or
+                         (panel is not None and panel not in ('chooser','r1')))
             animation_key=str(animation) if animation is not None else None
             if not fresh_panel and await self.edit_panel(chat,state,text,markup,animation_key):
                 return
@@ -275,7 +317,7 @@ class TelegramApp:
                     hint=await self.bot.send_message(chat,keyboard_text,reply_markup=keyboard)
                     keyboard_changes=dict(keyboard_id=hint.message_id,keyboard_labels=labels,
                                           keyboard_revision=KEYBOARD_REVISION)
-                elif keyboard_text!=CHOOSER_HINT:
+                elif keyboard_text!=CHOOSER_HINT or 'main_hint' not in state.panel_ids:
                     hint=await self.bot.send_message(chat,keyboard_text)
             try:
                 message=None
@@ -284,7 +326,9 @@ class TelegramApp:
                         data=await asyncio.to_thread(animation.read_bytes)
                         message=await self.bot.send_animation(chat,BufferedInputFile(data,filename=animation.name),
                                                               caption=text,reply_markup=markup)
-                    except (OSError,TelegramBadRequest):
+                    except (OSError,TelegramBadRequest) as error:
+                        if isinstance(error,TelegramBadRequest) and style_unsupported(error):
+                            raise
                         if not fresh_panel and await self.edit_panel(chat,state,text,markup,None):
                             return
                 if message is None:
@@ -396,7 +440,9 @@ class TelegramApp:
                 trace_interaction(str(job),'result_display_failed',error_type=type(error).__name__)
 
     def has_admin_session(self,ext):
-        return ext in self.cfg.admin_ids and self.admin_access.active(ext,self.cfg.admin_password)
+        # UI context belongs only to this verified update. Domain mutations still
+        # perform their own current authority check under the database lock.
+        return self.request_admin.get() == (ext, True)
 
     async def delete_input_message(self,message):
         try:
@@ -518,11 +564,36 @@ class TelegramApp:
             await c.execute('UPDATE poll_state SET offset_id=$1 WHERE id=1',max(u.update_id for u in updates)+1)
 
     async def handle(self,update,*,from_inbox=False):
+        # Poll answers arrive only through the authenticated Telegram poller and
+        # durable inbox. They must not create identities or send chat replies.
+        if getattr(update,'poll_answer',None) is not None:
+            answer=update.poll_answer
+            if self.pool is None or answer.user is None or answer.user.is_bot:
+                return
+            from .r110_polls import ingest_answer
+            async with self.pool.acquire() as conn,conn.transaction():
+                await ingest_answer(conn,update.update_id,answer.poll_id,
+                    answer.user.id,list(answer.option_ids),verified_update=True)
+            return
         event=update.pre_checkout_query or update.callback_query or update.message
         if not event or not event.from_user or event.from_user.is_bot:return
         ext=event.from_user.id
         async with self.navigation.serial(ext):
-            await self.handle_chat(update,ext,from_inbox=from_inbox)
+            admin = False
+            if self.pool is not None:
+                try:
+                    from .admin_authority import is_admin_telegram
+                    admin = await is_admin_telegram(self.pool, ext)
+                except Exception:
+                    admin = False
+            token = self.request_admin.set((ext, admin))
+            try:
+                await self.handle_chat(update,ext,from_inbox=from_inbox)
+                message = update.message or (update.callback_query.message if update.callback_query else None)
+                if message and message.chat.type == 'private' and message.chat.id == ext:
+                    await self.refresh_main_menu(ext)
+            finally:
+                self.request_admin.reset(token)
 
     async def handle_chat(self,update,ext,*,from_inbox):
         if update.message or update.callback_query:
@@ -531,9 +602,14 @@ class TelegramApp:
                 return
         else:
             chat_event=None
-        from .admission import admitted
+        if chat_event:
+            await self.refresh_balance_keyboard(ext)
+        from .admission import is_admitted
         payment_event = bool(update.message and (update.message.successful_payment or update.message.refunded_payment))
-        allowed = admitted(self.cfg,ext)
+        try:
+            allowed = await is_admitted(self.pool,self.cfg,ext)
+        except Exception:
+            allowed = False
         if not allowed and not payment_event:
             if update.pre_checkout_query:
                 await self.bot.answer_pre_checkout_query(update.pre_checkout_query.id,ok=False,error_message='Доступ закрыт.')
@@ -551,7 +627,15 @@ class TelegramApp:
         else:
             from .referrals import start_code
             referral = start_code(update.message.text) if update.message else None
-            u=await self.svc.identity(ext,referral_code=referral) if referral else await self.svc.identity(ext)
+            if self.pool is None:
+                u=await self.svc.identity(ext,referral_code=referral) if referral else await self.svc.identity(ext)
+            else:
+                from .r108_activity import record_event, bot_event_type
+                async with self.pool.acquire() as conn, conn.transaction():
+                    u=await self.svc.identity(ext,referral_code=referral,connection=conn)
+                    event_type=bot_event_type(update)
+                    if allowed and event_type:
+                        await record_event(conn,u,'bot',event_type,'bot:'+str(update.update_id))
         if self.pool is not None and chat_event:
             await self.broadcasts.queue.observe_private(ext)
         catalogue_callback = False
@@ -575,11 +659,27 @@ class TelegramApp:
                 if p and p['status']=='refunding':await self.svc.complete_refund(p['id'])
                 elif p and p['status']!='refunded':
                     async with self.pool.acquire() as c,c.transaction():
-                        await c.execute('UPDATE users SET blocked=true WHERE id=$1',u)
+                        from .financial_review import block_review_subject
+                        await block_review_subject(c,u,p['id'])
                         await c.execute("UPDATE payments SET status='review' WHERE id=$1",p['id'])
                         await c.execute('UPDATE settings SET halted=true WHERE id=1')
                 return
             data=(update.callback_query.data or '') if update.callback_query else ''
+            if data.startswith('r109click:') and update.callback_query:
+                if self.pool is None:
+                    await self.bot.answer_callback_query(update.callback_query.id,text='Переход недоступен.')
+                    return
+                from .r109_campaigns import record_click
+                from uuid import uuid5,NAMESPACE_URL
+                try:
+                    async with self.pool.acquire() as conn, conn.transaction():
+                        await self.svc.authorize(conn,u)
+                        await record_click(conn,u,UUID(data.partition(':')[2]),uuid5(NAMESPACE_URL,'r109-telegram:'+str(update.update_id)))
+                except (ValueError,LookupError):
+                    await self.bot.answer_callback_query(update.callback_query.id,text='Переход недоступен.')
+                else:
+                    await self.bot.answer_callback_query(update.callback_query.id,text='Сведения: изолированное тестовое сообщение. Нажатие учтено; прочтение не измеряется.',show_alert=True)
+                return
             text=(update.message.text or '') if update.message else ''
             caption=(update.message.caption or '').split(maxsplit=1) if update.message else []
             if caption and caption[0].lower().partition('@')[0]=='/support':
@@ -599,15 +699,34 @@ class TelegramApp:
             navigation=(data in ('providers','home') or data.partition(':')[0] in CATALOGUE_CALLBACKS
                         or data.startswith(('voices:','history:','section:','get:','image:','mget:','mimage:','video:','prompt:','chatwork:'))
                         or aggregator_menu or text==TOPUP_MENU or text in CATALOGUE_COMMANDS or text in MENU or text in ('/cancel',RUBLE_MENU)
+                        or data.startswith('r1:')
                         or data.partition(':')[0] in SUPPORT_ROUTES|VISIBILITY_ROUTES|OPERATIONS_ROUTES|FIXTURE_TARIFF_ROUTES
                         or command in RATE_COMMANDS or command in ('/miniapp','/referral'))
             if update.callback_query:
                 e=update.callback_query
+                active = None
+                read_error = False
+                if data.startswith('r1:'):
+                    try:
+                        active = (await self.navigation.read(ext)).active_id
+                    except (PostgresError, OSError):
+                        read_error = True
+                    if e.message and e.message.message_id == self.r1_recovery.get(ext):
+                        active = e.message.message_id
+                stale = data.startswith('r1:') and (not e.message or e.message.message_id != active or
+                        self.read_navigation.resolve(data, ext) is None)
                 try:
-                    await self.bot.answer_callback_query(e.id)
+                    await self.bot.answer_callback_query(e.id, text=STALE if stale else None)
                 except TelegramBadRequest as error:
                     if not any(reason in str(error).lower() for reason in ('query is too old', 'query id is invalid')):
                         raise
+                if read_error:
+                    page = self.read_navigation.resolve(data, ext)
+                    await self.r1_read_error(ext, page or Page('home'))
+                    return
+                if stale:
+                    await self.r1_screen(ext, Page('home'))
+                    return
                 if e.message and not await self.navigation.allows(ext,e.message.message_id,data):
                     return
                 await self.svc.rate(u,navigation=navigation)
@@ -654,15 +773,15 @@ class TelegramApp:
                     lines.append(f'Следующая страница: /referral {page+2}')
                 await self.say(ext,'\n'.join(lines))
                 return
+            if text in ('Приложение', 'Админ панель'):
+                await self.show_home(ext)
+                return
+            if command=='/menu':
+                await self.svc.conversation(u,'home')
+                await self.show_home(ext)
+                return
             if command=='/miniapp':
-                if not self.cfg.miniapp_url:
-                    await self.say(ext,'Приложение временно недоступно.')
-                else:
-                    await self.say(ext,'Откройте каталог, чтобы войти в аккаунт.',
-                                   InlineKeyboardMarkup(inline_keyboard=[[
-                                       InlineKeyboardButton(text='Открыть каталог',
-                                                            web_app=WebAppInfo(url=self.cfg.miniapp_url))
-                                   ]]))
+                await self.show_home(ext)
                 return
             if text==OPEN_CATALOGUE:
                 await self.svc.conversation(u,'home')
@@ -1140,6 +1259,11 @@ class TelegramApp:
 
     async def callback(self,u,ext,data,*,request_id=None,defer_tasks=False):
         route=data.partition(':')[0]
+        if route == 'r1':
+            await self.svc.conversation(u)  # current consent/ban/identity, no mutation
+            page = self.read_navigation.resolve(data, ext)
+            await self.r1_screen(ext, page or Page('home'), user=u)
+            return
         if admin_callback(data) and not self.has_admin_session(ext):
             raise Rejected('Действие доступно только администратору.')
         if route in SUPPORT_ROUTES:
@@ -1407,7 +1531,6 @@ class TelegramApp:
 
     async def update_home(self,ext,*,replace_welcome,open_panel):
         previous=await self.svc.welcome_message(ext)
-        state=await self.navigation.read(ext)
         if previous is None or replace_welcome:
             markup=await self.reply_menu(ext)
             keyboard_on_welcome=not replace_welcome
@@ -1416,7 +1539,6 @@ class TelegramApp:
                 message=await self.bot.send_photo(ext,photo,caption=WELCOME_TEXT,
                                                   reply_markup=markup if keyboard_on_welcome else None)
             except (OSError,ClientDecodeError,TelegramAPIError):
-                keyboard_on_welcome=True
                 try:
                     message=await self.bot.send_message(ext,WELCOME_TEXT,reply_markup=markup)
                 except (ClientDecodeError,TelegramAPIError):
@@ -1424,15 +1546,8 @@ class TelegramApp:
                         raise
                     return
             await self.svc.save_welcome_message(ext,message.message_id)
-            if keyboard_on_welcome:
-                labels=keyboard_signature(markup)
-                await self.navigation.save(ext,state.retire(state.keyboard_id,keyboard_id=None,
-                                                           keyboard_labels=labels,keyboard_revision=KEYBOARD_REVISION))
-            else:
-                try:
-                    await self.navigation_keyboard(ext,'Главное меню',markup,force=True)
-                except (ClientDecodeError,TelegramAPIError):
-                    pass
+            # The welcome has no second inline menu. Its only markup clears
+            # residual reply UI; the R1 MP4 below owns the single main menu.
             if previous is not None and previous!=message.message_id:
                 try:
                     await self.bot.delete_message(ext,previous)
@@ -1440,8 +1555,41 @@ class TelegramApp:
                     pass
         else:
             await self.refresh_balance_keyboard(ext)
-        if open_panel or replace_welcome and state.active_id is not None:
-            await self.show_providers(ext)
+        await self.r1_screen(ext, Page('home'))
+
+    async def r1_read_error(self, ext, page):
+        # Only public navigation metadata is retained; never cached account data.
+        text, markup = self.read_navigation.render(ext, page, error=True)
+        message = await self.bot.send_message(ext, text, reply_markup=unstyled(markup))
+        self.r1_recovery[ext] = message.message_id
+
+    async def r1_screen(self, ext, page, *, user=None):
+        try:
+            await self.navigation.read(ext)
+        except (PostgresError, OSError):
+            await self.r1_read_error(ext, page)
+            return
+        content = None
+        if user is not None and page.screen.startswith('library-'):
+            from .r106_telegram_library import TelegramLibrary
+            if not hasattr(self, 'r106_library'):
+                self.r106_library = TelegramLibrary(self)
+            page, content = await self.r106_library.screen(user, ext, page)
+            if page is None:
+                return
+        text, markup = self.read_navigation.render(ext, page, content=content,
+            admin=await self.current_menu_admin(ext) if page.screen == 'home' else False)
+        animation = AGGREGATORS_ANIMATION if page.screen == 'home' else None
+        try:
+            # R1 and the legacy chooser share media, not panel ownership.
+            # /menu must not replace an independent legacy model card.
+            await self.catalogue_screen(ext, text, markup, animation=animation, panel='r1')
+        except TelegramBadRequest as error:
+            # This read-only render may be retried only after an explicit schema
+            # rejection. Network/unknown errors and mutations are never retried.
+            if not style_unsupported(error):
+                raise
+            await self.catalogue_screen(ext, text, unstyled(markup), animation=animation, panel='r1')
 
     def provider_title(self,ext,key):
         titles={'clodex':'Clodex' if self.pool is None else 'CLODEX','anymodel':'AnyModel',**self.providers.interactive}
@@ -2828,13 +2976,13 @@ async def maintain_inbox(pool,app,bot):
 
 
 async def deliver_speech_results(pool, app):
-    from .admission import admitted
+    from .admission import is_admitted
     from .worker import Worker
 
     deliveries = Worker(pool, app.cfg, None)
 
     async def send(user, external, job):
-        if not admitted(app.cfg, external):
+        if not await is_admitted(pool, app.cfg, external):
             raise Rejected('Доступ временно ограничен.')
         result = await app.open_work(user, external, 'audio', str(job), show_prompt=True)
         trace_interaction(str(job), 'result_notified')
@@ -2852,7 +3000,7 @@ async def receive_updates(pool,app,bot):
         poll_started=time.monotonic()
         try:
             updates=await bot.get_updates(offset=offset,timeout=20,request_timeout=28,
-                allowed_updates=['message','callback_query','pre_checkout_query'])
+                allowed_updates=['message','callback_query','pre_checkout_query','poll_answer'])
         except TelegramRetryAfter as error:
             await asyncio.sleep(max(1,error.retry_after))
         except (TelegramNetworkError,TelegramServerError,ClientDecodeError) as error:

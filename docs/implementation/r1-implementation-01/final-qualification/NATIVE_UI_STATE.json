@@ -1,0 +1,95 @@
+{
+  "task_id": "R1-FUNCTIONAL-FINAL-QUALIFICATION-01",
+  "classification": "REAL_NATIVE_DESKTOP_UI_DENIAL_OBSERVATIONS",
+  "runtime": {
+    "head": "72d9a388cdfe3433d1f0b0d2bada3d9dd7465857",
+    "tree": "71a5335dc26395545dcb7c6b85bd8191b9b2563b",
+    "image": "sha256:6b7ea58927469da74998b7d788e49719812484dd6cd9269d9df048513aff672c",
+    "attested_at": "2026-12-03T20:47:24Z",
+    "preserved_tables_at_cutover": 85,
+    "configuration_bytes_preserved": true,
+    "schema_change": false,
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ]
+  },
+  "client": {
+    "name": "Telegram Desktop",
+    "visible_version": "7.4.7 x64",
+    "os": "Windows10.0.19045.0",
+    "version_evidence": "accepted native-desktop.json plus current native account menu"
+  },
+  "actors_used": [
+    "X"
+  ],
+  "protected_control": "A remains protected; existing domain operations validate it; prior accepted A observations reused",
+  "observations": [
+    {
+      "id": "FQ_USER_BEFORE_DENIAL",
+      "result": "OBSERVED_PASS",
+      "detail": "Connected USER and own profile ID visible; private comparison matched owner input, ID not published"
+    },
+    {
+      "id": "FQ_USER_EXPIRY",
+      "result": "OBSERVED_PASS_CONTROLLED_FIXTURE",
+      "detail": "Only the live X session matched by its already-exchanged proof was expired by operator. Next native profile refresh removed connected and own profile ID, showed reopen-from-Telegram hint. Not natural600-second wait or logout"
+    },
+    {
+      "id": "FQ_USER_RELAUNCH",
+      "result": "OBSERVED_PASS",
+      "detail": "One ordinary inline launch after closing expired window restored connected USER. No additional proof payload exported"
+    },
+    {
+      "id": "FQ_ADMIN_BEFORE_DENIAL",
+      "result": "OBSERVED_PASS",
+      "detail": "Temporary ADMIN X connected; known own profile result and numeric query populated in native roster UI"
+    },
+    {
+      "id": "FQ_ADMIN_REVOKE",
+      "result": "OBSERVED_PASS",
+      "detail": "Existing domain CAS/audit revoke while ADMIN open; next known-profile lookup removed connected, query and profile fields; access-unavailable/revoked message shown"
+    },
+    {
+      "id": "FQ_OPPOSITE_SCOPE",
+      "result": "OBSERVED_PASS",
+      "detail": "USER reopened connected after ADMIN cleanup while independent pilot remained active"
+    },
+    {
+      "id": "FQ_USER_PILOT_REVOKE",
+      "result": "OBSERVED_PASS",
+      "detail": "Own profile populated/connected, then pilot revoked through existing domain operation; next profile refresh removed connected and own ID and showed check-access-in-bot message. Original defect no longer reproduced"
+    },
+    {
+      "id": "FQ_STALE_CALLBACK",
+      "result": "OBSERVED_PASS",
+      "detail": "Old Studio callback after pilot exclusion produced visible access-to-private-pilot restricted toast; no studio action permitted"
+    }
+  ],
+  "live_ordinary_browser": {
+    "classification": "LIVE_ORDINARY_BROWSER_UI_WITHOUT_TELEGRAM_PROOF",
+    "browser": "ChatGPT in-app browser, desktop; engine version not captured",
+    "user_origin": "USER missing-proof hint; account/profile screen contained no actual ID or profile data",
+    "admin_origin": "ADMIN missing-proof hint; administrator roster empty, find/review controls disabled, sign-in-again message shown",
+    "anonymous_session_gets": {
+      "user": 401,
+      "admin": 401
+    },
+    "not_a_mobile_client": true
+  },
+  "final_temporary_access": {
+    "X_admin_active": false,
+    "X_pilot_active": false,
+    "protected_A_preserved": true,
+    "data_deleted": false,
+    "audit_retained": true
+  },
+  "native_ui_logout": "NOT_RUN; closing a WebView is not logout",
+  "fresh_proof_race": "NOT_RUN_NATIVE",
+  "independent_C_D_pair": "BLOCKED_ONLY_A_X_AVAILABLE",
+  "android": "NOT_RUN_BY_OWNER_DECISION_CURRENT_RUN_DESKTOP_ONLY",
+  "ios": "NOT_RUN_CURRENT_RUN_DESKTOP_ONLY",
+  "raw_credentials_published": false,
+  "subagents": 0
+}

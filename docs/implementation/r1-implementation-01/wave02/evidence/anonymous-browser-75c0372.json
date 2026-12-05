@@ -1,0 +1,154 @@
+{
+  "classification": "VDS_REAL_ANONYMOUS_HTTP_BROWSER_NOT_NATIVE",
+  "observed_at": "2026-12-03T12:23:53.398Z",
+  "runtime_head": "75c037217a3b52bfd0a2f091e1cf5b80806f9b4a",
+  "runtime_tree": "cd0f100cfecc40aaf3808b2b1ee206312afde737",
+  "tls_verified_origins": 2,
+  "browser_cases": [
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 320,
+      "http": 200,
+      "viewport": 320,
+      "scrollWidth": 320,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 360,
+      "http": 200,
+      "viewport": 360,
+      "scrollWidth": 360,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 390,
+      "http": 200,
+      "viewport": 390,
+      "scrollWidth": 390,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 430,
+      "http": 200,
+      "viewport": 430,
+      "scrollWidth": 430,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 1280,
+      "http": 200,
+      "viewport": 1280,
+      "scrollWidth": 1280,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 320,
+      "http": 200,
+      "viewport": 320,
+      "scrollWidth": 320,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 360,
+      "http": 200,
+      "viewport": 360,
+      "scrollWidth": 360,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 390,
+      "http": 200,
+      "viewport": 390,
+      "scrollWidth": 390,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 430,
+      "http": 200,
+      "viewport": 430,
+      "scrollWidth": 430,
+      "page_errors": 0,
+      "request_failures": 0
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 1280,
+      "http": 200,
+      "viewport": 1280,
+      "scrollWidth": 1280,
+      "page_errors": 0,
+      "request_failures": 0
+    }
+  ],
+  "anonymous_private_api_results": [
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 401
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/wallet",
+      "status": 401
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/profile",
+      "status": 401
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/admin/capabilities",
+      "status": 403
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 403
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 401
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/wallet",
+      "status": 401
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/profile",
+      "status": 401
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/admin/capabilities",
+      "status": 401
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 403
+    }
+  ],
+  "authentication_or_sdk_injection": false,
+  "native_acceptance_promoted": false,
+  "screenshots": "Anonymous local artifacts outside Git; private native UI captures not published"
+}

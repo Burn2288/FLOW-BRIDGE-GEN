@@ -1,0 +1,375 @@
+# ENGINEER PROMPT
+# FLOW-BRIDGE-GEN
+# R1-IMPLEMENTATION-01-CORRECTION-R1
+
+## 1. Аудиторское решение
+
+Главный аудитор рассмотрел R1-IMPLEMENTATION-01.
+
+AUDIT_VERDICT = PARTIAL_WITH_EXTERNAL_GATES
+
+Подтверждены exact HEAD/TREE, сохранность main и документационного freeze, 46/46 актуальных workflow runs и 52/52 GitHub checks.
+
+Инженерный отчёт содержит 21/25 кодовых критериев и 3/25 строгих подтверждённых подзадач.
+
+Повторное выполнение всего первого инженерного пакета не требуется.
+
+Назначается точечная коррекция I01-D09/API06 и проверка зависимых результатов.
+
+## 2. Baseline
+
+Репозиторий:
+https://github.com/Burn2288/FLOW-BRIDGE-GEN
+
+Инженерный Draft PR:
+https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119
+
+Ветка:
+https://github.com/Burn2288/FLOW-BRIDGE-GEN/tree/dev/r1-implementation-01
+
+BASE_HEAD:
+87a40548ad196b32c74ae7d2f95f523c61d3280a
+
+BASE_TREE:
+6becb569bac8197bb8d88ec06236ccc135feb550
+
+FROZEN_DOCUMENTATION_HEAD:
+71098478c252841f37e304ebec866be21c4eb4df
+
+FROZEN_DOCUMENTATION_TREE:
+feff76b8e7c669d04efc58c74d519af505c9b208
+
+Документационный Draft PR:
+https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/118
+
+Инженерный отчёт:
+https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/87a40548ad196b32c74ae7d2f95f523c61d3280a/docs/implementation/r1-implementation-01/REPORT.md
+
+Замороженные API-контракты:
+https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/71098478c252841f37e304ebec866be21c4eb4df/docs/planning/ftl1-manual-acceptance-r1/API_CONTRACTS.md
+
+Execution register:
+https://github.com/Burn2288/FLOW-BRIDGE-GEN/blob/87a40548ad196b32c74ae7d2f95f523c61d3280a/docs/implementation/r1-implementation-01/EXECUTION_REGISTER.json
+
+## 3. Полномочия и ограничения
+
+ACTIVE_COMPLETION_LEVEL = FUNCTIONAL_TEST
+
+IMPLEMENTATION_AUTHORIZED = YES
+
+API06_CORRECTION_AUTHORIZED = YES
+
+LAUNCH_EXPERIMENT_AUTHORIZED = NO
+
+MERGE_AUTHORIZED = NO
+
+VDS_MODIFICATION_AUTHORIZED = NO
+
+STANDARD_AUTHORIZED = NO
+
+HIGH_PRODUCTION_AUTHORIZED = NO
+
+До отдельного сообщения о новом разрешении native эксперимент не запускать.
+
+Разрешены только разработка согласованной коррекции, локальные и CI-проверки с синтетическими аккаунтами и disposable PostgreSQL.
+
+Не выполнять реальные платежи, платные генерации, рассылки и внешние операции.
+
+Не начинать R1-06, R1-08 или последующие пакеты.
+
+Не изменять документационный freeze задним числом.
+
+## 4. Решение главного аудитора по API06
+
+В рамках делегированных технических полномочий утверждается следующий вариант исправления.
+
+Сохранить существующий endpoint:
+
+POST /api/v1/admin/admins/{id}/revoke
+
+Где id — внутренний UUID пользователя.
+
+Добавить однозначно выделенный endpoint:
+
+POST /api/v1/admin/admins/by-telegram-id/{telegram_id}/revoke
+
+Назначить дополнительной операции отдельный стабильный контрактный ID API139.
+
+Не перенумеровывать API01–API138.
+
+API139 предназначен для отзыва административного назначения по каноническому числовому Telegram ID, в том числе pending assignment до первой регистрации пользователя.
+
+Оба endpoint используют единый предметный сервис BC02 и mutate_admin.
+
+Не создавать вторую authority, вторую реализацию отзыва или phantom users.
+
+Существующие API06 клиенты должны сохранить совместимость.
+
+Оформить версионированное дополнение к frozen API-контракту в инженерном пакете с точным основанием решения главного аудитора.
+
+Frozen PR118 и его HEAD/TREE не изменять.
+
+## 5. Контракт API139
+
+Method: POST.
+
+Path: /api/v1/admin/admins/by-telegram-id/{telegram_id}/revoke.
+
+Authority: текущий ADMIN, отдельный admin session scope, согласованный admin origin.
+
+Path parameter: canonical Telegram ID согласно существующему Int64/identity contract.
+
+Request body: ReasonRevision.
+
+Поля:
+
+- expected_revision.
+- reason.
+
+Обязательные headers:
+
+- Idempotency-Key.
+- X-Request-ID.
+
+Response: HTTP 200 Member согласно существующему DTO.
+
+Pending assignment может иметь user_id=null.
+
+После успешного отзыва:
+
+- state=revoked.
+- active=false.
+- telegram_id сохранён.
+- user_id не создаётся искусственно.
+- Новая revision соответствует фактическому серверному результату.
+
+Protected Global_admin:
+
+403 PROTECTED_OWNER.
+
+Недействительный Telegram ID или payload:
+
+422 INVALID_INPUT.
+
+Несуществующее административное назначение:
+
+404 TARGET_NOT_FOUND.
+
+Устаревшая revision:
+
+409 STALE_REVISION.
+
+Повтор operation key с другим семантическим payload:
+
+409 IDEMPOTENCY_CONFLICT.
+
+Authority outage:
+
+503 AUTHORITY_UNAVAILABLE.
+
+Применить существующие canonical errors, request ID и response envelope.
+
+## 6. Транзакционная и конкурентная семантика
+
+Использовать существующие PostgreSQL authority и транзакционные guards.
+
+Проверка текущих полномочий обязательна непосредственно в защищённой операции.
+
+Оба transport routes нормализуют target в единую Telegram identity до выполнения предметной команды.
+
+Одинаковая семантическая операция через разные transport routes не должна создавать второе изменение полномочий или повторный audit event.
+
+Проверить сохранность неизменяемого receipt.
+
+Exact replay возвращает канонический результат исходной операции в соответствии с утверждённым контрактом.
+
+Не строить результат исторического replay только из изменившегося текущего состояния roster.
+
+Особенно проверить:
+
+1. Pending admin создан, затем отозван до первого входа.
+2. Первый вход после отзыва не выдаёт ADMIN.
+3. Одновременный first login и revoke.
+4. Повторный bootstrap/import не восстанавливает отозванное назначение.
+5. API06 и API139 адресуют один агрегат.
+6. Повтор key с другим target/reason/revision проверяется согласно canonical fingerprint.
+7. Защищённый Global_admin нельзя отозвать ни через UUID, ни через Telegram ID.
+8. Неавторизованный или отозванный actor не выполняет операцию.
+9. Неизвестный target не создаёт phantom membership или identity.
+10. Wallet/jobs/media и финансовая история не меняются.
+
+При выявлении конкретного несоответствия receipt/replay contract исправить его минимальной совместимой дельтой и отдельными regression tests.
+
+Не переписывать принятые исторические миграции.
+
+## 7. Frontend
+
+Изменить административный интерфейс так, чтобы pending-admin можно было отозвать до регистрации.
+
+Сохранить отдельные состояния:
+
+- Pending.
+- Active.
+- Revoked.
+- Protected Global_admin.
+
+Для pending и active использовать подходящий утверждённый transport route.
+
+Не подставлять искусственный UUID.
+
+Сохранить существующие:
+
+- Review/confirm.
+- Причину отзыва.
+- Expected revision.
+- Idempotency key.
+- Conflict/error states.
+- Unknown outcome reconciliation.
+- Обновление списка по подтверждённому серверному результату.
+
+Не показывать успешный отзыв до получения подтверждения backend.
+
+Protected Global_admin остаётся недоступным для отзыва.
+
+## 8. Согласование контрактов
+
+Обновить runtime OpenAPI, инженерную контрактную дельту, применимые API/BC/DM/UX references и acceptance cases.
+
+API139 не является новым продуктовым требованием: он закрывает существующий сценарий R1-D01 и I01-D09.
+
+Сохранить структуру 26 основных задач и 130 подзадач.
+
+Не добавлять новую родительскую задачу.
+
+Не изменять DAG без отдельного обоснования.
+
+Зафиксировать закрытие I01-D09 только после успешных тестов и публикации доказательств.
+
+## 9. Дополнительная сверка native запроса
+
+Не запускать эксперимент.
+
+Устранить расхождение обозначений акторов в NATIVE_LAUNCH_REQUEST.md.
+
+Каноническая матрица:
+
+A — Global_admin.
+
+B — обычный ADMIN.
+
+C/D — два разных тестировщика.
+
+E — недопущенный пользователь.
+
+Использовать именно LAUNCH_EXPERIMENT.md и ACCEPTANCE.md.
+
+Сохранить LX01–LX12 без сокращения обязательных сценариев.
+
+Подготовить конкретный список необходимых входов и действий для будущего запуска.
+
+Не выдумывать фактические client versions, Telegram IDs, доступы, DNS/HTTPS или результаты эксперимента.
+
+## 10. Организация работы
+
+Сохранить существующую координацию пяти направлений.
+
+Не повторять полную реализацию уже подготовленных компонентов.
+
+Распределить точечную коррекцию:
+
+S1 — проверка native readiness и границ session contract без запуска.
+
+S2 — authority/backend/API139 и транзакционная семантика.
+
+S3 — проверка Telegram revoke integration и общих guards.
+
+S4 — административный интерфейс pending revoke.
+
+S5 — интеграция, OpenAPI, regression tests и evidence.
+
+Один ответственный writer для каждого общего файла.
+
+Главный исполнитель собирает один итоговый результат.
+
+## 11. Проверки
+
+Выполнить:
+
+- Domain tests pending revoke.
+- Реальные HTTP/PostgreSQL integration tests API06/API139.
+- Protected-owner negative tests.
+- CAS/replay/concurrency tests.
+- First login race.
+- Restart/bootstrap/import regression.
+- Admission regression.
+- Browser tests pending-admin review/confirm/revoke.
+- Проверку user/admin session isolation.
+- Existing financial regression.
+- Documentation/OpenAPI checks.
+- Применимые exact-head CI.
+
+Не удалять прежние проверки ради успешного CI.
+
+Не ослаблять существующие security guards.
+
+Привязать доказательства к новому HEAD/TREE.
+
+## 12. Пересчёт прогресса
+
+Обновить существующий EXECUTION_REGISTER.json.
+
+Проверить возможность закрытия:
+
+R1-03.04.
+
+R1-03.05.
+
+R1-04.01–R1-04.05.
+
+Закрывать их только после прохождения собственных критериев и обязательных зависимостей.
+
+При полном закрытии изолированных критериев R1-03 и R1-04 потенциальный строгий результат составит 10/25.
+
+Это целевой результат коррекции, не заранее присвоенный PASS.
+
+R1-02, R1-05 и R1-07 сохраняют native gates до фактического подтверждения.
+
+Не исключать заблокированные проверки из знаменателя.
+
+## 13. Итоговый отчёт
+
+Опубликовать коррекцию в существующем Draft PR119.
+
+Предоставить:
+
+- Статус исправления I01-D09.
+- Ссылку на контрактное дополнение API139.
+- Exact HEAD/TREE.
+- Состояния всех25 подзадач.
+- Прогресс S1–S5.
+- Кодовую готовность и строгую приёмку отдельно.
+- Результаты всех новых проверок.
+- Ссылки на актуальные CI.
+- Скриншот pending-admin revoke.
+- Список изменённых файлов.
+- Список оставшихся внешних условий.
+- Подтверждение сохранности frozen HEAD/TREE.
+- Подтверждение сохранности main и исторических81/81.
+
+Ожидаемый статус при устранении API06 blocker:
+
+READY_FOR_CORRECTION_AUDIT_WITH_NATIVE_GATE
+
+Если остаются неисправленные критерии:
+
+PARTIAL_WITH_EXPLICIT_REMAINDER
+
+Не объявлять весь первый пакет завершённым.
+
+После передачи результата остановиться.
+
+MERGE_AUTHORIZED = NO
+
+VDS_MODIFICATION_AUTHORIZED = NO
+
+Следующий инженерный пакет не начинать.
