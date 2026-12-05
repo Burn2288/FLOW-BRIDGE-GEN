@@ -67,7 +67,11 @@ async def test_provenance_currency_refunds_distinct_union_and_no_writes(env):
     await payment(env, amount=700, stars=True)
     await payment(env, amount=999, status='pending')
     async with pool.acquire() as conn:
-        await svc.movement(conn,owner,'live','synthetic-manual-grant','pilot_grant',100,0)
+        # All facts belong to the fixed historical cohort, including the grant.
+        # Set its immutable timestamp at creation; wall-clock now crosses END.
+        await conn.execute("""INSERT INTO ledger(id,user_id,mode,event_key,kind,da,dr,created_at)
+            VALUES($1,$2,'live','synthetic-manual-grant','pilot_grant',100,0,$3)""",
+            uuid4(),owner,START+timedelta(hours=3))
     before = await financial_rows(pool)
     data = await read(pool)
     groups = {r['classification']:r for r in data['payment_groups']}

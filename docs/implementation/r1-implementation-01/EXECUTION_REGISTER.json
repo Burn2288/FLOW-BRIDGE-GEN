@@ -1399,7 +1399,7 @@
       "miniapp"
     ],
     "evidence": "../r1-12/REPORT.md",
-    "note": "R112 test runtime; final delivery changes docs/register only. Prior functional logout checkpoint preserved separately; no synthetic provider rows imported."
+    "note": "R112 test runtime; final delivery changes docs/register and one deterministic historical finance fixture only, no deployed product source. Prior logout checkpoint preserved separately; no synthetic provider rows imported."
   },
   "effective_criteria_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md",
   "criterion_field_semantics": "criterion retains frozen historical wording; effective_criterion, when present, is the current owner-approved surface delta; all other guarantees persist.",
@@ -2247,7 +2247,8 @@
       "Real provider endpoints/keys/live verification not supplied or exercised; no real balance endpoint invented",
       "Future authorized build requires >=4GiB plus backup/build budget; historical cleanup permissions not reusable",
       "Frozen dependencies and existing functional blockers not automatically closed"
-    ]
+    ],
+    "qualification_correction": "Historical finance fixture pilot_grant timestamp set at insertion inside fixed cohort; amounts/provenance/no-write assertions and product/runtime unchanged. Final exact-head CI authority is PR119 receipt."
   },
   "historical_functional_checkpoint_runtime": {
     "head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",
