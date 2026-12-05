@@ -152,6 +152,7 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
 
     cfg = replace(
         cfg,
+        mode='clodex',
         access_mode='private',
         admin_ids=(100,),
         pilot_user_ids=(100, 101),
@@ -247,7 +248,7 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
             r_cb2 = await http.post('/api/v1/payments/platega/callbacks', data=cb_bytes, headers=cb_headers)
             assert r_cb2.status == 200
 
-        assert (await svc.wallet(user))['available'] == 1000
+        assert (await tg.svc.wallet(user))['available'] == 1000
         assert await pool.fetchval("SELECT count(*) FROM ledger WHERE user_id=$1 AND kind='topup'", user) == 1
 
         # 4. Publish R1-15 Tariff N (FE01: 0.125 USD * 80 + 500 bps = 11 tokens) -> Quote A -> Publish N+1 (25)
@@ -298,9 +299,9 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
             user, 101, quote_a.id, 9901, progress=lambda _: nullcontext(), background=None,
         )
         assert ok is True and accepted.price['total'] == '11' and work_id is not None
-        wallet_after = await svc.wallet(user)
+        wallet_after = await tg.svc.wallet(user)
         assert (wallet_after['available'], wallet_after['reserved']) == (989, 0)
-        assert await svc.reconcile() == 0
+        assert await tg.svc.reconcile() == 0
 
         # Trace funding allocation from R1-19 topup credit lot -> R1-15 task_reserve!
         lineage = await pool.fetch("""

@@ -33,6 +33,8 @@ test('closing either Stars invoice refreshes the wallet and payment history from
     } else if (url === '/api/v1/wallet') {
       reads.push('wallet');
       data = {available: paid ? '10000' : '0', reserved: '0'};
+    } else if (url === '/api/v1/payment-gateways') {
+      data = {gateways: [], available: false, message: 'На данный момент пополнения не принимаются'};
     } else {
       assert.equal(url, '/api/v1/stars/payments?page=0');
       reads.push('history');

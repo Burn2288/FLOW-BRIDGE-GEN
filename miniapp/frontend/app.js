@@ -226,7 +226,7 @@ async function r119TopupRequest(path, options = {}) {
       ...options,
       headers: {
         'X-Contract-Version': 'r1',
-        'X-Request-ID': crypto.randomUUID(),
+        'X-Request-ID': (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') ? crypto.randomUUID() : String(Date.now()),
         ...(options.headers ?? {}),
         ...(token ? { Authorization: 'Bearer ' + token } : {}),
       },
@@ -284,15 +284,15 @@ async function fetchR119PaymentGateways() {
 
 function ensureR119TopupBox() {
   let box = document.getElementById('r119-topup-box');
-  if (box) return box;
+  if (box && typeof box.append === 'function') return box;
   const balanceSection = document.querySelector('#balance');
-  if (!balanceSection) return null;
+  if (!balanceSection || typeof balanceSection.append !== 'function') return null;
   box = document.createElement('div');
   box.id = 'r119-topup-box';
   box.className = 'card';
   box.hidden = true;
-  const anchor = balanceSection.querySelector('h2');
-  if (anchor) balanceSection.insertBefore(box, anchor);
+  const anchor = typeof balanceSection.querySelector === 'function' ? balanceSection.querySelector('h2') : null;
+  if (anchor && typeof balanceSection.insertBefore === 'function') balanceSection.insertBefore(box, anchor);
   else balanceSection.append(box);
   return box;
 }
