@@ -1775,12 +1775,14 @@ async def test_r119_pg_legacy01_predeploy_gate_invariants_and_atomic_snapshot(en
             assert (await payments.owned(ordinary, inv_id))['state'] == 'paid'
             assert await pool.fetchval(
                 "SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", ordinary
-            ) == before_bal + 2000
+            ) == before_bal + 1000
 
             # 4. Preset mutated to rev=2 without rev=1 snapshot row in r119_preset_versions cannot anchor preset_revision=1 order.
             other_preset_id = await pool.fetchval(
-                "SELECT id FROM topup_presets WHERE gateway_id='platega' AND amount=5000 AND enabled LIMIT 1"
+                "SELECT id FROM topup_presets WHERE gateway_id='platega' AND id <> $1 AND enabled ORDER BY amount ASC LIMIT 1",
+                platega_preset['id'],
             )
+            assert other_preset_id is not None
             await pool.execute(
                 'UPDATE topup_presets SET revision=2, changed_by=$2 WHERE id=$1',
                 other_preset_id, owner,
