@@ -143,8 +143,7 @@ def _multipart_form(raw_bytes, *, purpose='support', filename='proof.jpg', conte
 
 
 async def _setup_users(env):
-    from elevenbot.admin_authority import mutate_admin
-    from elevenbot.admission_store import mutate_pilot, set_policy
+    from elevenbot.admission_store import mutate_pilot, read_policy, set_policy
 
     pool, cfg, service, global_owner = env
     cfg = replace(cfg, token='fixture', access_mode='private', admin_ids=(100,), pilot_user_ids=(101, 102))
@@ -153,16 +152,19 @@ async def _setup_users(env):
     await service.accept(u101)
     await service.accept(u102)
     async with pool.acquire() as conn:
+        rev = (await read_policy(conn))['revision']
         await set_policy(
-            conn, actor=global_owner, mode='private', expected_revision=0,
+            conn, actor=global_owner, mode='private', expected_revision=rev,
             operation_id=uuid4(), reason='r122 private pilot',
         )
+        rev = (await read_policy(conn))['revision']
         await mutate_pilot(
-            conn, actor=global_owner, telegram_id=101, enabled=True, expected_revision=1,
+            conn, actor=global_owner, telegram_id=101, enabled=True, expected_revision=rev,
             operation_id=uuid4(), reason='admit 101',
         )
+        rev = (await read_policy(conn))['revision']
         await mutate_pilot(
-            conn, actor=global_owner, telegram_id=102, enabled=True, expected_revision=2,
+            conn, actor=global_owner, telegram_id=102, enabled=True, expected_revision=rev,
             operation_id=uuid4(), reason='admit 102',
         )
     await sessions(pool, global_owner, u101)
@@ -402,14 +404,15 @@ async def test_r122_02_report_only_ban_unban_audit_and_non_blocking_isolation(en
         assert _unwrap(await r_bans.json())['items'][0]['user_id'] == str(u101)
 
         # Grant and revoke second admin: revoked admin gets 403
-        await sessions(pool, u102, u101)
         async with pool.acquire() as conn:
+            admin_rev = await conn.fetchval('SELECT revision FROM r1_admin_state WHERE id=1')
             await mutate_admin(
-                conn, actor=global_owner, telegram_id=102, enabled=True, expected_revision=0,
+                conn, actor=global_owner, telegram_id=102, enabled=True, expected_revision=admin_rev,
                 operation_id=uuid4(), reason='temp admin',
             )
+            admin_rev = await conn.fetchval('SELECT revision FROM r1_admin_state WHERE id=1')
             await mutate_admin(
-                conn, actor=global_owner, telegram_id=102, enabled=False, expected_revision=1,
+                conn, actor=global_owner, telegram_id=102, enabled=False, expected_revision=admin_rev,
                 operation_id=uuid4(), reason='revoke temp admin',
             )
         revoked_admin_hdr = {'Host': 'admin.flowgen.jcmir.ru', 'Origin': 'https://admin.flowgen.jcmir.ru', 'Authorization': 'Bearer ' + 'a' * 43, 'X-Contract-Version': 'r1'}

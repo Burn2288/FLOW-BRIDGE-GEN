@@ -113,10 +113,7 @@ def _msg(text=None, *, chat_id=100, chat_type='private', caption=None, photo=Non
 
 
 def _mount_studio_app(pool, cfg, bot, http, *, adapters=None, file_downloader=None, defer_dispatch=False):
-    registry = ProviderRegistry()
     base = FixtureAggregator(pool, http)
-    for name, ad in (adapters or {'fixture': base, 'anymodel': base}).items():
-        registry.register(name, ad, price=ad, launch=ad, title=f'Provider {name}')
     tg_cfg = cfg.__class__(**{
         **cfg.__dict__,
         'access_mode': 'private',
@@ -124,7 +121,15 @@ def _mount_studio_app(pool, cfg, bot, http, *, adapters=None, file_downloader=No
         'pilot_user_ids': (101,),
         'interaction_limit': 100,
     })
-    tg = TelegramApp(pool, tg_cfg, bot, providers=registry)
+    tg = TelegramApp(pool, tg_cfg, bot)
+    for name, ad in (adapters or {'fixture': base, 'anymodel': base}).items():
+        if name in tg.providers.adapters:
+            tg.providers.adapters[name] = ad
+            tg.providers.prices[name] = ad
+            tg.providers.launches[name] = ad
+            tg.providers.interactive[name] = f'Provider {name}'
+        else:
+            tg.providers.register(name, ad, price=ad, launch=ad, title=f'Provider {name}')
     tg.r116_studios = TelegramStudiosUI(tg, file_downloader=file_downloader, defer_dispatch=defer_dispatch)
     return tg
 

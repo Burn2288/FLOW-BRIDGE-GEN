@@ -262,6 +262,10 @@ async def check_support_journey(browser, telegram, operator, base):
             await owner_page.get_by_label('Текст обращения').fill(body)
             await owner_page.get_by_role('button',name='Отправить',exact=True).click()
             await expect(owner_page.get_by_label('Текст обращения')).to_have_value('')
+            if body == 'Не получается скачать работу':
+                await telegram.pool.execute(
+                    "UPDATE support_user_report_state SET last_create_at = now() - interval '6 minutes'"
+                )
         await expect(owner_page.locator('#owner-support-list button')).to_have_count(2)
         assert await owner_page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         await open_panel(operator_user_page,'support')
