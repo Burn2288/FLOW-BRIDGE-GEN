@@ -1097,6 +1097,10 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 3000
+                      },
+                      "params": {
+                        "type": "object",
+                        "additionalProperties": true
                       }
                     },
                     "required": [
@@ -1121,6 +1125,10 @@
                       "voice": {
                         "type": "string",
                         "minLength": 1
+                      },
+                      "params": {
+                        "type": "object",
+                        "additionalProperties": true
                       }
                     },
                     "required": [
@@ -1142,6 +1150,10 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 5000
+                      },
+                      "params": {
+                        "type": "object",
+                        "additionalProperties": true
                       }
                     },
                     "required": [

@@ -2430,28 +2430,47 @@
   },
   "r1_14": {
     "task_id": "R1-14-FUNCTIONAL-IMPLEMENTATION",
+    "correction_round": "R1-14-CORRECTION-R1",
     "owner_order": "../r1-14/OWNER_ORDER.md",
     "contract_delta": "../r1-14/CONTRACT_DELTA.md",
     "report": "../r1-14/REPORT.md",
-    "base_head": "a5526048929938f146fe53ef3d1731fd46e1da51",
-    "base_tree": "d362c4fa778a440a53a9a473759623db87f91314",
+    "base_head": "f9807ae1fd71bb9cc0a1eea69e2bc25be1d05854",
+    "base_tree": "72fe9eb1796b779571770680da881e7027f8719a",
+    "initial_base_head": "a5526048929938f146fe53ef3d1731fd46e1da51",
+    "initial_base_tree": "d362c4fa778a440a53a9a473759623db87f91314",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_R1_14_FUNCTIONAL_TEST_AUDIT",
-    "audit_1": "NOT_RUN",
+    "status": "READY_FOR_R1_14_REAUDIT",
+    "audit_1": "CORRECTION_REQUIRED",
+    "reaudit_1": "NOT_RUN",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
-    "swarm_version": "2.0",
+    "swarm_version": "3.0",
+    "max_level1_workers": 10,
+    "max_parallel_roadmap_packages": 2,
     "active_streams": 0,
     "waiting_streams": [
-      "s1 (share parked)",
-      "s2 (read-only inherit)",
-      "s3 (clean git worktree r114-wt-s3)",
-      "s4 (share parked)",
-      "s5 (clean git worktree r114-wt-s5)"
+      "s1 (share parked, waiting)",
+      "s2 (read-only inherit, waiting)",
+      "s3 (clean git worktree r114-wt-s3, waiting)",
+      "s4 (share parked, waiting)",
+      "s5 (clean git worktree r114-wt-s5, waiting)"
+    ],
+    "uncreated_slots": [
+      "s6",
+      "s7",
+      "s8",
+      "s9",
+      "s10"
     ],
     "subagents": 0,
     "deepseek": "IDLE",
+    "correction_items": [
+      "R114-01: TaskLaunch.dispatch consumes load_pinned_execution_context (r114_job_snapshots + historical provider_config_versions) for active/deferred jobs across N+1 mutations and N+2 rollback",
+      "R114-02: Real TelegramApp.handle + Mini App POST /api/v1/quotes (optional params in image_commands.py + openapi.json) client parity through Pricing.quote -> validate_submission_inputs; multi-step studio forms deferred to R1-16/R1-17",
+      "R114-03: UnknownOutcome transitions to uncertain with single synthetic dispatch, zero second paid POST, zero backup fallback, reserve retained across settle_task_tokens, and read_operations_report reconciliation",
+      "SWARM V3.0: Consolidated ANTIGRAVITY_SWARM_CONTRACT.md, FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT.md, AGENTS.md, CONTRIBUTING.md"
+    ],
     "tasks": [
       {
         "task_id": "R1-14.01",

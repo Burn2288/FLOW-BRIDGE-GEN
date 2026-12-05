@@ -1,6 +1,10 @@
 """R1-14 backend tests: canonical bindings, FieldSpec capabilities, studio/route switches, snapshots, and zero paid fallback."""
+import asyncio
 from contextlib import nullcontext
 from copy import deepcopy
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+import json
 from pathlib import Path
 from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
@@ -10,8 +14,10 @@ import httpx
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
+from elevenbot.aggregate import make_snapshot
 from elevenbot.config import Config
 from elevenbot.core import Rejected
+from elevenbot.discovery import SnapshotStore
 from elevenbot.model_capabilities import (
     SAFE_MIME_ALLOWLIST,
     build_form_preview,
@@ -20,15 +26,20 @@ from elevenbot.model_capabilities import (
     validate_schema,
     validate_submission_inputs,
 )
+from elevenbot.operations_read_model import read_operations_report
 from elevenbot.pricing import NoProviderPrice, Request
 from elevenbot.providers import UnknownOutcome
+from elevenbot.r112_templates import example_template
 from elevenbot.r114_routing import (
     RoutingError,
     assert_no_paid_fallback_after_unknown,
     get_job_snapshot,
     resolve_route,
 )
+from elevenbot.task_wallet import settle_task_tokens
+from elevenbot.telegram import TelegramApp
 from miniapp.backend.web import create_app
+from test_admin_access import event
 from test_provider_extensibility import app_with_fixture
 from test_r111_integration import ADMIN, USER, runtime_pool, sessions
 from test_ui import Bot
@@ -858,3 +869,461 @@ async def test_r114_05_pinned_job_snapshots_survive_mutations_and_zero_paid_fall
 
             assert posts.count('/paid-unknown') == 1
             assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', quote_b.id) == 'uncertain'
+
+
+async def test_r114_01_active_pinned_execution_consumes_snapshot_and_historical_provider_config(env, confirmed_credit):
+    pool, cfg, svc, owner = env
+    await sessions(pool, owner, owner)
+    await confirmed_credit(pool, cfg, owner, 500)
+
+    await pool.execute("INSERT INTO approved_models VALUES('fixture','fixture/img-active','images.generate','Fixture Active')")
+    bid = str(await pool.fetchval(
+        "SELECT binding_id FROM approved_models WHERE provider='fixture' AND model_id='fixture/img-active' AND operation='images.generate'"
+    ))
+
+    async def publish_provider_cfg(client, base_url, *, draft_rev, reason):
+        cfg_body = example_template('sync_json')
+        cfg_body['base_url'] = base_url
+        if draft_rev == '0':
+            dto = await _admin_req(client, 'post', '/api/v1/admin/providers', {
+                'provider_key': 'fixture', 'title': 'Fixture Active ' + reason,
+                'template_kind': 'sync_json', 'config': cfg_body,
+                'expected_revision': draft_rev, 'reason': reason,
+            }, expected=201)
+        else:
+            dto = await _admin_req(client, 'put', '/api/v1/admin/providers/fixture/draft', {
+                'title': 'Fixture Active ' + reason, 'template_kind': 'sync_json',
+                'config': cfg_body, 'expected_revision': draft_rev, 'reason': reason,
+            })
+        cmd = {'draft_version': dto['draft_version'], 'expected_revision': dto['revision']}
+        prev = await _admin_req(client, 'post', '/api/v1/admin/providers/fixture/preview', cmd)
+        await _admin_req(client, 'post', '/api/v1/admin/providers/fixture/test', cmd | {'fixture_id': 'sync_json'})
+        pub = await _admin_req(client, 'post', '/api/v1/admin/providers/fixture/publish', {
+            'preview_id': prev['preview']['id'], 'fingerprint': prev['preview']['fingerprint'],
+            'expected_revision': dto['revision'], 'reason': reason,
+        })
+        return pub
+
+    async with runtime_pool(pool) as runtime, TestClient(TestServer(create_app(runtime, cfg)), headers=ADMIN) as client:
+        # 1. Publish provider v1, capability v1, and route v1 (revision N).
+        prov_pub1 = await publish_provider_cfg(client, 'https://v1.fixture.invalid', draft_rev='0', reason='Provider v1')
+        prov_v1_id = prov_pub1['published_version']
+
+        schema_v1 = {
+            'properties': {
+                'steps': {'type': 'integer', 'minimum': 1, 'maximum': 20, 'default': 10},
+                'style': {'type': 'enum', 'values': ['cinematic', 'sketch'], 'default': 'cinematic'},
+            },
+            'required': ['steps', 'style'],
+        }
+        cap_d1 = await _admin_req(client, 'put', f'/api/v1/admin/models/{bid}/capabilities/draft', {
+            'schema': schema_v1, 'expected_revision': '0', 'reason': 'Cap v1',
+        })
+        cap_p1 = await _admin_req(client, 'post', f'/api/v1/admin/models/{bid}/capabilities/preview', {
+            'draft_version': cap_d1['draft_version'], 'expected_revision': '1',
+        }, idem=False)
+        cap_pub1 = await _admin_req(client, 'post', f'/api/v1/admin/models/{bid}/capabilities/publish', {
+            'preview_id': cap_p1['preview_id'], 'fingerprint': cap_p1['fingerprint'],
+            'expected_revision': '1', 'reason': 'Publish cap v1',
+        })
+
+        rt_d1 = await _admin_req(client, 'put', '/api/v1/admin/routes/image/draft', {
+            'enabled': True, 'selection_policy': 'deterministic_priority',
+            'ordered_binding_ids': [bid], 'expected_revision': '0', 'reason': 'Route v1',
+        })
+        rt_p1 = await _admin_req(client, 'post', '/api/v1/admin/routes/image/preview', {
+            'draft_version': rt_d1['draft_version'], 'expected_revision': '1',
+        }, idem=False)
+        rt_pub1 = await _admin_req(client, 'post', '/api/v1/admin/routes/image/publish', {
+            'preview_id': rt_p1['preview_id'], 'fingerprint': rt_p1['fingerprint'],
+            'expected_revision': '1', 'reason': 'Publish route v1',
+        })
+
+        started_a = asyncio.Event()
+        release_a = asyncio.Event()
+        consumed = {}
+        transport_posts = []
+
+        def respond(request):
+            transport_posts.append((request.url.path, json.loads(request.content.decode('utf-8'))))
+            return httpx.Response(200, json={'answer': 'active-ok'})
+
+        async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(respond)) as http:
+            app = app_with_fixture(pool, cfg, Bot(), http)
+            app.request_admin.set((100, True))
+            app.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
+            adapter = app.providers.launches['fixture']
+
+            async def active_prepare(conn, user, external, quote, update_id):
+                assert quote.request.operation == 'images.generate'
+
+            async def active_run(user, quote, update_id, prepared, on_accepted):
+                rs = deepcopy(quote.request.routing_snapshot)
+                mv = deepcopy(quote.request.model_version)
+                consumed[quote.id] = {
+                    'params': deepcopy(quote.request.params),
+                    'routing_snapshot': rs,
+                    'model_version': mv,
+                }
+                if update_id == 8101:
+                    started_a.set()
+                    await asyncio.wait_for(release_a.wait(), 5)
+                base_url = rs['provider_config']['config']['base_url']
+                r = await http.post('/generate', json={'base_url': base_url, 'params': quote.request.params})
+                r.raise_for_status()
+                wid = uuid4()
+                await pool.execute(
+                    "INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename,created_at) "
+                    "VALUES($1,$2,$3,$4,$5,$6,'active.png',now())",
+                    wid, update_id, user, quote.request.model, quote.request.prompt, b'\x89PNG\r\n\x1a\nactive-pinned',
+                )
+                return wid
+
+            adapter.prepare = active_prepare
+            adapter.run = active_run
+
+            pinned_params = {'steps': 10, 'style': 'cinematic'}
+            await app.pricing.set_tariff(owner, 100, 'fixture', 'fixture/img-active', 'images.generate', pinned_params,
+                                         basis='request', unit='darkflow_token', amount='15', evidence='r114-01')
+
+            req = Request('fixture', 'fixture/img-active', 'images.generate', 'Fixture Active', 'active job', pinned_params)
+            deferred_runs = []
+
+            quote_a = await app.pricing.quote(owner, req)
+            _, ok_a, _ = await app.launch.confirm(
+                owner, 100, quote_a.id, 8101,
+                progress=lambda _: nullcontext(), background=None,
+                defer=lambda _q, run: deferred_runs.append(run),
+            )
+            assert ok_a
+            run_a_task = asyncio.create_task(deferred_runs.pop()())
+            await asyncio.wait_for(started_a.wait(), 5)
+            assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', quote_a.id) == 'dispatching'
+
+            # Also accept Job A2 on revision N and keep it pending before dispatch().
+            quote_a2 = await app.pricing.quote(owner, req)
+            _, ok_a2, _ = await app.launch.confirm(
+                owner, 100, quote_a2.id, 8102,
+                progress=lambda _: nullcontext(), background=None,
+                defer=lambda _q, run: deferred_runs.append(run),
+            )
+            assert ok_a2
+            run_a2 = deferred_runs.pop()
+            assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', quote_a2.id) == 'pending'
+
+            # 2. Mutate current configuration to N+1 while Job A is in-flight and Job A2 is pending.
+            prov_pub2 = await publish_provider_cfg(client, 'https://v2.fixture.invalid', draft_rev=prov_pub1['revision'], reason='Provider v2')
+            prov_v2_id = prov_pub2['published_version']
+            assert prov_v2_id != prov_v1_id
+
+            schema_v2 = {
+                'properties': {
+                    'steps': {'type': 'integer', 'minimum': 1, 'maximum': 50, 'default': 25},
+                    'style': {'type': 'enum', 'values': ['sketch'], 'default': 'sketch'},
+                },
+                'required': ['steps', 'style'],
+            }
+            cap_d2 = await _admin_req(client, 'put', f'/api/v1/admin/models/{bid}/capabilities/draft', {
+                'schema': schema_v2, 'expected_revision': '2', 'reason': 'Cap v2',
+            })
+            cap_p2 = await _admin_req(client, 'post', f'/api/v1/admin/models/{bid}/capabilities/preview', {
+                'draft_version': cap_d2['draft_version'], 'expected_revision': '3',
+            }, idem=False)
+            await _admin_req(client, 'post', f'/api/v1/admin/models/{bid}/capabilities/publish', {
+                'preview_id': cap_p2['preview_id'], 'fingerprint': cap_p2['fingerprint'],
+                'expected_revision': '3', 'reason': 'Publish cap v2',
+            })
+
+            rt_d2 = await _admin_req(client, 'put', '/api/v1/admin/routes/image/draft', {
+                'enabled': False, 'selection_policy': 'deterministic_priority',
+                'ordered_binding_ids': [bid], 'expected_revision': '2', 'reason': 'Disable studio on N+1',
+            })
+            rt_p2 = await _admin_req(client, 'post', '/api/v1/admin/routes/image/preview', {
+                'draft_version': rt_d2['draft_version'], 'expected_revision': '3',
+            }, idem=False)
+            await _admin_req(client, 'post', '/api/v1/admin/routes/image/publish', {
+                'preview_id': rt_p2['preview_id'], 'fingerprint': rt_p2['fingerprint'],
+                'expected_revision': '3', 'reason': 'Disable studio on N+1',
+            })
+
+            # 3. Resume Job A and run accepted pending Job A2: both must consume pinned N snapshot + historical provider v1!
+            release_a.set()
+            await asyncio.wait_for(run_a_task, 5)
+            await asyncio.wait_for(run_a2(), 5)
+
+            for qid in (quote_a.id, quote_a2.id):
+                assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', qid) == 'completed'
+                used = consumed[qid]
+                assert used['params'] == {'steps': 10, 'style': 'cinematic'}
+                assert used['routing_snapshot']['route_id'] == rt_pub1['version']['id']
+                assert used['routing_snapshot']['provider_config_version'] == prov_v1_id
+                assert used['routing_snapshot']['provider_config']['id'] == prov_v1_id
+                assert used['routing_snapshot']['provider_config']['config']['base_url'] == 'https://v1.fixture.invalid'
+                assert used['model_version']['version'] == cap_pub1['published_version']
+            assert len(transport_posts) == 2 and all(body['base_url'] == 'https://v1.fixture.invalid' for _, body in transport_posts)
+
+            # 4. Perform rollback N+2 on both route and capability, then verify snapshots remain untouched on N.
+            await _admin_req(client, 'post', '/api/v1/admin/routes/image/rollback', {
+                'source_version': rt_pub1['version']['id'], 'expected_revision': '4', 'reason': 'Rollback N+2',
+            })
+            await _admin_req(client, 'post', f'/api/v1/admin/models/{bid}/capabilities/rollback', {
+                'source_version': cap_pub1['published_version'], 'expected_revision': '4', 'reason': 'Rollback N+2',
+            })
+            async with pool.acquire() as conn:
+                for qid in (quote_a.id, quote_a2.id):
+                    snap = await get_job_snapshot(conn, qid)
+                    assert snap is not None
+                    assert snap['route_id'] == rt_pub1['version']['id']
+                    assert snap['provider_config_version'] == prov_v1_id
+                    assert snap['capability_version'] == cap_pub1['published_version']
+                    assert snap['normalized_inputs'] == {'steps': 10, 'style': 'cinematic'}
+
+
+async def test_r114_02_client_parity_telegram_and_miniapp_shared_validation_authority(env, confirmed_credit, tmp_path):
+    pool, original_cfg, svc, owner = env
+    other = await svc.identity(101)
+    await svc.accept(other)
+    await sessions(pool, owner, other)
+    await confirmed_credit(pool, original_cfg, owner, 500)
+
+    cfg = replace(
+        original_cfg,
+        mode='clodex',
+        generation_enabled=True,
+        economy_verified=True,
+        clodex_key='fixture-only',
+        interaction_mode='off',
+        interaction_limit=100,
+        public_image_models=('clodex:flux-schnell',),
+        payments_enabled=False,
+        catalogue_path=str(tmp_path / 'catalogue.json'),
+    )
+    SnapshotStore(cfg.catalogue_path).write(make_snapshot(
+        [{
+            'provider': 'clodex', 'id': 'flux-schnell', 'title': 'FLUX Schnell',
+            'operations': ['images.generate'], 'protocols': ['image-generation'],
+            'availability': 'key_available',
+        }],
+        [], [{'provider': 'clodex', 'scope': 'key_available'}],
+    ))
+
+    bid = str(await pool.fetchval(
+        "SELECT binding_id FROM approved_models WHERE provider='clodex' AND model_id='flux-schnell' AND operation='images.generate'"
+    ))
+
+    schema = {
+        'properties': {
+            'style': {'type': 'enum', 'values': ['photo', 'anime']},
+            'refs': {
+                'type': 'files', 'allowed_mime': ['image/png'],
+                'max_size_bytes': 64, 'min_count': 1, 'max_count': 1, 'required_file': True,
+            },
+        },
+        'required': ['style', 'refs'],
+    }
+    valid_png_id, oversized_png_id, bad_mime_id, foreign_png_id = uuid4(), uuid4(), uuid4(), uuid4()
+    await pool.execute(
+        """INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename,created_at,expires_at)
+           VALUES($1,9001,$5,'flux-schnell','ok',$6,'ok.png',now(),now()+interval '1 day'),
+                 ($2,9002,$5,'flux-schnell','big',$7,'big.png',now(),now()+interval '1 day'),
+                 ($3,9003,$5,'flux-schnell','jpg',$8,'bad.jpg',now(),now()+interval '1 day'),
+                 ($4,9004,$9,'flux-schnell','other',$6,'other.png',now(),now()+interval '1 day')""",
+        valid_png_id, oversized_png_id, bad_mime_id, foreign_png_id, owner,
+        b'\x89PNG\r\n\x1a\n' + b'0' * 16,
+        b'\x89PNG\r\n\x1a\n' + b'0' * 80,
+        b'\xff\xd8\xff\xe0' + b'0' * 16,
+        other,
+    )
+
+    bot = Bot()
+    view = TelegramApp(pool, cfg, bot)
+    # Route interactive clodex studio params through the real Telegram handle() -> Pricing.quote seam.
+    view.providers.interactive['clodex'] = 'CLODEX'
+
+    good_params = {'style': 'photo', 'refs': [f'image:{valid_png_id}']}
+    await view.pricing.set_tariff(
+        owner, 100, 'clodex', 'flux-schnell', 'images.generate', good_params,
+        basis='request', unit='darkflow_token', amount='10', evidence='r114-02',
+    )
+
+    owner_user_hdrs = {**USER, 'Authorization': 'Bearer ' + 'c' * 43}
+    posts = []
+    async with runtime_pool(pool) as runtime, TestClient(
+        TestServer(create_app(runtime, cfg, view=view, job_scheduler=posts.append))
+    ) as client:
+        # Publish capability schema with Admin headers cleanly via request.
+        r_d = await client.put(f'/api/v1/admin/models/{bid}/capabilities/draft', json={
+            'schema': schema, 'expected_revision': '0', 'reason': 'Parity validation schema',
+        }, headers={**ADMIN, 'Idempotency-Key': str(uuid4())})
+        assert r_d.status == 200
+        d1 = (await r_d.json())['data']
+        r_p = await client.post(f'/api/v1/admin/models/{bid}/capabilities/preview', json={
+            'draft_version': d1['draft_version'], 'expected_revision': '1',
+        }, headers=ADMIN)
+        assert r_p.status == 200
+        p1 = (await r_p.json())['data']
+        r_pub = await client.post(f'/api/v1/admin/models/{bid}/capabilities/publish', json={
+            'preview_id': p1['preview_id'], 'fingerprint': p1['fingerprint'],
+            'expected_revision': '1', 'reason': 'Publish parity schema',
+        }, headers={**ADMIN, 'Idempotency-Key': str(uuid4())})
+        assert r_pub.status == 200
+        pub_cap_version = (await r_pub.json())['data']['published_version']
+
+        invalid_cases = [
+            ('invalid_enum', {'style': 'oil_painting', 'refs': [f'image:{valid_png_id}']}),
+            ('invalid_mime', {'style': 'photo', 'refs': [f'image:{bad_mime_id}']}),
+            ('excessive_size', {'style': 'photo', 'refs': [f'image:{oversized_png_id}']}),
+            ('excessive_count', {'style': 'photo', 'refs': [f'image:{valid_png_id}', f'image:{valid_png_id}']}),
+            ('missing_required_file', {'style': 'photo'}),
+            ('foreign_upload', {'style': 'photo', 'refs': [f'image:{foreign_png_id}']}),
+        ]
+        opening_ledger_count = await pool.fetchval('SELECT count(*) FROM ledger')
+
+        for idx, (label, bad_params) in enumerate(invalid_cases, start=1):
+            # Mini App real entrypoint: POST /api/v1/quotes
+            app_resp = await client.post('/api/v1/quotes', headers=owner_user_hdrs, json={
+                'model': 'flux-schnell', 'prompt': 'parity check', 'params': bad_params,
+            })
+            assert app_resp.status == 403, f'{label}: Mini App expected 403, got {app_resp.status}'
+
+            # Telegram real entrypoint: handle(Update) with aggregate context
+            await svc.aggregate_context(owner, {
+                'provider': 'clodex', 'model_id': 'flux-schnell', 'interaction': 'images.generate',
+                'title': 'FLUX Schnell', 'params': bad_params, 'history': [],
+            })
+            before_msgs = len(bot.sent)
+            await view.handle(event(9100 + idx, 'parity check', chat=100))
+            new_msgs = bot.sent[before_msgs:]
+            assert new_msgs and not any(
+                markup and 'confirm:' in str(markup) for _, markup in new_msgs
+            ), f'{label}: Telegram unexpectedly offered confirm button'
+
+        assert await pool.fetchval('SELECT count(*) FROM task_price_quotes') == 0
+        assert await pool.fetchval('SELECT count(*) FROM ledger') == opening_ledger_count
+        assert posts == []
+
+        # Valid submission succeeds identically on BOTH Mini App and Telegram with the same pinned capability version.
+        good_params = {'style': 'photo', 'refs': [f'image:{valid_png_id}']}
+        app_ok = await client.post('/api/v1/quotes', headers=owner_user_hdrs, json={
+            'model': 'flux-schnell', 'prompt': 'parity valid', 'params': good_params,
+        })
+        assert app_ok.status == 201, await app_ok.text()
+        miniapp_qid = UUID((await app_ok.json())['quote_id'])
+
+        await svc.aggregate_context(owner, {
+            'provider': 'clodex', 'model_id': 'flux-schnell', 'interaction': 'images.generate',
+            'title': 'FLUX Schnell', 'params': good_params, 'history': [],
+        })
+        before_msgs = len(bot.sent)
+        await view.handle(event(9200, 'parity valid', chat=100))
+        tg_msgs = bot.sent[before_msgs:]
+        assert any(markup and 'Генерировать' in str(markup) for _, markup in tg_msgs)
+
+        quotes = await pool.fetch("SELECT id, request::text AS req FROM task_price_quotes ORDER BY expires_at ASC")
+        assert len(quotes) == 2
+        for q in quotes:
+            req_json = json.loads(q['req'])
+            assert req_json['model_version']['version'] == pub_cap_version
+            assert q['id'] == miniapp_qid or any(markup and str(q['id']) in str(markup) for _, markup in tg_msgs)
+
+
+async def test_r114_03_unknown_paid_outcome_uncertain_no_retry_no_fallback_reserve_held_reconciliation(env, confirmed_credit):
+    pool, cfg, svc, owner = env
+    await sessions(pool, owner, owner)
+    await confirmed_credit(pool, cfg, owner, 500)
+
+    await pool.execute("""
+        INSERT INTO approved_models VALUES
+            ('fixture','fixture/img-primary','images.generate','Primary Img'),
+            ('backup','backup/img-secondary','images.generate','Backup Img')
+    """)
+    bid_primary = str(await pool.fetchval(
+        "SELECT binding_id FROM approved_models WHERE provider='fixture' AND model_id='fixture/img-primary' AND operation='images.generate'"
+    ))
+    bid_backup = str(await pool.fetchval(
+        "SELECT binding_id FROM approved_models WHERE provider='backup' AND model_id='backup/img-secondary' AND operation='images.generate'"
+    ))
+
+    async with runtime_pool(pool) as runtime, TestClient(TestServer(create_app(runtime, cfg)), headers=ADMIN) as client:
+        d1 = await _admin_req(client, 'put', '/api/v1/admin/routes/image/draft', {
+            'enabled': True, 'selection_policy': 'deterministic_priority',
+            'ordered_binding_ids': [bid_primary, bid_backup],
+            'expected_revision': '0', 'reason': 'Primary then backup route',
+        })
+        p1 = await _admin_req(client, 'post', '/api/v1/admin/routes/image/preview', {
+            'draft_version': d1['draft_version'], 'expected_revision': '1',
+        }, idem=False)
+        await _admin_req(client, 'post', '/api/v1/admin/routes/image/publish', {
+            'preview_id': p1['preview_id'], 'fingerprint': p1['fingerprint'],
+            'expected_revision': '1', 'reason': 'Publish two-provider route',
+        })
+
+    primary_posts, backup_posts = [], []
+    async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(lambda r: httpx.Response(200))) as http:
+        app = app_with_fixture(pool, cfg, Bot(), http)
+        app.request_admin.set((100, True))
+        app.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
+
+        class _BackupLaunch:
+            def background(self, operation): return None
+            async def prepare(self, conn, user, external, quote, update_id):
+                backup_posts.append(('prepare', str(quote.id)))
+            async def run(self, user, quote, update_id, prepared, on_accepted):
+                backup_posts.append(('run', str(quote.id)))
+                raise AssertionError('backup provider must never execute on UnknownOutcome')
+
+        app.providers.launches['backup'] = _BackupLaunch()
+        adapter = app.providers.launches['fixture']
+
+        async def primary_prepare(conn, user, external, quote, update_id):
+            assert quote.request.operation == 'images.generate'
+
+        async def primary_unknown_run(user, quote, update_id, prepared, on_accepted):
+            primary_posts.append('/paid-dispatch')
+            raise UnknownOutcome('synthetic transport timeout after single paid POST')
+
+        adapter.prepare = primary_prepare
+        adapter.run = primary_unknown_run
+
+        await app.pricing.set_tariff(owner, 100, 'fixture', 'fixture/img-primary', 'images.generate', {},
+                                     basis='request', unit='darkflow_token', amount='25', evidence='r114-03')
+        quote_b = await app.pricing.quote(
+            owner, Request('fixture', 'fixture/img-primary', 'images.generate', 'Primary Img', 'unknown outcome probe', {}),
+        )
+
+        with pytest.raises(UnknownOutcome):
+            await app.launch.confirm(owner, 100, quote_b.id, 9301, progress=lambda _: nullcontext(), background=None)
+
+        # 1. Single synthetic paid POST, zero dispatch to backup provider, state -> uncertain.
+        assert primary_posts == ['/paid-dispatch']
+        assert backup_posts == []
+        assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', quote_b.id) == 'uncertain'
+
+        with pytest.raises(RoutingError, match='PAID_FALLBACK_FORBIDDEN'):
+            assert_no_paid_fallback_after_unknown('uncertain')
+
+        # 2. Replay confirm is rejected and never causes a second paid POST.
+        with pytest.raises(Rejected):
+            await app.launch.confirm(owner, 100, quote_b.id, 9302, progress=lambda _: nullcontext(), background=None)
+        assert primary_posts == ['/paid-dispatch'] and backup_posts == []
+
+        # 3. Reserve stays held (no capture/release) even after running settle_task_tokens.
+        await settle_task_tokens(pool, quote_b.id)
+        ledger_kinds = [
+            (r['kind'], int(r['da']), int(r['dr']))
+            for r in await pool.fetch('SELECT kind, da, dr FROM ledger WHERE task_quote_id=$1 ORDER BY created_at', quote_b.id)
+        ]
+        assert ledger_kinds == [('task_reserve', -25, 25)]
+        wallet = await pool.fetchrow("SELECT available, reserved FROM wallets WHERE user_id=$1 AND mode='live'", owner)
+        assert (int(wallet['available']), int(wallet['reserved'])) == (475, 25)
+
+        # 4. Existing reconciliation read-model exposes the uncertain task and held reserve for operator review.
+        now = datetime.now(timezone.utc)
+        report = await read_operations_report(pool, now - timedelta(hours=1), now + timedelta(hours=1))
+        assert report['current_state']['quoted_running_or_uncertain'] >= 1
+        assert int(report['current_state']['live_reserved_tokens']) >= 25
+        assert any(
+            g['source'] == 'task_dispatch' and g['status'] == 'uncertain'
+            and g['provider'] == 'fixture' and g['operation'] == 'images.generate' and g['case_count'] == 1
+            for g in report['reconciliation_queue']['groups']
+        )

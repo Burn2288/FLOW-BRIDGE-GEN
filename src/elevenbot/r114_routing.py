@@ -1461,6 +1461,33 @@ async def get_job_snapshot(conn, quote_id):
     }
 
 
+async def load_pinned_execution_context(conn, quote_id):
+    """Load an immutable pinned job snapshot and its allowed historical provider config for execution."""
+    snap = await get_job_snapshot(conn, quote_id)
+    if snap is None:
+        return None
+    provider_config = None
+    if snap['provider_config_version'] is not None:
+        row = await conn.fetchrow(
+            """SELECT id, provider_key, revision, title, template_kind, config, content_hash
+               FROM provider_config_versions
+               WHERE id=$1 AND provider_key=$2""",
+            UUID(snap['provider_config_version']),
+            snap['provider'],
+        )
+        if row is not None:
+            provider_config = {
+                'id': str(row['id']),
+                'provider_key': row['provider_key'],
+                'revision': str(row['revision']),
+                'title': row['title'],
+                'template_kind': row['template_kind'],
+                'config': _decode(row['config']),
+                'content_hash': row['content_hash'],
+            }
+    return {'snapshot': snap, 'provider_config': provider_config}
+
+
 def assert_no_paid_fallback_after_unknown(outcome_state):
     """Explicit invariant guard: never retry or fail over to another paid provider after an unknown outcome."""
     if str(outcome_state or '').lower() in ('uncertain', 'unknown', 'unknown_outcome', 'timeout'):

@@ -2,6 +2,8 @@
 import asyncio
 import re
 from contextlib import nullcontext
+from copy import deepcopy
+from dataclasses import replace
 from uuid import UUID
 
 from aiohttp import web
@@ -45,11 +47,14 @@ def add_routes(app, *, pool, cfg, view, account, scheduler=None):
         user = await account(request)
         data = await body(request)
         speech = cfg.speech_pilot and cfg.clodex_model and data.get('model') == cfg.clodex_model
-        fields = {'model', 'prompt', 'voice'} if speech else {'model', 'prompt'}
-        if set(data) != fields or not isinstance(data['prompt'], str):
+        required_fields = {'model', 'prompt', 'voice'} if speech else {'model', 'prompt'}
+        if not (required_fields <= set(data) <= (required_fields | {'params'})) or not isinstance(data['prompt'], str):
             raise web.HTTPBadRequest()
         if speech and not isinstance(data['voice'], str):
             raise web.HTTPBadRequest()
+        if 'params' in data and not isinstance(data['params'], dict):
+            raise web.HTTPBadRequest()
+        custom_params = deepcopy(data['params']) if 'params' in data else None
         if not speech and data['model'] not in (FLUX_MODEL, MUSIC_MODEL, *DEFAULT_VIDEO_MODELS):
             raise web.HTTPBadRequest()
         prompt = data['prompt'] if speech else data['prompt'].strip()
@@ -62,6 +67,8 @@ def add_routes(app, *, pool, cfg, view, account, scheduler=None):
                 if not view.music.enabled() or not await view.music.miniapp_access(pool, external) or await view.music.used(user):
                     raise web.HTTPForbidden()
                 req = music_request(prompt)
+                if custom_params is not None:
+                    req = replace(req, params=custom_params)
                 async with pool.acquire() as conn:
                     await enforce_launch_allowed(conn, req)
                 quote = await view.pricing.quote(user, req)
@@ -69,17 +76,21 @@ def add_routes(app, *, pool, cfg, view, account, scheduler=None):
             if speech:
                 await view.launch.authorize_pilot(pool, user, external)
                 req = view.speech_request(prompt, data['voice'])
+                if custom_params is not None:
+                    req = replace(req, params=custom_params)
             elif model in DEFAULT_VIDEO_MODELS:
                 await view.launch.authorize_pilot(pool, user, external)
                 modes = await view.admitted_veo_modes(view.catalogue_snapshot())
                 title = next((label for ident,label,_ in modes.values() if ident == model), None)
                 if not view.video.enabled() or title is None:
                     raise Rejected('Пилот видео недоступен.')
-                req = Request('clodex', model, 'video', 'Veo 3.1 · '+title, prompt, VIDEO_PARAMS.copy())
+                req = Request('clodex', model, 'video', 'Veo 3.1 · '+title, prompt,
+                              custom_params if custom_params is not None else VIDEO_PARAMS.copy())
             else:
                 if not cfg.allows_public_image('clodex', model, 'images.generate'):
                     raise web.HTTPForbidden()
-                req = Request('clodex', model, 'images.generate', 'FLUX Schnell', prompt, default_params('clodex', 'images.generate'))
+                req = Request('clodex', model, 'images.generate', 'FLUX Schnell', prompt,
+                              custom_params if custom_params is not None else default_params('clodex', 'images.generate'))
             async with pool.acquire() as conn:
                 await enforce_launch_allowed(conn, req)
                 if not await admitted(conn, req.provider, req.model, req.operation):
