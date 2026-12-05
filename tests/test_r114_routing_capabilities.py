@@ -881,9 +881,10 @@ async def test_r114_01_active_pinned_execution_consumes_snapshot_and_historical_
         "SELECT binding_id FROM approved_models WHERE provider='fixture' AND model_id='fixture/img-active' AND operation='images.generate'"
     ))
 
-    async def publish_provider_cfg(client, base_url, *, draft_rev, reason):
+    async def publish_provider_cfg(client, gen_path, *, draft_rev, reason):
         cfg_body = example_template('sync_json')
-        cfg_body['base_url'] = base_url
+        cfg_body['base_url'] = 'https://sync.example.invalid'
+        cfg_body['operations']['generate']['path'] = gen_path
         if draft_rev == '0':
             dto = await _admin_req(client, 'post', '/api/v1/admin/providers', {
                 'provider_key': 'fixture', 'title': 'Fixture Active ' + reason,
@@ -906,7 +907,7 @@ async def test_r114_01_active_pinned_execution_consumes_snapshot_and_historical_
 
     async with runtime_pool(pool) as runtime, TestClient(TestServer(create_app(runtime, cfg)), headers=ADMIN) as client:
         # 1. Publish provider v1, capability v1, and route v1 (revision N).
-        prov_pub1 = await publish_provider_cfg(client, 'https://v1.fixture.invalid', draft_rev='0', reason='Provider v1')
+        prov_pub1 = await publish_provider_cfg(client, '/v1/generate', draft_rev='0', reason='Provider v1')
         prov_v1_id = prov_pub1['published_version']
 
         schema_v1 = {
@@ -968,13 +969,13 @@ async def test_r114_01_active_pinned_execution_consumes_snapshot_and_historical_
                 if update_id == 8101:
                     started_a.set()
                     await asyncio.wait_for(release_a.wait(), 5)
-                base_url = rs['provider_config']['config']['base_url']
-                r = await http.post('/generate', json={'base_url': base_url, 'params': quote.request.params})
+                gen_path = rs['provider_config']['config']['operations']['generate']['path']
+                r = await http.post(gen_path, json={'gen_path': gen_path, 'params': quote.request.params})
                 r.raise_for_status()
                 wid = uuid4()
                 await pool.execute(
                     "INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename,created_at) "
-                    "VALUES($1,$2,$3,$4,$5,$6,'active.png',now())",
+                    "VALUES($1,$2,$3,$4,$5,$6,'result.png',now())",
                     wid, update_id, user, quote.request.model, quote.request.prompt, b'\x89PNG\r\n\x1a\nactive-pinned',
                 )
                 return wid
@@ -1012,7 +1013,7 @@ async def test_r114_01_active_pinned_execution_consumes_snapshot_and_historical_
             assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', quote_a2.id) == 'pending'
 
             # 2. Mutate current configuration to N+1 while Job A is in-flight and Job A2 is pending.
-            prov_pub2 = await publish_provider_cfg(client, 'https://v2.fixture.invalid', draft_rev=prov_pub1['revision'], reason='Provider v2')
+            prov_pub2 = await publish_provider_cfg(client, '/v2/generate', draft_rev=prov_pub1['revision'], reason='Provider v2')
             prov_v2_id = prov_pub2['published_version']
             assert prov_v2_id != prov_v1_id
 
@@ -1058,9 +1059,11 @@ async def test_r114_01_active_pinned_execution_consumes_snapshot_and_historical_
                 assert used['routing_snapshot']['route_id'] == rt_pub1['version']['id']
                 assert used['routing_snapshot']['provider_config_version'] == prov_v1_id
                 assert used['routing_snapshot']['provider_config']['id'] == prov_v1_id
-                assert used['routing_snapshot']['provider_config']['config']['base_url'] == 'https://v1.fixture.invalid'
+                assert used['routing_snapshot']['provider_config']['config']['operations']['generate']['path'] == '/v1/generate'
                 assert used['model_version']['version'] == cap_pub1['published_version']
-            assert len(transport_posts) == 2 and all(body['base_url'] == 'https://v1.fixture.invalid' for _, body in transport_posts)
+            assert len(transport_posts) == 2 and all(
+                path == '/v1/generate' and body['gen_path'] == '/v1/generate' for path, body in transport_posts
+            )
 
             # 4. Perform rollback N+2 on both route and capability, then verify snapshots remain untouched on N.
             await _admin_req(client, 'post', '/api/v1/admin/routes/image/rollback', {
@@ -1124,10 +1127,10 @@ async def test_r114_02_client_parity_telegram_and_miniapp_shared_validation_auth
     valid_png_id, oversized_png_id, bad_mime_id, foreign_png_id = uuid4(), uuid4(), uuid4(), uuid4()
     await pool.execute(
         """INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename,created_at,expires_at)
-           VALUES($1,9001,$5,'flux-schnell','ok',$6,'ok.png',now(),now()+interval '1 day'),
-                 ($2,9002,$5,'flux-schnell','big',$7,'big.png',now(),now()+interval '1 day'),
-                 ($3,9003,$5,'flux-schnell','jpg',$8,'bad.jpg',now(),now()+interval '1 day'),
-                 ($4,9004,$9,'flux-schnell','other',$6,'other.png',now(),now()+interval '1 day')""",
+           VALUES($1,9001,$5,'flux-schnell','ok',$6,'result.png',now(),now()+interval '1 day'),
+                 ($2,9002,$5,'flux-schnell','big',$7,'result.png',now(),now()+interval '1 day'),
+                 ($3,9003,$5,'flux-schnell','jpg',$8,'result.jpg',now(),now()+interval '1 day'),
+                 ($4,9004,$9,'flux-schnell','other',$6,'test.png',now(),now()+interval '1 day')""",
         valid_png_id, oversized_png_id, bad_mime_id, foreign_png_id, owner,
         b'\x89PNG\r\n\x1a\n' + b'0' * 16,
         b'\x89PNG\r\n\x1a\n' + b'0' * 80,
@@ -1299,8 +1302,9 @@ async def test_r114_03_unknown_paid_outcome_uncertain_no_retry_no_fallback_reser
         assert backup_posts == []
         assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', quote_b.id) == 'uncertain'
 
-        with pytest.raises(RoutingError, match='PAID_FALLBACK_FORBIDDEN'):
+        with pytest.raises(RoutingError) as fb_err:
             assert_no_paid_fallback_after_unknown('uncertain')
+        assert fb_err.value.code == 'PAID_FALLBACK_FORBIDDEN'
 
         # 2. Replay confirm is rejected and never causes a second paid POST.
         with pytest.raises(Rejected):
