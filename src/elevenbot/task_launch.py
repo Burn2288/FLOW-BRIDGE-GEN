@@ -51,8 +51,39 @@ class TaskLaunch:
             return
         await self.authorize_pilot(conn, user, external)
 
-    async def confirm(self,user,external,quote_id,update_id,*,progress,background,defer=None):
+    async def confirm(
+        self,
+        user,
+        external,
+        quote_id,
+        update_id,
+        *,
+        progress,
+        background,
+        defer=None,
+        allow_audio_generate=False,
+        music_session=None,
+        music_pilot=None,
+    ):
         pool = self.pricing.pool
+
+        if allow_audio_generate:
+            async with pool.acquire() as conn:
+                qmeta = await conn.fetchrow(
+                    'SELECT provider, operation FROM task_price_quotes WHERE id=$1 AND user_id=$2',
+                    quote_id, user,
+                )
+            if qmeta is not None and qmeta['operation'] == 'audio.generate':
+                from .clodex_music import MusicPilot
+                provider = qmeta['provider']
+                pilot = self.adapters.get(provider)
+                if not isinstance(pilot, MusicPilot) and provider == 'clodex' and isinstance(music_pilot, MusicPilot):
+                    pilot = music_pilot
+                if isinstance(pilot, MusicPilot) and pilot.owner(external):
+                    quote, accepted = await pilot.confirm(
+                        self.pricing, user, external, quote_id, update_id, music_session,
+                    )
+                    return quote, accepted, None
 
         adapter = prepared = None
         async def validate(conn, request):
@@ -60,7 +91,8 @@ class TaskLaunch:
             from .model_capabilities import validate_pinned
             from .r114_routing import enforce_launch_allowed
             await enforce_launch_allowed(conn, request)
-            if request.operation=='audio.generate' or not await admitted(conn,request.provider,request.model,request.operation):
+            if ((not allow_audio_generate and request.operation=='audio.generate')
+                    or not await admitted(conn,request.provider,request.model,request.operation)):
                 raise Rejected('Модель не допущена к этой операции.')
             await validate_pinned(conn, request, user=user, cfg=self.pricing.config)
 

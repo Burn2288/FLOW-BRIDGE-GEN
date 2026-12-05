@@ -301,10 +301,10 @@ def register_r122_support(app, pool, cfg, account, view=None):
         return error_response(rid, 'VALIDATION_ERROR', 'Некорректные входные данные.', 422)
 
     async def notify_user_operator_reply(ticket_owner_id, ticket_id, reply_text):
-        """Best-effort post-commit notification; failure never rolls back durable reply."""
+        """Best-effort post-commit notification; returns True on delivery/no-chat, False on error."""
         bot = getattr(view, 'bot', None) if view is not None else None
         if bot is None:
-            return
+            return True
         try:
             chat_id = await pool.fetchval(
                 "SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1",
@@ -317,9 +317,10 @@ def register_r122_support(app, pool, cfg, account, view=None):
                     chat_id,
                     f'Ответ оператора по обращению {short_ref}:\n{snippet}',
                 )
+            return True
         except Exception:
             # Durable operator reply is already committed; notification delivery errors are isolated.
-            return
+            return False
 
     # ------------------------------------------------------------------
     # USER SUPPORT ROUTES (API99, API100, API101, API102)
@@ -695,9 +696,12 @@ def register_r122_support(app, pool, cfg, account, view=None):
                     reply = await support_core.create_operator_reply(
                         conn, actor, ticket_id, request_id=req_id, text=text,
                     )
-                    owner_id = await conn.fetchval('SELECT owner_id FROM support_tickets WHERE id=$1', ticket_id)
-                if owner_id is not None:
-                    await notify_user_operator_reply(owner_id, ticket_id, text)
+                    owner_id = reply.get('owner_id') if isinstance(reply, dict) else None
+                    if owner_id is None:
+                        owner_id = await conn.fetchval('SELECT owner_id FROM support_tickets WHERE id=$1', ticket_id)
+                is_replay = bool(reply.get('replay', False)) if isinstance(reply, dict) else False
+                if owner_id is not None and not is_replay:
+                    await notify_user_operator_reply(UUID(str(owner_id)), ticket_id, reply['body'] if isinstance(reply, dict) else text)
                 reply_id = reply['id'] if isinstance(reply, dict) else reply
                 return legacy_json({'reply_id': str(reply_id)}, status=200)
 
@@ -719,9 +723,16 @@ def register_r122_support(app, pool, cfg, account, view=None):
                 reply = await support_core.create_operator_reply(
                     conn, actor, ticket_id, request_id=req_id, text=text,
                 )
-                owner_id = await conn.fetchval('SELECT owner_id FROM support_tickets WHERE id=$1', ticket_id)
-            if owner_id is not None:
-                await notify_user_operator_reply(owner_id, ticket_id, text)
+                owner_id = reply.get('owner_id') if isinstance(reply, dict) else None
+                if owner_id is None:
+                    owner_id = await conn.fetchval('SELECT owner_id FROM support_tickets WHERE id=$1', ticket_id)
+            is_replay = bool(reply.get('replay', False)) if isinstance(reply, dict) else False
+            if isinstance(reply, dict):
+                reply = dict(reply)
+                if owner_id is not None and not is_replay:
+                    reply['delivery_ok'] = await notify_user_operator_reply(UUID(str(owner_id)), ticket_id, reply['body'])
+                else:
+                    reply['delivery_ok'] = None
             return ok_response(rid, reply, status=201)
         except Exception as exc:
             if not r1 and isinstance(exc, support_core.SupportError):

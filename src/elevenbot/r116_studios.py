@@ -291,7 +291,7 @@ def format_quote_confirmation(
 
 
 async def resolve_studio_upload(conn, user_id, ref):
-    """Shared upload resolver: verifies owner for r116_studio_uploads and existing library media."""
+    """Shared upload resolver: verifies owner for owned_uploads (purpose='generation') and existing library media."""
     kind = None
     ident = None
     if isinstance(ref, str):
@@ -301,18 +301,20 @@ async def resolve_studio_upload(conn, user_id, ref):
     elif isinstance(ref, dict):
         kind = ref.get('kind', 'image')
         ident = ref.get('id') or ref.get('upload_id') or ref.get('ref')
-    if kind == 'r116' and ident:
+    if kind in ('r116', 'upload') and ident:
         uid = _parse_uuid(ident)
         if uid is None:
             return None
         row = await conn.fetchrow(
-            """SELECT user_id, payload FROM r116_studio_uploads
-               WHERE id=$1 AND user_id=$2 AND expires_at > now()""",
+            """SELECT owner_id, payload FROM owned_uploads
+               WHERE id=$1 AND owner_id=$2 AND purpose='generation'
+                 AND state IN ('staged', 'attached')
+                 AND (state = 'attached' OR expires_at > now())""",
             uid, user_id,
         )
         if row is None:
             return None
-        return {'user_id': row['user_id'], 'data': bytes(row['payload'])}
+        return {'user_id': row['owner_id'], 'data': bytes(row['payload'])}
     return await _default_upload_resolver(conn, user_id, ref)
 
 
@@ -749,10 +751,21 @@ async def cancel_job(conn, user_id: UUID, quote_id: UUID | str) -> dict:
 class TelegramStudiosUI:
     """Durable Telegram 4-studio UI controller wired into TelegramApp."""
 
-    def __init__(self, app, *, file_downloader=None, defer_dispatch: bool = False):
+    def __init__(self, app, *, file_downloader=None, defer_dispatch: bool = False, defer_callback=None):
         self.app = app
         self.file_downloader = file_downloader
         self.defer_dispatch = defer_dispatch
+        self.defer_callback = defer_callback
+        self.deferred_dispatches = []
+
+    def _active_music_pilot(self, provider: str, chat_id: int):
+        from .clodex_music import MusicPilot
+        pilot = self.app.providers.launches.get(provider)
+        if not isinstance(pilot, MusicPilot) and provider == 'clodex':
+            pilot = getattr(self.app, 'music', None)
+        if isinstance(pilot, MusicPilot) and pilot.owner(chat_id):
+            return pilot
+        return None
 
     # ------------------------------------------------------------------
     # Access, handle store & rendering helpers
@@ -1478,13 +1491,28 @@ class TelegramStudiosUI:
                         raise StudioError(f'Не удалось принять {label}: превышено максимальное число файлов ({max_count}).')
                     upload_id = uuid4()
                     digest = hashlib.sha256(raw_bytes).hexdigest()
+                    mime_ext = {
+                        'image/png': 'png',
+                        'image/jpeg': 'jpg',
+                        'image/gif': 'gif',
+                        'video/mp4': 'mp4',
+                        'audio/wav': 'wav',
+                        'audio/mpeg': 'mp3',
+                    }.get(detected, 'bin')
+                    storage_key = f'generation/{user_id}/{upload_id}.{mime_ext}'
                     await conn.execute(
-                        """INSERT INTO r116_studio_uploads(
-                               id, user_id, draft_id, field_name, detected_mime,
-                               byte_size, sha256, filename, payload, expires_at)
-                           VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, now() + interval '24 hours')""",
-                        upload_id, user_id, draft['id'], target_field, detected,
-                        len(raw_bytes), digest, filename[:120], raw_bytes,
+                        """INSERT INTO owned_uploads(
+                               id, owner_id, purpose, storage_key, mime, size, sha256,
+                               filename, payload, state, expires_at)
+                           VALUES($1, $2, 'generation', $3, $4, $5, $6, $7, $8, 'staged',
+                                  now() + interval '24 hours')""",
+                        upload_id, user_id, storage_key, detected, len(raw_bytes),
+                        digest, filename[:120], raw_bytes,
+                    )
+                    await conn.execute(
+                        """INSERT INTO r116_studio_uploads(upload_id, user_id, draft_id, field_name)
+                           VALUES($1, $2, $3, $4)""",
+                        upload_id, user_id, draft['id'], target_field,
                     )
                     new_list = [*current_files, f'r116:{upload_id}']
                     updated = await self._patch_param_value(conn, user_id, category, model, draft, target_field, new_list)
@@ -1652,8 +1680,9 @@ class TelegramStudiosUI:
                 'SELECT expires_at FROM task_price_quotes WHERE id=$1 AND user_id=$2',
                 quote.id, user_id,
             )
-            if cat == 'music' and hasattr(self.app, 'music') and self.app.music.owner(chat_id):
-                bal_row = await self.app.music.balance(user_id, conn)
+            pilot = self._active_music_pilot(model['provider'], chat_id) if cat == 'music' else None
+            if pilot is not None:
+                bal_row = await pilot.balance(user_id, conn)
                 available = int(bal_row['available']) if bal_row else 0
             else:
                 available = int(await conn.fetchval(
@@ -1804,8 +1833,9 @@ class TelegramStudiosUI:
 
             # Pre-check balance to show TG14 insufficient guidance cleanly with 0 financial mutation.
             total = int(price_dict.get('total', 0))
-            if cat == 'music' and hasattr(self.app, 'music') and self.app.music.owner(chat_id):
-                bal = await self.app.music.balance(user_id, conn)
+            pilot = self._active_music_pilot(qrow['provider'], chat_id) if cat == 'music' else None
+            if pilot is not None:
+                bal = await pilot.balance(user_id, conn)
                 if total > int(bal['available'] if bal else 0):
                     return await self._render_insufficient_on_conn(conn, user_id, chat_id, cat, qid, page=page)
             else:
@@ -1880,30 +1910,7 @@ class TelegramStudiosUI:
     async def _dispatch_confirmed_quote(
         self, user_id: UUID, chat_id: int, category: str, quote_id: UUID, request_obj: Request, update_id: int
     ) -> tuple[bool, object]:
-        # Music category uses MusicPilot when configured for clodex/registered music pilot;
-        # otherwise falls back to unified Pricing.confirm + adapter execution for synthetic/general music adapters.
-        if category == 'music':
-            from .clodex_music import MusicPilot
-            pilot = self.app.providers.launches.get(request_obj.provider)
-            if not isinstance(pilot, MusicPilot) and request_obj.provider == 'clodex':
-                pilot = getattr(self.app, 'music', None)
-            if isinstance(pilot, MusicPilot) and pilot.owner(chat_id):
-                _, accepted = await pilot.confirm(
-                    self.app.pricing,
-                    user_id,
-                    chat_id,
-                    quote_id,
-                    update_id,
-                    lambda: self.app.has_admin_session(chat_id),
-                )
-                return accepted, None
-            # General/synthetic music execution adapter using Pricing.confirm + task_dispatch + reserve_task_tokens.
-            adapter = self.app.providers.launches.get(request_obj.provider)
-            if adapter is None:
-                raise StudioError('Агрегатор недоступен.', code='PROVIDER_UNAVAILABLE')
-            return await self._confirm_via_adapter(user_id, chat_id, quote_id, update_id, adapter)
-
-        # Standard image, video, audio categories go directly through TaskLaunch.confirm!
+        # Single unified execution boundary across all 4 studio categories via TaskLaunch.confirm.
         from contextlib import asynccontextmanager
 
         @asynccontextmanager
@@ -1922,10 +1929,10 @@ class TelegramStudiosUI:
         )
 
         def _defer(quote, run):
-            task = asyncio.create_task(run())
-            if hasattr(self.app, 'running_tasks'):
-                self.app.running_tasks.add(task)
-                task.add_done_callback(self.app.running_tasks.discard)
+            if self.defer_callback is not None:
+                self.defer_callback(quote, run)
+                return
+            self.deferred_dispatches.append((quote, run))
 
         _, accepted, result = await self.app.launch.confirm(
             user_id,
@@ -1935,70 +1942,11 @@ class TelegramStudiosUI:
             progress=progress_factory,
             background=background_cb,
             defer=_defer if self.defer_dispatch else None,
+            allow_audio_generate=(category == 'music'),
+            music_session=lambda: self.app.has_admin_session(chat_id),
+            music_pilot=getattr(self.app, 'music', None),
         )
         return accepted, result
-
-    async def _confirm_via_adapter(self, user_id: UUID, chat_id: int, quote_id: UUID, update_id: int, adapter):
-        from .model_capabilities import validate_pinned
-        from .model_policy import admitted
-        from .providers import UnknownOutcome
-        from .submission import ProviderRefused
-        from .task_wallet import reserve_task_tokens
-
-        pool = self.app.pool
-        prepared = None
-
-        async def validate(conn, request):
-            await enforce_launch_allowed(conn, request)
-            if not await admitted(conn, request.provider, request.model, request.operation):
-                raise Rejected('Модель не допущена к этой операции.')
-            await validate_pinned(conn, request, user=user_id, cfg=self.app.cfg)
-
-        async def prepare(conn, quote):
-            nonlocal prepared
-            await self.app.launch.authorize_request(conn, user_id, chat_id, quote.request)
-            prepared = await adapter.prepare(conn, user_id, chat_id, quote, update_id)
-            await conn.execute("INSERT INTO task_dispatch VALUES($1, 'pending', false)", quote.id)
-            await reserve_task_tokens(conn, user_id, quote.id, int(quote.price['total']))
-
-        quote, accepted = await self.app.pricing.confirm(
-            user_id, quote_id, update_id, prepare, live_wallet=True, validate=validate,
-        )
-        if not accepted:
-            return False, None
-
-        async def run():
-            claimed = await pool.fetchval(
-                "UPDATE task_dispatch SET state='dispatching' WHERE quote_id=$1 AND state='pending' RETURNING quote_id",
-                quote.id,
-            )
-            if not claimed:
-                return None
-            try:
-                res = await adapter.run(user_id, quote, update_id, prepared, None)
-            except Exception as error:
-                is_refusal = isinstance(error, ProviderRefused) and not isinstance(error, UnknownOutcome)
-                state = 'rejected' if is_refusal else 'uncertain'
-                async with pool.acquire() as conn, conn.transaction():
-                    await conn.execute('UPDATE task_dispatch SET state=$2 WHERE quote_id=$1', quote.id, state)
-                    await settle_task_tokens(conn, quote.id)
-                raise
-            kind = adapter.background(quote.request.operation)
-            async with pool.acquire() as conn, conn.transaction():
-                await conn.execute(
-                    'UPDATE task_dispatch SET state=$2 WHERE quote_id=$1',
-                    quote.id, 'delegated' if kind else 'completed',
-                )
-                await settle_task_tokens(conn, quote.id)
-            return res
-
-        if self.defer_dispatch:
-            task = asyncio.create_task(run())
-            if hasattr(self.app, 'running_tasks'):
-                self.app.running_tasks.add(task)
-                task.add_done_callback(self.app.running_tasks.discard)
-            return True, None
-        return True, await run()
 
     async def _render_expired_quote_on_conn(self, conn, user_id: UUID, chat_id: int, category: str, *, page: int = 0) -> dict:
         screen_id = {'image': 'TG14', 'video': 'TG24', 'audio': 'TG34', 'music': 'TG44'}[category]

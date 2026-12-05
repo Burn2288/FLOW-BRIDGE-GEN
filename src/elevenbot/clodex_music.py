@@ -200,6 +200,11 @@ class MusicPilot:
 
     async def confirm(self, pricing, user, chat, quote_id, update_id, session, *, http_key=None):
         async def validate(conn, req):
+            from .model_capabilities import validate_pinned
+            from .r114_routing import enforce_launch_allowed
+            await enforce_launch_allowed(conn, req)
+            if req.model_version is not None:
+                await validate_pinned(conn, req, user=user, cfg=self.cfg)
             active = session() if session is not None else await self.miniapp_access(conn, chat)
             if not self.owner(chat) or not active or not self.enabled():
                 raise Rejected('Пилот закрыт. Войдите через /admin.')
@@ -271,14 +276,28 @@ class MusicPilot:
         progress=TaskProgress(bot,self.pool)
         job,chat,message,previous=row['id'],row['chat_id'],row['status_message_id'],row['previous']
         if previous=='queued':
+            from .providers import UnknownOutcome
+            from .r114_routing import load_pinned_execution_context
+            async with self.pool.acquire() as conn:
+                pinned_ctx = await load_pinned_execution_context(conn, job)
+            prompt = row['prompt']
+            if pinned_ctx is not None:
+                snap = pinned_ctx.get('snapshot') or {}
+                norm = snap.get('normalized_inputs')
+                if isinstance(norm, dict) and isinstance(norm.get('prompt'), str) and norm['prompt'].strip():
+                    prompt = norm['prompt']
+            self.last_pinned_context = pinned_ctx
             message=await progress.start(chat,self.title,OPERATION)
             await self.pool.execute('UPDATE clodex_music_jobs SET status_message_id=$2 WHERE id=$1',job,message)
             try:
-                task=await self.api.create(row['prompt'])
+                if pinned_ctx is not None and getattr(self.api, 'accepts_pinned_context', False):
+                    task=await self.api.create(prompt, pinned_context=pinned_ctx)
+                else:
+                    task=await self.api.create(prompt)
             except ProviderRefused:
                 await self.settle(job,'failed')
                 await progress.finish(chat,message,self.title,f'{self.provider_title} отклонил запрос. Резерв возвращён.')
-            except (httpx.HTTPError,TimeoutError,VideoProtocolError,ValueError) as error:
+            except (UnknownOutcome,httpx.HTTPError,TimeoutError,VideoProtocolError,ValueError) as error:
                 await self.unknown(progress,row,message,'create_'+type(error).__name__)
             else:
                 await self.pool.execute("""

@@ -1,9 +1,10 @@
-"""R1-22 support tickets, cooldown policy, scoped report-only bans, EXIF-stripped image attachments,
-and closed-ticket lifecycle authority shared across Telegram and Mini App.
+"""R1-22 support tickets, cooldown policy, scoped report-only bans, EXIF-stripped image attachments
+over unified owned_uploads, and append-only ticket status lifecycle shared across Telegram and Mini App.
 
 Report-only bans NEVER mutate users.blocked and NEVER hide history or block open-ticket replies.
-Closed tickets reject all new owner/operator writes with HTTP 409 TICKET_CLOSED until explicitly
-reopened by a current ADMIN via set_ticket_status (CAS + audit event).
+support_tickets remains strictly immutable; canonical ticket status/revision are projected exclusively
+from append-only support_ticket_status_events. Closed tickets reject all new owner/operator writes with
+HTTP 409 TICKET_CLOSED until explicitly reopened by a current ADMIN via set_ticket_status.
 """
 from datetime import datetime, timezone
 import hashlib
@@ -25,9 +26,9 @@ MAX_TEXT_CHARS = 2000
 MAX_TEXT_BYTES = 8000
 
 MAX_ATTACHMENTS_PER_MESSAGE = 3
-MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024       # 5 MiB
+MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024           # 5 MiB
 MAX_REQUEST_ATTACHMENT_BYTES = 15 * 1024 * 1024  # 15 MiB
-MAX_IMAGE_PIXELS = 20_000_000                # 20 MP
+MAX_IMAGE_PIXELS = 20_000_000                    # 20 MP
 ALLOWED_ATTACHMENT_MIMES = ('image/jpeg', 'image/png', 'image/webp')
 _MIME_TO_EXT = {
     'image/jpeg': 'jpg',
@@ -48,6 +49,24 @@ REPORT_BANNED_MESSAGE = (
 
 _REV_RE = re.compile(r'^(0|[1-9][0-9]{0,17})$')
 _USERNAME_RE = re.compile(r'^[A-Za-z][A-Za-z0-9_]{4,31}$')
+
+_TICKET_STATUS_LATERAL = """
+    LEFT JOIN LATERAL (
+        SELECT e.status, e.revision, e.created_at, e.actor_id
+        FROM support_ticket_status_events e
+        WHERE e.ticket_id = t.id
+        ORDER BY e.revision DESC
+        LIMIT 1
+    ) ev ON true
+"""
+
+_TICKET_STATUS_COLS = """
+    COALESCE(ev.status, 'open') AS status,
+    COALESCE(ev.revision, 0) AS status_revision,
+    CASE WHEN ev.status = 'closed' THEN ev.created_at ELSE NULL END AS closed_at,
+    CASE WHEN ev.status = 'closed' THEN ev.actor_id ELSE NULL END AS closed_by,
+    COALESCE(ev.created_at, t.created_at) AS updated_at
+"""
 
 
 class SupportError(Rejected):
@@ -218,7 +237,6 @@ def _validate_and_strip_image(raw_bytes, claimed_mime=''):
                         422,
                     )
 
-                # Re-encode without EXIF/ICC/text chunks to produce clean derived bytes.
                 out = io.BytesIO()
                 if sniffed == 'image/jpeg':
                     clean = transposed.convert('RGB') if transposed.mode not in ('RGB', 'L') else transposed
@@ -258,6 +276,14 @@ def _validate_and_strip_image(raw_bytes, claimed_mime=''):
 
     sha256 = hashlib.sha256(derived).hexdigest()
     return derived, sniffed, int(width), int(height), sha256
+
+
+async def _lock_ticket(conn, ticket_uid):
+    """Acquire shared advisory lock matching DB triggers on support_messages/replies/status_events."""
+    await conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended('r122-ticket:' || $1::text, 1223))",
+        str(ticket_uid),
+    )
 
 
 async def _require_admin(conn, actor_id, *, lock=True):
@@ -306,19 +332,22 @@ async def _save_admin_receipt(conn, actor_uid, op, digest, result):
 
 
 def _attachment_meta_dto(row):
+    att_id = row['upload_id'] if 'upload_id' in row else row['id']
+    mime_val = row['mime'] if 'mime' in row else row['mime_type']
+    size_val = int(row['size'] if 'size' in row else row['byte_size'])
     return {
-        'id': str(row['id']),
-        'upload_id': str(row['id']),
-        'mime': row['mime_type'],
-        'mime_type': row['mime_type'],
-        'size': int(row['byte_size']),
-        'byte_size': int(row['byte_size']),
+        'id': str(att_id),
+        'upload_id': str(att_id),
+        'mime': mime_val,
+        'mime_type': mime_val,
+        'size': size_val,
+        'byte_size': size_val,
         'width': int(row['width']),
         'height': int(row['height']),
         'ordinal': int(row['ordinal']) if row['ordinal'] is not None else None,
         'sha256': row['sha256'],
         'state': row['state'],
-        'download_path': f"/api/v1/support/attachments/{row['id']}",
+        'download_path': f'/api/v1/support/attachments/{att_id}',
     }
 
 
@@ -355,21 +384,28 @@ def _policy_dto(row):
 
 async def _fetch_ticket_attachments_map(conn, ticket_id):
     rows = await conn.fetch(
-        """SELECT id, message_id, ordinal, mime_type, byte_size, width, height, sha256, state
-           FROM support_attachments
-           WHERE ticket_id=$1 AND state='attached'
-           ORDER BY ordinal ASC, id ASC""",
+        """SELECT a.upload_id, a.owner_message_id, a.operator_reply_id, a.ordinal,
+                  ou.mime, ou.size, ou.width, ou.height, ou.sha256, ou.state
+           FROM support_attachments a
+           JOIN owned_uploads ou ON ou.id = a.upload_id
+           WHERE a.ticket_id = $1
+           ORDER BY a.ordinal ASC, a.upload_id ASC""",
         ticket_id,
     )
-    grouped = {}
+    owner_map = {}
+    op_map = {}
     for r in rows:
-        grouped.setdefault(r['message_id'], []).append(_attachment_meta_dto(r))
-    return grouped
+        dto = _attachment_meta_dto(r)
+        if r['owner_message_id'] is not None:
+            owner_map.setdefault(r['owner_message_id'], []).append(dto)
+        elif r['operator_reply_id'] is not None:
+            op_map.setdefault(r['operator_reply_id'], []).append(dto)
+    return owner_map, op_map
 
 
 async def _fetch_ticket_messages(conn, ticket_id, *, limit=50, offset=0):
     limit, offset = _validate_paging(limit, offset)
-    att_map = await _fetch_ticket_attachments_map(conn, ticket_id)
+    owner_att_map, op_att_map = await _fetch_ticket_attachments_map(conn, ticket_id)
     rows = await conn.fetch(
         """SELECT * FROM (
                SELECT id, ticket_id, body, created_at, 'owner' AS author, NULL::uuid AS actor_id
@@ -390,7 +426,11 @@ async def _fetch_ticket_messages(conn, ticket_id, *, limit=50, offset=0):
         'author': r['author'],
         'actor_id': str(r['actor_id']) if r['actor_id'] is not None else None,
         'body': r['body'],
-        'attachments': att_map.get(r['id'], []) if r['author'] == 'owner' else [],
+        'attachments': (
+            owner_att_map.get(r['id'], [])
+            if r['author'] == 'owner'
+            else op_att_map.get(r['id'], [])
+        ),
         'created_at': r['created_at'].isoformat(),
     } for r in rows[:limit]]
     return items, len(rows) > limit
@@ -440,14 +480,20 @@ async def _validate_staged_attachments(conn, owner_uid, att_ids):
     rows = []
     total_bytes = 0
     for aid in att_ids:
-        row = await conn.fetchrow('SELECT * FROM support_attachments WHERE id=$1 FOR UPDATE', aid)
-        if row is None or row['owner_id'] != owner_uid:
+        row = await conn.fetchrow(
+            """SELECT id, owner_id, purpose, mime, size, width, height, sha256, state, expires_at
+               FROM owned_uploads
+               WHERE id=$1
+               FOR UPDATE""",
+            aid,
+        )
+        if row is None or row['owner_id'] != owner_uid or row['purpose'] != 'support':
             raise SupportError('NOT_FOUND', 'Вложение не найдено.', 404)
         if row['state'] == 'attached':
             raise SupportError('INVALID_STATE', 'Вложение уже прикреплено к обращению.', 409)
         if row['state'] == 'expired' or row['expires_at'] <= now_dt:
             raise SupportError('MEDIA_EXPIRED', 'Срок хранения вложения истёк. Загрузите файл заново.', 410)
-        total_bytes += int(row['byte_size'])
+        total_bytes += int(row['size'])
         rows.append(row)
     if total_bytes > MAX_REQUEST_ATTACHMENT_BYTES:
         raise SupportError('UPLOAD_TOO_LARGE', 'Суммарный размер вложений превышает 15 МиБ.', 413)
@@ -799,29 +845,33 @@ async def unban_user_reports(conn, actor_id, target_user_id, *, expected_revisio
 
 
 # ---------------------------------------------------------------------------
-# Attachment Upload & Download APIs (API117, API118)
+# Attachment Upload & Download APIs over unified owned_uploads (API117, API118)
 # ---------------------------------------------------------------------------
 
 async def upload_support_attachment(conn, owner_id, *, raw_bytes, filename='', claimed_mime=''):
     owner_uid = await _require_active_user(conn, owner_id, lock=False)
     derived, sniffed_mime, width, height, sha256 = _validate_and_strip_image(raw_bytes, claimed_mime)
     att_id = uuid4()
+    ext = _MIME_TO_EXT[sniffed_mime]
+    storage_key = f'support/{owner_uid}/{att_id}.{ext}'
     safe_name = _sanitize_filename(filename, sniffed_mime, att_id)
     row = await conn.fetchrow(
-        """INSERT INTO support_attachments(
-               id, owner_id, state, mime_type, byte_size, width, height, sha256, filename, payload)
-           VALUES($1, $2, 'staged', $3, $4, $5, $6, $7, $8, $9)
-           RETURNING id, owner_id, state, mime_type, byte_size, width, height, sha256, filename, created_at, expires_at""",
-        att_id, owner_uid, sniffed_mime, len(derived), width, height, sha256, safe_name, derived,
+        """INSERT INTO owned_uploads(
+               id, owner_id, purpose, storage_key, mime, size, sha256, width, height, filename, payload, state)
+           VALUES($1, $2, 'support', $3, $4, $5, $6, $7, $8, $9, $10, 'staged')
+           RETURNING id, owner_id, purpose, storage_key, mime, size, sha256, width, height, filename, state, created_at, expires_at""",
+        att_id, owner_uid, storage_key, sniffed_mime, len(derived), sha256, width, height, safe_name, derived,
     )
     return {
         'id': str(row['id']),
         'upload_id': str(row['id']),
         'owner_id': str(row['owner_id']),
-        'mime': row['mime_type'],
-        'mime_type': row['mime_type'],
-        'size': int(row['byte_size']),
-        'byte_size': int(row['byte_size']),
+        'purpose': row['purpose'],
+        'storage_key': row['storage_key'],
+        'mime': row['mime'],
+        'mime_type': row['mime'],
+        'size': int(row['size']),
+        'byte_size': int(row['size']),
         'width': int(row['width']),
         'height': int(row['height']),
         'sha256': row['sha256'],
@@ -844,12 +894,20 @@ async def download_support_attachment(conn, *, actor_id, is_admin=False, attachm
     except (ValueError, TypeError, AttributeError):
         raise SupportError('NOT_FOUND', 'Вложение не найдено.', 404) from None
 
-    row = await conn.fetchrow('SELECT * FROM support_attachments WHERE id=$1', att_uid)
+    row = await conn.fetchrow(
+        """SELECT ou.id, ou.owner_id, ou.purpose, ou.mime, ou.size, ou.width, ou.height,
+                  ou.sha256, ou.filename, ou.payload, ou.state, ou.expires_at,
+                  a.ticket_id
+           FROM owned_uploads ou
+           LEFT JOIN support_attachments a ON a.upload_id = ou.id
+           WHERE ou.id = $1 AND ou.purpose = 'support'""",
+        att_uid,
+    )
     if row is None:
         raise SupportError('NOT_FOUND', 'Вложение не найдено.', 404)
 
     if is_admin:
-        if row['state'] != 'attached' and row['owner_id'] != actor_uid:
+        if (row['state'] != 'attached' or row['ticket_id'] is None) and row['owner_id'] != actor_uid:
             raise SupportError('NOT_FOUND', 'Вложение не найдено.', 404)
     else:
         if row['owner_id'] != actor_uid:
@@ -862,20 +920,22 @@ async def download_support_attachment(conn, *, actor_id, is_admin=False, attachm
             if not owns_ticket:
                 raise SupportError('NOT_FOUND', 'Вложение не найдено.', 404)
 
-    now_dt = await conn.fetchval('SELECT now()')
-    if row['state'] == 'expired' or (row['state'] == 'staged' and row['expires_at'] <= now_dt):
-        raise SupportError('MEDIA_EXPIRED', 'Срок хранения вложения истёк.', 410)
+    # Historical attached support images remain downloadable permanently without auto-deletion.
+    if row['state'] != 'attached':
+        now_dt = await conn.fetchval('SELECT now()')
+        if row['state'] == 'expired' or (row['state'] == 'staged' and row['expires_at'] <= now_dt):
+            raise SupportError('MEDIA_EXPIRED', 'Срок хранения вложения истёк.', 410)
 
     return {
         'id': str(row['id']),
-        'mime_type': row['mime_type'],
-        'mime': row['mime_type'],
-        'byte_size': int(row['byte_size']),
-        'size': int(row['byte_size']),
+        'mime_type': row['mime'],
+        'mime': row['mime'],
+        'byte_size': int(row['size']),
+        'size': int(row['size']),
         'width': int(row['width']),
         'height': int(row['height']),
         'sha256': row['sha256'],
-        'filename': _sanitize_filename(row['filename'], row['mime_type'], row['id']),
+        'filename': _sanitize_filename(row['filename'], row['mime'], row['id']),
         'payload': bytes(row['payload']),
     }
 
@@ -936,9 +996,12 @@ async def create_support_ticket(conn, owner_id, *, request_id, text='', attachme
 
     # 1. Idempotent replay check ALWAYS precedes report-ban and cooldown checks.
     existing_ticket = await conn.fetchrow(
-        """SELECT t.*, EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered
-           FROM support_tickets t
-           WHERE t.owner_id=$1 AND t.request_id=$2""",
+        f"""SELECT t.id, t.owner_id, t.created_at,
+                   {_TICKET_STATUS_COLS},
+                   EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered
+            FROM support_tickets t
+            {_TICKET_STATUS_LATERAL}
+            WHERE t.owner_id=$1 AND t.request_id=$2""",
         owner_uid, req_uid,
     )
     if existing_ticket is not None:
@@ -949,12 +1012,12 @@ async def create_support_ticket(conn, owner_id, *, request_id, text='', attachme
         if existing_msg is None or existing_msg['body'] != clean_text:
             raise SupportError('IDEMPOTENCY_CONFLICT', 'Этот request_id уже использован с другим сообщением.', 409)
         existing_atts = await conn.fetch(
-            """SELECT id FROM support_attachments
-               WHERE message_id=$1 AND state='attached'
+            """SELECT upload_id FROM support_attachments
+               WHERE owner_message_id=$1
                ORDER BY ordinal ASC""",
             existing_msg['id'],
         )
-        if tuple(r['id'] for r in existing_atts) != att_ids:
+        if tuple(r['upload_id'] for r in existing_atts) != att_ids:
             raise SupportError('IDEMPOTENCY_CONFLICT', 'Этот request_id уже использован с другими вложениями.', 409)
         messages, has_more = await _fetch_ticket_messages(conn, existing_ticket['id'])
         return {
@@ -991,14 +1054,14 @@ async def create_support_ticket(conn, owner_id, *, request_id, text='', attachme
                     current_revision=str(policy['revision']),
                 )
 
-    # 4. Validate & lock staged attachments BEFORE creating ticket or consuming cooldown.
+    # 4. Validate & lock staged attachments in owned_uploads BEFORE creating ticket or consuming cooldown.
     await _validate_staged_attachments(conn, owner_uid, att_ids)
 
-    # 5. Atomic insert ticket + initial message + bind attachments + update cooldown state.
+    # 5. Atomic insert immutable ticket + initial message + bind owned_uploads + immutable support_attachments + cooldown.
     ticket = await conn.fetchrow(
         """INSERT INTO support_tickets(owner_id, request_id)
            VALUES($1, $2)
-           RETURNING id, owner_id, status, status_revision, closed_at, closed_by, created_at, updated_at""",
+           RETURNING id, owner_id, created_at""",
         owner_uid, req_uid,
     )
     msg = await conn.fetchrow(
@@ -1009,9 +1072,12 @@ async def create_support_ticket(conn, owner_id, *, request_id, text='', attachme
     )
     for ordinal, aid in enumerate(att_ids):
         await conn.execute(
-            """UPDATE support_attachments
-               SET ticket_id=$2, message_id=$3, ordinal=$4, state='attached', attached_at=now()
-               WHERE id=$1""",
+            "UPDATE owned_uploads SET state='attached' WHERE id=$1 AND state='staged'",
+            aid,
+        )
+        await conn.execute(
+            """INSERT INTO support_attachments(upload_id, ticket_id, owner_message_id, ordinal)
+               VALUES($1, $2, $3, $4)""",
             aid, ticket['id'], msg['id'], ordinal,
         )
     await conn.execute(
@@ -1026,7 +1092,17 @@ async def create_support_ticket(conn, owner_id, *, request_id, text='', attachme
 
     messages, has_more = await _fetch_ticket_messages(conn, ticket['id'])
     return {
-        **_ticket_summary_dto({**dict(ticket), 'answered': False}),
+        **_ticket_summary_dto({
+            'id': ticket['id'],
+            'owner_id': ticket['owner_id'],
+            'status': 'open',
+            'status_revision': 0,
+            'closed_at': None,
+            'closed_by': None,
+            'created_at': ticket['created_at'],
+            'updated_at': ticket['created_at'],
+            'answered': False,
+        }),
         'messages': messages,
         'has_more': has_more,
         'replay': False,
@@ -1037,7 +1113,7 @@ async def append_support_message(conn, owner_id, ticket_id, *, request_id, text=
     """Append an owner message to an owned OPEN ticket.
 
     Allowed during report-ban and NEVER subject to new-report cooldown.
-    Rejected with 409 TICKET_CLOSED if ticket status is 'closed'.
+    Rejected with 409 TICKET_CLOSED if canonical ticket status from support_ticket_status_events is 'closed'.
     """
     owner_uid = await _require_active_user(conn, owner_id, lock=True)
     try:
@@ -1048,9 +1124,12 @@ async def append_support_message(conn, owner_id, ticket_id, *, request_id, text=
     att_ids = _parse_attachment_ids(attachment_ids)
     clean_text = _validate_text(text, allow_empty=(len(att_ids) > 0))
 
-    # Shared lock on ticket serializes atomically against set_ticket_status (FOR UPDATE).
+    await _lock_ticket(conn, t_uid)
     ticket = await conn.fetchrow(
-        'SELECT * FROM support_tickets WHERE id=$1 AND owner_id=$2 FOR SHARE',
+        f"""SELECT t.id, t.owner_id, t.created_at, {_TICKET_STATUS_COLS}
+            FROM support_tickets t
+            {_TICKET_STATUS_LATERAL}
+            WHERE t.id=$1 AND t.owner_id=$2""",
         t_uid, owner_uid,
     )
     if ticket is None:
@@ -1064,13 +1143,14 @@ async def append_support_message(conn, owner_id, ticket_id, *, request_id, text=
         if existing_msg['body'] != clean_text:
             raise SupportError('IDEMPOTENCY_CONFLICT', 'Этот request_id уже использован с другим сообщением.', 409)
         existing_atts = await conn.fetch(
-            """SELECT id, message_id, ordinal, mime_type, byte_size, width, height, sha256, state
-               FROM support_attachments
-               WHERE message_id=$1 AND state='attached'
-               ORDER BY ordinal ASC""",
+            """SELECT a.upload_id, a.ordinal, ou.mime, ou.size, ou.width, ou.height, ou.sha256, ou.state
+               FROM support_attachments a
+               JOIN owned_uploads ou ON ou.id = a.upload_id
+               WHERE a.owner_message_id=$1
+               ORDER BY a.ordinal ASC""",
             existing_msg['id'],
         )
-        if tuple(r['id'] for r in existing_atts) != att_ids:
+        if tuple(r['upload_id'] for r in existing_atts) != att_ids:
             raise SupportError('IDEMPOTENCY_CONFLICT', 'Этот request_id уже использован с другими вложениями.', 409)
         return {
             'id': str(existing_msg['id']),
@@ -1101,14 +1181,19 @@ async def append_support_message(conn, owner_id, ticket_id, *, request_id, text=
     )
     bound_atts = []
     for ordinal, aid in enumerate(att_ids):
-        att_row = await conn.fetchrow(
-            """UPDATE support_attachments
-               SET ticket_id=$2, message_id=$3, ordinal=$4, state='attached', attached_at=now()
-               WHERE id=$1
-               RETURNING id, message_id, ordinal, mime_type, byte_size, width, height, sha256, state""",
+        ou_row = await conn.fetchrow(
+            """UPDATE owned_uploads
+               SET state='attached'
+               WHERE id=$1 AND state='staged'
+               RETURNING id AS upload_id, mime, size, width, height, sha256, state""",
+            aid,
+        )
+        await conn.execute(
+            """INSERT INTO support_attachments(upload_id, ticket_id, owner_message_id, ordinal)
+               VALUES($1, $2, $3, $4)""",
             aid, t_uid, msg['id'], ordinal,
         )
-        bound_atts.append(_attachment_meta_dto(att_row))
+        bound_atts.append(_attachment_meta_dto({**dict(ou_row), 'ordinal': ordinal}))
 
     return {
         'id': str(msg['id']),
@@ -1126,15 +1211,16 @@ async def list_user_tickets(conn, owner_id, *, limit=20, offset=0):
     owner_uid = await _require_active_user(conn, owner_id, lock=False)
     limit, offset = _validate_paging(limit, offset)
     rows = await conn.fetch(
-        """SELECT t.id, t.owner_id, t.status, t.status_revision, t.closed_at, t.closed_by,
-                  t.created_at, t.updated_at,
-                  EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered,
-                  (SELECT count(*) FROM support_messages m WHERE m.ticket_id = t.id)
-                  + (SELECT count(*) FROM support_operator_replies r WHERE r.ticket_id = t.id) AS message_count
-           FROM support_tickets t
-           WHERE t.owner_id = $1
-           ORDER BY t.created_at DESC, t.id DESC
-           LIMIT $2 OFFSET $3""",
+        f"""SELECT t.id, t.owner_id, t.created_at,
+                   {_TICKET_STATUS_COLS},
+                   EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered,
+                   (SELECT count(*) FROM support_messages m WHERE m.ticket_id = t.id)
+                   + (SELECT count(*) FROM support_operator_replies r WHERE r.ticket_id = t.id) AS message_count
+            FROM support_tickets t
+            {_TICKET_STATUS_LATERAL}
+            WHERE t.owner_id = $1
+            ORDER BY t.created_at DESC, t.id DESC
+            LIMIT $2 OFFSET $3""",
         owner_uid, limit + 1, offset,
     )
     items = [{
@@ -1158,11 +1244,12 @@ async def get_user_ticket(conn, owner_id, ticket_id, *, limit=50, offset=0):
         raise SupportError('NOT_FOUND', 'Обращение не найдено.', 404) from None
 
     row = await conn.fetchrow(
-        """SELECT t.id, t.owner_id, t.status, t.status_revision, t.closed_at, t.closed_by,
-                  t.created_at, t.updated_at,
-                  EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered
-           FROM support_tickets t
-           WHERE t.id = $1 AND t.owner_id = $2""",
+        f"""SELECT t.id, t.owner_id, t.created_at,
+                   {_TICKET_STATUS_COLS},
+                   EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered
+            FROM support_tickets t
+            {_TICKET_STATUS_LATERAL}
+            WHERE t.id = $1 AND t.owner_id = $2""",
         t_uid, owner_uid,
     )
     if row is None:
@@ -1198,18 +1285,20 @@ async def list_operator_inbox(conn, actor_id, *, status_filter=None, query=None,
             uid_filter = _parse_uuid(q, code='INVALID_INPUT', status=422, message='Укажите числовой Telegram ID или UUID.')
 
     rows = await conn.fetch(
-        """SELECT t.id, t.owner_id, t.status, t.status_revision, t.closed_at, t.closed_by,
-                  t.created_at, t.updated_at, i.external_id AS owner_telegram_id,
-                  EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered,
-                  (SELECT count(*) FROM support_messages m WHERE m.ticket_id = t.id)
-                  + (SELECT count(*) FROM support_operator_replies r WHERE r.ticket_id = t.id) AS message_count
-           FROM support_tickets t
-           LEFT JOIN identities i ON i.user_id = t.owner_id AND i.platform = 'telegram'
-           WHERE ($1::text IS NULL OR t.status = $1)
-             AND ($2::bigint IS NULL OR i.external_id = $2)
-             AND ($3::uuid IS NULL OR t.id = $3 OR t.owner_id = $3)
-           ORDER BY t.created_at DESC, t.id DESC
-           LIMIT $4 OFFSET $5""",
+        f"""SELECT t.id, t.owner_id, t.created_at,
+                   {_TICKET_STATUS_COLS},
+                   i.external_id AS owner_telegram_id,
+                   EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered,
+                   (SELECT count(*) FROM support_messages m WHERE m.ticket_id = t.id)
+                   + (SELECT count(*) FROM support_operator_replies r WHERE r.ticket_id = t.id) AS message_count
+            FROM support_tickets t
+            {_TICKET_STATUS_LATERAL}
+            LEFT JOIN identities i ON i.user_id = t.owner_id AND i.platform = 'telegram'
+            WHERE ($1::text IS NULL OR COALESCE(ev.status, 'open') = $1)
+              AND ($2::bigint IS NULL OR i.external_id = $2)
+              AND ($3::uuid IS NULL OR t.id = $3 OR t.owner_id = $3)
+            ORDER BY t.created_at DESC, t.id DESC
+            LIMIT $4 OFFSET $5""",
         status_filter, tg_filter, uid_filter, limit + 1, offset,
     )
     items = [{
@@ -1234,12 +1323,14 @@ async def get_operator_ticket(conn, actor_id, ticket_id, *, limit=50, offset=0):
         raise SupportError('NOT_FOUND', 'Обращение не найдено.', 404) from None
 
     row = await conn.fetchrow(
-        """SELECT t.id, t.owner_id, t.status, t.status_revision, t.closed_at, t.closed_by,
-                  t.created_at, t.updated_at, i.external_id AS owner_telegram_id,
-                  EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered
-           FROM support_tickets t
-           LEFT JOIN identities i ON i.user_id = t.owner_id AND i.platform = 'telegram'
-           WHERE t.id = $1""",
+        f"""SELECT t.id, t.owner_id, t.created_at,
+                   {_TICKET_STATUS_COLS},
+                   i.external_id AS owner_telegram_id,
+                   EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered
+            FROM support_tickets t
+            {_TICKET_STATUS_LATERAL}
+            LEFT JOIN identities i ON i.user_id = t.owner_id AND i.platform = 'telegram'
+            WHERE t.id = $1""",
         t_uid,
     )
     if row is None:
@@ -1273,8 +1364,11 @@ async def get_operator_ticket(conn, actor_id, ticket_id, *, limit=50, offset=0):
     }
 
 
-async def create_operator_reply(conn, actor_id, ticket_id, *, request_id, text, delivery_cb=None):
-    """Record a durable operator reply on an OPEN ticket BEFORE optional notification delivery."""
+async def create_operator_reply(conn, actor_id, ticket_id, *, request_id, text):
+    """Record a durable operator reply on an OPEN ticket inside caller's DB transaction.
+
+    Performs ZERO external I/O. Use record_and_deliver_operator_reply() for post-commit notification.
+    """
     actor_uid = await _require_admin(conn, actor_id, lock=True)
     try:
         t_uid = UUID(str(ticket_id))
@@ -1283,12 +1377,15 @@ async def create_operator_reply(conn, actor_id, ticket_id, *, request_id, text, 
     req_uid = _parse_uuid(request_id, code='INVALID_INPUT', status=422, message='Некорректный request_id.')
     clean_text = _validate_text(text, allow_empty=False)
 
-    # Shared lock on ticket serializes atomically against set_ticket_status (FOR UPDATE).
+    await _lock_ticket(conn, t_uid)
     ticket = await conn.fetchrow(
-        """SELECT t.id, t.owner_id, t.status, t.status_revision, i.external_id AS owner_telegram_id
-           FROM support_tickets t
-           LEFT JOIN identities i ON i.user_id = t.owner_id AND i.platform = 'telegram'
-           WHERE t.id = $1 FOR SHARE OF t""",
+        f"""SELECT t.id, t.owner_id, t.created_at,
+                   {_TICKET_STATUS_COLS},
+                   i.external_id AS owner_telegram_id
+            FROM support_tickets t
+            {_TICKET_STATUS_LATERAL}
+            LEFT JOIN identities i ON i.user_id = t.owner_id AND i.platform = 'telegram'
+            WHERE t.id = $1""",
         t_uid,
     )
     if ticket is None:
@@ -1312,8 +1409,6 @@ async def create_operator_reply(conn, actor_id, ticket_id, *, request_id, text, 
             'attachments': [],
             'created_at': existing['created_at'].isoformat(),
             'replay': True,
-            'delivery_ok': None,
-            'delivery_error': None,
         }
 
     if ticket['status'] == 'closed':
@@ -1330,7 +1425,7 @@ async def create_operator_reply(conn, actor_id, ticket_id, *, request_id, text, 
            RETURNING id, ticket_id, actor_id, body, created_at""",
         t_uid, actor_uid, req_uid, clean_text,
     )
-    reply_dto = {
+    return {
         'id': str(saved['id']),
         'ticket_id': str(saved['ticket_id']),
         'author': 'operator',
@@ -1341,26 +1436,33 @@ async def create_operator_reply(conn, actor_id, ticket_id, *, request_id, text, 
         'attachments': [],
         'created_at': saved['created_at'].isoformat(),
         'replay': False,
-        'delivery_ok': None,
-        'delivery_error': None,
     }
 
-    if delivery_cb is not None:
+
+async def record_and_deliver_operator_reply(pool, actor_id, ticket_id, *, request_id, text, delivery_cb=None):
+    """Commit durable operator reply FIRST, then invoke optional post-commit notification on non-replay."""
+    async with pool.acquire() as conn, conn.transaction():
+        reply = await create_operator_reply(
+            conn, actor_id, ticket_id, request_id=request_id, text=text,
+        )
+    result = dict(reply)
+    result['delivery_ok'] = None
+    result['delivery_error'] = None
+    if not result.get('replay', False) and delivery_cb is not None:
         try:
-            outcome = delivery_cb(reply_dto)
+            outcome = delivery_cb(result)
             if inspect.isawaitable(outcome):
                 await outcome
-            reply_dto['delivery_ok'] = True
+            result['delivery_ok'] = True
         except Exception as exc:
-            # Durable reply is ALREADY written; failed notification must never roll it back.
-            reply_dto['delivery_ok'] = False
-            reply_dto['delivery_error'] = type(exc).__name__
-
-    return reply_dto
+            # Durable reply is already committed; notification delivery errors are isolated.
+            result['delivery_ok'] = False
+            result['delivery_error'] = type(exc).__name__
+    return result
 
 
 async def set_ticket_status(conn, actor_id, ticket_id, *, target_status, expected_revision, reason, operation_id=None):
-    """Explicit ADMIN close/reopen command with CAS, append-only status event, and replay safety."""
+    """Explicit ADMIN close/reopen command with CAS and append-only status event (never updates support_tickets)."""
     actor_uid = await _require_admin(conn, actor_id, lock=True)
     if target_status not in ('open', 'closed'):
         raise SupportError('INVALID_INPUT', 'Допустимый целевой статус: open или closed.', 422)
@@ -1384,8 +1486,16 @@ async def set_ticket_status(conn, actor_id, ticket_id, *, target_status, expecte
     else:
         op = digest = None
 
-    # Exclusive lock on support_tickets serializes atomically against concurrent append/reply (FOR SHARE).
-    ticket = await conn.fetchrow('SELECT * FROM support_tickets WHERE id=$1 FOR UPDATE', t_uid)
+    await _lock_ticket(conn, t_uid)
+    ticket = await conn.fetchrow(
+        f"""SELECT t.id, t.owner_id, t.created_at,
+                   {_TICKET_STATUS_COLS},
+                   EXISTS(SELECT 1 FROM support_operator_replies r WHERE r.ticket_id = t.id) AS answered
+            FROM support_tickets t
+            {_TICKET_STATUS_LATERAL}
+            WHERE t.id = $1""",
+        t_uid,
+    )
     if ticket is None:
         raise SupportError('NOT_FOUND', 'Обращение не найдено.', 404)
 
@@ -1397,14 +1507,9 @@ async def set_ticket_status(conn, actor_id, ticket_id, *, target_status, expecte
             current_revision=str(ticket['status_revision']),
         )
 
-    answered = bool(await conn.fetchval(
-        'SELECT EXISTS(SELECT 1 FROM support_operator_replies WHERE ticket_id=$1)',
-        t_uid,
-    ))
-
     if ticket['status'] == target_status:
         result = {
-            **_ticket_summary_dto({**dict(ticket), 'answered': answered}),
+            **_ticket_summary_dto(ticket),
             'changed': False,
         }
         if op is not None:
@@ -1412,25 +1517,25 @@ async def set_ticket_status(conn, actor_id, ticket_id, *, target_status, expecte
         return result
 
     new_rev = expected + 1
-    await conn.execute(
+    ev_row = await conn.fetchrow(
         """INSERT INTO support_ticket_status_events(
                id, ticket_id, revision, status, actor_id, reason, operation_id)
-           VALUES($1, $2, $3, $4, $5, $6, $7)""",
+           VALUES($1, $2, $3, $4, $5, $6, $7)
+           RETURNING revision, status, actor_id, created_at""",
         uuid4(), t_uid, new_rev, target_status, actor_uid, clean_reason, op,
     )
-    updated = await conn.fetchrow(
-        """UPDATE support_tickets
-           SET status = $2,
-               status_revision = $3,
-               closed_at = CASE WHEN $2 = 'closed' THEN now() ELSE NULL END,
-               closed_by = CASE WHEN $2 = 'closed' THEN $4::uuid ELSE NULL::uuid END,
-               updated_at = now()
-           WHERE id = $1
-           RETURNING id, owner_id, status, status_revision, closed_at, closed_by, created_at, updated_at""",
-        t_uid, target_status, new_rev, actor_uid,
-    )
     result = {
-        **_ticket_summary_dto({**dict(updated), 'answered': answered}),
+        **_ticket_summary_dto({
+            'id': ticket['id'],
+            'owner_id': ticket['owner_id'],
+            'status': ev_row['status'],
+            'status_revision': ev_row['revision'],
+            'closed_at': ev_row['created_at'] if ev_row['status'] == 'closed' else None,
+            'closed_by': ev_row['actor_id'] if ev_row['status'] == 'closed' else None,
+            'created_at': ticket['created_at'],
+            'updated_at': ev_row['created_at'],
+            'answered': ticket['answered'],
+        }),
         'changed': True,
     }
     if op is not None:

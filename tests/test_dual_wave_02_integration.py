@@ -1,8 +1,9 @@
 """Cross-package DUAL-WAVE-02 integration tests: R1-16 studios + R1-22 report-only ban isolation
-on shared identity, consent, wallet/ledger, job snapshots, and R1-06 library.
+on shared identity, consent, real auth/admission, wallet/ledger, job snapshots, and R1-06 library.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,8 @@ from aiohttp.test_utils import TestClient, TestServer
 import httpx
 import pytest
 
+from elevenbot.admin_authority import current_capabilities
+from elevenbot.core import Rejected
 from elevenbot.pricing import NoProviderPrice
 from elevenbot.r116_studios import list_eligible_models
 from test_r111_integration import ADMIN, USER
@@ -34,8 +37,45 @@ _HAS_DISPOSABLE_PG = (
 _SKIP_NO_PG = pytest.mark.skipif(not _HAS_DISPOSABLE_PG, reason='Disposable PostgreSQL required')
 
 
+async def _financial_and_job_fingerprint(pool, user_id):
+    wallet = dict(await pool.fetchrow(
+        "SELECT available, reserved FROM wallets WHERE user_id=$1 AND mode='live'",
+        user_id,
+    ))
+    ledger_rows = [
+        (r['kind'], int(r['da']), int(r['dr']), str(r['task_quote_id']) if r['task_quote_id'] else None)
+        for r in await pool.fetch(
+            'SELECT kind, da, dr, task_quote_id FROM ledger WHERE user_id=$1 ORDER BY id ASC',
+            user_id,
+        )
+    ]
+    works = [
+        str(r['id'])
+        for r in await pool.fetch('SELECT id FROM image_works WHERE user_id=$1 ORDER BY created_at ASC, id ASC', user_id)
+    ]
+    dispatches = [
+        (str(r['quote_id']), r['state'])
+        for r in await pool.fetch(
+            """SELECT d.quote_id, d.state
+               FROM task_dispatch d
+               JOIN task_price_quotes q ON q.id = d.quote_id
+               WHERE q.user_id = $1
+               ORDER BY q.created_at ASC, d.quote_id ASC""",
+            user_id,
+        )
+    ]
+    blocked = await pool.fetchval('SELECT blocked FROM users WHERE id=$1', user_id)
+    return {
+        'wallet': wallet,
+        'ledger': ledger_rows,
+        'works': works,
+        'dispatches': dispatches,
+        'blocked': bool(blocked),
+    }
+
+
 def test_dual_wave_02_shared_wiring_acl_and_contracts_non_pg():
-    """Verify non-PG wiring parity across migrations 081/082/083, ACL, Telegram, web, OpenAPI, and frontend."""
+    """Verify non-PG wiring parity across migrations 081/082/083, ACL, Telegram, web, OpenAPI, and studios."""
     root = Path(__file__).resolve().parent.parent
 
     for mig in (
@@ -47,6 +87,7 @@ def test_dual_wave_02_shared_wiring_acl_and_contracts_non_pg():
 
     acl = (root / 'src/elevenbot/r1_runtime_acl.py').read_text(encoding='utf-8')
     for tbl in (
+        'owned_uploads',
         'r116_studio_drafts',
         'r116_studio_uploads',
         'r116_callback_handles',
@@ -62,9 +103,15 @@ def test_dual_wave_02_shared_wiring_acl_and_contracts_non_pg():
         'support_admin_operations',
     ):
         assert tbl in acl, f'Missing {tbl} in r1_runtime_acl.py'
+    assert 'GRANT UPDATE(status,status_revision' not in acl
+    assert 'GRANT UPDATE(ticket_id' not in acl
+    assert 'support_tickets' in acl and 'REVOKE UPDATE,DELETE,TRUNCATE' in acl
+
+    studios_src = (root / 'src/elevenbot/r116_studios.py').read_text(encoding='utf-8')
+    assert '_confirm_via_adapter' not in studios_src
 
     mc = (root / 'src/elevenbot/model_capabilities.py').read_text(encoding='utf-8')
-    assert "kind == 'r116'" in mc
+    assert "'r116'" in mc and 'owned_uploads' in mc
 
     tg_src = (root / 'src/elevenbot/telegram.py').read_text(encoding='utf-8')
     assert 'TelegramStudiosUI' in tg_src and 'r1s:' in tg_src
@@ -96,10 +143,24 @@ def test_dual_wave_02_shared_wiring_acl_and_contracts_non_pg():
 
 @_SKIP_NO_PG
 async def test_dual_wave_02_pg_report_ban_preserves_studios_library_wallet_and_open_replies(env, confirmed_credit):
-    """Section 10 mandatory E2E: report-only ban isolates new ticket create while preserving
-    R1-16 studios, synthetic generation, library, open ticket append, operator reply, and wallet ledger."""
-    pool, cfg, svc, owner, ordinary, _ = await _setup_users(env)
+    """DW02-B04: Real non-ADMIN ordinary-user auth/admission + 10-step cross-package isolation
+    across R1-16 studios, completed generation during active report-ban, wallet/ledger fingerprints,
+    R1-06 library ownership, open support replies, unban, and audit preservation.
+    """
+    pool, cfg, svc, owner, ordinary, stranger = await _setup_users(env)
     await confirmed_credit(pool, cfg, ordinary, 500, charge='dw02-fund')
+
+    # Verify ordinary user (101) has NO ADMIN capabilities and settings are active for real public auth.
+    async with pool.acquire() as conn:
+        assert await current_capabilities(conn, ordinary) is None
+        assert await current_capabilities(conn, stranger) is None
+    await pool.execute('UPDATE settings SET halted=false WHERE id=1')
+
+    real_auth_cfg = replace(
+        cfg,
+        generation_enabled=True,
+        public_image_models=('fixture:fixture/dw02-img',),
+    )
 
     bot = StudioBot()
     dispatch_count = {'count': 0}
@@ -121,11 +182,12 @@ async def test_dual_wave_02_pg_report_ban_preserves_studios_library_wallet_and_o
         base_url='https://fixture.invalid',
         transport=httpx.MockTransport(lambda r: httpx.Response(200, json={})),
     ) as fx_http:
-        tg = _mount_studio_app(pool, cfg, bot, fx_http)
+        tg = _mount_studio_app(pool, real_auth_cfg, bot, fx_http)
         tg.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
         tg.providers.launches['fixture'].prepare = unified_prepare
         tg.providers.launches['fixture'].run = unified_run
-        tg.launch.authorize = AsyncMock(return_value=None)
+        # NEVER bypass TaskLaunch.authorize in DW02-B04!
+        assert tg.launch.authorize is None
 
         bid = await _seed_model(
             pool, owner,
@@ -136,9 +198,25 @@ async def test_dual_wave_02_pg_report_ban_preserves_studios_library_wallet_and_o
         )
         await _publish_studio_route(pool, owner, 'image', [bid], enabled=True)
 
-        app = _make_r122_app(pool, cfg, view=tg)
+        app = _make_r122_app(pool, real_auth_cfg, view=tg)
         async with TestClient(TestServer(app)) as http:
-            # 1. Ordinary user (telegram 101) creates an open support ticket & receives an operator reply.
+            # Step 1: Ordinary user (telegram 101) completes initial generation via real TaskLaunch.authorize_request.
+            await tg.r116_studios.open_category(ordinary, 101, 'photo')
+            await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'DW02 Studio'))
+            await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'Выбрать модель'))
+            await tg.r116_studios.handle_message(ordinary, 101, _msg('DW02 sunset 1', chat_id=101))
+            await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'Рассчитать стоимость'))
+            q1_id = await pool.fetchval(
+                "SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category='image'",
+                ordinary,
+            )
+            await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'Подтвердить', exact=True), update_id=9101)
+            assert dispatch_count['count'] == 1
+            assert await pool.fetchval('SELECT count(*) FROM image_works WHERE user_id=$1', ordinary) == 1
+            assert await pool.fetchval("SELECT state FROM task_dispatch WHERE quote_id=$1", q1_id) == 'completed'
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", q1_id) == 1
+
+            # Step 2: Create open support ticket & record durable operator reply.
             r_create = await http.post(
                 '/api/v1/support',
                 json={'text': 'Первый тикет до report-ban', 'request_id': str(uuid4())},
@@ -154,42 +232,19 @@ async def test_dual_wave_02_pg_report_ban_preserves_studios_library_wallet_and_o
             )
             assert r_op.status in (200, 201), await r_op.text()
 
-            # 2. User generates a work via R1-16 studio -> stored in shared R1-06 library.
-            await tg.r116_studios.open_category(ordinary, 101, 'photo')
-            await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'DW02 Studio'))
-            await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'Выбрать модель'))
-            await tg.r116_studios.handle_message(ordinary, 101, _msg('DW02 sunset', chat_id=101))
-            await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'Рассчитать стоимость'))
-            q_id = await pool.fetchval(
-                "SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category='image'",
-                ordinary,
-            )
-            await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'Подтвердить', exact=True), update_id=9101)
-            assert dispatch_count['count'] == 1
-            assert await pool.fetchval('SELECT count(*) FROM image_works WHERE user_id=$1', ordinary) == 1
-
-            # Snapshot wallet & ledger BEFORE applying report-only ban.
-            wallet_before = dict(await pool.fetchrow(
-                "SELECT available, reserved FROM wallets WHERE user_id=$1 AND mode='live'", ordinary,
-            ))
-            ledger_count_before = await pool.fetchval('SELECT count(*) FROM ledger WHERE user_id=$1', ordinary)
-
-            # 3. ADMIN applies report-only ban (scope='report_create').
+            # Step 3: Snapshot full fingerprint BEFORE ban -> apply report-only ban -> verify ZERO financial/job mutation.
+            fp_before_ban = await _financial_and_job_fingerprint(pool, ordinary)
             r_ban = await http.post(
                 f'/api/v1/admin/report-bans/{ordinary}/ban',
                 json={'reason': 'dw02 cross-package check', 'expected_revision': '0'},
                 headers=ADMIN | {'Idempotency-Key': str(uuid4())},
             )
             assert r_ban.status == 200, await r_ban.text()
-            assert await pool.fetchval('SELECT blocked FROM users WHERE id=$1', ordinary) is False
+            fp_after_ban = await _financial_and_job_fingerprint(pool, ordinary)
+            assert fp_after_ban == fp_before_ban
+            assert fp_after_ban['blocked'] is False
 
-            # 4. Wallet & ledger strictly unchanged by report-ban!
-            assert dict(await pool.fetchrow(
-                "SELECT available, reserved FROM wallets WHERE user_id=$1 AND mode='live'", ordinary,
-            )) == wallet_before
-            assert await pool.fetchval('SELECT count(*) FROM ledger WHERE user_id=$1', ordinary) == ledger_count_before
-
-            # 5. New ticket creation DENIED on both Mini App and Telegram during report-ban.
+            # Step 4: New ticket creation DENIED on both Mini App and Telegram during report-ban.
             r_denied = await http.post(
                 '/api/v1/support',
                 json={'text': 'Заблокированное новое обращение', 'request_id': str(uuid4())},
@@ -199,7 +254,7 @@ async def test_dual_wave_02_pg_report_ban_preserves_studios_library_wallet_and_o
             await tg.r122_support.open_new_draft(ordinary, 101)
             assert 'Создание обращений ограничено' in bot.sent[-1][0]
 
-            # 6. Existing ticket history & operator reply readable + append to open ticket ALLOWED!
+            # Step 5: Existing ticket history readable & append in open ticket ALLOWED.
             r_detail = await http.get(f'/api/v1/support/{ticket_id}', headers=USER | {'X-Contract-Version': 'r1'})
             assert r_detail.status == 200, await r_detail.text()
             detail = _unwrap(json.loads(await r_detail.text()))
@@ -212,29 +267,79 @@ async def test_dual_wave_02_pg_report_ban_preserves_studios_library_wallet_and_o
             )
             assert r_app.status in (200, 201), await r_app.text()
 
-            # 7. Studios, synthetic generation, balance, and library remain accessible during report-ban!
+            # Step 6: Execute AND COMPLETE a second allowed generation DURING active report-ban!
             async with pool.acquire() as conn:
                 models = await list_eligible_models(conn, 'image')
             assert any(m['binding_id'] == str(bid) for m in models)
             await tg.r116_studios.open_category(ordinary, 101, 'photo')
             await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'DW02 Studio'))
             await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'Выбрать модель'))
-            await tg.r116_studios.handle_message(ordinary, 101, _msg('DW02 still works', chat_id=101))
+            await tg.r116_studios.handle_message(ordinary, 101, _msg('DW02 sunset during report ban', chat_id=101))
             await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'Рассчитать стоимость'))
             q2_id = await pool.fetchval(
                 "SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category='image'",
                 ordinary,
             )
-            assert q2_id != q_id
+            assert q2_id != q1_id
+            await tg.r116_studios.handle_callback(ordinary, 101, _find_cb(bot, 'Подтвердить', exact=True), update_id=9102)
+
+            # Step 7: Verify exactly ONE corresponding debit and completed dispatch for gen_2.
+            assert dispatch_count['count'] == 2
+            fp_after_gen2 = await _financial_and_job_fingerprint(pool, ordinary)
+            assert fp_after_gen2['wallet'] == {
+                'available': fp_after_ban['wallet']['available'] - 11,
+                'reserved': 0,
+            }
+            new_ledger_entries = fp_after_gen2['ledger'][len(fp_after_ban['ledger']):]
+            assert new_ledger_entries == [
+                ('task_reserve', -11, 11, str(q2_id)),
+                ('task_capture', 0, -11, str(q2_id)),
+            ]
+            assert await pool.fetchval("SELECT state FROM task_dispatch WHERE quote_id=$1", q2_id) == 'completed'
+            assert len(fp_after_gen2['works']) == 2
+
+            # Step 8: Shared R1-06 library lists BOTH works, downloadable by owner, denied for stranger (102).
             r_works = await http.get('/api/v1/works?kind=image', headers=USER)
             assert r_works.status == 200, await r_works.text()
-            assert len(json.loads(await r_works.text())['items']) >= 1
+            listed_ids = {item['id'] for item in json.loads(await r_works.text())['items']}
+            assert set(fp_after_gen2['works']) <= listed_ids
+            for wid in fp_after_gen2['works']:
+                media = await svc.library_media(ordinary, 'image', wid)
+                assert media['data'] == PNG_BYTES
+                with pytest.raises(Rejected):
+                    await svc.library_work(stranger, 'image', wid)
 
-            # 8. Unban preserves audit & restores new ticket creation without resetting wallet/ledger.
+            # Step 9: Unban preserves exact wallet/ledger/works and restores new ticket creation.
             r_unban = await http.post(
                 f'/api/v1/admin/report-bans/{ordinary}/unban',
                 json={'reason': 'dw02 unban check', 'expected_revision': '1'},
                 headers=ADMIN | {'Idempotency-Key': str(uuid4())},
             )
             assert r_unban.status == 200, await r_unban.text()
-            assert await pool.fetchval('SELECT count(*) FROM support_report_ban_audit WHERE user_id=$1', ordinary) == 2
+            fp_after_unban = await _financial_and_job_fingerprint(pool, ordinary)
+            assert fp_after_unban == fp_after_gen2
+
+            # Disable cooldown to verify unban immediately restores ticket creation.
+            r_pol = await http.put(
+                '/api/v1/admin/report-policy',
+                json={'cooldown_minutes': 0, 'expected_revision': '0', 'reason': 'verify unban ticket create'},
+                headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+            )
+            assert r_pol.status == 200, await r_pol.text()
+            r_post_unban = await http.post(
+                '/api/v1/support',
+                json={'text': 'Тикет после снятия report-ban', 'request_id': str(uuid4())},
+                headers=USER | {'X-Contract-Version': 'r1'},
+            )
+            assert r_post_unban.status in (200, 201), await r_post_unban.text()
+
+            # Step 10: Verify audit preservation and unchanged non-blocking state.
+            audit_rows = await pool.fetch(
+                'SELECT revision, before_banned, after_banned FROM support_report_ban_audit WHERE user_id=$1 ORDER BY revision ASC',
+                ordinary,
+            )
+            assert [(int(r['revision']), bool(r['before_banned']), bool(r['after_banned'])) for r in audit_rows] == [
+                (1, False, True),
+                (2, True, False),
+            ]
+            assert await pool.fetchval('SELECT blocked FROM users WHERE id=$1', ordinary) is False

@@ -416,9 +416,12 @@ async def _default_upload_resolver(conn, user, ref):
             "SELECT mp3 FROM clodex_music_jobs WHERE id=$1 AND user_id=$2 AND expires_at>now() AND status IN ('ready','delivering','delivered','delivery_unknown')",
             uid, user,
         )
-    elif kind == 'r116':
+    elif kind in ('r116', 'upload'):
         data = await conn.fetchval(
-            'SELECT payload FROM r116_studio_uploads WHERE id=$1 AND user_id=$2 AND expires_at>now()',
+            """SELECT payload FROM owned_uploads
+               WHERE id=$1 AND owner_id=$2 AND purpose='generation'
+                 AND state IN ('staged', 'attached')
+                 AND (state = 'attached' OR expires_at > now())""",
             uid, user,
         )
     else:

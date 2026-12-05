@@ -2,11 +2,16 @@
 from __future__ import annotations
 
 import asyncio
+from base64 import b64encode
 from contextlib import nullcontext
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+import hashlib
+import inspect
 import json
 import os
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
@@ -15,9 +20,16 @@ import asyncpg
 import httpx
 import pytest
 
+from elevenbot import r116_studios as r116_mod
 from elevenbot.aggregate import ProviderRegistry
+from elevenbot.anymodel import AnyModelProvider
+from elevenbot.anymodel_pricing import AnyModelPricing
+from elevenbot.anymodel_speech import FISH, SpeechPilot
+from elevenbot.anymodel_video import AnyModelVideoPilot, AnyModelVideoProvider, MODEL as ANYMODEL_VIDEO_MODEL
 from elevenbot.core import Rejected
+from elevenbot.fal import LYRIA, FalMusicPilot, FalProvider
 from elevenbot.pricing import BOT_UNIT, NoProviderPrice, Request
+from elevenbot.provider_execution import AnyModelExecution
 from elevenbot.providers import UnknownOutcome
 from elevenbot.r114_routing import (
     preview_capabilities,
@@ -51,9 +63,12 @@ from elevenbot.r116_studios import (
     read_job_status,
     resolve_studio_upload,
 )
+from elevenbot.task_wallet import settle_task_tokens
 from elevenbot.telegram import TelegramApp
+from test_image_validation import encoded_image
 from test_provider_extensibility import FixtureAggregator
 from test_ui import Bot
+from test_video import video  # noqa: F401 (pytest fixture)
 
 _NO_PG = os.environ.get('DISPOSABLE_POSTGRES_CONFIRM') != 'YES'
 _SKIP_NO_PG = pytest.mark.skipif(_NO_PG, reason='Disposable PostgreSQL not configured locally')
@@ -70,6 +85,14 @@ class StudioBot(Bot):
         super().__init__()
         self.videos = []
         self.documents = []
+
+    async def send_message(self, chat, text, reply_markup=None, **kw):
+        self.sent.append((text, reply_markup))
+        return SimpleNamespace(message_id=100 + len(self.sent))
+
+    async def send_photo(self, chat, photo, *, caption=None, reply_markup=None, **kw):
+        self.photos.append((photo, caption, reply_markup))
+        return SimpleNamespace(message_id=1500 + len(self.photos))
 
     async def send_document(self, chat, document, *, caption=None, **kw):
         self.documents.append((document, caption, kw))
@@ -285,6 +308,9 @@ def test_r116_pure_templates_sanitization_and_contracts():
     assert STUDIO_DISABLED_TEXT == 'Студия временно отключена. Ранее созданные работы доступны в библиотеке.'
     assert EMPTY_MODELS_TEXT == 'Нет доступных моделей.'
     assert UNKNOWN_PRICE_TEXT == 'Цена недоступна. Запуск закрыт.'
+    # DW02-A01 invariant: zero duplicate execution pipeline in r116_studios.
+    assert not hasattr(TelegramStudiosUI, '_confirm_via_adapter')
+    assert '_confirm_via_adapter' not in inspect.getsource(r116_mod)
 
 
 # ---------------------------------------------------------------------------
@@ -469,11 +495,44 @@ async def test_r116_02_dynamic_params_upload_validation_and_quote_cleanup(funded
         await studio.handle_message(owner, 100, _msg(document=doc_ok))
         assert 'максимальное число файлов' in bot.sent[-1][0]
 
-        # Foreign user cannot resolve owner's r116 upload!
+        # Foreign user cannot resolve owner's generation upload; unified owned_uploads checks (DW02-A03).
         async with pool.acquire() as conn:
-            uid_up = await conn.fetchval('SELECT id FROM r116_studio_uploads WHERE user_id=$1 LIMIT 1', owner)
+            uid_up = await conn.fetchval('SELECT upload_id FROM r116_studio_uploads WHERE user_id=$1 LIMIT 1', owner)
+            assert uid_up is not None
+            ou = await conn.fetchrow(
+                'SELECT owner_id, purpose, storage_key, mime, state FROM owned_uploads WHERE id=$1',
+                uid_up,
+            )
+            assert ou['owner_id'] == owner
+            assert ou['purpose'] == 'generation'
+            assert ou['state'] == 'staged'
+            assert ou['storage_key'].startswith(f'generation/{owner}/')
+            assert ou['mime'] == 'image/png'
             assert await resolve_studio_upload(conn, owner, f'r116:{uid_up}') is not None
+            assert await resolve_studio_upload(conn, owner, f'upload:{uid_up}') is not None
             assert await resolve_studio_upload(conn, other, f'r116:{uid_up}') is None
+
+            # Cross-purpose upload ('support') must be rejected by generation resolver & staging trigger,
+            # and support uploads can never be deleted via owned_uploads_r1_guard.
+            sup_id = uuid4()
+            sup_png = encoded_image('PNG')
+            await conn.execute(
+                """INSERT INTO owned_uploads(
+                       id, owner_id, purpose, storage_key, mime, size, sha256,
+                       width, height, filename, payload, state)
+                   VALUES($1, $2, 'support', $3, 'image/png', $4, $5, 1, 1, 'sup.png', $6, 'staged')""",
+                sup_id, owner, f'support/{owner}/{sup_id}.png', len(sup_png),
+                hashlib.sha256(sup_png).hexdigest(), sup_png,
+            )
+            assert await resolve_studio_upload(conn, owner, f'r116:{sup_id}') is None
+            assert await resolve_studio_upload(conn, owner, f'upload:{sup_id}') is None
+            with pytest.raises(asyncpg.PostgresError):
+                await conn.execute(
+                    "INSERT INTO r116_studio_uploads(upload_id, user_id, field_name) VALUES($1, $2, 'ref_img')",
+                    sup_id, owner,
+                )
+            with pytest.raises(asyncpg.PostgresError):
+                await conn.execute('DELETE FROM owned_uploads WHERE id=$1', sup_id)
 
         # Go back to composer -> create quote -> also seed an UNRELATED pending quote.
         await studio.handle_callback(owner, 100, _find_cb(bot, 'Назад', exact=True))
@@ -800,3 +859,453 @@ async def test_r116_05_ac16_four_studios_full_e2e_to_library(funded_env):
             assert lib_media['data']
             with pytest.raises(Rejected):
                 await svc.library_work(stranger, category, work_id)
+
+
+# ---------------------------------------------------------------------------
+# DW02-A01: Unified Music Launch via TaskLaunch.confirm, Pinned Config & UnknownOutcome
+# ---------------------------------------------------------------------------
+
+@_SKIP_NO_PG
+async def test_r116_dw02_a01_music_unified_launch_pinned_config_and_unknown_outcome(funded_env):
+    pool, cfg, svc, owner = funded_env
+    assert not hasattr(TelegramStudiosUI, '_confirm_via_adapter')
+    assert '_confirm_via_adapter' not in inspect.getsource(r116_mod)
+
+    bot = StudioBot()
+    observed_runs = []
+
+    async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))) as http:
+        tg = _mount_studio_app(pool, cfg, bot, http, defer_dispatch=True)
+        tg.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
+        adapter = tg.providers.launches['fixture']
+
+        mode_flag = {'unknown': False}
+
+        async def music_prepare(conn, user, external, quote, update_id):
+            return {'prepared_quote': str(quote.id)}
+
+        async def music_run(user, quote, update_id, prepared, on_accepted):
+            rs = quote.request.routing_snapshot or {}
+            observed_runs.append({
+                'quote_id': quote.id,
+                'provider_config_version': rs.get('provider_config_version'),
+                'provider_config': rs.get('provider_config'),
+                'route_id': rs.get('route_id'),
+            })
+            if mode_flag['unknown']:
+                raise UnknownOutcome('music timeout after paid POST')
+            await pool.execute(
+                "INSERT INTO clodex_music_jobs(id, user_id, chat_id, status, provider, mp3, expires_at) "
+                "VALUES($1, $2, 100, 'delivered', 'fixture', $3, now() + interval '7 days')",
+                quote.id, user, MP3_BYTES,
+            )
+            return quote.id
+
+        adapter.prepare = music_prepare
+        adapter.run = music_run
+
+        # Seed provider_registry_heads + provider_config_versions rev 1 (N).
+        prov_ver_1 = uuid4()
+        prov_cfg_1 = {'endpoint': 'https://v1.music.invalid', 'version_tag': 'v1'}
+        await pool.execute(
+            """INSERT INTO provider_registry_heads(provider_key, revision, enabled, archived, created_by)
+               VALUES('fixture', 1, true, false, $1)""",
+            owner,
+        )
+        await pool.execute(
+            """INSERT INTO provider_config_versions(
+                   id, provider_key, revision, title, template_kind, config, content_hash, actor_id, reason)
+               VALUES($1, 'fixture', 1, 'Fixture v1', 'sync_json', $2::jsonb, 'hash-v1', $3, 'seed v1')""",
+            prov_ver_1, json.dumps(prov_cfg_1), owner,
+        )
+        await pool.execute(
+            "UPDATE provider_registry_heads SET published_id=$1 WHERE provider_key='fixture'",
+            prov_ver_1,
+        )
+
+        bid = await _seed_model(
+            pool, owner,
+            provider='fixture', model_id='fixture/music-pinned', operation='audio.generate',
+            category='music', title='Pinned Music', schema={'properties': {}, 'required': []}, amount='17',
+        )
+        await pool.execute(
+            'UPDATE approved_models SET provider_config_version=$1 WHERE binding_id=$2',
+            prov_ver_1, bid,
+        )
+        route_v1 = await _publish_studio_route(pool, owner, 'music', [bid], enabled=True)
+
+        # 1. Confirm music quote with defer_dispatch=True -> job is accepted & pinned to config N + route N.
+        await tg.r116_studios.select_model(owner, 100, 'music', str(bid))
+        await tg.r116_studios.handle_message(owner, 100, _msg('synthwave sunset'))
+        await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Рассчитать стоимость'))
+        qid_1 = await pool.fetchval(
+            "SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category='music'",
+            owner,
+        )
+        await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Подтвердить', exact=True), update_id=9701)
+        assert len(tg.r116_studios.deferred_dispatches) == 1
+        assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', qid_1) == 'pending'
+        assert await pool.fetchval('SELECT provider_config_version FROM r114_job_snapshots WHERE quote_id=$1', qid_1) == prov_ver_1
+
+        # 2. Publish provider_config_version N+1 AND route N+1 BEFORE running the deferred dispatch!
+        prov_ver_2 = uuid4()
+        prov_cfg_2 = {'endpoint': 'https://v2.music.invalid', 'version_tag': 'v2'}
+        await pool.execute(
+            """INSERT INTO provider_config_versions(
+                   id, provider_key, revision, title, template_kind, config, content_hash, actor_id, reason)
+               VALUES($1, 'fixture', 2, 'Fixture v2', 'sync_json', $2::jsonb, 'hash-v2', $3, 'seed v2')""",
+            prov_ver_2, json.dumps(prov_cfg_2), owner,
+        )
+        await pool.execute(
+            "UPDATE provider_registry_heads SET revision=2, published_id=$1 WHERE provider_key='fixture'",
+            prov_ver_2,
+        )
+        await pool.execute(
+            'UPDATE approved_models SET provider_config_version=$1 WHERE binding_id=$2',
+            prov_ver_2, bid,
+        )
+        route_v2 = await _publish_studio_route(pool, owner, 'music', [bid], enabled=True)
+        assert route_v2['published_version'] != route_v1['published_version']
+
+        # 3. Execute deferred dispatch -> adapter.run MUST receive pinned config N (v1) and route N!
+        _, run_fn = tg.r116_studios.deferred_dispatches.pop(0)
+        await run_fn()
+        assert len(observed_runs) == 1
+        assert observed_runs[0]['quote_id'] == qid_1
+        assert observed_runs[0]['provider_config_version'] == str(prov_ver_1)
+        assert observed_runs[0]['provider_config']['id'] == str(prov_ver_1)
+        assert observed_runs[0]['provider_config']['config']['version_tag'] == 'v1'
+        assert observed_runs[0]['route_id'] == route_v1['published_version']
+        assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", qid_1) == 1
+        assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", qid_1) == 1
+
+        # 4. UnknownOutcome on music dispatch -> state='uncertain', 0 paid fallback, reserve held!
+        mode_flag['unknown'] = True
+        await tg.r116_studios.select_model(owner, 100, 'music', str(bid))
+        await tg.r116_studios.handle_message(owner, 100, _msg('uncertain track'))
+        await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Рассчитать стоимость'))
+        qid_2 = await pool.fetchval(
+            "SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category='music'",
+            owner,
+        )
+        await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Подтвердить', exact=True), update_id=9702)
+        _, run_fn_unc = tg.r116_studios.deferred_dispatches.pop(0)
+        with pytest.raises(UnknownOutcome):
+            await run_fn_unc()
+        assert len(observed_runs) == 2  # single POST, zero paid fallback
+        assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', qid_2) == 'uncertain'
+        async with pool.acquire() as conn:
+            st_unc = await read_job_status(conn, owner, qid_2)
+        assert st_unc['state'] == 'uncertain' and st_unc['cancel_allowed'] is False
+        assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", qid_2) == 1
+        assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind IN ('task_capture','task_release')", qid_2) == 0
+
+
+# ---------------------------------------------------------------------------
+# DW02-A02: 4 Real Execution Adapters E2E via httpx.MockTransport (No Stubbed prepare/run)
+# ---------------------------------------------------------------------------
+
+@_SKIP_NO_PG
+async def test_r116_dw02_a02_four_real_execution_adapters_e2e(funded_env, tmp_path, video):
+    pool, cfg, svc, owner = funded_env
+    stranger = await svc.identity(101)
+    await svc.accept(stranger)
+
+    mp3 = (Path(__file__).resolve().parents[1] / 'assets' / 'demo.mp3').read_bytes()
+    png = encoded_image('PNG')
+    bot = StudioBot()
+    http_posts = {'image': 0, 'video': 0, 'audio': 0, 'music': 0}
+
+    image_model = 'fixture/real-img'
+    video_model = ANYMODEL_VIDEO_MODEL
+    speech_model = FISH
+    music_model = LYRIA
+
+    def anymodel_respond(req):
+        path = req.url.path
+        assert req.url.host == 'anymodel.org'
+        assert req.headers['Authorization'] == 'Bearer fixture-any'
+        if path == '/v1/models/info':
+            mid = req.url.params['id']
+            if mid == image_model:
+                return httpx.Response(200, json={
+                    'id': image_model, 'endpoint': '/v1/images/generations', 'params': [],
+                    'billing': {'unit': 'image', 'base_tokens': 100, 'coefficient': {'input': 1, 'output': 1}},
+                })
+            if mid == video_model:
+                return httpx.Response(200, json={
+                    'id': video_model, 'endpoint': '/v1/videos/generations',
+                    'params': ['duration', 'resolution', 'aspect_ratio'],
+                    'billing': {'unit': 'second', 'rates': {'480p': 800000}, 'coefficient': {'input': 1, 'output': 1}},
+                })
+            if mid == speech_model:
+                return httpx.Response(200, json={
+                    'id': speech_model, 'endpoint': '/v1/audio/speech', 'params': [],
+                    'billing': {'unit': 'character', 'base_tokens': 5, 'coefficient': {'input': 1, 'output': 1}},
+                })
+            return httpx.Response(404)
+        if req.method == 'POST' and path == '/v1/images/generations':
+            http_posts['image'] += 1
+            return httpx.Response(202, json={'id': 'real-img-job-1'})
+        if req.method == 'GET' and path == '/v1/images/generations/real-img-job-1':
+            return httpx.Response(200, json={'data': [{'b64_json': b64encode(png).decode()}]})
+        if req.method == 'POST' and path == '/v1/videos/generations':
+            http_posts['video'] += 1
+            return httpx.Response(
+                202,
+                json={'request_id': 'real-vid-job-1'},
+                headers={'x-9router-connection-id': 'real-conn-1'},
+            )
+        if req.method == 'GET' and path == '/v1/videos/real-vid-job-1':
+            return httpx.Response(200, json={'status': 'done', 'video': {'url': 'https://unused.invalid/clip.mp4'}})
+        if req.method == 'GET' and path == '/v1/videos/real-vid-job-1/content':
+            return httpx.Response(200, content=video, headers={'Content-Type': 'video/mp4'})
+        if req.method == 'POST' and path == '/v1/audio/speech':
+            http_posts['audio'] += 1
+            return httpx.Response(200, content=mp3, headers={'Content-Type': 'audio/mpeg'})
+        raise AssertionError(f'Unexpected AnyModel HTTP request: {req.method} {req.url}')
+
+    def fal_respond(req):
+        path = req.url.path
+        if req.url.host == 'v3.fal.media':
+            return httpx.Response(200, content=mp3, headers={'content-type': 'audio/mpeg'})
+        assert req.headers['authorization'] == 'Key fixture-fal'
+        if path == '/v1/models/pricing':
+            return httpx.Response(200, json={'prices': [
+                {'endpoint_id': music_model, 'currency': 'USD', 'unit': 'generation', 'unit_price': 0.10},
+            ]})
+        if path == '/v1/models/pricing/estimate':
+            return httpx.Response(200, json={'estimate_type': 'unit_price', 'currency': 'USD', 'total_cost': 0.10})
+        if req.method == 'POST' and path == f'/{music_model}':
+            http_posts['music'] += 1
+            return httpx.Response(200, json={'request_id': 'real-fal-job-1'})
+        if path == f'/{music_model}/requests/real-fal-job-1/status':
+            return httpx.Response(200, json={'status': 'COMPLETED'})
+        if path == f'/{music_model}/requests/real-fal-job-1':
+            return httpx.Response(200, json={'audio': {'url': 'https://v3.fal.media/files/real-music.mp3'}})
+        raise AssertionError(f'Unexpected fal HTTP request: {req.method} {req.url}')
+
+    real_cfg = replace(
+        cfg,
+        access_mode='private',
+        payments_enabled=False,
+        admin_ids=(100,),
+        pilot_user_ids=(101,),
+        interaction_limit=100,
+        anymodel_test_enabled=True,
+        anymodel_key='fixture-any',
+        anymodel_image_live=True,
+        anymodel_video_live=True,
+        anymodel_speech_live=True,
+        fal_key='fixture-fal',
+        fal_music_owner=100,
+        fal_music_live=True,
+        catalogue_path=str(tmp_path / 'models.json'),
+    )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(anymodel_respond)) as any_http:
+        any_api = AnyModelVideoProvider(real_cfg.anymodel_key, client=any_http)
+        fal_api = FalProvider(real_cfg.fal_key, transport=httpx.MockTransport(fal_respond))
+
+        tg = TelegramApp(pool, real_cfg, bot)
+        tg.pricing.adapters['anymodel'] = AnyModelPricing(real_cfg.anymodel_key, api=any_api)
+        tg.anymodel_images.adapter = any_api
+        tg.anymodel_speech = SpeechPilot(pool, real_cfg, api=any_api)
+        tg.anymodel_video = AnyModelVideoPilot(pool, real_cfg, api=any_api)
+        tg.providers.adapters['fal'] = tg.providers.prices['fal'] = fal_api
+        fal_pilot = tg.providers.launches['fal'] = FalMusicPilot(pool, real_cfg, api=fal_api)
+        tg.r116_studios = TelegramStudiosUI(tg)
+
+        # Verify REAL execution adapter classes (no stubbed prepare/run!).
+        assert type(tg.providers.launches['anymodel']) is AnyModelExecution
+        assert type(tg.providers.launches['fal']) is FalMusicPilot
+
+        async def _seed_fx_tariff(bid: UUID, *, source_unit: str, source_currency: str, conv_num: int, conv_den: int, basis: str):
+            now = datetime.now(timezone.utc)
+            async with pool.acquire() as conn, conn.transaction():
+                rev = await conn.fetchval(
+                    'SELECT COALESCE((SELECT revision FROM r115_tariff_heads WHERE binding_id=$1), 0)',
+                    bid,
+                )
+                td = await save_tariff_draft(conn, owner, bid, {
+                    'source_cost': '1',
+                    'source_currency': source_currency,
+                    'source_unit': source_unit,
+                    'basis': basis,
+                    'conversion_num': conv_num,
+                    'conversion_den': conv_den,
+                    'conversion_revision': '1',
+                    'fx_source': 'real-adapter-fx',
+                    'fx_expires_at': (now + timedelta(hours=1)).isoformat(),
+                    'cost_observed_at': now.isoformat(),
+                    'markup_kind': 'fixed',
+                    'markup_bps': None,
+                    'markup_fixed': 0,
+                    'expected_revision': str(rev),
+                    'reason': 'Real adapter FX tariff',
+                }, uuid4())
+                tp = await preview_tariff(conn, owner, bid, {
+                    'draft_version': td['draft_version'],
+                    'expected_revision': td['revision'],
+                })
+                await publish_tariff(conn, owner, bid, {
+                    'preview_id': tp['preview_id'],
+                    'fingerprint': tp['fingerprint'],
+                    'expected_revision': tp['revision'],
+                    'reason': 'Publish real adapter FX tariff',
+                }, uuid4())
+
+        # Seed all 4 models with real schemas and FX tariffs matching real provider units.
+        img_bid = await _seed_model(
+            pool, owner, provider='anymodel', model_id=image_model, operation='images.generate',
+            category='image', title='Real AnyModel Image',
+            schema={'properties': {'n': {'type': 'integer', 'label': 'Шт', 'minimum': 1, 'maximum': 1, 'default': 1}}, 'required': ['n']},
+            amount=None,
+        )
+        await _seed_fx_tariff(img_bid, source_unit='anymodel_balance_token', source_currency='anymodel_balance_token', conv_num=1, conv_den=10, basis='image')
+        await _publish_studio_route(pool, owner, 'image', [img_bid], enabled=True)
+
+        vid_bid = await _seed_model(
+            pool, owner, provider='anymodel', model_id=video_model, operation='video',
+            category='video', title='Real AnyModel Video',
+            schema={
+                'properties': {
+                    'duration': {'type': 'integer', 'label': 'Сек', 'minimum': 4, 'maximum': 8, 'default': 4},
+                    'resolution': {'type': 'enum', 'label': 'Разр', 'values': ['480p'], 'default': '480p'},
+                    'aspect_ratio': {'type': 'enum', 'label': 'Формат', 'values': ['16:9'], 'default': '16:9'},
+                },
+                'required': ['duration', 'resolution', 'aspect_ratio'],
+            },
+            amount=None,
+        )
+        await _seed_fx_tariff(vid_bid, source_unit='anymodel_balance_token', source_currency='anymodel_balance_token', conv_num=1, conv_den=100000, basis='second')
+        await _publish_studio_route(pool, owner, 'video', [vid_bid], enabled=True)
+
+        tts_bid = await _seed_model(
+            pool, owner, provider='anymodel', model_id=speech_model, operation='audio.speech',
+            category='audio', title='Real AnyModel Speech',
+            schema={'properties': {}, 'required': []},
+            amount=None,
+        )
+        await _seed_fx_tariff(tts_bid, source_unit='anymodel_balance_token', source_currency='anymodel_balance_token', conv_num=1, conv_den=1, basis='utf16')
+        await _publish_studio_route(pool, owner, 'audio', [tts_bid], enabled=True)
+
+        mus_bid = await _seed_model(
+            pool, owner, provider='fal', model_id=music_model, operation='audio.generate',
+            category='music', title='Real Fal Music',
+            schema={'properties': {}, 'required': []},
+            amount=None,
+        )
+        await _seed_fx_tariff(mus_bid, source_unit='USD', source_currency='USD', conv_num=1000, conv_den=1, basis='request')
+        await _publish_studio_route(pool, owner, 'music', [mus_bid], enabled=True)
+
+        # Grant FalMusicPilot test budget for owner.
+        grant_quote = await tg.pricing.quote(owner, Request('fal', music_model, 'audio.generate', 'Real Fal Music', 'grant seed', {}))
+        assert await fal_pilot.grant(owner, 100, grant_quote.id) == 100
+
+        admin_tok = tg.request_admin.set((100, True))
+        try:
+            # --- 1) IMAGE via real AnyModelExecution (202 -> poll_one -> image_works -> R1-06 library) ---
+            await tg.r116_studios.open_category(owner, 100, 'photo')
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Real AnyModel Image'))
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Выбрать модель'))
+            await tg.r116_studios.handle_message(owner, 100, _msg('real png sunset'))
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Рассчитать стоимость'))
+            img_qid = await pool.fetchval("SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category='image'", owner)
+            img_confirm = _find_cb(bot, 'Подтвердить', exact=True)
+            await tg.r116_studios.handle_callback(owner, 100, img_confirm, update_id=9801)
+            await tg.r116_studios.handle_callback(owner, 100, img_confirm, update_id=9802)  # duplicate confirm
+            assert http_posts['image'] == 1
+            async with pool.acquire() as conn:
+                st_img_pre = await read_job_status(conn, owner, img_qid)
+            assert st_img_pre['state'] in ('queued', 'dispatching')
+            await pool.execute('UPDATE anymodel_image_jobs SET next_at=now() WHERE update_id=9801')
+            assert await tg.anymodel_images.poll_one(bot) is True
+            await settle_task_tokens(pool, img_qid)
+            async with pool.acquire() as conn:
+                st_img = await read_job_status(conn, owner, img_qid)
+            assert st_img['state'] == 'succeeded' and st_img['work_id'] is not None
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", img_qid) == 1
+            assert (await svc.library_media(owner, 'image', st_img['work_id']))['data'] == png
+
+            # --- 2) VIDEO via real AnyModelExecution (202 -> poll_one -> validate_mp4 -> video_jobs -> R1-06 library) ---
+            await tg.r116_studios.open_category(owner, 100, 'video')
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Real AnyModel Video'))
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Выбрать модель'))
+            await tg.r116_studios.handle_message(owner, 100, _msg('real mp4 waves'))
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Рассчитать стоимость'))
+            vid_qid = await pool.fetchval("SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category='video'", owner)
+            vid_confirm = _find_cb(bot, 'Подтвердить', exact=True)
+            await tg.r116_studios.handle_callback(owner, 100, vid_confirm, update_id=9811)
+            await tg.r116_studios.handle_callback(owner, 100, vid_confirm, update_id=9812)  # duplicate confirm
+            assert http_posts['video'] == 1
+            async with pool.acquire() as conn:
+                st_vid_pre = await read_job_status(conn, owner, vid_qid)
+            assert st_vid_pre['state'] in ('queued', 'dispatching')
+            await pool.execute('UPDATE video_jobs SET next_poll_at=now() WHERE id=$1', vid_qid)
+            assert await tg.anymodel_video.poll_one(bot) is True
+            await settle_task_tokens(pool, vid_qid)
+            async with pool.acquire() as conn:
+                st_vid = await read_job_status(conn, owner, vid_qid)
+            assert st_vid['state'] == 'succeeded' and st_vid['work_id'] == str(vid_qid)
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", vid_qid) == 1
+            assert (await svc.library_media(owner, 'video', st_vid['work_id']))['data'] == video
+
+            # --- 3) SPEECH via real AnyModelExecution (POST /audio/speech -> validate_mp3 -> task_speech_works -> R1-06 library) ---
+            await tg.r116_studios.open_category(owner, 100, 'speech')
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Real AnyModel Speech'))
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Выбрать модель'))
+            await tg.r116_studios.handle_message(owner, 100, _msg('Привет'))
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Рассчитать стоимость'))
+            tts_qid = await pool.fetchval("SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category='audio'", owner)
+            tts_confirm = _find_cb(bot, 'Подтвердить', exact=True)
+            await tg.r116_studios.handle_callback(owner, 100, tts_confirm, update_id=9821)
+            await tg.r116_studios.handle_callback(owner, 100, tts_confirm, update_id=9822)  # duplicate confirm
+            assert http_posts['audio'] == 1
+            async with pool.acquire() as conn:
+                st_tts = await read_job_status(conn, owner, tts_qid)
+            assert st_tts['state'] == 'succeeded' and st_tts['work_id'] == str(tts_qid)
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", tts_qid) == 1
+            assert (await svc.library_media(owner, 'audio', st_tts['work_id']))['data'] == mp3
+
+            # --- 4) MUSIC via real FalMusicPilot (TaskLaunch.confirm -> queued -> tick -> clodex_music_jobs -> capture -> R1-06 library) ---
+            await tg.r116_studios.open_category(owner, 100, 'music')
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Real Fal Music'))
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Выбрать модель'))
+            await tg.r116_studios.handle_message(owner, 100, _msg('ambient piano'))
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Рассчитать стоимость'))
+            mus_qid = await pool.fetchval("SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category='music'", owner)
+            mus_confirm = _find_cb(bot, 'Подтвердить', exact=True)
+            await tg.r116_studios.handle_callback(owner, 100, mus_confirm, update_id=9831)
+            await tg.r116_studios.handle_callback(owner, 100, mus_confirm, update_id=9832)  # duplicate confirm
+            async with pool.acquire() as conn:
+                st_mus_pre = await read_job_status(conn, owner, mus_qid)
+            assert st_mus_pre['state'] == 'queued'
+            assert http_posts['music'] == 0  # not dispatched until tick()
+
+            # Tick 1: queued -> POST /{LYRIA} -> polling
+            await pool.execute('UPDATE clodex_music_jobs SET next_at=now() WHERE id=$1', mus_qid)
+            assert await fal_pilot.tick(bot) is True
+            assert http_posts['music'] == 1
+            # Tick 2: polling -> status COMPLETED -> download MP3 -> settle capture
+            await pool.execute('UPDATE clodex_music_jobs SET next_at=now() WHERE id=$1', mus_qid)
+            assert await fal_pilot.tick(bot) is True
+            # Tick 3: ready -> delivered
+            await pool.execute('UPDATE clodex_music_jobs SET next_at=now() WHERE id=$1', mus_qid)
+            assert await fal_pilot.tick(bot) is True
+
+            async with pool.acquire() as conn:
+                st_mus = await read_job_status(conn, owner, mus_qid)
+            assert st_mus['state'] == 'succeeded' and st_mus['work_id'] == str(mus_qid)
+            assert await pool.fetchval(
+                "SELECT count(*) FROM clodex_music_ledger WHERE quote_id=$1 AND kind='capture'",
+                mus_qid,
+            ) == 1
+            assert (await svc.library_media(owner, 'music', st_mus['work_id']))['data'] == mp3
+
+            # Verify strict foreign denial across all 4 real works!
+            for kind, wid in (('image', st_img['work_id']), ('video', st_vid['work_id']), ('audio', st_tts['work_id']), ('music', st_mus['work_id'])):
+                with pytest.raises(Rejected):
+                    await svc.library_work(stranger, kind, wid)
+        finally:
+            tg.request_admin.reset(admin_tok)

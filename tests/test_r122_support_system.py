@@ -695,3 +695,271 @@ async def test_r122_05_concurrency_close_race_idor_and_financial_isolation(env, 
         await core.unban_user_reports(conn, global_owner, u101, expected_revision='1', reason='Restore')
     after = await snapshot_finances()
     assert before == after
+
+
+# ---------------------------------------------------------------------------
+# Section 7: DW02-B01, DW02-B02, DW02-B03 Correction-R1 Verification
+# ---------------------------------------------------------------------------
+
+def test_r122_dw02_b03_create_operator_reply_has_no_delivery_cb():
+    import inspect
+
+    sig = inspect.signature(core.create_operator_reply)
+    assert 'delivery_cb' not in sig.parameters
+    rec_sig = inspect.signature(core.record_and_deliver_operator_reply)
+    assert 'delivery_cb' in rec_sig.parameters
+
+
+@requires_pg
+async def test_r122_dw02_b01_unified_owned_uploads_and_immutable_support_attachments(env):
+    pool, cfg, _, _, u101, _ = await _setup_users(env)
+    app = _make_r122_app(pool, cfg, view=SimpleNamespace(bot=_SupportBot()))
+
+    # Verify support_attachments has NO duplicate media columns (only DM38 association columns).
+    cols = {
+        r['column_name']
+        for r in await pool.fetch(
+            "SELECT column_name FROM information_schema.columns WHERE table_name='support_attachments'"
+        )
+    }
+    assert {'upload_id', 'ticket_id', 'owner_message_id', 'operator_reply_id', 'ordinal', 'attached_at'} <= cols
+    assert not ({'payload', 'mime', 'mime_type', 'size', 'byte_size', 'sha256'} & cols)
+
+    # Seed a cross-purpose generation upload in owned_uploads for u101.
+    gen_id = uuid4()
+    png_raw = _make_image('PNG', (16, 16))
+    await pool.execute(
+        """INSERT INTO owned_uploads(
+               id, owner_id, purpose, storage_key, mime, size, sha256, width, height, filename, payload, state)
+           VALUES($1, $2, 'generation', $3, 'image/png', $4, $5, 16, 16, 'gen.png', $6, 'staged')""",
+        gen_id, u101, f'generation/{u101}/{gen_id}.png', len(png_raw), 'a' * 64, png_raw,
+    )
+
+    async with TestClient(TestServer(app)) as client:
+        # Cross-purpose generation upload MUST be rejected with 404 on support create and attachment download.
+        r_cross = await client.post(
+            '/api/v1/support',
+            headers=USER,
+            json={'request_id': str(uuid4()), 'text': 'cross purpose', 'attachment_ids': [str(gen_id)]},
+        )
+        assert r_cross.status == 404
+        assert (await client.get(f'/api/v1/support/attachments/{gen_id}', headers=USER)).status == 404
+
+        # Upload & attach a valid support image -> stored in owned_uploads and referenced by support_attachments.
+        ru = await client.post(
+            '/api/v1/uploads',
+            headers=USER,
+            data=_multipart_form(_make_image('JPEG', (20, 20), exif=True), filename='s.jpg', content_type='image/jpeg'),
+        )
+        assert ru.status == 201
+        att_id = UUID(_unwrap(await ru.json())['id'])
+
+        rc = await client.post(
+            '/api/v1/support',
+            headers=USER,
+            json={'request_id': str(uuid4()), 'text': 'with upload', 'attachment_ids': [str(att_id)]},
+        )
+        assert rc.status == 201
+
+    ou = await pool.fetchrow('SELECT purpose, state, storage_key FROM owned_uploads WHERE id=$1', att_id)
+    assert ou['purpose'] == 'support' and ou['state'] == 'attached' and ou['storage_key'].startswith(f'support/{u101}/')
+    sa = await pool.fetchrow('SELECT upload_id, ticket_id, owner_message_id, ordinal FROM support_attachments WHERE upload_id=$1', att_id)
+    assert sa is not None and sa['upload_id'] == att_id and sa['ordinal'] == 0
+
+    # DELETE on attached owned_uploads or support_attachments MUST be rejected; UPDATE on support_attachments MUST be rejected.
+    with pytest.raises((asyncpg.RaiseError, asyncpg.ForeignKeyViolationError)):
+        await pool.execute('DELETE FROM owned_uploads WHERE id=$1', att_id)
+    with pytest.raises(asyncpg.RaiseError, match='immutable ledger'):
+        await pool.execute('DELETE FROM support_attachments WHERE upload_id=$1', att_id)
+    with pytest.raises(asyncpg.RaiseError, match='immutable ledger'):
+        await pool.execute('UPDATE support_attachments SET ordinal=1 WHERE upload_id=$1', att_id)
+
+
+@requires_pg
+async def test_r122_dw02_b02_strictly_immutable_support_tickets_and_event_status_authority(env):
+    pool, cfg, _, global_owner, u101, _ = await _setup_users(env)
+
+    # Create a ticket and verify support_tickets itself rejects UPDATE (immutable_row untouched).
+    async with pool.acquire() as conn, conn.transaction():
+        created = await core.create_support_ticket(conn, u101, request_id=uuid4(), text='Immutable base row')
+        tid = UUID(created['id'])
+
+    with pytest.raises(asyncpg.RaiseError, match='immutable ledger'):
+        await pool.execute("UPDATE support_tickets SET status='open' WHERE id=$1", tid)
+    with pytest.raises(asyncpg.RaiseError, match='immutable ledger'):
+        await pool.execute('DELETE FROM support_tickets WHERE id=$1', tid)
+
+    # Close via append-only support_ticket_status_events (revision 0 -> 1).
+    async with pool.acquire() as conn, conn.transaction():
+        closed = await core.set_ticket_status(
+            conn, global_owner, tid, target_status='closed', expected_revision=0, reason='Close via events',
+        )
+        assert closed['status'] == 'closed' and closed['revision'] == '1'
+
+    # Base support_tickets row still has status='open' while canonical projection is 'closed'.
+    assert await pool.fetchval('SELECT status FROM support_tickets WHERE id=$1', tid) == 'open'
+    async with pool.acquire() as conn:
+        u_det = await core.get_user_ticket(conn, u101, tid)
+        o_det = await core.get_operator_ticket(conn, global_owner, tid)
+        closed_inbox = await core.list_operator_inbox(conn, global_owner, status_filter='closed')
+        open_inbox = await core.list_operator_inbox(conn, global_owner, status_filter='open')
+        assert u_det['status'] == 'closed' and u_det['revision'] == '1'
+        assert o_det['status'] == 'closed' and o_det['revision'] == '1'
+        assert any(t['id'] == str(tid) for t in closed_inbox['items'])
+        assert not any(t['id'] == str(tid) for t in open_inbox['items'])
+
+    # Trigger enforces TICKET_CLOSED for both support_messages and support_operator_replies from events.
+    with pytest.raises((asyncpg.CheckViolationError, asyncpg.RaiseError), match='TICKET_CLOSED'):
+        await pool.execute('INSERT INTO support_messages(ticket_id, request_id, body) VALUES($1,$2,$3)', tid, uuid4(), 'raw closed')
+    with pytest.raises((asyncpg.CheckViolationError, asyncpg.RaiseError), match='TICKET_CLOSED'):
+        await pool.execute(
+            'INSERT INTO support_operator_replies(ticket_id, actor_id, request_id, body) VALUES($1,$2,$3,$4)',
+            tid, global_owner, uuid4(), 'raw closed op',
+        )
+
+    # Sequence guard rejects out-of-order status event revision.
+    with pytest.raises((asyncpg.CheckViolationError, asyncpg.RaiseError), match='STALE_REVISION'):
+        await pool.execute(
+            """INSERT INTO support_ticket_status_events(id, ticket_id, revision, status, actor_id, reason)
+               VALUES($1, $2, 5, 'open', $3, 'skip rev')""",
+            uuid4(), tid, global_owner,
+        )
+
+    # Reopen (revision 1 -> 2) restores writes without ever updating support_tickets.
+    async with pool.acquire() as conn, conn.transaction():
+        reopened = await core.set_ticket_status(
+            conn, global_owner, tid, target_status='open', expected_revision=1, reason='Reopen via events',
+        )
+        assert reopened['status'] == 'open' and reopened['revision'] == '2'
+        msg = await core.append_support_message(conn, u101, tid, request_id=uuid4(), text='After reopen')
+        assert msg['author'] == 'owner'
+
+    # If elevenbot_app exists, verify it does NOT hold UPDATE privilege on support_tickets.
+    if await pool.fetchval("SELECT to_regrole('elevenbot_app') IS NOT NULL"):
+        has_upd = await pool.fetchval(
+            "SELECT has_table_privilege('elevenbot_app', 'support_tickets', 'UPDATE')"
+        )
+        assert has_upd is False
+
+
+@requires_pg
+async def test_r122_dw02_b03_durable_operator_reply_post_commit_delivery_and_replay(env):
+    pool, cfg, _, global_owner, u101, _ = await _setup_users(env)
+
+    delivered_http = []
+    fail_http_notify = {'flag': False}
+
+    class _TrackingBot(_SupportBot):
+        async def send_message(self, chat, text, reply_markup=None):
+            if 'Ответ оператора' in str(text):
+                if fail_http_notify['flag']:
+                    raise RuntimeError('Simulated post-commit delivery failure')
+                delivered_http.append((chat, text))
+            return await super().send_message(chat, text, reply_markup)
+
+    bot = _TrackingBot()
+    tg = TelegramApp(pool, cfg, bot)
+    tg_ui = TelegramSupportUI(tg, tg_buttons)
+    app = _make_r122_app(pool, cfg, view=tg)
+
+    async with pool.acquire() as conn, conn.transaction():
+        t = await core.create_support_ticket(conn, u101, request_id=uuid4(), text='Delivery ordering ticket')
+        tid = UUID(t['id'])
+
+    # (a) Commit -> exactly 1 notification + visible in TG & Mini App; (d) Replay -> 1 DB row & 1 delivery total.
+    async with TestClient(TestServer(app)) as client:
+        rep_req = str(uuid4())
+        r1 = await client.post('/api/v1/admin/support/reply', headers=ADMIN, json={'ticket_id': str(tid), 'request_id': rep_req, 'text': 'First reply'})
+        assert r1.status == 201
+        assert len(delivered_http) == 1
+
+        # Replay same request_id -> 1 DB row & ZERO duplicate notifications!
+        r1_replay = await client.post('/api/v1/admin/support/reply', headers=ADMIN, json={'ticket_id': str(tid), 'request_id': rep_req, 'text': 'First reply'})
+        assert r1_replay.status == 201
+        assert _unwrap(await r1_replay.json())['replay'] is True
+        assert len(delivered_http) == 1
+        assert await pool.fetchval('SELECT count(*) FROM support_operator_replies WHERE ticket_id=$1', tid) == 1
+
+        # Visible in Mini App and Telegram
+        assert 'First reply' in json.dumps(_unwrap(await (await client.get(f'/api/v1/support/{tid}', headers=USER)).json()))
+        await tg_ui.callback(u101, 101, 'supthread', f'{tid}:0')
+        assert 'First reply' in bot.sent[-1][0]
+
+        # (b) Delivery failure -> HTTP 201 + durable reply saved & visible in both clients.
+        fail_http_notify['flag'] = True
+        r2 = await client.post('/api/v1/admin/support/reply', headers=ADMIN, json={'ticket_id': str(tid), 'request_id': str(uuid4()), 'text': 'Durable despite failure'})
+        assert r2.status == 201
+        assert _unwrap(await r2.json())['delivery_ok'] is False
+        assert await pool.fetchval('SELECT count(*) FROM support_operator_replies WHERE ticket_id=$1', tid) == 2
+        assert 'Durable despite failure' in json.dumps(_unwrap(await (await client.get(f'/api/v1/support/{tid}', headers=USER)).json()))
+        await tg_ui.callback(u101, 101, 'supthread', f'{tid}:0')
+        assert 'Durable despite failure' in bot.sent[-1][0]
+
+    # (c) record_and_deliver_operator_reply: rollback/commit failure -> 0 DB rows & 0 delivery calls!
+    cb_calls = []
+
+    async def cb(reply):
+        cb_calls.append(reply['id'])
+
+    class _FailingCommitPool:
+        def __init__(self, real_pool):
+            self._pool = real_pool
+
+        def acquire(self):
+            real_acq = self._pool.acquire()
+
+            class _Ctx:
+                async def __aenter__(self_inner):
+                    conn = await real_acq.__aenter__()
+
+                    class _FailTxConn:
+                        def __getattr__(self_c, name):
+                            return getattr(conn, name)
+
+                        def transaction(self_c):
+                            real_tx = conn.transaction()
+
+                            class _FailTx:
+                                async def __aenter__(self_t):
+                                    return await real_tx.__aenter__()
+
+                                async def __aexit__(self_t, exc_type, exc, tb):
+                                    await real_tx.__aexit__(RuntimeError, RuntimeError('forced commit failure'), None)
+                                    if exc_type is None:
+                                        raise RuntimeError('forced commit failure')
+                                    return False
+
+                            return _FailTx()
+
+                    return _FailTxConn()
+
+                async def __aexit__(self_inner, exc_type, exc, tb):
+                    return await real_acq.__aexit__(exc_type, exc, tb)
+
+            return _Ctx()
+
+    before_cnt = await pool.fetchval('SELECT count(*) FROM support_operator_replies WHERE ticket_id=$1', tid)
+    with pytest.raises(RuntimeError, match='forced commit failure'):
+        await core.record_and_deliver_operator_reply(
+            _FailingCommitPool(pool),
+            global_owner,
+            tid,
+            request_id=uuid4(),
+            text='Must roll back and never deliver',
+            delivery_cb=cb,
+        )
+    assert await pool.fetchval('SELECT count(*) FROM support_operator_replies WHERE ticket_id=$1', tid) == before_cnt
+    assert cb_calls == []
+
+    # record_and_deliver_operator_reply success + replay -> 1 DB row & 1 callback call.
+    direct_req = uuid4()
+    out1 = await core.record_and_deliver_operator_reply(
+        pool, global_owner, tid, request_id=direct_req, text='Direct durable reply', delivery_cb=cb,
+    )
+    out2 = await core.record_and_deliver_operator_reply(
+        pool, global_owner, tid, request_id=direct_req, text='Direct durable reply', delivery_cb=cb,
+    )
+    assert out1['replay'] is False and out1['delivery_ok'] is True
+    assert out2['replay'] is True and out2['delivery_ok'] is None
+    assert len(cb_calls) == 1
+    assert await pool.fetchval('SELECT count(*) FROM support_operator_replies WHERE ticket_id=$1', tid) == before_cnt + 1

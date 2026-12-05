@@ -1,6 +1,7 @@
 -- Additive R1-22 support policy, cross-transport cooldown state, report-only bans,
--- append-only ticket status events with DB-enforced closed-ticket lock, immutable EXIF-stripped
--- image attachments, and admin idempotency receipts.
+-- append-only ticket status events with DB-enforced closed-ticket lock (keeping support_tickets
+-- strictly immutable from 057_support_owner_tickets.sql), immutable support_attachments
+-- referencing unified owned_uploads(id) from 082_r116_telegram_studios.sql, and admin receipts.
 -- Preserves all existing support_tickets, support_messages, and support_operator_replies rows.
 
 -- 1. Support report policy heads & immutable version history (seeded rev-0: 300s / 5 min).
@@ -127,46 +128,8 @@ CREATE TABLE support_report_ban_audit (
 CREATE INDEX support_report_ban_audit_user_idx
     ON support_report_ban_audit(user_id, revision DESC, created_at DESC);
 
--- 4. Additive status lifecycle projection on support_tickets + append-only status events.
-ALTER TABLE support_tickets
-    DROP CONSTRAINT IF EXISTS support_tickets_status_check;
-
-ALTER TABLE support_tickets
-    ADD CONSTRAINT support_tickets_status_check CHECK (status IN ('open', 'closed'));
-
-ALTER TABLE support_tickets
-    ADD COLUMN status_revision bigint NOT NULL DEFAULT 0 CHECK (status_revision >= 0),
-    ADD COLUMN closed_at timestamptz,
-    ADD COLUMN closed_by uuid REFERENCES users(id),
-    ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
-
-DROP TRIGGER IF EXISTS support_tickets_immutable ON support_tickets;
-
-CREATE FUNCTION r122_support_tickets_guard() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-    IF TG_OP = 'DELETE' THEN
-        RAISE EXCEPTION 'immutable ledger';
-    END IF;
-    IF NEW.id IS DISTINCT FROM OLD.id
-       OR NEW.owner_id IS DISTINCT FROM OLD.owner_id
-       OR NEW.request_id IS DISTINCT FROM OLD.request_id
-       OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
-        RAISE EXCEPTION 'immutable ledger';
-    END IF;
-    IF NEW.status_revision < OLD.status_revision THEN
-        RAISE EXCEPTION 'support ticket status revision cannot decrease';
-    END IF;
-    IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status_revision <= OLD.status_revision THEN
-        RAISE EXCEPTION 'support ticket status change requires revision increment';
-    END IF;
-    RETURN NEW;
-END
-$$;
-
-CREATE TRIGGER support_tickets_immutable
-    BEFORE UPDATE OR DELETE ON support_tickets
-    FOR EACH ROW EXECUTE FUNCTION r122_support_tickets_guard();
-
+-- 4. Single canonical status authority via append-only support_ticket_status_events.
+-- support_tickets remains strictly immutable (057_support_owner_tickets.sql immutable_row() untouched).
 CREATE TABLE support_ticket_status_events (
     id uuid PRIMARY KEY,
     ticket_id uuid NOT NULL REFERENCES support_tickets(id),
@@ -185,6 +148,27 @@ CREATE UNIQUE INDEX support_ticket_status_events_actor_op_uq
 CREATE INDEX support_ticket_status_events_ticket_idx
     ON support_ticket_status_events(ticket_id, revision DESC, created_at DESC);
 
+CREATE FUNCTION r122_support_ticket_status_events_seq_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    expected_rev bigint;
+BEGIN
+    PERFORM pg_advisory_xact_lock(hashtextextended('r122-ticket:' || NEW.ticket_id::text, 1223));
+    SELECT coalesce(max(revision), 0) + 1
+      INTO expected_rev
+      FROM support_ticket_status_events
+     WHERE ticket_id = NEW.ticket_id;
+    IF NEW.revision <> expected_rev THEN
+        RAISE EXCEPTION 'STALE_REVISION: expected ticket status revision %, got %', expected_rev, NEW.revision
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER support_ticket_status_events_seq_guard
+    BEFORE INSERT ON support_ticket_status_events
+    FOR EACH ROW EXECUTE FUNCTION r122_support_ticket_status_events_seq_guard();
+
 -- Allow empty body ONLY when accompanied by 1..3 attached images (enforced by deferred constraint trigger).
 ALTER TABLE support_messages
     DROP CONSTRAINT IF EXISTS support_messages_body_check;
@@ -193,17 +177,23 @@ ALTER TABLE support_messages
     ADD CONSTRAINT support_messages_body_check
         CHECK (char_length(body) BETWEEN 0 AND 2000 AND octet_length(body) <= 8000);
 
--- DB-level atomic close/send race isolation: reject inserts on closed tickets even in raw SQL.
+-- DB-level atomic close/send race isolation via shared advisory lock + append-only status events.
 CREATE FUNCTION r122_require_open_ticket() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
-    t_status text;
+    latest_status text;
 BEGIN
-    SELECT status INTO t_status FROM support_tickets WHERE id = NEW.ticket_id FOR SHARE;
-    IF t_status IS NULL THEN
+    PERFORM pg_advisory_xact_lock(hashtextextended('r122-ticket:' || NEW.ticket_id::text, 1223));
+    IF NOT EXISTS (SELECT 1 FROM support_tickets WHERE id = NEW.ticket_id) THEN
         RAISE EXCEPTION 'NOT_FOUND: support ticket does not exist'
             USING ERRCODE = 'foreign_key_violation';
     END IF;
-    IF t_status = 'closed' THEN
+    SELECT e.status
+      INTO latest_status
+      FROM support_ticket_status_events e
+     WHERE e.ticket_id = NEW.ticket_id
+     ORDER BY e.revision DESC
+     LIMIT 1;
+    IF coalesce(latest_status, 'open') = 'closed' THEN
         RAISE EXCEPTION 'TICKET_CLOSED: cannot write to closed support ticket'
             USING ERRCODE = 'check_violation';
     END IF;
@@ -219,103 +209,106 @@ CREATE TRIGGER support_operator_replies_require_open_ticket
     BEFORE INSERT ON support_operator_replies
     FOR EACH ROW EXECUTE FUNCTION r122_require_open_ticket();
 
--- 5. Immutable EXIF-stripped image attachments (1..3 per message, <= 5 MiB each, <= 15 MiB total, <= 20 MP).
+-- 5. Immutable support_attachments association table referencing unified owned_uploads(id) (DM38).
+-- Binary payload, mime, size, width, height, sha256 live exclusively in owned_uploads (migration 082).
 CREATE TABLE support_attachments (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    owner_id uuid NOT NULL REFERENCES users(id),
-    ticket_id uuid REFERENCES support_tickets(id),
-    message_id uuid REFERENCES support_messages(id),
-    ordinal integer CHECK (ordinal IS NULL OR ordinal BETWEEN 0 AND 2),
-    state text NOT NULL DEFAULT 'staged' CHECK (state IN ('staged', 'attached', 'expired')),
-    mime_type text NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp')),
-    byte_size bigint NOT NULL CHECK (byte_size BETWEEN 1 AND 5242880),
-    width integer NOT NULL CHECK (width > 0),
-    height integer NOT NULL CHECK (height > 0),
-    sha256 text NOT NULL,
-    filename text NOT NULL DEFAULT '',
-    payload bytea NOT NULL CHECK (octet_length(payload) = byte_size),
-    created_at timestamptz NOT NULL DEFAULT now(),
-    expires_at timestamptz NOT NULL DEFAULT now() + interval '1 hour',
-    attached_at timestamptz,
-    CHECK ((width::bigint * height::bigint) <= 20000000),
-    CHECK (
-        (state = 'staged' AND ticket_id IS NULL AND message_id IS NULL AND ordinal IS NULL AND attached_at IS NULL)
-        OR (state = 'attached' AND ticket_id IS NOT NULL AND message_id IS NOT NULL AND ordinal IS NOT NULL AND attached_at IS NOT NULL)
-        OR (state = 'expired' AND ticket_id IS NULL AND message_id IS NULL AND ordinal IS NULL)
-    )
+    upload_id uuid PRIMARY KEY REFERENCES owned_uploads(id),
+    ticket_id uuid NOT NULL REFERENCES support_tickets(id),
+    owner_message_id uuid REFERENCES support_messages(id),
+    operator_reply_id uuid REFERENCES support_operator_replies(id),
+    ordinal integer NOT NULL CHECK (ordinal BETWEEN 0 AND 2),
+    attached_at timestamptz NOT NULL DEFAULT now(),
+    CHECK ((owner_message_id IS NOT NULL) <> (operator_reply_id IS NOT NULL))
 );
 
-CREATE UNIQUE INDEX support_attachments_message_ordinal_uq
-    ON support_attachments(message_id, ordinal) WHERE message_id IS NOT NULL;
+CREATE UNIQUE INDEX support_attachments_owner_msg_ordinal_uq
+    ON support_attachments(owner_message_id, ordinal) WHERE owner_message_id IS NOT NULL;
+
+CREATE UNIQUE INDEX support_attachments_op_reply_ordinal_uq
+    ON support_attachments(operator_reply_id, ordinal) WHERE operator_reply_id IS NOT NULL;
 
 CREATE INDEX support_attachments_ticket_idx
-    ON support_attachments(ticket_id, message_id, ordinal) WHERE ticket_id IS NOT NULL;
+    ON support_attachments(ticket_id, owner_message_id, operator_reply_id, ordinal);
 
-CREATE INDEX support_attachments_owner_state_idx
-    ON support_attachments(owner_id, state, created_at DESC);
-
-CREATE FUNCTION r122_support_attachments_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION r122_support_attachments_bind_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
+    u_row record;
     msg_count integer;
     msg_bytes bigint;
 BEGIN
-    IF TG_OP = 'DELETE' THEN
-        RAISE EXCEPTION 'support_attachments rows cannot be deleted';
+    SELECT id, owner_id, purpose, state, size
+      INTO u_row
+      FROM owned_uploads
+     WHERE id = NEW.upload_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'support attachment upload does not exist'
+            USING ERRCODE = 'foreign_key_violation';
     END IF;
-    IF NEW.id IS DISTINCT FROM OLD.id
-       OR NEW.owner_id IS DISTINCT FROM OLD.owner_id
-       OR NEW.mime_type IS DISTINCT FROM OLD.mime_type
-       OR NEW.byte_size IS DISTINCT FROM OLD.byte_size
-       OR NEW.width IS DISTINCT FROM OLD.width
-       OR NEW.height IS DISTINCT FROM OLD.height
-       OR NEW.sha256 IS DISTINCT FROM OLD.sha256
-       OR NEW.filename IS DISTINCT FROM OLD.filename
-       OR NEW.payload IS DISTINCT FROM OLD.payload
-       OR NEW.created_at IS DISTINCT FROM OLD.created_at
-       OR NEW.expires_at IS DISTINCT FROM OLD.expires_at THEN
-        RAISE EXCEPTION 'support_attachments content columns are immutable';
+    IF u_row.purpose <> 'support' THEN
+        RAISE EXCEPTION 'support attachment upload must have purpose=support'
+            USING ERRCODE = 'check_violation';
     END IF;
-    IF OLD.state IN ('attached', 'expired') THEN
-        RAISE EXCEPTION 'attached or expired support_attachments rows are immutable';
+    IF u_row.state <> 'attached' THEN
+        RAISE EXCEPTION 'support attachment upload must be in attached state'
+            USING ERRCODE = 'check_violation';
     END IF;
-    IF NEW.state = 'attached' THEN
+
+    IF NEW.owner_message_id IS NOT NULL THEN
         IF NOT EXISTS (
             SELECT 1 FROM support_tickets t
             JOIN support_messages m ON m.ticket_id = t.id
-            WHERE t.id = NEW.ticket_id AND m.id = NEW.message_id AND t.owner_id = NEW.owner_id
+            WHERE t.id = NEW.ticket_id
+              AND m.id = NEW.owner_message_id
+              AND t.owner_id = u_row.owner_id
         ) THEN
             RAISE EXCEPTION 'support attachment ticket/message owner mismatch'
                 USING ERRCODE = 'foreign_key_violation';
         END IF;
-        SELECT count(*), coalesce(sum(byte_size), 0)
+        SELECT count(*), coalesce(sum(ou.size), 0)
           INTO msg_count, msg_bytes
-          FROM support_attachments
-         WHERE message_id = NEW.message_id AND state = 'attached' AND id <> NEW.id;
-        IF msg_count >= 3 THEN
-            RAISE EXCEPTION 'support message attachment count exceeds limit 3'
-                USING ERRCODE = 'check_violation';
+          FROM support_attachments a
+          JOIN owned_uploads ou ON ou.id = a.upload_id
+         WHERE a.owner_message_id = NEW.owner_message_id;
+    ELSE
+        IF NOT EXISTS (
+            SELECT 1 FROM support_tickets t
+            JOIN support_operator_replies r ON r.ticket_id = t.id
+            WHERE t.id = NEW.ticket_id
+              AND r.id = NEW.operator_reply_id
+              AND r.actor_id = u_row.owner_id
+        ) THEN
+            RAISE EXCEPTION 'support attachment ticket/reply actor mismatch'
+                USING ERRCODE = 'foreign_key_violation';
         END IF;
-        IF msg_bytes + NEW.byte_size > 15728640 THEN
-            RAISE EXCEPTION 'support message attachment total size exceeds 15 MiB'
-                USING ERRCODE = 'check_violation';
-        END IF;
-    ELSIF NEW.state <> 'expired' THEN
-        RAISE EXCEPTION 'invalid support_attachments state transition';
+        SELECT count(*), coalesce(sum(ou.size), 0)
+          INTO msg_count, msg_bytes
+          FROM support_attachments a
+          JOIN owned_uploads ou ON ou.id = a.upload_id
+         WHERE a.operator_reply_id = NEW.operator_reply_id;
+    END IF;
+
+    IF msg_count >= 3 THEN
+        RAISE EXCEPTION 'support message attachment count exceeds limit 3'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    IF msg_bytes + u_row.size > 15728640 THEN
+        RAISE EXCEPTION 'support message attachment total size exceeds 15 MiB'
+            USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
 END
 $$;
 
-CREATE TRIGGER support_attachments_r122_guard
-    BEFORE UPDATE OR DELETE ON support_attachments
-    FOR EACH ROW EXECUTE FUNCTION r122_support_attachments_guard();
+CREATE TRIGGER support_attachments_r122_bind_guard
+    BEFORE INSERT ON support_attachments
+    FOR EACH ROW EXECUTE FUNCTION r122_support_attachments_bind_guard();
 
 CREATE FUNCTION r122_support_message_has_content() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF char_length(btrim(NEW.body)) = 0
        AND NOT EXISTS (
            SELECT 1 FROM support_attachments a
-           WHERE a.message_id = NEW.id AND a.state = 'attached'
+           WHERE a.owner_message_id = NEW.id
        ) THEN
         RAISE EXCEPTION 'support message requires non-empty text or at least one attachment'
             USING ERRCODE = 'check_violation';
@@ -344,6 +337,7 @@ DO $$ DECLARE t text; BEGIN
     FOREACH t IN ARRAY ARRAY[
         'support_report_ban_audit',
         'support_ticket_status_events',
+        'support_attachments',
         'support_admin_operations'
     ] LOOP
         EXECUTE format(
@@ -361,8 +355,7 @@ DO $$ DECLARE t text; BEGIN
         'support_policy_heads',
         'support_policy_versions',
         'support_user_report_state',
-        'support_report_bans',
-        'support_attachments'
+        'support_report_bans'
     ] LOOP
         EXECUTE format('REVOKE ALL ON %I FROM PUBLIC', t);
         IF to_regrole('elevenbot_app') IS NOT NULL THEN
@@ -379,8 +372,6 @@ DO $$ DECLARE t text; BEGIN
         GRANT UPDATE(last_create_at, last_ticket_id, updated_at) ON support_user_report_state TO elevenbot_app;
         GRANT SELECT, INSERT ON support_report_bans TO elevenbot_app;
         GRANT UPDATE(banned, revision, actor_id, reason, changed_at) ON support_report_bans TO elevenbot_app;
-        GRANT SELECT, INSERT ON support_attachments TO elevenbot_app;
-        GRANT UPDATE(ticket_id, message_id, ordinal, state, attached_at) ON support_attachments TO elevenbot_app;
-        GRANT UPDATE(status, status_revision, closed_at, closed_by, updated_at) ON support_tickets TO elevenbot_app;
+        REVOKE UPDATE, DELETE, TRUNCATE ON support_tickets FROM elevenbot_app;
     END IF;
 END $$;
