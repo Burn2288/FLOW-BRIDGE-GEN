@@ -4,6 +4,7 @@ from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import json
 from pathlib import Path
 from unittest.mock import AsyncMock
@@ -27,7 +28,7 @@ from elevenbot.model_capabilities import (
     validate_submission_inputs,
 )
 from elevenbot.operations_read_model import read_operations_report
-from elevenbot.pricing import NoProviderPrice, Request
+from elevenbot.pricing import NoProviderPrice, ProviderCost, Request
 from elevenbot.providers import UnknownOutcome
 from elevenbot.r112_templates import example_template
 from elevenbot.r114_routing import (
@@ -1143,11 +1144,8 @@ async def test_r114_02_client_parity_telegram_and_miniapp_shared_validation_auth
     # Route interactive clodex studio params through the real Telegram handle() -> Pricing.quote seam.
     view.providers.interactive['clodex'] = 'CLODEX'
 
-    good_params = {'style': 'photo', 'refs': [f'image:{valid_png_id}']}
-    await view.pricing.set_tariff(
-        owner, 100, 'clodex', 'flux-schnell', 'images.generate', good_params,
-        basis='request', unit='darkflow_token', amount='10', evidence='r114-02',
-    )
+    cost_spy = AsyncMock(return_value=ProviderCost(Decimal('10'), 'darkflow_token', True, 'fixture /price', '1 запрос'))
+    view.pricing.adapters['clodex'].cost = cost_spy
 
     owner_user_hdrs = {**USER, 'Authorization': 'Bearer ' + 'c' * 43}
     posts = []
@@ -1204,6 +1202,7 @@ async def test_r114_02_client_parity_telegram_and_miniapp_shared_validation_auth
         assert await pool.fetchval('SELECT count(*) FROM task_price_quotes') == 0
         assert await pool.fetchval('SELECT count(*) FROM ledger') == opening_ledger_count
         assert posts == []
+        assert cost_spy.call_count == 0
 
         # Valid submission succeeds identically on BOTH Mini App and Telegram with the same pinned capability version.
         good_params = {'style': 'photo', 'refs': [f'image:{valid_png_id}']}
