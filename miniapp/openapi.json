@@ -9831,6 +9831,1033 @@
           }
         }
       }
+    },
+    "/api/v1/quotes/{id}": {
+      "get": {
+        "summary": "Получить owned quote snapshot R1-15",
+        "x-scope": "R1-15_FUNCTIONAL_TEST",
+        "x-contract-id": "API48",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/quotes/{id}/cancel": {
+      "post": {
+        "summary": "Отменить pending quote без изменения баланса",
+        "x-scope": "R1-15_FUNCTIONAL_TEST",
+        "x-contract-id": "API49",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/tariffs": {
+      "get": {
+        "summary": "Список тарифов моделей по binding_id (A57)",
+        "x-scope": "R1-15_FUNCTIONAL_TEST",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/tariffs/{id}": {
+      "get": {
+        "summary": "Получить текущий опубликованный и черновик тарифа (API50)",
+        "x-scope": "R1-15_FUNCTIONAL_TEST",
+        "x-contract-id": "API50",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/tariffs/{id}/draft": {
+      "post": {
+        "summary": "Сохранить черновик тарифа и наценки (A58)",
+        "x-scope": "R1-15_FUNCTIONAL_TEST",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/tariffs/{id}/preview": {
+      "post": {
+        "summary": "Предпросмотр и расчёт розничной цены тарифа (API51)",
+        "x-scope": "R1-15_FUNCTIONAL_TEST",
+        "x-contract-id": "API51",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/tariffs/{id}/publish": {
+      "post": {
+        "summary": "Опубликовать тариф с CAS и preview (API59)",
+        "x-scope": "R1-15_FUNCTIONAL_TEST",
+        "x-contract-id": "API59",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/tariffs/{id}/rollback": {
+      "post": {
+        "summary": "Откат тарифа новой версией (API60)",
+        "x-scope": "R1-15_FUNCTIONAL_TEST",
+        "x-contract-id": "API60",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/tariffs/{id}/versions": {
+      "get": {
+        "summary": "История версий тарифа (API61)",
+        "x-scope": "R1-15_FUNCTIONAL_TEST",
+        "x-contract-id": "API61",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/payment-gateways": {
+      "get": {
+        "summary": "Список настроек платёжных шлюзов (API123 / A64)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "x-contract-id": "API123",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payment-gateways/{id}": {
+      "get": {
+        "summary": "Получить настройки платёжного шлюза (API79)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "x-contract-id": "API79",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Обновить настройки платёжного шлюза с CAS (API80)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "x-contract-id": "API80",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payment-gateways/{id}/preview": {
+      "post": {
+        "summary": "Предпросмотр изменения настроек шлюза (A65)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/presets": {
+      "get": {
+        "summary": "Список пресетов пополнения (API81 / A66)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "x-contract-id": "API81",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "gateway_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_archived",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Создать/изменить/архивировать пресет пополнения (API82 / A67)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "x-contract-id": "API82",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/topup-preview": {
+      "post": {
+        "summary": "Предпросмотр пользовательского меню пополнения (A68)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        }
+      }
+    },
+    "/api/v1/payment-gateways": {
+      "get": {
+        "summary": "Доступные пользователю шлюзы и пресеты (API83)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "x-contract-id": "API83",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        }
+      }
+    },
+    "/api/v1/topups": {
+      "post": {
+        "summary": "Создать серверный счёт пополнения (API84)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "x-contract-id": "API84",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/topups/{id}": {
+      "get": {
+        "summary": "Статус owned платежа пополнения (API85)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "x-contract-id": "API85",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/{gateway_id}/callbacks": {
+      "post": {
+        "summary": "Нормализованный аутентифицированный callback платёжного шлюза (API106)",
+        "x-scope": "R1-19_FUNCTIONAL_TEST",
+        "x-contract-id": "API106",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ"
+          },
+          "401": {
+            "description": "Требуется сессия"
+          },
+          "403": {
+            "description": "Недостаточно прав или ресурс отключён"
+          },
+          "404": {
+            "description": "Ресурс не найден"
+          },
+          "409": {
+            "description": "Конфликт ревизии, предпросмотра или идемпотентности"
+          },
+          "422": {
+            "description": "Некорректные входные данные или схема"
+          },
+          "503": {
+            "description": "Сервис временно недоступен"
+          },
+          "413": {
+            "description": "Тело callback превышает допустимый размер"
+          }
+        },
+        "parameters": [
+          {
+            "name": "gateway_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

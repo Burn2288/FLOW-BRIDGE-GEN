@@ -1383,6 +1383,39 @@
     }
   },
   "current_runtime": {
+    "head": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "tree": "7f062ba26553e9c33ab07a49a41c049b3b88b793",
+    "image": "sha256:f99281d778ae78a7e18691138a0b58440643aaf788749e9d9f59c1f73b703f34",
+    "attested_at": "2026-12-05T17:44:22Z",
+    "preserved_tables_at_cutover": 130,
+    "new_empty_tables": 7,
+    "r114_studio_route_heads_seeded_rows": 4,
+    "total_tables": 138,
+    "new_columns": [
+      "approved_models.binding_id",
+      "model_capability_versions.field_specs_json",
+      "model_capability_versions.field_schema_version",
+      "model_capability_versions.incompatible_fields_json"
+    ],
+    "configuration_bytes_preserved": true,
+    "schema_change": true,
+    "new_migration": "078_r114_routing_capabilities.sql",
+    "previous_rollback_head": "a31b406eb5fd699f6782b4947bf55d6c718a7f91",
+    "pre_cutover_backup": {
+      "path": "/root/flowbridge-qualification/r114-pre-1497c2b534bb-20261205T174404Z/database.dump",
+      "size_bytes": 488353,
+      "sha256": "794b38398a147349d92b6552d2d14e742cd10230186ff5f418d232669efbcf9a"
+    },
+    "post_deploy_free_bytes": 4580515840,
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ],
+    "evidence": "../r1-14/REPORT.md",
+    "note": "R1-14 test runtime deployed cleanly under DUAL-WAVE-01 after minimal TEST_VDS_RELEASE_ROTATION and verified backup/disk guard. R1-15 and R1-19 are NOT deployed without a separate owner deploy order."
+  },
+  "previous_r113_runtime": {
     "head": "a31b406eb5fd699f6782b4947bf55d6c718a7f91",
     "tree": "d25697eaa94d357f5ee918e3a729ba2e59f56e28",
     "image": "sha256:2fab4bb86a6a0b63928120110eadca3c998ac5b1272bf7de97a63da8123da039",
@@ -1403,7 +1436,7 @@
       "miniapp"
     ],
     "evidence": "../r1-13/REPORT.md",
-    "note": "R1-13 test runtime; R1-13-DEPLOY-CLOSURE-01 and subsequent documentary closure modify register/docs/cutover script only without changing deployed application source. Prior R1-12 and logout checkpoints preserved separately."
+    "note": "Preserved as mandatory previous_rollback on Test VDS after R1-14 cutover."
   },
   "previous_r112_runtime": {
     "head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
@@ -1582,7 +1615,7 @@
     "additional_private_auth_material_extracted": false,
     "ci_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7393385254"
   },
-  "active_engineering_task": "R1-14-FUNCTIONAL-IMPLEMENTATION",
+  "active_engineering_task": "DUAL-WAVE-01",
   "roadmap_summary_130": {
     "source": "../../planning/ftl1-manual-acceptance-r1/ROADMAP.md",
     "total_child_tasks": 130,
@@ -1591,17 +1624,17 @@
     "initial_batch_implemented_code": 20,
     "initial_batch_isolated_pass": 10,
     "initial_batch_blocked": 15,
-    "independent_packages_fully_implemented": 40,
-    "independent_packages_audited_pass": 35,
-    "independent_packages_awaiting_audit_1": 5,
+    "independent_packages_fully_implemented": 50,
+    "independent_packages_audited_pass": 40,
+    "independent_packages_awaiting_audit_1": 10,
     "independent_packages_implemented_independent_scope": 3,
     "independent_packages_partial_dependency_blocked": 2,
-    "not_started": 55,
-    "engineering_implemented_total": 65,
-    "engineering_progress_percent": 50.0,
-    "software_implemented_total": 65,
+    "not_started": 45,
+    "engineering_implemented_total": 75,
+    "engineering_progress_percent": 57.6923,
+    "software_implemented_total": 75,
     "software_denominator": 125,
-    "software_progress_percent": 52.0,
+    "software_progress_percent": 60.0,
     "formal_achieved_level_count": 0,
     "merge_status": "NOT_MERGED",
     "separate_historical_synthetic_baseline": {
@@ -1609,7 +1642,7 @@
       "tasks": 81,
       "included_in_130": false
     },
-    "note": "5 + 25 + 40 + 3 + 2 + 55 = 130. Engineering count: 20 (R1-03/04/05/07) + 35 (R1-06/08/21/10/11/12/13) + 3 (R1-09 independent) + 2 (R1-09 partial dependency-blocked) + 5 (R1-14 awaiting audit_1) = 65/130 (50.0%) and 65/125 (52.0% excluding R1-01 documentation tasks); formal audit_2, merge, and prior dependencies/blockers remain open with achieved_level=null."
+    "note": "5 + 25 + 50 + 3 + 2 + 45 = 130. Engineering count: 20 (R1-03/04/05/07) + 40 (R1-06/08/21/10/11/12/13/14 audited PASS for implemented scope) + 3 (R1-09 independent) + 2 (R1-09 partial dependency-blocked) + 10 (R1-15 + R1-19 awaiting audit_1 under DUAL-WAVE-01) = 75/130 (57.6923%) and 75/125 (60.0% excluding R1-01 documentation tasks); formal audit_2, merge, and prior dependencies/blockers remain open with achieved_level=null."
   },
   "r1_06": {
     "task_id": "R1-06-FUNCTIONAL-IMPLEMENTATION",
@@ -2440,9 +2473,10 @@
     "initial_base_tree": "d362c4fa778a440a53a9a473759623db87f91314",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_R1_14_REAUDIT",
+    "status": "READY_FOR_R1_14_DEPLOY_CLOSURE_AUDIT",
     "audit_1": "CORRECTION_REQUIRED",
-    "reaudit_1": "NOT_RUN",
+    "reaudit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
+    "swarm_v3_normative_audit": "PASS",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
     "swarm_version": "3.0",
@@ -2450,17 +2484,17 @@
     "max_parallel_roadmap_packages": 2,
     "active_streams": 0,
     "waiting_streams": [
-      "s1 (share parked, waiting)",
+      "s1 (clean git worktree dw01-wt-s1, waiting)",
       "s2 (read-only inherit, waiting)",
-      "s3 (clean git worktree r114-wt-s3, waiting)",
-      "s4 (share parked, waiting)",
-      "s5 (clean git worktree r114-wt-s5, waiting)"
+      "s3 (clean git worktree dw01-wt-s3, waiting)",
+      "s4 (clean git worktree dw01-wt-s4, waiting)",
+      "s5 (read-only/parked, waiting)",
+      "s6 (clean git worktree dw01-wt-s6, waiting)",
+      "s8 (clean git worktree dw01-wt-s8, waiting)",
+      "s9 (clean git worktree dw01-wt-s9, waiting)"
     ],
     "uncreated_slots": [
-      "s6",
       "s7",
-      "s8",
-      "s9",
       "s10"
     ],
     "subagents": 0,
@@ -2476,8 +2510,8 @@
         "task_id": "R1-14.01",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_AND_TEST_VDS_DEPLOYED",
+        "audit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2486,8 +2520,8 @@
         "task_id": "R1-14.02",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_AND_TEST_VDS_DEPLOYED",
+        "audit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2496,8 +2530,8 @@
         "task_id": "R1-14.03",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_AND_TEST_VDS_DEPLOYED",
+        "audit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2506,8 +2540,8 @@
         "task_id": "R1-14.04",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_AND_TEST_VDS_DEPLOYED",
+        "audit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2516,8 +2550,8 @@
         "task_id": "R1-14.05",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "NOT_RUN",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_AND_TEST_VDS_DEPLOYED",
+        "audit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2528,18 +2562,183 @@
     ],
     "blockers": [],
     "engineering_progress_percent": 100,
-    "runtime_head": "a31b406eb5fd699f6782b4947bf55d6c718a7f91",
-    "runtime_tree": "d25697eaa94d357f5ee918e3a729ba2e59f56e28",
-    "runtime_image": "sha256:2fab4bb86a6a0b63928120110eadca3c998ac5b1272bf7de97a63da8123da039",
-    "vds_deploy_status": "PREPARED_PENDING_OWNER_CUTOVER_AUTHORIZATION",
-    "vds_free_bytes": 3551690752,
+    "runtime_head": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "runtime_tree": "7f062ba26553e9c33ab07a49a41c049b3b88b793",
+    "runtime_image": "sha256:f99281d778ae78a7e18691138a0b58440643aaf788749e9d9f59c1f73b703f34",
+    "vds_deploy_status": "DEPLOYED_VERIFIED_AWAITING_DEPLOY_CLOSURE_AUDIT",
+    "vds_free_bytes": 4580515840,
     "vds_required_min_bytes": 4294967296,
-    "final_ci_authority": "Final exact-head PR119 receipt; status effective only on SUCCESS",
+    "final_ci_authority": "Test VDS cutover attested for candidate 1497c2b534bb59f180b79d4aaab0886366b1863b; final dual-wave CI authority on PR119 RESULT_HEAD",
     "external_conditions": [
       "Two independent functional audits and owner-authorized merge for achieved_level",
-      "R1-14 VDS deploy and migration 078 await explicit owner cutover authorization and minimal rotation under approved TEST_VDS_RELEASE_ROTATION (>=4 GiB plus backup/build budget)",
+      "Previous R1-13 runtime a31b406eb5fd699f6782b4947bf55d6c718a7f91 preserved as mandatory previous_rollback on Test VDS",
       "Synthetic provider fixtures only; real paid generation and unapproved paid fallback strictly disabled",
       "Formal dependency R1-12.05 and prior functional blockers not automatically closed"
+    ]
+  },
+  "dual_wave_01": {
+    "task_id": "DUAL-WAVE-01",
+    "owner_authorization_at": "2026-12-05T17:28:14Z",
+    "target_level": "FUNCTIONAL_TEST",
+    "swarm_version": "3.0",
+    "max_level1_workers": 10,
+    "max_parallel_roadmap_packages": 2,
+    "coordinators": 1,
+    "recursive_subagents": 0,
+    "deepseek": "IDLE",
+    "tracks": {
+      "track_1_r114_deploy": "READY_FOR_R1_14_DEPLOY_CLOSURE_AUDIT",
+      "group_a_r115": "READY_FOR_R1_15_FUNCTIONAL_TEST_AUDIT",
+      "group_b_r119": "READY_FOR_R1_19_FUNCTIONAL_TEST_AUDIT"
+    },
+    "combined_status": "READY_FOR_DUAL_WAVE_01_AUDIT",
+    "r115_r119_vds_deployed": false
+  },
+  "r1_15": {
+    "task_id": "R1-15",
+    "wave": "DUAL-WAVE-01 (Group A)",
+    "owner_order": "../r1-15/OWNER_ORDER.md",
+    "contract_delta": "../r1-15/CONTRACT_DELTA.md",
+    "report": "../r1-15/REPORT.md",
+    "base_head": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "base_tree": "7f062ba26553e9c33ab07a49a41c049b3b88b793",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_R1_15_FUNCTIONAL_TEST_AUDIT",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": false,
+    "engineering_progress_percent": 100,
+    "preserved_dependencies": [
+      "R1-14.05"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-15.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-15.02",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-15.03",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-15.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-15.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
+  },
+  "r1_19": {
+    "task_id": "R1-19",
+    "wave": "DUAL-WAVE-01 (Group B)",
+    "owner_order": "../r1-19/OWNER_ORDER.md",
+    "contract_delta": "../r1-19/CONTRACT_DELTA.md",
+    "report": "../r1-19/REPORT.md",
+    "base_head": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "base_tree": "7f062ba26553e9c33ab07a49a41c049b3b88b793",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_R1_19_FUNCTIONAL_TEST_AUDIT",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": false,
+    "engineering_progress_percent": 100,
+    "preserved_dependencies": [
+      "R1-03.05",
+      "R1-07.05"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-19.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-19.02",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-19.03",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-19.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-19.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
     ]
   },
   "historical_functional_checkpoint_runtime": {

@@ -47,7 +47,7 @@ def _retail(calc):
 
 def test_r115_01_exact_arithmetic_fe01_fe02_fe03_and_single_final_ceil():
     r115 = _require_r115()
-    now = datetime(2026, 12, 5, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
     future = now + timedelta(hours=1)
 
     # FE01: 0.125 * 80 = 10, + 500 bps (5%) = 10.5 -> ceil = 11
@@ -129,7 +129,7 @@ def test_r115_01_exact_arithmetic_fe01_fe02_fe03_and_single_final_ceil():
 
 def test_r115_01_fail_closed_validation_bounds_fx_staleness_and_zero_retail():
     r115 = _require_r115()
-    now = datetime(2026, 12, 5, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
     future = now + timedelta(hours=1)
     base_kwargs = dict(
         provider_amount=Decimal('1'),
@@ -221,7 +221,7 @@ async def test_r115_03_pricing_quote_insert_and_unexpired_confirm_immutability(m
     tariff_v1_id = uuid4()
     tariff_v2_id = uuid4()
     user_id = uuid4()
-    now = datetime(2026, 12, 5, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
 
     current_tariff = {
         'id': tariff_v1_id,

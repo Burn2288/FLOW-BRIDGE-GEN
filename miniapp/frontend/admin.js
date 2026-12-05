@@ -61,9 +61,11 @@ const cursorHistory = [];
 const resource = () => rosterKind === 'administrators' ? 'admins' : 'testers';
 const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
-const parents = {providers:'provider-settings',studios:'provider-settings',models:'provider-settings',routes:'provider-settings','provider-settings':'home',broadcasts:'communications',polls:'communications',legal:'home',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
+const parents = {providers:'provider-settings',studios:'provider-settings',models:'provider-settings',routes:'provider-settings',tariffs:'provider-settings','provider-settings':'home',gateways:'finance',presets:'finance',finance:'home',broadcasts:'communications',polls:'communications',legal:'home',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
   window.__r114Routing?.reset?.();
+  window.R115Tariffs?.reset?.();
+  window.R119Gateways?.reset?.();
   resetProviders();
   resetBroadcasts();
   resetPolls();
@@ -143,13 +145,13 @@ async function adminRequest(path, options = {}) {
 }
 function navigateAdmin(target) {
   if(adminConsent)return;
-  if (!['home','access','administrators','pilots','statistics','communications','legal','polls','broadcasts','provider-settings','providers','studios','models','routes'].includes(target)) return;
+  if (!['home','access','administrators','pilots','statistics','communications','legal','polls','broadcasts','provider-settings','providers','studios','models','routes','tariffs','finance','gateways','presets'].includes(target)) return;
   if (dialog.open || mutationPending) return;
   lookupSequence++; selectedProfile = undefined;
   element('profile-result').replaceChildren(); element('profile-status').textContent = '';
   route = target;
   readSequence++;
-  for (const id of ['home','access','roster','statistics','communications','legal','polls','broadcasts','provider-settings','providers','studios','models','routes']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
+  for (const id of ['home','access','roster','statistics','communications','legal','polls','broadcasts','provider-settings','providers','studios','models','routes','tariffs','finance','gateways','presets']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
   if(element('admin-consent')&&!adminConsent)element('admin-consent').hidden=true;
   element('admin-back').hidden = target === 'home';
   if (target === 'home') adminTelegram?.BackButton?.hide(); else adminTelegram?.BackButton?.show();
@@ -174,6 +176,10 @@ function navigateAdmin(target) {
   if (target === 'broadcasts') void loadBroadcasts();
   if (target === 'providers') void loadProviders();
   if (['studios','models','routes'].includes(target)) window.__r114Routing?.load?.(target);
+  if (target === 'tariffs') window.R115Tariffs?.load?.();
+  if (target === 'finance') window.R119Gateways?.loadFinance?.();
+  if (target === 'gateways') window.R119Gateways?.loadGateways?.();
+  if (target === 'presets') window.R119Gateways?.loadPresets?.();
   const heading = document.querySelector('main > section:not([hidden]) h1');
   heading?.focus({preventScroll:true});
   window.scrollTo(0,0);

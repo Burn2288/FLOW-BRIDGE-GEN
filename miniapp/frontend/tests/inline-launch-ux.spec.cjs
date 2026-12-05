@@ -42,7 +42,8 @@ const root=process.env.S4_FRONTEND_ROOT||path.resolve(__dirname,'..');
     if(admin){
      check((await page.locator(home).textContent()).includes('Управление и аналитика'),'approved subtitle');
      check(await page.locator(home+' [data-route=provider-settings]').isEnabled(),'R112 settings entry enabled');
-     check(await page.locator(home+' .section-card[disabled]').count()===1,'remaining future finance section remains disabled');
+     check(await page.locator(home+' [data-route=finance]').isEnabled(),'R119 finance entry enabled');
+     check(await page.locator(home+' .section-card[disabled]').count()===0,'all five admin home section cards enabled after R119');
      check(await page.locator(home+' [data-route=statistics]').count()===1,'implemented statistics entry retained');
      check(await page.locator(home+' .stats-value').count()===0,'home does not invent or preload statistics');
     }

@@ -109,7 +109,12 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
 
     @web.middleware
     async def origin_guard(request, handler):
-        if request.path.startswith('/api/'):
+        is_payment_callback = (
+            request.method == 'POST'
+            and request.path.startswith('/api/v1/payments/')
+            and request.path.endswith('/callbacks')
+        )
+        if request.path.startswith('/api/') and not is_payment_callback:
             request['session_scope'] = request_scope(request)
         try:
             return await handler(request)
@@ -750,10 +755,12 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     async def asset(request):
         scope = request_scope(request)
         name = request.match_info.get('asset', 'admin.html' if scope == 'admin' else 'index.html')
-        if name in ('admin.html', 'admin.js', 'r114-routing.js') and scope != 'admin':
+        if name in ('admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js') and scope != 'admin':
             raise web.HTTPNotFound()
         mime = {'index.html': ('index.html', 'text/html'), 'admin.html': ('admin.html', 'text/html'),
                 'admin.js': ('admin.js', 'text/javascript'), 'r114-routing.js': ('r114-routing.js', 'text/javascript'),
+                'r115-tariffs.js': ('r115-tariffs.js', 'text/javascript'),
+                'r119-gateways.js': ('r119-gateways.js', 'text/javascript'),
                 'shell.js': ('shell.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
                 'style.css': ('style.css', 'text/css'), 'legal-view.js': ('legal-view.js','text/javascript'),
                 'campaign-click.js': ('campaign-click.js','text/javascript'),
@@ -785,6 +792,10 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     register_providers(app,pool,cfg,account,getattr(view,'providers',None))
     from .r114_routing import register_r114_routing
     register_r114_routing(app, pool, cfg, account)
+    from .r115_tariffs import register_r115_tariffs
+    register_r115_tariffs(app, pool, cfg, account)
+    from .r119_gateways import register_r119_gateways
+    register_r119_gateways(app, pool, cfg, account, view)
     from .r111_campaigns import register_clicks
     register_clicks(app,pool,cfg,account)
     from .r121_legal import register_legal
