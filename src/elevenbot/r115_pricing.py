@@ -201,6 +201,8 @@ def calculate_retail(
     cost_observed_at=None,
     cost_valid_until=None,
     now=None,
+    expected_source_unit=None,
+    expected_source_currency=None,
 ) -> dict:
     """Exact Decimal + Fraction retail calculation with zero intermediate rounding and single final ceiling."""
     if type(free_route_approved) is not bool:
@@ -208,6 +210,15 @@ def calculate_retail(
     now_dt = datetime.now(timezone.utc) if now is None else _parse_ts(now, 'now')
     src_unit = _parse_text(source_unit, 'source_unit', required=True, max_len=64)
     src_currency = _parse_text(source_currency, 'source_currency', required=True, max_len=32)
+
+    if expected_source_unit is not None:
+        exp_unit = _parse_text(expected_source_unit, 'expected_source_unit', required=True, max_len=64)
+        if src_unit != exp_unit:
+            raise PricingError('UNIT_MISMATCH', UNKNOWN_PRICE_TEXT, 422)
+    if expected_source_currency is not None:
+        exp_currency = _parse_text(expected_source_currency, 'expected_source_currency', required=True, max_len=32)
+        if src_currency != exp_currency:
+            raise PricingError('UNIT_MISMATCH', UNKNOWN_PRICE_TEXT, 422)
 
     amount_dec = _parse_decimal_amount(provider_amount, allow_none=False)
     conv_num = _parse_pos_int(conversion_num, 'conversion_num')
@@ -230,20 +241,28 @@ def calculate_retail(
     obs_at = _parse_ts(cost_observed_at, 'cost_observed_at')
     valid_until = _parse_ts(cost_valid_until, 'cost_valid_until')
 
-    if src_unit != RETAIL_UNIT:
-        if not isinstance(fx_source, str) or not fx_source.strip():
-            raise PricingError('FX_MISSING', UNKNOWN_PRICE_TEXT, 422)
+    if src_unit == RETAIL_UNIT or src_currency == RETAIL_UNIT:
+        if src_unit != RETAIL_UNIT or src_currency != RETAIL_UNIT:
+            raise PricingError('UNIT_MISMATCH', UNKNOWN_PRICE_TEXT, 422)
+        if conv_num != conv_den:
+            raise PricingError('VALIDATION_ERROR', 'Для darkflow_token требуется точный коэффициент конверсии 1:1.', 422)
         if fx_exp is not None and fx_exp <= now_dt:
             raise PricingError('RATE_STALE', UNKNOWN_PRICE_TEXT, 422)
-    elif fx_exp is not None and fx_exp <= now_dt:
-        raise PricingError('RATE_STALE', UNKNOWN_PRICE_TEXT, 422)
+    else:
+        if not isinstance(fx_source, str) or not fx_source.strip() or fx_exp is None:
+            raise PricingError('FX_MISSING', UNKNOWN_PRICE_TEXT, 422)
+        if fx_exp <= now_dt:
+            raise PricingError('RATE_STALE', UNKNOWN_PRICE_TEXT, 422)
 
+    if valid_until is None and obs_at is None:
+        raise PricingError('RATE_STALE', UNKNOWN_PRICE_TEXT, 422)
+    if valid_until is not None and obs_at is not None and valid_until < obs_at:
+        raise PricingError('VALIDATION_ERROR', 'Срок действия стоимости не может предшествовать времени наблюдения.', 422)
     if valid_until is not None:
         if valid_until <= now_dt:
             raise PricingError('RATE_STALE', UNKNOWN_PRICE_TEXT, 422)
-    elif obs_at is not None:
-        if (now_dt - obs_at) > timedelta(minutes=DEFAULT_COST_FRESHNESS_MINUTES):
-            raise PricingError('RATE_STALE', UNKNOWN_PRICE_TEXT, 422)
+    elif (now_dt - obs_at) > timedelta(minutes=DEFAULT_COST_FRESHNESS_MINUTES):
+        raise PricingError('RATE_STALE', UNKNOWN_PRICE_TEXT, 422)
 
     amount_frac = Fraction(amount_dec)
     conv_frac = Fraction(conv_num, conv_den)

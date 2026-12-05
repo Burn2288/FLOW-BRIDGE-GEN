@@ -193,12 +193,35 @@ def test_r115_01_fail_closed_validation_bounds_fx_staleness_and_zero_retail():
     # FN02: Missing or expired FX for non-darkflow_token
     with pytest.raises(r115.PricingError) as exc_fx:
         r115.calculate_retail(**{**base_kwargs, 'fx_source': ''})
-    assert exc_fx.value.code in ('FX_MISSING', 'VALIDATION_ERROR')
+    assert exc_fx.value.code == 'FX_MISSING'
+    with pytest.raises(r115.PricingError) as exc_fx_no_exp:
+        r115.calculate_retail(**{**base_kwargs, 'fx_expires_at': None})
+    assert exc_fx_no_exp.value.code == 'FX_MISSING'
     with pytest.raises(r115.PricingError) as exc_fx_exp:
         r115.calculate_retail(**{**base_kwargs, 'fx_expires_at': now - timedelta(seconds=1)})
-    assert exc_fx_exp.value.code in ('RATE_STALE', 'FX_MISSING')
+    assert exc_fx_exp.value.code == 'RATE_STALE'
 
-    # FN03: Stale cost (>15 min) rejected unless valid future cost_valid_until is provided
+    # FN03: Cost freshness (missing both timestamps, expired valid_until, valid_until < observed, stale >15m)
+    with pytest.raises(r115.PricingError) as exc_no_fresh:
+        r115.calculate_retail(**{**base_kwargs, 'cost_observed_at': None, 'cost_valid_until': None})
+    assert exc_no_fresh.value.code == 'RATE_STALE'
+    with pytest.raises(r115.PricingError) as exc_exp_valid:
+        r115.calculate_retail(**{
+            **base_kwargs,
+            'cost_observed_at': now - timedelta(minutes=5),
+            'cost_valid_until': now - timedelta(seconds=1),
+        })
+    assert exc_exp_valid.value.code == 'RATE_STALE'
+    with pytest.raises(r115.PricingError) as exc_exp_valid_only:
+        r115.calculate_retail(**{
+            **base_kwargs,
+            'cost_observed_at': None,
+            'cost_valid_until': now - timedelta(seconds=1),
+        })
+    assert exc_exp_valid_only.value.code == 'RATE_STALE'
+    with pytest.raises(r115.PricingError) as exc_inv_order:
+        r115.calculate_retail(**{**base_kwargs, 'cost_observed_at': now, 'cost_valid_until': now - timedelta(minutes=1)})
+    assert exc_inv_order.value.code == 'VALIDATION_ERROR'
     stale_obs = now - timedelta(minutes=16)
     with pytest.raises(r115.PricingError) as exc_stale:
         r115.calculate_retail(**{**base_kwargs, 'cost_observed_at': stale_obs, 'cost_valid_until': None})
@@ -209,6 +232,130 @@ def test_r115_01_fail_closed_validation_bounds_fx_staleness_and_zero_retail():
         'cost_valid_until': now + timedelta(minutes=5),
     })
     assert _retail(valid_override) == 11
+
+    # DW01-A01: expected_source_unit / expected_source_currency mismatch -> UNIT_MISMATCH
+    with pytest.raises(r115.PricingError) as exc_u_mis:
+        r115.calculate_retail(**{**base_kwargs, 'expected_source_unit': 'EUR'})
+    assert exc_u_mis.value.code == 'UNIT_MISMATCH'
+    with pytest.raises(r115.PricingError) as exc_c_mis:
+        r115.calculate_retail(**{**base_kwargs, 'expected_source_currency': 'EUR'})
+    assert exc_c_mis.value.code == 'UNIT_MISMATCH'
+
+    # DW01-A02: Canonical darkflow_token requires both unit & currency == darkflow_token and strict 1:1 ratio
+    with pytest.raises(r115.PricingError) as exc_tok_cur:
+        r115.calculate_retail(**{
+            **base_kwargs, 'source_unit': BOT_TOKEN, 'source_currency': 'USD',
+            'conversion_num': 1, 'conversion_den': 1,
+        })
+    assert exc_tok_cur.value.code == 'UNIT_MISMATCH'
+    with pytest.raises(r115.PricingError) as exc_tok_unit:
+        r115.calculate_retail(**{
+            **base_kwargs, 'source_unit': 'USD', 'source_currency': BOT_TOKEN,
+            'conversion_num': 1, 'conversion_den': 1,
+        })
+    assert exc_tok_unit.value.code == 'UNIT_MISMATCH'
+    with pytest.raises(r115.PricingError) as exc_tok_ratio:
+        r115.calculate_retail(**{
+            **base_kwargs, 'source_unit': BOT_TOKEN, 'source_currency': BOT_TOKEN,
+            'conversion_num': 2, 'conversion_den': 1, 'fx_source': '', 'fx_expires_at': None,
+        })
+    assert exc_tok_ratio.value.code == 'VALIDATION_ERROR'
+    tok_ok = r115.calculate_retail(
+        provider_amount=Decimal('5'),
+        source_unit=BOT_TOKEN,
+        source_currency=BOT_TOKEN,
+        conversion_num=1,
+        conversion_den=1,
+        markup_kind='fixed',
+        markup_fixed=2,
+        cost_observed_at=now,
+        now=now,
+    )
+    assert _retail(tok_ok) == 7
+
+
+async def test_r115_01_provider_cost_unit_mismatch_and_migration_079_triggers(monkeypatch):
+    """Verify DW01-A01 UNIT_MISMATCH fails closed before quote insert and DW01-A03 SQL triggers exist."""
+    from pathlib import Path
+    r115 = _require_r115()
+
+    sql = (Path(__file__).resolve().parents[1] / 'migrations' / '079_r115_pricing_tariffs.sql').read_text(encoding='utf-8')
+    for token in (
+        'r115_require_approved_binding',
+        'r115_protect_approved_binding',
+        'approved_models_r115_binding_protect',
+        "USING ERRCODE = '23503'",
+        'r115_tariff_heads',
+        'pricing_policy_versions',
+        'r115_tariff_previews',
+        'r115_tariff_audit',
+        'task_price_quotes',
+    ):
+        assert token in sql
+
+    binding_id = uuid4()
+    user_id = uuid4()
+    now = datetime.now(timezone.utc)
+    tariff = {
+        'id': uuid4(), 'binding_id': binding_id, 'revision': 1, 'state': 'published',
+        'source_cost': Decimal('0.125'), 'source_currency': 'USD', 'source_unit': 'USD',
+        'basis': 'request', 'conversion_num': 80, 'conversion_den': 1, 'conversion_revision': 'fx-1',
+        'fx_source': 'cbr:test', 'fx_expires_at': now + timedelta(hours=1),
+        'cost_observed_at': now, 'cost_valid_until': None,
+        'markup_kind': 'percent', 'markup_bps': 500, 'markup_fixed': None,
+        'retail_unit': BOT_TOKEN, 'rounding': 'CEILING', 'free_route_approved': False,
+    }
+    monkeypatch.setattr(r115, 'resolve_published_tariff', AsyncMock(return_value=dict(tariff)))
+
+    inserted = []
+
+    class FakeConn:
+        def is_in_transaction(self):
+            return False
+
+        @asynccontextmanager
+        async def transaction(self):
+            yield
+
+        async def execute(self, sql_text, *args):
+            if 'INSERT INTO task_price_quotes' in sql_text:
+                inserted.append(args[0])
+            return 'OK'
+
+        async def fetchval(self, sql_text, *args):
+            if 'SELECT binding_id FROM approved_models' in sql_text:
+                return binding_id
+            return None
+
+        async def fetchrow(self, sql_text, *args):
+            return None
+
+    class FakePool:
+        @asynccontextmanager
+        async def acquire(self):
+            yield FakeConn()
+
+    import elevenbot.financial_review as fr_mod
+    import elevenbot.model_capabilities as cap_mod
+    import elevenbot.r114_routing as r114_mod
+    from elevenbot.core import Service
+
+    monkeypatch.setattr(Service, 'authorize', AsyncMock(return_value=None))
+    monkeypatch.setattr(fr_mod, 'require_economic_admission', AsyncMock(return_value=None))
+    monkeypatch.setattr(r114_mod, 'enforce_launch_allowed', AsyncMock(return_value=None))
+    monkeypatch.setattr(r114_mod, 'build_quote_routing_snapshot', AsyncMock(return_value={'binding_id': str(binding_id)}))
+    monkeypatch.setattr(cap_mod, 'snapshot', AsyncMock(return_value=None))
+
+    class WrongUnitAdapter:
+        async def cost(self, req):
+            return ProviderCost(Decimal('0.125'), 'EUR', True, 'fixture:api', '1 request')
+
+    pricing = Pricing(FakePool(), Config(token='fixture'), {'fixture': WrongUnitAdapter()})
+    req = Request('fixture', 'fixture/img', 'images.generate', 'Fixture', 'sunset')
+    with pytest.raises(r115.PricingError) as exc:
+        await pricing.quote(user_id, req)
+    assert exc.value.code == 'UNIT_MISMATCH'
+    assert inserted == []
 
 
 # ---------------------------------------------------------------------------
@@ -314,6 +461,10 @@ async def test_r115_03_pricing_quote_insert_and_unexpired_confirm_immutability(m
             elif "UPDATE task_price_quotes SET state='superseded'" in sql and len(args) == 1:
                 if args[0] in quotes_store:
                     quotes_store[args[0]]['state'] = 'superseded'
+            elif "UPDATE task_price_quotes SET state='superseded'" in sql and 'snapshot_schema_version IS NULL' in sql:
+                for row in quotes_store.values():
+                    if row['user_id'] == args[0] and row['state'] == 'pending' and row['snapshot_schema_version'] is None:
+                        row['state'] = 'superseded'
             elif "UPDATE task_price_quotes SET state='accepted'" in sql:
                 quotes_store[args[0]]['state'] = 'accepted'
             return 'OK'
@@ -386,8 +537,12 @@ async def test_r115_03_pricing_quote_insert_and_unexpired_confirm_immutability(m
     assert stored_a['binding_id'] == binding_id
     assert len(cost_calls) == 1
 
-    # 2. Mutate current published tariff to N+1 (retail = 25).
+    # 2. Mutate current published tariff to N+1 (retail = 25), then create Quote B for the SAME user & binding!
     current_tariff.update(id=tariff_v2_id, revision=2, markup_kind='fixed', markup_bps=None, markup_fixed=15)
+    quote_b = await pricing.quote(user_id, req)
+    assert quote_b.price['total'] == '25'
+    # DW01-A04: Creating Quote B for the SAME user & binding MUST NOT supersede unexpired immutable Quote A!
+    assert quotes_store[quote_a.id]['state'] == 'pending'
 
     # 3. Confirm unexpired Quote A -> MUST accept at EXACT immutable 11 without repricing or calling provider cost!
     prepared_totals = []
@@ -395,18 +550,17 @@ async def test_r115_03_pricing_quote_insert_and_unexpired_confirm_immutability(m
     async def prepare(conn, q):
         prepared_totals.append(q.price['total'])
 
+    cost_calls_before_confirm = len(cost_calls)
     accepted, ok = await pricing.confirm(user_id, quote_a.id, 1001, prepare)
     assert ok is True
     assert accepted.id == quote_a.id
     assert accepted.price['total'] == '11'
     assert accepted.price['tariff_version_id'] == str(tariff_v1_id)
     assert prepared_totals == ['11']
-    assert len(cost_calls) == 1  # No repricing cost lookup on unexpired R1-15 quote!
+    assert len(cost_calls) == cost_calls_before_confirm  # No repricing cost lookup on unexpired R1-15 quote!
     assert pinned_store == [quote_a.id]
 
-    # 4. Create Quote B under Tariff N+1 (retail = 25), mark expired, then change tariff to N+2 (retail = 30).
-    quote_b = await pricing.quote(user_id, req)
-    assert quote_b.price['total'] == '25'
+    # 4. Expire Quote B, then change tariff to N+2 (retail = 30).
     quotes_store[quote_b.id]['expired'] = True
     current_tariff.update(id=uuid4(), revision=3, markup_fixed=20)
 
@@ -540,7 +694,13 @@ async def test_r115_http_routes_api48_to_api61_and_tampered_total_rejected(monke
 # ---------------------------------------------------------------------------
 
 @_SKIP_NO_PG
-async def test_r115_pg_full_tariff_lifecycle_quote_immutability_and_rollback(env, confirmed_credit):
+async def test_r115_pg_mandatory_e2e_tariff_n_quote_a_publish_n1_quote_b_confirm_a_rollback_n2_library_price(env, confirmed_credit):
+    """Full AC15 same-user same-binding E2E:
+    Tariff N (11) -> Quote A (owner, 11) -> Publish N+1 (25, 0 ledger) -> Quote B (owner, same binding, 25)
+    -> Quote A stays pending (11) -> Confirm A (owner, capture 11) -> duplicate Confirm A rejected
+    -> explicit cancel Quote B -> confirm B rejected -> Rollback N+2 -> Quote C (11) -> expire Quote C
+    -> library_work price == 11.
+    """
     r115 = _require_r115()
     pool, cfg, svc, owner = env
     await confirmed_credit(pool, cfg, owner, 500)
@@ -580,7 +740,7 @@ async def test_r115_pg_full_tariff_lifecycle_quote_immutability_and_rollback(env
             }, uuid4())
             return pub
 
-    # Publish Tariff N: FE01 -> 0.125 * 80 + 500 bps = 11 tokens
+    # 1. Publish Tariff N: FE01 -> 0.125 * 80 + 500 bps = 11 tokens
     pub_n = await publish_new(0, source_cost='0.125', conv_num=80, conv_den=1, markup_kind='percent', markup_bps=500, reason='Tariff N')
     assert await pool.fetchval("SELECT count(*) FROM ledger WHERE kind='task_reserve'") == 0
 
@@ -614,7 +774,7 @@ async def test_r115_pg_full_tariff_lifecycle_quote_immutability_and_rollback(env
 
         req = Request('fixture', 'fixture/r115-img', 'images.generate', 'R115 Img', 'alpine lake')
 
-        # Quote A under Tariff N -> 11 tokens, 0 reserve, all additive columns populated
+        # 2. Quote A (owner, 11) under Tariff N, 0 reserve, all additive columns populated
         quote_a = await app.pricing.quote(owner, req)
         assert quote_a.price['total'] == '11'
         assert await pool.fetchval("SELECT count(*) FROM ledger WHERE kind='task_reserve'") == 0
@@ -629,25 +789,43 @@ async def test_r115_pg_full_tariff_lifecycle_quote_immutability_and_rollback(env
         assert q_row['input_hash'] and q_row['snapshot_schema_version'] == 1
         assert timedelta(minutes=9) <= (q_row['expires_at'] - q_row['created_at']) <= timedelta(minutes=11)
 
-        # Publish Tariff N+1 -> 0.125 * 80 + 15 fixed = 25 tokens
+        # 3. Publish Tariff N+1 (25), 0 ledger mutation
         pub_n1 = await publish_new(
             int(pub_n['revision']), source_cost='0.125', conv_num=80, conv_den=1,
             markup_kind='fixed', markup_fixed=15, reason='Tariff N+1',
         )
-        # Quote B under Tariff N+1 for second admitted user -> 25 tokens (does not supersede owner's Quote A!)
-        other = await svc.identity(101)
-        await svc.accept(other)
-        quote_b = await app.pricing.quote(other, req)
+        assert await pool.fetchval("SELECT count(*) FROM ledger WHERE kind='task_reserve'") == 0
+
+        # 4. Quote B (SAME owner, SAME binding_id) under Tariff N+1 -> 25 tokens
+        quote_b = await app.pricing.quote(owner, req)
         assert quote_b.price['total'] == '25'
 
-        # Confirm unexpired Quote A -> MUST charge exact immutable 11 (NOT 25)!
+        # 5. Quote A MUST remain pending at immutable 11 (NOT superseded by Quote B!)
+        qa_state = await pool.fetchrow('SELECT state, retail_units FROM task_price_quotes WHERE id=$1', quote_a.id)
+        assert qa_state['state'] == 'pending' and qa_state['retail_units'] == 11
+
+        # 6. Confirm unexpired Quote A (owner) -> captures exact immutable 11 (NOT 25)!
         accepted_a, ok_a, work_a = await app.launch.confirm(
             owner, 100, quote_a.id, 8801, progress=lambda _: nullcontext(), background=None,
         )
         assert ok_a is True and accepted_a.price['total'] == '11' and work_a is not None
         assert await pool.fetchval("SELECT -dr FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", quote_a.id) == 11
 
-        # Rollback to Tariff N -> creates brand-new published revision N+2 referencing rollback_of=N!
+        # 7. Duplicate Confirm A rejected with 0 additional reserve/capture!
+        with pytest.raises(Rejected):
+            await app.launch.confirm(owner, 100, quote_a.id, 8809, progress=lambda _: nullcontext(), background=None)
+        assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", quote_a.id) == 1
+        assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", quote_a.id) == 1
+
+        # 8. Explicit cancel of Quote B -> cancelled, confirm Quote B rejected with 0 reserve!
+        async with pool.acquire() as conn, conn.transaction():
+            cancelled_b = await r115.cancel_quote(conn, owner, quote_b.id)
+        assert cancelled_b['state'] == 'cancelled'
+        with pytest.raises(Rejected):
+            await app.launch.confirm(owner, 100, quote_b.id, 8810, progress=lambda _: nullcontext(), background=None)
+        assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1", quote_b.id) == 0
+
+        # 9. Rollback N+2 to Tariff N -> new published revision referencing rollback_of=N!
         async with pool.acquire() as conn, conn.transaction():
             rb = await r115.rollback_tariff(conn, owner, bid, {
                 'source_version': pub_n['published_version'],
@@ -656,11 +834,9 @@ async def test_r115_pg_full_tariff_lifecycle_quote_immutability_and_rollback(env
             }, uuid4())
         assert rb['published_version'] not in (pub_n['published_version'], pub_n1['published_version'])
 
-        # Quote C after rollback uses restored Tariff N (11 tokens).
+        # 10. Quote C (owner) after rollback uses restored Tariff N (11 tokens); expire Quote C -> replacement at 30
         quote_c = await app.pricing.quote(owner, req)
         assert quote_c.price['total'] == '11'
-
-        # Expire Quote C, publish N+3 (30), confirm expired C -> returns replacement at 30 with ok=False.
         await pool.execute("UPDATE task_price_quotes SET expires_at=now()-interval '1 second' WHERE id=$1", quote_c.id)
         await publish_new(
             int(rb['revision']), source_cost='0.125', conv_num=80, conv_den=1,
@@ -669,9 +845,108 @@ async def test_r115_pg_full_tariff_lifecycle_quote_immutability_and_rollback(env
         replaced, ok_c = await app.pricing.confirm(owner, quote_c.id, 8802, AsyncMock())
         assert ok_c is False and replaced.price['total'] == '30'
 
-        # Historical r106_library price for work_a remains exact 11 after later tariff changes/rollbacks!
+        # 11. Historical r106_library price for work_a remains exact 11 after later tariff changes/rollbacks!
         work_dto = await svc.library_work(owner, 'image', str(work_a))
         assert work_dto['price']['amount'] == '11'
+
+
+@_SKIP_NO_PG
+async def test_r115_pg_unit_mismatch_blocks_before_quote_and_reserve(env, confirmed_credit):
+    """DW01-A01 PG: provider cost unit mismatch fails closed before quote insert or ledger reserve."""
+    r115 = _require_r115()
+    pool, cfg, svc, owner = env
+    await confirmed_credit(pool, cfg, owner, 500)
+    await pool.execute("INSERT INTO approved_models VALUES('fixture','fixture/r115-um','images.generate','R115 UM')")
+    bid = await pool.fetchval(
+        "SELECT binding_id FROM approved_models WHERE provider='fixture' AND model_id='fixture/r115-um' AND operation='images.generate'"
+    )
+    now = datetime.now(timezone.utc)
+    future = now + timedelta(hours=2)
+    async with pool.acquire() as conn, conn.transaction():
+        d = await r115.save_tariff_draft(conn, owner, bid, {
+            'source_cost': '0.125', 'source_currency': 'USD', 'source_unit': 'USD',
+            'basis': 'request', 'conversion_num': 80, 'conversion_den': 1, 'conversion_revision': 'fx-um',
+            'fx_source': 'cbr:um', 'fx_expires_at': future.isoformat(), 'cost_observed_at': now.isoformat(),
+            'markup_kind': 'percent', 'markup_bps': 500, 'markup_fixed': None,
+            'expected_revision': '0', 'reason': 'USD tariff',
+        }, uuid4())
+        p = await r115.preview_tariff(conn, owner, bid, {'draft_version': d['draft_version'], 'expected_revision': d['revision']})
+        await r115.publish_tariff(conn, owner, bid, {
+            'preview_id': p['preview_id'], 'fingerprint': p['fingerprint'],
+            'expected_revision': d['revision'], 'reason': 'USD tariff publish',
+        }, uuid4())
+
+    async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))) as http:
+        app = app_with_fixture(pool, cfg, Bot(), http)
+        app.pricing.adapters['fixture'].cost = AsyncMock(
+            return_value=ProviderCost(Decimal('0.125'), 'EUR', True, 'fixture:live', '1 request'),
+        )
+        req = Request('fixture', 'fixture/r115-um', 'images.generate', 'R115 UM', 'hello')
+        with pytest.raises(r115.PricingError) as exc:
+            await app.pricing.quote(owner, req)
+        assert exc.value.code == 'UNIT_MISMATCH'
+        assert await pool.fetchval("SELECT count(*) FROM task_price_quotes WHERE model_id='fixture/r115-um'") == 0
+        assert await pool.fetchval("SELECT count(*) FROM ledger WHERE kind='task_reserve'") == 0
+
+
+@_SKIP_NO_PG
+async def test_r115_pg_binding_referential_integrity_triggers(env):
+    """DW01-A03 PG: DB triggers enforce approved_models(binding_id) integrity on all 5 R1-15 tables."""
+    r115 = _require_r115()
+    pool, cfg, svc, owner = env
+    ghost_bid = uuid4()
+
+    # Nonexistent binding_id rejected with ForeignKeyViolationError (23503) on direct SQL INSERT
+    with pytest.raises(asyncpg.ForeignKeyViolationError):
+        await pool.execute('INSERT INTO r115_tariff_heads(binding_id, revision) VALUES($1, 0)', ghost_bid)
+    with pytest.raises(asyncpg.ForeignKeyViolationError):
+        await pool.execute(
+            """INSERT INTO pricing_policy_versions(
+                   id, binding_id, revision, state, source_cost, source_currency, source_unit,
+                   conversion_num, conversion_den, conversion_revision, markup_kind, markup_fixed,
+                   actor_id, reason, config_hash)
+               VALUES($1,$2,1,'draft',1,'darkflow_token','darkflow_token',1,1,'1','fixed',0,$3,'ghost','h')""",
+            uuid4(), ghost_bid, owner,
+        )
+    with pytest.raises(asyncpg.ForeignKeyViolationError):
+        await pool.execute(
+            """INSERT INTO r115_tariff_audit(id, binding_id, revision, actor_id, action, reason)
+               VALUES($1,$2,1,$3,'tariff.draft_saved','ghost')""",
+            uuid4(), ghost_bid, owner,
+        )
+    with pytest.raises(asyncpg.ForeignKeyViolationError):
+        await pool.execute(
+            """INSERT INTO task_price_quotes(id, user_id, provider, model_id, operation, request, price, binding_id)
+               VALUES($1,$2,'fixture','ghost','images.generate','{}'::jsonb,'{}'::jsonb,$3)""",
+            uuid4(), owner, ghost_bid,
+        )
+
+    # Create valid model + tariff head/version, then verify DELETE and UPDATE binding_id on approved_models raise 23503!
+    await pool.execute("INSERT INTO approved_models VALUES('fixture','fixture/r115-fk','images.generate','R115 FK')")
+    bid = await pool.fetchval(
+        "SELECT binding_id FROM approved_models WHERE provider='fixture' AND model_id='fixture/r115-fk' AND operation='images.generate'"
+    )
+    now = datetime.now(timezone.utc)
+    async with pool.acquire() as conn, conn.transaction():
+        d = await r115.save_tariff_draft(conn, owner, bid, {
+            'source_cost': '1', 'source_currency': BOT_TOKEN, 'source_unit': BOT_TOKEN,
+            'basis': 'request', 'conversion_num': 1, 'conversion_den': 1, 'conversion_revision': '1',
+            'fx_source': '', 'fx_expires_at': None, 'cost_observed_at': now.isoformat(),
+            'markup_kind': 'fixed', 'markup_bps': None, 'markup_fixed': 1,
+            'expected_revision': '0', 'reason': 'FK guard seed',
+        }, uuid4())
+        # Nonexistent binding_id in r115_tariff_previews also rejected with 23503
+        with pytest.raises(asyncpg.ForeignKeyViolationError):
+            await conn.execute(
+                """INSERT INTO r115_tariff_previews(id, binding_id, version_id, head_revision, fingerprint, actor_id, result)
+                   VALUES($1,$2,$3,1,'fp',$4,'{}'::jsonb)""",
+                uuid4(), ghost_bid, UUID(d['draft_version']), owner,
+            )
+
+    with pytest.raises(asyncpg.ForeignKeyViolationError):
+        await pool.execute("DELETE FROM approved_models WHERE binding_id=$1", bid)
+    with pytest.raises(asyncpg.ForeignKeyViolationError):
+        await pool.execute("UPDATE approved_models SET binding_id=$2 WHERE binding_id=$1", bid, uuid4())
 
 
 @_SKIP_NO_PG

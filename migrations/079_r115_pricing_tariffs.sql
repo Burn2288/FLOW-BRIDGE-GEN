@@ -159,7 +159,56 @@ ALTER TABLE task_price_quotes
 CREATE INDEX task_price_quotes_user_created_idx
     ON task_price_quotes(user_id, created_at DESC, id);
 
+-- DB-level referential integrity for approved_models(binding_id) preserving legacy DROP TABLE approved_models compatibility.
+CREATE FUNCTION r115_require_approved_binding() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.binding_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM approved_models WHERE binding_id = NEW.binding_id
+    ) THEN
+        RAISE EXCEPTION 'binding_id % does not exist in approved_models', NEW.binding_id
+            USING ERRCODE = '23503';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+CREATE FUNCTION r115_protect_approved_binding() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'DELETE' OR NEW.binding_id IS DISTINCT FROM OLD.binding_id THEN
+        IF EXISTS (SELECT 1 FROM r115_tariff_heads WHERE binding_id = OLD.binding_id)
+           OR EXISTS (SELECT 1 FROM pricing_policy_versions WHERE binding_id = OLD.binding_id)
+           OR EXISTS (SELECT 1 FROM r115_tariff_previews WHERE binding_id = OLD.binding_id)
+           OR EXISTS (SELECT 1 FROM r115_tariff_audit WHERE binding_id = OLD.binding_id)
+           OR EXISTS (SELECT 1 FROM task_price_quotes WHERE binding_id = OLD.binding_id) THEN
+            RAISE EXCEPTION 'approved_models binding_id % is referenced by R1-15 pricing records', OLD.binding_id
+                USING ERRCODE = '23503';
+        END IF;
+    END IF;
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER approved_models_r115_binding_protect
+    BEFORE DELETE OR UPDATE OF binding_id ON approved_models
+    FOR EACH ROW EXECUTE FUNCTION r115_protect_approved_binding();
+
 DO $$ DECLARE t text; BEGIN
+    FOREACH t IN ARRAY ARRAY[
+        'r115_tariff_heads',
+        'pricing_policy_versions',
+        'r115_tariff_previews',
+        'r115_tariff_audit',
+        'task_price_quotes'
+    ] LOOP
+        EXECUTE format(
+            'CREATE TRIGGER %I BEFORE INSERT OR UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION r115_require_approved_binding()',
+            t || '_r115_binding_fk', t
+        );
+    END LOOP;
+
     FOREACH t IN ARRAY ARRAY[
         'r115_tariff_previews',
         'r115_tariff_audit',

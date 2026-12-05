@@ -314,9 +314,14 @@ class Pricing:
     async def _calculate_r115(self, conn, request, cost, binding_id, tariff):
         from . import r115_pricing as r115
         if cost is not None:
+            if cost.unit != tariff['source_unit']:
+                raise r115.PricingError('UNIT_MISMATCH', r115.UNKNOWN_PRICE_TEXT, 422)
+            cost_currency = getattr(cost, 'currency', None)
+            if cost_currency and cost_currency != tariff['source_currency']:
+                raise r115.PricingError('UNIT_MISMATCH', r115.UNKNOWN_PRICE_TEXT, 422)
             provider_amount = cost.amount
             source_unit = cost.unit
-            source_currency = tariff['source_currency']
+            source_currency = cost_currency or tariff['source_currency']
             source_label = cost.source
             estimate = cost.estimate
             details = cost.details
@@ -351,8 +356,10 @@ class Pricing:
             free_route_approved=bool(tariff['free_route_approved']),
             fx_source=tariff['fx_source'],
             fx_expires_at=tariff['fx_expires_at'],
-            cost_observed_at=tariff['cost_observed_at'],
-            cost_valid_until=tariff['cost_valid_until'],
+            cost_observed_at=getattr(cost, 'observed_at', None) or tariff['cost_observed_at'],
+            cost_valid_until=getattr(cost, 'valid_until', None) or tariff['cost_valid_until'],
+            expected_source_unit=tariff['source_unit'],
+            expected_source_currency=tariff['source_currency'],
         )
         total = int(calc['retail_units'] if 'retail_units' in calc else calc['total'])
         with localcontext() as context:
@@ -514,7 +521,7 @@ class Pricing:
             request = replace(request, model_version=cap_snap, routing_snapshot=route_snap)
             await conn.execute("""
                 UPDATE task_price_quotes SET state='superseded' WHERE user_id=$1 AND state='pending'
-                AND provider=$2 AND model_id=$3 AND operation=$4
+                AND provider=$2 AND model_id=$3 AND operation=$4 AND snapshot_schema_version IS NULL
                 """, user, request.provider, request.model, request.operation)
             return await self.insert(conn, user, request, await self.calculate(conn, request, cost))
 
