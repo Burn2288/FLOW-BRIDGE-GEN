@@ -261,6 +261,7 @@ function localRequest(url,request){
   check((await page.locator('#tariffs-list').textContent()).includes('Цена недоступна. Запуск закрыт.'),'R115 initial unconfigured model renders unknown price text in PG');
   await page.locator('#tariffs-list article button').first().click();
   await page.waitForSelector('#tariff-editor:not([hidden])');
+  await page.waitForFunction(()=>document.querySelector('#tariffs-status').textContent.includes('Тариф загружен'));
   const futureIso=new Date(Date.now()+3600000).toISOString();const nowIso=new Date().toISOString();
   await page.locator('#tariff-markup-kind').selectOption('percent');
   await page.locator('#tariff-markup-bps').fill('500');
@@ -282,7 +283,8 @@ function localRequest(url,request){
   await page.locator('#tariff-publish-confirm').check();await page.locator('#tariff-publish-btn').click();
   await page.waitForFunction(()=>document.querySelector('#tariffs-status').textContent.includes('опубликован'));
   check((await page.locator('#tariff-meta').textContent()).includes('11 darkflow_token'),'R115 published tariff persisted in PostgreSQL');
-  check((await page.locator('#tariff-history').textContent()).includes('tariff.published'),'R115 tariff audit history persisted in PostgreSQL');
+  const histText=await page.locator('#tariff-history').textContent();
+  check(histText.includes('published')&&histText.includes('R115 HTTP/PG FE01 tariff publish'),'R115 tariff audit history persisted in PostgreSQL');
   await page.screenshot({path:path.join(output,'r115-real-http-pg-tariffs.png'),fullPage:true});
   // R1-19: real HTTP and PostgreSQL for A63-A68 finance hub (R1-20 disabled), gateways, presets, zero-gateways preview.
   await page.keyboard.press('Escape');await page.locator('[data-route=home]').click();await page.locator('[data-route=finance]').click();
@@ -295,6 +297,7 @@ function localRequest(url,request){
   await page.locator('#r119-gateways-to-presets').click();
   await page.waitForFunction(()=>document.querySelector('#r119-presets-status').textContent.includes('Пресеты загружены'));
   await page.locator('#r119-presets-gateway-filter').selectOption('platega');
+  await page.waitForFunction(()=>document.querySelector('#r119-presets-status').textContent.includes('Пресеты загружены'));
   await page.locator('#r119-preset-new').click();
   await page.waitForSelector('#r119-preset-editor:not([hidden])');
   await page.locator('#r119-preset-amount').fill('25000');
@@ -303,7 +306,8 @@ function localRequest(url,request){
   await page.locator('#r119-preset-confirm-check').check();
   await page.locator('#r119-preset-save-btn').click();
   await page.waitForFunction(()=>document.querySelector('#r119-presets-status').textContent.includes('Пресет сохранён'));
-  check((await page.locator('#r119-presets-list').textContent()).includes('25000'),'R119 preset persisted in PostgreSQL');
+  const plistText=await page.locator('#r119-presets-list').textContent();
+  check(plistText.includes('250 ₽')&&plistText.includes('25000'),'R119 preset persisted in PostgreSQL');
   await page.locator('#r119-topup-preview-btn').click();
   await page.waitForSelector('#r119-topup-preview-box:not([hidden])');
   check((await page.locator('#r119-topup-preview-body').textContent()).includes('На данный момент пополнения не принимаются'),'R119 A68 HTTP/PG preview renders exact zero-gateway Russian text');

@@ -710,8 +710,8 @@ async def test_r119_pg_admin_gateways_presets_cas_limits_and_preview(env):
             r_forbid = await http.get('/api/v1/admin/payment-gateways', headers=USER)
             assert r_forbid.status == 403
 
-            # API123: list gateways, verify NO plaintext secret anywhere
-            r_list = await http.get('/api/v1/admin/payment-gateways', headers=ADMIN)
+            # API123: list gateways (including ?limit=50 query support), verify NO plaintext secret anywhere
+            r_list = await http.get('/api/v1/admin/payment-gateways?limit=50', headers=ADMIN)
             assert r_list.status == 200, await r_list.text()
             raw_list = await r_list.text()
             assert SECRET not in raw_list
@@ -811,10 +811,22 @@ async def test_r119_pg_admin_gateways_presets_cas_limits_and_preview(env):
             needed = 12 - existing_active
             for idx in range(needed):
                 order_val = 50 if idx < 2 else 100 + idx
+                payload = (
+                    {
+                        'preset': {
+                            'gateway_id': 'platega', 'currency': 'RUB',
+                            'amount_minor': 30000 + idx * 1000, 'position': order_val, 'enabled': True,
+                        },
+                        'expected_revision': '0',
+                        'reason': 'nested admin preset payload',
+                    }
+                    if idx == 0 else
+                    {'gateway_id': 'platega', 'currency': 'RUB',
+                     'minor_amount': 30000 + idx * 1000, 'order': order_val, 'active': True}
+                )
                 r_add = await http.post(
                     '/api/v1/admin/presets',
-                    json={'gateway_id': 'platega', 'currency': 'RUB',
-                          'minor_amount': 30000 + idx * 1000, 'order': order_val, 'active': True},
+                    json=payload,
                     headers=ADMIN | {'Idempotency-Key': str(uuid4())},
                 )
                 assert r_add.status in (200, 201), await r_add.text()
@@ -827,8 +839,8 @@ async def test_r119_pg_admin_gateways_presets_cas_limits_and_preview(env):
             )
             assert r_over.status in (409, 422)
 
-            # API81: list presets and verify order ascending + UUID tie-break
-            r_plist = await http.get('/api/v1/admin/presets?gateway_id=platega', headers=ADMIN)
+            # API81: list presets (including ?limit=50 + nested preset create check) and verify order ascending + UUID tie-break
+            r_plist = await http.get('/api/v1/admin/presets?limit=50&gateway_id=platega', headers=ADMIN)
             assert r_plist.status == 200, await r_plist.text()
             plist_data = _unwrap(await r_plist.json())
             presets = plist_data['items'] if isinstance(plist_data, dict) and 'items' in plist_data else (
@@ -978,13 +990,23 @@ async def test_r119_pg_zero_one_gateways_telegram_miniapp_parity_and_direct_api_
             )
             assert r_dis2.status == 200, await r_dis2.text()
 
-            # Clicking stale tupick & tuown buttons in Telegram -> rejected, 0 new orders, 0 new posts!
-            msg_count_before_stale = len(tg.bot.messages)
-            await tg_send(callback=stale_pick, chat=101)
-            assert len(tg.bot.messages) > msg_count_before_stale and list(tg.bot.messages.values())[-1][1]
-            msg_count_before_own = len(tg.bot.messages)
-            await tg_send(callback=stale_own, chat=101)
-            assert len(tg.bot.messages) > msg_count_before_own and list(tg.bot.messages.values())[-1][1]
+            # Clicking stale tupick & tuown buttons in Telegram -> active message edited in-place with
+            # ZERO_GATEWAYS_MESSAGE, callback acked cleanly, 0 new orders, 0 external POSTs!
+            ev_before_stale = len(tg.bot.events)
+            ans_before_stale = len(tg.bot.answers)
+            res_stale = await tg_send(callback=stale_pick, chat=101)
+            active_stale = (await tg.navigation.read(101)).active_id
+            assert res_stale[1] == ZERO_GATEWAYS_MESSAGE
+            assert ('edit', active_stale) in tg.bot.events[ev_before_stale:]
+            assert len(tg.bot.answers) > ans_before_stale and tg.bot.answers[-1][1].get('text') is None
+
+            ev_before_own = len(tg.bot.events)
+            ans_before_own = len(tg.bot.answers)
+            res_own = await tg_send(callback=stale_own, chat=101)
+            active_own = (await tg.navigation.read(101)).active_id
+            assert res_own[1] == ZERO_GATEWAYS_MESSAGE
+            assert ('edit', active_own) in tg.bot.events[ev_before_own:]
+            assert len(tg.bot.answers) > ans_before_own and tg.bot.answers[-1][1].get('text') is None
             assert await pool.fetchval('SELECT count(*) FROM topup_orders') == orders_before_disable
             assert len(gateway.posts) == posts_before_disable
     finally:

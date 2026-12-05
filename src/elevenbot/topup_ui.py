@@ -94,7 +94,7 @@ class TopupUI:
             await self.app.svc.aggregate_context(user,{
                 'topup_pick':code,
                 'topup_gateway_id':gid,
-                'topup_config_revision':selected_gw.get('revision'),
+                'topup_config_revision':selected_gw.get('config_revision') if selected_gw.get('config_revision') is not None else selected_gw.get('revision'),
                 'topup_preset_revs':preset_revs,
             })
             rows=[]
@@ -219,7 +219,7 @@ class TopupUI:
                 await self.app.svc.aggregate_context(user,{
                     'topup_amount':code,
                     'topup_gateway_id':gateway_id,
-                    'topup_config_revision':gw.get('revision'),
+                    'topup_config_revision':gw.get('config_revision') if gw.get('config_revision') is not None else gw.get('revision'),
                 })
                 await self.screen(chat,
                     f"Введите сумму от {rubles(gw['minimum_minor'])} до {rubles(gw['maximum_minor'])} ₽.",

@@ -148,7 +148,10 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
     async with pool.acquire() as conn:
         await conn.execute('UPDATE identities SET telegram_private=true WHERE platform=\'telegram\'')
         from elevenbot.admission_store import import_pilots
+        from elevenbot.admin_authority import current_capabilities
         await import_pilots(conn, actor=owner, telegram_ids=[101], approval='dw01 joint integration pilot')
+        # Prove ordinary user 101 has zero admin capabilities (never promoted to ADMIN).
+        assert await current_capabilities(conn, user) is None
 
     cfg = replace(
         cfg,
@@ -156,6 +159,8 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
         access_mode='private',
         admin_ids=(100,),
         pilot_user_ids=(100, 101),
+        generation_enabled=True,
+        public_image_models=('fixture:fixture/dw01-img',),
         topup_mode='live',
         payments_enabled=True,
         payment_backend='platega',
@@ -271,19 +276,16 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
                 }, uuid4())
 
         pub_n = await pub_tariff(0, bps=500, kind='percent', reason='DW01 N')
-        gen_cfg = replace(cfg, payments_enabled=False, platega_enabled=False, topup_mode='off')
-        tg_gen = app_with_fixture(pool, gen_cfg, Bot(), gen_http)
-        tg_gen.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
         req = Request('fixture', 'fixture/dw01-img', 'images.generate', 'DW01 Img', 'mountain', {'n': 1})
-        quote_a = await tg_gen.pricing.quote(user, req)
+        quote_a = await tg.pricing.quote(user, req)
         assert quote_a.price['total'] == '11'
 
         pub_n1 = await pub_tariff(int(pub_n['revision']), fixed=15, kind='fixed', reason='DW01 N+1')
         assert int(pub_n1['retail_units']) == 25
 
-        # Setup synthetic adapter execution producing valid PNG in image_works
+        # Setup synthetic adapter execution producing valid PNG in image_works on the single tg instance
         png_bytes = b'\x89PNG\r\n\x1a\ndw01-joint'
-        adapter = tg_gen.providers.launches['fixture']
+        adapter = tg.providers.launches['fixture']
         adapter.prepare = AsyncMock(return_value=None)
 
         async def run_joint(u, quote, update_id, prepared, on_accepted):
@@ -298,13 +300,13 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
         adapter.run = run_joint
 
         # 5. Confirm Quote A under single wallets/ledger -> exact 11 captured, wallet available=989, reserved=0!
-        accepted, ok, work_id = await tg_gen.launch.confirm(
+        accepted, ok, work_id = await tg.launch.confirm(
             user, 101, quote_a.id, 9901, progress=lambda _: nullcontext(), background=None,
         )
         assert ok is True and accepted.price['total'] == '11' and work_id is not None
-        wallet_after = await tg_gen.svc.wallet(user)
+        wallet_after = await tg.svc.wallet(user)
         assert (wallet_after['available'], wallet_after['reserved']) == (989, 0)
-        assert await tg_gen.svc.reconcile() == 0
+        assert await tg.svc.reconcile() == 0
 
         # Trace funding allocation from R1-19 topup credit lot -> R1-15 task_reserve!
         lineage = await pool.fetch("""
@@ -328,5 +330,5 @@ async def test_dual_wave_01_r119_topup_to_r115_quote_capture_and_provenance(env)
                 'expected_revision': pub_n1['revision'],
                 'reason': 'DW01 rollback N+2',
             }, uuid4())
-        work_dto = await svc.library_work(user, 'image', str(work_id))
+        work_dto = await tg.svc.library_work(user, 'image', str(work_id))
         assert work_dto['price']['amount'] == '11' and work_dto['price']['funding'] == 'paid'

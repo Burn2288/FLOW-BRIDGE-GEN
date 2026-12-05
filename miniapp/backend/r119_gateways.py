@@ -157,10 +157,31 @@ def register_r119_gateways(app, pool, cfg, account, view=None):
 
     # --- Admin Routes ---
 
+    _PRESET_INNER_KEYS = {
+        'id', 'preset_id', 'gateway_id', 'currency',
+        'amount_minor', 'minor_amount', 'amount',
+        'display_order', 'position', 'order',
+        'enabled', 'active', 'archived', 'delete',
+    }
+    _PRESET_OUTER_KEYS = _PRESET_INNER_KEYS | {'preset', 'expected_revision', 'reason'}
+
+    def parse_query_limit(request, maximum=100):
+        raw = request.query.get('limit')
+        if raw is None:
+            return None
+        if not raw.isdigit() or not 1 <= int(raw) <= maximum:
+            raise core.GatewayError('VALIDATION_ERROR', f'Некорректное значение limit (1..{maximum}).', 422)
+        return int(raw)
+
     async def admin_list_gateways(request, conn, actor):
-        if request.query:
-            raise core.GatewayError('VALIDATION_ERROR', 'Параметры строки запроса не поддерживаются.', 422)
-        return await core.list_admin_gateways(conn, cfg, actor=actor), 200
+        allowed = {'limit'}
+        if set(request.query) - allowed or any(len(request.query.getall(k)) != 1 for k in request.query):
+            raise core.GatewayError('VALIDATION_ERROR', 'Недопустимые параметры запроса.', 422)
+        limit = parse_query_limit(request)
+        result = await core.list_admin_gateways(conn, cfg, actor=actor)
+        if limit is not None and isinstance(result, dict) and isinstance(result.get('items'), list):
+            result = {**result, 'items': result['items'][:limit]}
+        return result, 200
 
     async def admin_get_gateway(request, conn, actor):
         if request.query:
@@ -197,7 +218,7 @@ def register_r119_gateways(app, pool, cfg, account, view=None):
         return result, 200
 
     async def admin_list_presets(request, conn, actor):
-        allowed = {'gateway_id', 'include_archived'}
+        allowed = {'gateway_id', 'include_archived', 'limit'}
         if set(request.query) - allowed or any(len(request.query.getall(k)) != 1 for k in request.query):
             raise core.GatewayError('VALIDATION_ERROR', 'Недопустимые параметры запроса.', 422)
         gw_id = request.query.get('gateway_id')
@@ -205,24 +226,29 @@ def register_r119_gateways(app, pool, cfg, account, view=None):
         if raw_inc not in ('true', 'false', '1', '0'):
             raise core.GatewayError('VALIDATION_ERROR', 'Некорректное значение include_archived.', 422)
         inc_archived = raw_inc in ('true', '1')
+        limit = parse_query_limit(request)
         result = await core.list_admin_presets(
             conn, cfg, gateway_id=gw_id, include_archived=inc_archived, actor=actor,
         )
+        if limit is not None and isinstance(result, dict) and isinstance(result.get('items'), list):
+            result = {**result, 'items': result['items'][:limit]}
         return result, 200
 
     async def admin_upsert_preset(request, conn, actor):
         op = idempotency_key(request, required=False)
-        data = await read_body(
-            request,
-            {
-                'id', 'preset_id', 'gateway_id', 'currency',
-                'amount_minor', 'minor_amount', 'amount',
-                'display_order', 'position', 'order',
-                'enabled', 'active', 'archived', 'delete',
-                'expected_revision', 'reason',
-            },
-            set(),
-        )
+        data = await read_body(request, _PRESET_OUTER_KEYS, set())
+        if 'preset' in data:
+            nested = data.pop('preset')
+            if not isinstance(nested, dict):
+                raise core.GatewayError('VALIDATION_ERROR', 'Поле preset должно быть объектом.', 422)
+            extra = set(nested) - _PRESET_INNER_KEYS
+            if extra:
+                raise core.GatewayError('VALIDATION_ERROR', 'Переданы недопустимые поля пресета.', 422)
+            for k, v in nested.items():
+                if k in data and data[k] is not None and v is not None and data[k] != v:
+                    raise core.GatewayError('VALIDATION_ERROR', f'Конфликтующее значение поля {k}.', 422)
+                if k not in data or data[k] is None:
+                    data[k] = v
         is_create = data.get('id') is None and data.get('preset_id') is None
         result = await core.upsert_admin_preset(conn, cfg, actor, data, operation_id=op)
         return result, (201 if is_create else 200)
