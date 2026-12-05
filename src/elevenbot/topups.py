@@ -173,6 +173,63 @@ class Topups:
                 raise _gateway_error(r119, 'GATEWAY_UNAVAILABLE', msg, 409)
         return gw
 
+    async def _validate_explicit_snapshot(
+        self, conn, gateway_id, gateway_version_id, preset_id, preset_revision, selector_kind,
+    ):
+        if selector_kind not in ('preset', 'custom'):
+            raise Rejected('Некорректный снимок способа пополнения.')
+        if not isinstance(gateway_id, str) or not gateway_id:
+            raise Rejected('Не указан платёжный шлюз.')
+        if gateway_version_id is None:
+            raise Rejected('Не указана версия платёжного шлюза.')
+        gw_ver_uid = uid(gateway_version_id)
+        if selector_kind == 'preset':
+            if preset_id is None:
+                raise Rejected('Для пресета требуется preset_id.')
+            preset_uid = uid(preset_id)
+            if type(preset_revision) is not int or preset_revision < 1:
+                raise Rejected('Некорректная ревизия пресета.')
+            preset_rev = preset_revision
+        else:
+            if preset_id is not None or preset_revision is not None:
+                raise Rejected('Для произвольной суммы preset_id и preset_revision недопустимы.')
+            preset_uid = None
+            preset_rev = None
+        try:
+            async with conn.transaction():
+                gw_ok = await conn.fetchval(
+                    'SELECT EXISTS(SELECT 1 FROM payment_gateway_versions WHERE id=$1 AND gateway_id=$2)',
+                    gw_ver_uid, gateway_id,
+                )
+                if not gw_ok:
+                    raise Rejected('Версия платёжного шлюза не соответствует шлюзу.')
+                if selector_kind == 'preset':
+                    preset_ok = await conn.fetchval(
+                        'SELECT EXISTS(SELECT 1 FROM topup_presets WHERE id=$1 AND gateway_id=$2)',
+                        preset_uid, gateway_id,
+                    )
+                    if not preset_ok:
+                        raise Rejected('Пресет не принадлежит выбранному шлюзу.')
+                    rev_ok = await conn.fetchval(
+                        """SELECT EXISTS(
+                               SELECT 1 FROM r119_preset_versions
+                               WHERE preset_id=$1 AND gateway_id=$2 AND revision=$3
+                           ) OR (
+                               $3 = 1 AND EXISTS(
+                                   SELECT 1 FROM topup_presets
+                                   WHERE id=$1 AND gateway_id=$2
+                               )
+                           )""",
+                        preset_uid, gateway_id, preset_rev,
+                    )
+                    if not rev_ok:
+                        raise Rejected('Указанная ревизия пресета не найдена.')
+        except Exception as exc:
+            if type(exc).__name__ == 'UndefinedTableError':
+                return gateway_id, gw_ver_uid, preset_uid, preset_rev, selector_kind
+            raise
+        return gateway_id, gw_ver_uid, preset_uid, preset_rev, selector_kind
+
     async def quote(self,user,chat,minor,key,*,test_session=False,
                     gateway_id='platega',preset_id=None,selector_kind=None,
                     gateway_version_id=None,preset_revision=None,
@@ -187,6 +244,9 @@ class Topups:
         mode='demo' if self.cfg.topup_mode=='test' else 'live'
         merchant=uid(self.client.cfg.merchant) if self.client.cfg.merchant else UUID(int=0)
         currency='RUB'
+        has_explicit_snapshot=any(
+            val is not None for val in (gateway_version_id,preset_id,preset_revision,selector_kind)
+        )
         async with self.pool.acquire() as conn,conn.transaction():
             await self.svc.authorize(conn,user)
             from .financial_review import require_economic_admission
@@ -219,11 +279,22 @@ class Topups:
                 preset_id=validated.get('preset_id')
                 preset_revision=validated.get('preset_revision')
                 selector_kind=validated.get('selector_kind')
+                snapshot_gateway_id=gateway_id
+                gw_ver_uid=uid(gateway_version_id) if gateway_version_id is not None else None
+                preset_uid=uid(preset_id) if preset_id is not None else None
+                preset_rev=int(preset_revision) if preset_revision is not None else None
+            elif has_explicit_snapshot:
+                snapshot_gateway_id,gw_ver_uid,preset_uid,preset_rev,selector_kind=await self._validate_explicit_snapshot(
+                    conn,gateway_id,gateway_version_id,preset_id,preset_revision,selector_kind,
+                )
+            else:
+                snapshot_gateway_id=None
+                gw_ver_uid=None
+                preset_uid=None
+                preset_rev=None
+                selector_kind=None
             if type(minor) is not int or minor<=0:
                 raise Rejected('Некорректная сумма.')
-            gw_ver_uid=uid(gateway_version_id) if gateway_version_id is not None else None
-            preset_uid=uid(preset_id) if preset_id is not None else None
-            preset_rev=int(preset_revision) if preset_revision is not None else None
             await conn.execute('SELECT pg_advisory_xact_lock(hashtextextended($1,0))','topup-quote:'+str(user)+':'+key)
             old=await self._fetch_order_tx(conn,' WHERE p.user_id=$1 AND t.request_key=$2',user,key)
             if old:
@@ -246,7 +317,7 @@ class Topups:
                 VALUES($1,$2,$3,$4,$5,'topup-v1','pending',$6,'new')""",order,user,minor,tokens,currency,provider)
             await self._insert_topup_order(
                 conn,order,user,chat,key,mode,merchant,rate['bot_amount'],rate['rubles'],
-                gateway_id or 'platega',gw_ver_uid,preset_uid,preset_rev,selector_kind)
+                snapshot_gateway_id,gw_ver_uid,preset_uid,preset_rev,selector_kind)
             return await self._fetch_order_tx(conn,' WHERE p.id=$1',order)
 
     async def owned(self,user,order):

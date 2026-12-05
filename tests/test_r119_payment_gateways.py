@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
+import asyncpg
 import httpx
 import pytest
 
@@ -1217,5 +1218,457 @@ async def test_r119_pg_mandatory_e2e_invoice_a_edit_preset_invoice_b_disable_rec
             await payments.check(ordinary, inv_u['id'])
             assert len(gateway.posts) == 3 and gateway.exports == 1
             assert (await payments.owned(ordinary, inv_u['id']))['state'] == 'paid'
+    finally:
+        await payments.client.close()
+
+
+# ---------------------------------------------------------------------------
+# DW01-B01 & DW01-B02: Preset DB/UI/Concurrency Invariants & Snapshot Integrity
+# ---------------------------------------------------------------------------
+
+async def test_r119_dw01_b02_explicit_snapshot_validation_without_pg(monkeypatch):
+    user_id = uuid4()
+    gw_ver_id = uuid4()
+    preset_id = uuid4()
+    state = {
+        'user_id': user_id,
+        'r119_active': False,
+        'payments': {},
+        'orders': {},
+        'payment_inserts': [],
+        'order_inserts': [],
+    }
+    pool = _FakePool(state)
+    cfg = _live_cfg()
+    gateway = SyntheticPlategaGateway()
+    client = _make_client(gateway)
+    payments = Topups(pool, cfg, client)
+
+    async def _noop(conn, u):
+        return None
+
+    monkeypatch.setattr(payments.svc, 'authorize', _noop)
+    import elevenbot.financial_review as fr_mod
+    monkeypatch.setattr(fr_mod, 'require_economic_admission', _noop)
+
+    try:
+        # 1. Legacy quote (no explicit snapshot args) persists clean NULL snapshot columns.
+        legacy_order = await payments.quote(user_id, 100, 10000, 'c' * 12)
+        assert legacy_order['gateway_id'] is None
+        assert legacy_order['gateway_version_id'] is None
+        assert legacy_order['preset_id'] is None
+        assert legacy_order['preset_revision'] is None
+        assert legacy_order['selector_kind'] is None
+
+        # 2. Invalid explicit snapshot combinations rejected BEFORE any INSERT into payments/topup_orders!
+        inserts_before = (len(state['payment_inserts']), len(state['order_inserts']))
+        bad_cases = [
+            {'selector_kind': 'preset', 'gateway_version_id': gw_ver_id, 'preset_id': None, 'preset_revision': 1},
+            {'selector_kind': 'preset', 'gateway_version_id': gw_ver_id, 'preset_id': preset_id, 'preset_revision': None},
+            {'selector_kind': 'preset', 'gateway_version_id': gw_ver_id, 'preset_id': preset_id, 'preset_revision': 0},
+            {'selector_kind': 'preset', 'gateway_version_id': gw_ver_id, 'preset_id': preset_id, 'preset_revision': True},
+            {'selector_kind': 'custom', 'gateway_version_id': gw_ver_id, 'preset_id': preset_id, 'preset_revision': None},
+            {'selector_kind': 'custom', 'gateway_version_id': gw_ver_id, 'preset_id': None, 'preset_revision': 1},
+            {'selector_kind': 'custom', 'gateway_version_id': None, 'preset_id': None, 'preset_revision': None},
+            {'selector_kind': 'invalid', 'gateway_version_id': gw_ver_id, 'preset_id': None, 'preset_revision': None},
+            {'selector_kind': None, 'gateway_version_id': gw_ver_id, 'preset_id': None, 'preset_revision': None},
+        ]
+        for idx, kwargs in enumerate(bad_cases):
+            with pytest.raises(Rejected):
+                await payments.quote(user_id, 100, 10000, f'{idx:012x}', **kwargs)
+        assert (len(state['payment_inserts']), len(state['order_inserts'])) == inserts_before
+    finally:
+        await client.close()
+
+
+@requires_pg
+async def test_r119_pg_dw01_b01_topup_ui_invariants_archive_and_sql_trigger(env):
+    """DW01-B01 (a)+(b): topup_ui admin paths & direct SQL enforce uniqueness, limit 12, XTR block, archive."""
+    from miniapp.backend.web import create_app as create_miniapp
+    r119, pool, cfg, owner, ordinary, payments, gateway = await _pg_setup(env)
+    tg = TelegramApp(pool, cfg, BroadcastTransport(pool))
+    tg.topups = payments
+    tg.topup_ui.payments = payments
+    app = create_miniapp(pool, cfg, view=tg)
+    try:
+        async with TestClient(TestServer(app)) as http:
+            # Enable platega so gateway is R1-19 managed (revision=1, min=5000, max=500000)
+            r_en = await http.put(
+                '/api/v1/admin/payment-gateways/platega',
+                json={'enabled': True, 'minimum_minor': 5000, 'maximum_minor': 500000,
+                      'custom_enabled': True, 'display_order': 10,
+                      'expected_revision': 0, 'reason': 'enable for dw01-b01'},
+                headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+            )
+            assert r_en.status == 200, await r_en.text()
+
+            # (a) TopupUI legacy admin handlers enforce R1-19 invariants:
+            # 1. tuadd duplicate active amount (100 RUB = 10000 already seeded) -> Rejected!
+            with pytest.raises(Rejected):
+                await tg.topup_ui.input(owner, 100, '100', {'topup_admin': {'action': 'add'}})
+
+            # 2. tuadd out-of-range amount (10 RUB = 1000 < min 5000) -> Rejected!
+            with pytest.raises(Rejected):
+                await tg.topup_ui.input(owner, 100, '10', {'topup_admin': {'action': 'add'}})
+
+            # 3. tuadd valid presets up to 12 active total -> sets changed_by + r119_preset_versions + audit!
+            existing_active = await pool.fetchval(
+                "SELECT count(*) FROM topup_presets WHERE gateway_id='platega' AND enabled AND NOT archived"
+            )
+            needed = 12 - existing_active
+            for idx in range(needed):
+                rub = 300 + idx * 10
+                await tg.topup_ui.input(owner, 100, str(rub), {'topup_admin': {'action': 'add'}})
+            assert await pool.fetchval(
+                "SELECT count(*) FROM topup_presets WHERE gateway_id='platega' AND enabled AND NOT archived"
+            ) == 12
+            added_row = await pool.fetchrow(
+                "SELECT * FROM topup_presets WHERE gateway_id='platega' AND amount=30000 AND NOT archived"
+            )
+            assert added_row is not None and added_row['changed_by'] == owner
+            assert await pool.fetchval(
+                "SELECT count(*) FROM r119_preset_versions WHERE preset_id=$1 AND action='preset.created'",
+                added_row['id'],
+            ) == 1
+            assert await pool.fetchval(
+                "SELECT count(*) FROM r119_gateway_audit WHERE preset_id=$1 AND action='preset.created'",
+                added_row['id'],
+            ) == 1
+
+            # 4. tuadd 13th active preset -> Rejected!
+            with pytest.raises(Rejected):
+                await tg.topup_ui.input(owner, 100, '999', {'topup_admin': {'action': 'add'}})
+
+            # 5. tuedit to duplicate active amount (100 RUB) -> Rejected!
+            with pytest.raises(Rejected):
+                await tg.topup_ui.input(
+                    owner, 100, '100', {'topup_admin': {'action': 'edit', 'id': str(added_row['id'])}},
+                )
+            # tuedit to valid unique amount (305 RUB = 30500) -> bumps revision & records history!
+            await tg.topup_ui.input(
+                owner, 100, '305', {'topup_admin': {'action': 'edit', 'id': str(added_row['id'])}},
+            )
+            edited = await pool.fetchrow('SELECT * FROM topup_presets WHERE id=$1', added_row['id'])
+            assert edited['amount'] == 30500 and edited['revision'] == 2 and edited['changed_by'] == owner
+
+            # 6. tutoggle disable -> allows adding 12th slot with 305 RUB -> re-enabling old 305 RUB rejected!
+            await tg.topup_ui.admin(owner, 100, 'tutoggle', str(added_row['id']))
+            assert not await pool.fetchval('SELECT enabled FROM topup_presets WHERE id=$1', added_row['id'])
+            await tg.topup_ui.input(owner, 100, '305', {'topup_admin': {'action': 'add'}})
+            # Now 12 active AND 30500 is taken -> tutoggle enable MUST be rejected!
+            with pytest.raises(Rejected):
+                await tg.topup_ui.admin(owner, 100, 'tutoggle', str(added_row['id']))
+
+            # 7. tudelete on preset referenced by topup_orders -> ARCHIVES instead of hard DELETE!
+            ref_preset = await pool.fetchrow(
+                "SELECT id FROM topup_presets WHERE gateway_id='platega' AND amount=10000 AND enabled LIMIT 1"
+            )
+            order = await payments.quote(
+                ordinary, 101, None, uuid4().hex[:12],
+                gateway_id='platega', preset_id=ref_preset['id'], enforce_r119_gate=True,
+            )
+            assert order['preset_id'] == ref_preset['id']
+            await tg.topup_ui.admin(owner, 100, 'tudelete', str(ref_preset['id']))
+            archived_row = await pool.fetchrow('SELECT enabled, archived, revision FROM topup_presets WHERE id=$1', ref_preset['id'])
+            assert archived_row is not None and not archived_row['enabled'] and archived_row['archived']
+            assert await pool.fetchval(
+                "SELECT count(*) FROM r119_preset_versions WHERE preset_id=$1 AND action='preset.archived'",
+                ref_preset['id'],
+            ) == 1
+
+            # (b) Direct SQL INSERT/UPDATE on managed gateway catches UniqueViolationError & CheckViolationError!
+            # Fill back up to 12 active presets first
+            cur_cnt = await pool.fetchval(
+                "SELECT count(*) FROM topup_presets WHERE gateway_id='platega' AND enabled AND NOT archived"
+            )
+            if cur_cnt < 12:
+                await pool.execute(
+                    """INSERT INTO topup_presets(amount, enabled, position, gateway_id, currency)
+                       VALUES(41000, true, 500, 'platega', 'RUB')"""
+                )
+            assert await pool.fetchval(
+                "SELECT count(*) FROM topup_presets WHERE gateway_id='platega' AND enabled AND NOT archived"
+            ) == 12
+
+            # Direct SQL duplicate active amount -> UniqueViolationError
+            with pytest.raises(asyncpg.UniqueViolationError):
+                await pool.execute(
+                    """INSERT INTO topup_presets(amount, enabled, position, gateway_id, currency)
+                       VALUES(5000, true, 501, 'platega', 'RUB')"""
+                )
+
+            # Direct SQL 13th active preset (distinct amount) -> CheckViolationError
+            with pytest.raises(asyncpg.CheckViolationError):
+                await pool.execute(
+                    """INSERT INTO topup_presets(amount, enabled, position, gateway_id, currency)
+                       VALUES(42000, true, 502, 'platega', 'RUB')"""
+                )
+
+            # Direct SQL active XTR preset -> CheckViolationError
+            with pytest.raises(asyncpg.CheckViolationError):
+                await pool.execute(
+                    """INSERT INTO topup_presets(amount, enabled, position, gateway_id, currency, changed_by)
+                       VALUES(100, true, 10, 'telegram_stars', 'XTR', $1)""",
+                    owner,
+                )
+
+            # Direct SQL UPDATE enabling disabled preset when 12 active exist -> CheckViolationError
+            with pytest.raises(asyncpg.CheckViolationError):
+                await pool.execute(
+                    'UPDATE topup_presets SET amount=43000, enabled=true WHERE id=$1',
+                    added_row['id'],
+                )
+    finally:
+        await payments.client.close()
+
+
+@requires_pg
+async def test_r119_pg_dw01_b01_concurrent_preset_creation_duplicate_and_limit_12(env):
+    """DW01-B01 (c): Concurrent asyncio.gather duplicate amount & 12th-slot race admit exactly 1 winner."""
+    from miniapp.backend.web import create_app as create_miniapp
+    r119, pool, cfg, owner, ordinary, payments, gateway = await _pg_setup(env)
+    tg = TelegramApp(pool, cfg, BroadcastTransport(pool))
+    tg.topups = payments
+    tg.topup_ui.payments = payments
+    app = create_miniapp(pool, cfg, view=tg)
+    try:
+        async with TestClient(TestServer(app)) as http:
+            r_en = await http.put(
+                '/api/v1/admin/payment-gateways/platega',
+                json={'enabled': True, 'minimum_minor': 5000, 'maximum_minor': 500000,
+                      'custom_enabled': True, 'display_order': 10,
+                      'expected_revision': 0, 'reason': 'enable for concurrency'},
+                headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+            )
+            assert r_en.status == 200, await r_en.text()
+
+            # 1. Duplicate amount race: 5 concurrent POSTs for 75000 -> exactly 1 succeeds (201), 4 get 409/422!
+            async def post_preset(minor, order_val):
+                resp = await http.post(
+                    '/api/v1/admin/presets',
+                    json={'gateway_id': 'platega', 'currency': 'RUB',
+                          'minor_amount': minor, 'order': order_val, 'active': True,
+                          'reason': f'race {minor}'},
+                    headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+                )
+                return resp.status
+
+            dup_statuses = await asyncio.gather(*(post_preset(75000, 100 + i) for i in range(5)))
+            assert dup_statuses.count(201) == 1, f'Expected 1 winner, got {dup_statuses}'
+            assert all(s in (409, 422) for s in dup_statuses if s != 201), dup_statuses
+            assert await pool.fetchval(
+                "SELECT count(*) FROM topup_presets WHERE gateway_id='platega' AND amount=75000 AND enabled AND NOT archived"
+            ) == 1
+
+            # 2. Fill to 11 active presets, then race 5 distinct amounts for the 12th slot -> exactly 1 succeeds!
+            cur = await pool.fetchval(
+                "SELECT count(*) FROM topup_presets WHERE gateway_id='platega' AND enabled AND NOT archived"
+            )
+            for idx in range(11 - cur):
+                st = await post_preset(60000 + idx * 1000, 200 + idx)
+                assert st == 201
+            assert await pool.fetchval(
+                "SELECT count(*) FROM topup_presets WHERE gateway_id='platega' AND enabled AND NOT archived"
+            ) == 11
+
+            slot_statuses = await asyncio.gather(*(post_preset(81000 + i * 1000, 300 + i) for i in range(5)))
+            assert slot_statuses.count(201) == 1, f'Expected 1 winner for 12th slot, got {slot_statuses}'
+            assert all(s in (409, 422) for s in slot_statuses if s != 201), slot_statuses
+            assert await pool.fetchval(
+                "SELECT count(*) FROM topup_presets WHERE gateway_id='platega' AND enabled AND NOT archived"
+            ) == 12
+    finally:
+        await payments.client.close()
+
+
+@requires_pg
+async def test_r119_pg_dw01_b02_topup_orders_snapshot_integrity_and_legacy_reconciliation(env):
+    """DW01-B02: DB CHECK + trigger + Topups.quote reject all invalid snapshots while legacy & Invoice A reconcile."""
+    from miniapp.backend.web import create_app as create_miniapp
+    r119, pool, cfg, owner, ordinary, payments, gateway = await _pg_setup(env)
+    tg = TelegramApp(pool, cfg, BroadcastTransport(pool))
+    tg.topups = payments
+    tg.topup_ui.payments = payments
+    app = create_miniapp(pool, cfg, view=tg)
+    headers = {'X-MerchantId': MERCHANT, 'X-Secret': SECRET}
+    try:
+        async with TestClient(TestServer(app)) as http:
+            # Enable platega (rev 0 -> 1)
+            r_en = await http.put(
+                '/api/v1/admin/payment-gateways/platega',
+                json={'enabled': True, 'minimum_minor': 5000, 'maximum_minor': 500000,
+                      'custom_enabled': True, 'display_order': 10,
+                      'expected_revision': 0, 'reason': 'enable for dw01-b02'},
+                headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+            )
+            assert r_en.status == 200, await r_en.text()
+
+            platega_ver_id = await pool.fetchval(
+                "SELECT published_id FROM r119_gateway_heads WHERE gateway_id='platega'"
+            )
+            stars_ver_id = await pool.fetchval(
+                "SELECT published_id FROM r119_gateway_heads WHERE gateway_id='telegram_stars'"
+            )
+            platega_preset = await pool.fetchrow(
+                "SELECT id, revision FROM topup_presets WHERE gateway_id='platega' AND amount=10000 AND enabled LIMIT 1"
+            )
+            # Seed a disabled telegram_stars preset (inactive so XTR active trigger allows it) to test cross-gateway preset FK!
+            stars_preset_id = uuid4()
+            await pool.execute(
+                """INSERT INTO topup_presets(id, amount, enabled, position, gateway_id, currency, revision, archived)
+                   VALUES($1, 100, false, 10, 'telegram_stars', 'XTR', 1, false)""",
+                stars_preset_id,
+            )
+
+            # Helper to insert a raw payment + attempt raw topup_orders insert inside a rolled-back savepoint
+            async def assert_raw_snapshot_rejected(exc_type, *, gw_id, gw_ver, p_id, p_rev, sel):
+                async with pool.acquire() as conn, conn.transaction():
+                    pid = uuid4()
+                    await conn.execute(
+                        """INSERT INTO payments(id,user_id,amount,credits,currency,tariff,status,provider,creation_state)
+                           VALUES($1,$2,10000,1000,'RUB','topup-v1','pending','platega','new')""",
+                        pid, ordinary,
+                    )
+                    with pytest.raises(exc_type):
+                        async with conn.transaction():
+                            await conn.execute(
+                                """INSERT INTO topup_orders(
+                                       payment_id,user_id,chat_id,request_key,mode,merchant_id,rate_tokens,rate_rubles,
+                                       gateway_id,gateway_version_id,preset_id,preset_revision,selector_kind
+                                   ) VALUES($1,$2,101,$3,'live',$4,100,10,$5,$6,$7,$8,$9)""",
+                                pid, ordinary, uuid4().hex[:12], UUID(MERCHANT),
+                                gw_id, gw_ver, p_id, p_rev, sel,
+                            )
+
+            # 1. gateway_version_id of ANOTHER gateway -> ForeignKeyViolationError (SQL) & Rejected (Python)
+            await assert_raw_snapshot_rejected(
+                asyncpg.ForeignKeyViolationError,
+                gw_id='platega', gw_ver=stars_ver_id, p_id=None, p_rev=None, sel='custom',
+            )
+            with pytest.raises(Rejected):
+                await payments.quote(
+                    ordinary, 101, 10000, uuid4().hex[:12],
+                    gateway_id='platega', gateway_version_id=stars_ver_id, selector_kind='custom',
+                )
+
+            # 2. preset_id of ANOTHER gateway -> ForeignKeyViolationError (SQL) & Rejected (Python)
+            await assert_raw_snapshot_rejected(
+                asyncpg.ForeignKeyViolationError,
+                gw_id='platega', gw_ver=platega_ver_id, p_id=stars_preset_id, p_rev=1, sel='preset',
+            )
+            with pytest.raises(Rejected):
+                await payments.quote(
+                    ordinary, 101, 10000, uuid4().hex[:12],
+                    gateway_id='platega', gateway_version_id=platega_ver_id,
+                    preset_id=stars_preset_id, preset_revision=1, selector_kind='preset',
+                )
+
+            # 3. Non-existent preset_revision=999 -> ForeignKeyViolationError (SQL) & Rejected (Python)
+            await assert_raw_snapshot_rejected(
+                asyncpg.ForeignKeyViolationError,
+                gw_id='platega', gw_ver=platega_ver_id, p_id=platega_preset['id'], p_rev=999, sel='preset',
+            )
+            with pytest.raises(Rejected):
+                await payments.quote(
+                    ordinary, 101, 10000, uuid4().hex[:12],
+                    gateway_id='platega', gateway_version_id=platega_ver_id,
+                    preset_id=platega_preset['id'], preset_revision=999, selector_kind='preset',
+                )
+
+            # 4. selector_kind='preset' without preset_id -> CheckViolationError (SQL) & Rejected (Python)
+            await assert_raw_snapshot_rejected(
+                asyncpg.CheckViolationError,
+                gw_id='platega', gw_ver=platega_ver_id, p_id=None, p_rev=1, sel='preset',
+            )
+            with pytest.raises(Rejected):
+                await payments.quote(
+                    ordinary, 101, 10000, uuid4().hex[:12],
+                    gateway_id='platega', gateway_version_id=platega_ver_id,
+                    preset_id=None, preset_revision=1, selector_kind='preset',
+                )
+
+            # 5. selector_kind='custom' WITH preset_id -> CheckViolationError (SQL) & Rejected (Python)
+            await assert_raw_snapshot_rejected(
+                asyncpg.CheckViolationError,
+                gw_id='platega', gw_ver=platega_ver_id, p_id=platega_preset['id'], p_rev=None, sel='custom',
+            )
+            with pytest.raises(Rejected):
+                await payments.quote(
+                    ordinary, 101, 10000, uuid4().hex[:12],
+                    gateway_id='platega', gateway_version_id=platega_ver_id,
+                    preset_id=platega_preset['id'], preset_revision=None, selector_kind='custom',
+                )
+
+            # Verify zero orphan payments were leaked by the rejected Python quotes!
+            assert await pool.fetchval('SELECT count(*) FROM payments') == 0
+
+            # 6. Create BOTH a legacy invoice (NULL snapshot) AND an R1-19 Invoice A (preset rev 1)
+            legacy_inv = await payments.quote(ordinary, 101, 10000, uuid4().hex[:12])
+            assert legacy_inv['selector_kind'] is None and legacy_inv['gateway_id'] is None
+            legacy_inv = await payments.create(ordinary, legacy_inv['id'])
+
+            inv_a = await payments.quote(
+                ordinary, 101, None, uuid4().hex[:12],
+                gateway_id='platega', preset_id=platega_preset['id'], enforce_r119_gate=True,
+            )
+            assert inv_a['selector_kind'] == 'preset' and inv_a['preset_revision'] == 1
+            inv_a = await payments.create(ordinary, inv_a['id'])
+
+            # 7. Attempt to mutate snapshot on Invoice A -> blocked by immutability trigger!
+            with pytest.raises(asyncpg.PostgresError, match='topup gateway snapshot immutable'):
+                await pool.execute(
+                    'UPDATE topup_orders SET preset_revision=2 WHERE payment_id=$1',
+                    inv_a['id'],
+                )
+
+            # 8. Edit preset (rev 1 -> 2) AND disable gateway -> BOTH legacy invoice and Invoice A still reconcile!
+            r_edit = await http.post(
+                '/api/v1/admin/presets',
+                json={'id': str(platega_preset['id']), 'gateway_id': 'platega', 'currency': 'RUB',
+                      'minor_amount': 15000, 'order': 20, 'active': True, 'reason': 'edit preset after A'},
+                headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+            )
+            assert r_edit.status in (200, 201), await r_edit.text()
+
+            r_dis = await http.put(
+                '/api/v1/admin/payment-gateways/platega',
+                json={'enabled': False, 'minimum_minor': 5000, 'maximum_minor': 500000,
+                      'custom_enabled': True, 'display_order': 10,
+                      'expected_revision': 1, 'reason': 'disable gateway after legacy + A'},
+                headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+            )
+            assert r_dis.status == 200, await r_dis.text()
+
+            before_bal = await pool.fetchval(
+                "SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", ordinary
+            )
+            # Reconcile legacy invoice via authenticated callback AFTER disable
+            r_leg = await http.post(
+                '/api/v1/payments/platega/callbacks',
+                data=gateway.event(legacy_inv['id'], 'CONFIRMED'),
+                headers=headers,
+            )
+            assert r_leg.status == 200, await r_leg.text()
+            assert (await payments.owned(ordinary, legacy_inv['id']))['state'] == 'paid'
+
+            # Reconcile Invoice A via authenticated callback AFTER preset edit + disable
+            r_a = await http.post(
+                '/api/v1/payments/platega/callbacks',
+                data=gateway.event(inv_a['id'], 'CONFIRMED'),
+                headers=headers,
+            )
+            assert r_a.status == 200, await r_a.text()
+            assert (await payments.owned(ordinary, inv_a['id']))['state'] == 'paid'
+            assert await pool.fetchval(
+                "SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", ordinary
+            ) == before_bal + 2000
+
+            # Partial refund on Invoice A AFTER disable still reconciles cleanly
+            gateway.states[str(inv_a['id'])] = 'PARTIALLY_REFUNDED'
+            gateway.refunds[str(inv_a['id'])] = 25
+            await payments.check(ordinary, inv_a['id'])
+            assert await pool.fetchval(
+                "SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", ordinary
+            ) == before_bal + 1750
     finally:
         await payments.client.close()
