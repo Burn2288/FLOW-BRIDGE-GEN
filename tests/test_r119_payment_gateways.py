@@ -1520,25 +1520,30 @@ async def test_r119_pg_dw01_b02_topup_orders_snapshot_integrity_and_legacy_recon
                 stars_preset_id,
             )
 
-            # Helper to insert a raw payment + attempt raw topup_orders insert inside a rolled-back savepoint
+            # Helper to insert a raw payment + attempt raw topup_orders insert inside a rolled-back transaction
             async def assert_raw_snapshot_rejected(exc_type, *, gw_id, gw_ver, p_id, p_rev, sel):
-                async with pool.acquire() as conn, conn.transaction():
-                    pid = uuid4()
-                    await conn.execute(
-                        """INSERT INTO payments(id,user_id,amount,credits,currency,tariff,status,provider,creation_state)
-                           VALUES($1,$2,10000,1000,'RUB','topup-v1','pending','platega','new')""",
-                        pid, ordinary,
-                    )
-                    with pytest.raises(exc_type):
-                        async with conn.transaction():
-                            await conn.execute(
-                                """INSERT INTO topup_orders(
-                                       payment_id,user_id,chat_id,request_key,mode,merchant_id,rate_tokens,rate_rubles,
-                                       gateway_id,gateway_version_id,preset_id,preset_revision,selector_kind
-                                   ) VALUES($1,$2,101,$3,'live',$4,100,10,$5,$6,$7,$8,$9)""",
-                                pid, ordinary, uuid4().hex[:12], UUID(MERCHANT),
-                                gw_id, gw_ver, p_id, p_rev, sel,
-                            )
+                async with pool.acquire() as conn:
+                    tx = conn.transaction()
+                    await tx.start()
+                    try:
+                        pid = uuid4()
+                        await conn.execute(
+                            """INSERT INTO payments(id,user_id,amount,credits,currency,tariff,status,provider,creation_state)
+                               VALUES($1,$2,10000,1000,'RUB','topup-v1','pending','platega','new')""",
+                            pid, ordinary,
+                        )
+                        with pytest.raises(exc_type):
+                            async with conn.transaction():
+                                await conn.execute(
+                                    """INSERT INTO topup_orders(
+                                           payment_id,user_id,chat_id,request_key,mode,merchant_id,rate_tokens,rate_rubles,
+                                           gateway_id,gateway_version_id,preset_id,preset_revision,selector_kind
+                                       ) VALUES($1,$2,101,$3,'live',$4,100,10,$5,$6,$7,$8,$9)""",
+                                    pid, ordinary, uuid4().hex[:12], UUID(MERCHANT),
+                                    gw_id, gw_ver, p_id, p_rev, sel,
+                                )
+                    finally:
+                        await tx.rollback()
 
             # 1. gateway_version_id of ANOTHER gateway -> ForeignKeyViolationError (SQL) & Rejected (Python)
             await assert_raw_snapshot_rejected(
