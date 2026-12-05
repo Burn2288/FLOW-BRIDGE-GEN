@@ -249,7 +249,7 @@ async def test_r122_01_cooldown_policy_concurrency_replay_and_validation_isolati
     bot = _SupportBot()
     tg = TelegramApp(pool, cfg, bot)
     tg_ui = TelegramSupportUI(tg, tg_buttons)
-    app = _make_r122_app(pool, cfg, view=SimpleNamespace(bot=bot))
+    app = _make_r122_app(pool, cfg, view=tg)
 
     async with TestClient(TestServer(app)) as client:
         # Default policy: 5 minutes = 300s
@@ -335,7 +335,7 @@ async def test_r122_02_report_only_ban_unban_audit_and_non_blocking_isolation(en
     bot = _SupportBot()
     tg = TelegramApp(pool, cfg, bot)
     tg_ui = TelegramSupportUI(tg, tg_buttons)
-    app = _make_r122_app(pool, cfg, view=SimpleNamespace(bot=bot))
+    app = _make_r122_app(pool, cfg, view=tg)
 
     # Seed inbox username ambiguity for two users sharing same username
     async with pool.acquire() as conn:
@@ -405,12 +405,12 @@ async def test_r122_02_report_only_ban_unban_audit_and_non_blocking_isolation(en
 
         # Grant and revoke second admin: revoked admin gets 403
         async with pool.acquire() as conn:
-            admin_rev = await conn.fetchval('SELECT revision FROM r1_admin_state WHERE id=1')
+            admin_rev = await conn.fetchval('SELECT revision FROM r1_authority_state WHERE id=1')
             await mutate_admin(
                 conn, actor=global_owner, telegram_id=102, enabled=True, expected_revision=admin_rev,
                 operation_id=uuid4(), reason='temp admin',
             )
-            admin_rev = await conn.fetchval('SELECT revision FROM r1_admin_state WHERE id=1')
+            admin_rev = await conn.fetchval('SELECT revision FROM r1_authority_state WHERE id=1')
             await mutate_admin(
                 conn, actor=global_owner, telegram_id=102, enabled=False, expected_revision=admin_rev,
                 operation_id=uuid4(), reason='revoke temp admin',
@@ -541,7 +541,7 @@ async def test_r122_04_inbox_replies_delivery_failure_and_close_reopen_cas(env):
     bot = _FailingNotifyBot()
     tg = TelegramApp(pool, cfg, bot)
     tg_ui = TelegramSupportUI(tg, tg_buttons)
-    app = _make_r122_app(pool, cfg, view=SimpleNamespace(bot=bot))
+    app = _make_r122_app(pool, cfg, view=tg)
 
     async with TestClient(TestServer(app)) as client:
         # User creates ticket via Telegram UI
@@ -625,17 +625,17 @@ async def test_r122_04_inbox_replies_delivery_failure_and_close_reopen_cas(env):
 @requires_pg
 async def test_r122_05_concurrency_close_race_idor_and_financial_isolation(env, confirmed_credit):
     pool, cfg, service, global_owner, u101, u102 = await _setup_users(env)
-    await confirmed_credit(pool, cfg, u101, 500)
-    await confirmed_credit(pool, cfg, u102, 500)
+    await confirmed_credit(pool, cfg, u101, 500, charge='r122-05-u101')
+    await confirmed_credit(pool, cfg, u102, 500, charge='r122-05-u102')
 
     async def snapshot_finances():
         return {
             'wallets': await pool.fetch('SELECT user_id, mode, available, reserved FROM wallets ORDER BY user_id, mode'),
-            'ledger': await pool.fetch('SELECT id, user_id, kind, delta_available, delta_reserved FROM ledger ORDER BY id'),
-            'quotes': await pool.fetch('SELECT id, user_id, status FROM task_price_quotes ORDER BY id'),
-            'jobs': await pool.fetch('SELECT id, user_id, status FROM generation_jobs ORDER BY id'),
+            'ledger': await pool.fetch('SELECT id, user_id, kind, da, dr FROM ledger ORDER BY id'),
+            'quotes': await pool.fetch('SELECT id, user_id, state FROM task_price_quotes ORDER BY id'),
+            'jobs': await pool.fetch('SELECT id, user_id, status FROM jobs ORDER BY id'),
             'works': await pool.fetch('SELECT id, user_id FROM image_works ORDER BY id'),
-            'consents': await pool.fetch('SELECT id, user_id FROM legal_consents ORDER BY id'),
+            'consents': await pool.fetch('SELECT user_id, document_version_id, content_hash FROM legal_consents ORDER BY user_id, document_version_id'),
         }
 
     before = await snapshot_finances()

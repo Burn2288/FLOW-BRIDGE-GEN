@@ -743,7 +743,7 @@ async def test_r116_05_ac16_four_studios_full_e2e_to_library(funded_env):
             ('video', 'video', 'anymodel', 'anymodel/ac16-vid', 'video', 'AC16 Video', '22',
              {'properties': {'duration': {'type': 'integer', 'label': 'Длительность', 'minimum': 2, 'maximum': 10, 'default': 4}}, 'required': ['duration']},
              'ocean waves', 'video/mp4'),
-            ('speech', 'audio', 'fixture', 'fixture/ac16-tts', 'audio.speech', 'AC16 Speech', '12',
+            ('speech', 'audio', 'anymodel', 'anymodel/ac16-tts', 'audio.speech', 'AC16 Speech', '12',
              {'properties': {'voice': {'type': 'enum', 'label': 'Голос', 'values': ['nova', 'alloy'], 'default': 'nova'}}, 'required': ['voice']},
              'Привет мир', 'audio/mpeg'),
             ('music', 'music', 'fixture', 'fixture/ac16-mus', 'audio.generate', 'AC16 Music', '33',

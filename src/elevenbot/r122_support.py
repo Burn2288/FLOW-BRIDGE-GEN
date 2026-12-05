@@ -1423,7 +1423,7 @@ async def set_ticket_status(conn, actor_id, ticket_id, *, target_status, expecte
            SET status = $2,
                status_revision = $3,
                closed_at = CASE WHEN $2 = 'closed' THEN now() ELSE NULL END,
-               closed_by = CASE WHEN $2 = 'closed' THEN $4 ELSE NULL END,
+               closed_by = CASE WHEN $2 = 'closed' THEN $4::uuid ELSE NULL::uuid END,
                updated_at = now()
            WHERE id = $1
            RETURNING id, owner_id, status, status_revision, closed_at, closed_by, created_at, updated_at""",

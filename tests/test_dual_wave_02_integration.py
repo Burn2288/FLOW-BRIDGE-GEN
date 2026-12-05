@@ -99,7 +99,7 @@ async def test_dual_wave_02_pg_report_ban_preserves_studios_library_wallet_and_o
     """Section 10 mandatory E2E: report-only ban isolates new ticket create while preserving
     R1-16 studios, synthetic generation, library, open ticket append, operator reply, and wallet ledger."""
     pool, cfg, svc, owner, ordinary, _ = await _setup_users(env)
-    await svc.deposit(confirmed_credit(ordinary, 500, tx='dw02-fund'))
+    await confirmed_credit(pool, cfg, ordinary, 500, charge='dw02-fund')
 
     bot = StudioBot()
     dispatch_count = {'count': 0}
@@ -125,6 +125,7 @@ async def test_dual_wave_02_pg_report_ban_preserves_studios_library_wallet_and_o
         tg.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
         tg.providers.launches['fixture'].prepare = unified_prepare
         tg.providers.launches['fixture'].run = unified_run
+        tg.launch.authorize = AsyncMock(return_value=None)
 
         bid = await _seed_model(
             pool, owner,
