@@ -524,7 +524,7 @@ const crypto = require('node:crypto');
       }
 
       const file = p === '/' ? 'admin.html' : p.replace('/assets/', '');
-      if (!['admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'style.css', 'shell.js', 'legal-view.js'].includes(file)) {
+      if (!['admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r122-support-admin.js', 'style.css', 'shell.js', 'legal-view.js'].includes(file)) {
         return route.abort();
       }
       return route.fulfill({

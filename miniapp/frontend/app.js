@@ -114,6 +114,7 @@ function clearAccess(error) {
   accessRevision++;
   token = undefined;
   clearR106Library();
+  window.R122SupportUser?.reset?.();
   logoutButton.hidden = true;
   sessionStorage.removeItem('miniapp.user.session');
   worksRevision++; balanceRevision++; cardRevision++; ownerSupportRevision++; adminRequest++;
@@ -958,7 +959,7 @@ async function start(termsVersion) {
     selectPanel('home');
   }
   // The user may select a panel while authentication is still pending.
-  if (activePanel === 'support') void showSupport();
+  if (activePanel === 'support') { if (window.R122SupportUser) window.R122SupportUser.load(); else void showSupport(); }
   if (activePanel === 'profile') void showProfile();
   if (activePanel === 'referral') void showReferral();
   if (activePanel === 'administration') void showAdministration();
@@ -2162,7 +2163,7 @@ function navigate(panel) {
   overview.hidden = false;
   card.hidden = true;
   selectPanel(panel);
-  if (panel === 'support' && token) void showSupport();
+  if (panel === 'support' && token) { if (window.R122SupportUser) window.R122SupportUser.load(); else void showSupport(); }
   if (panel === 'profile' && token) void showProfile();
   if (panel === 'referral' && token) void showReferral();
   if (panel === 'administration' && token) void showAdministration();
@@ -2191,6 +2192,7 @@ consentAccept.onclick = async () => {
     consentAccept.disabled = !document.querySelector('#consent-terms-read').checked || !document.querySelector('#consent-privacy-read').checked;
   }
 };
+window.__r122UserHost = { getToken: () => token, isAuthenticated: () => Boolean(token && !accessFailure), getActivePanel: () => activePanel, clearAccess, offerConsent };
 start().catch(error => {
   showError(error);
   // Reload resumes the signed-in session and fetches the screens again.

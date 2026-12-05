@@ -38,6 +38,8 @@ from .provider_execution import AnyModelExecution,ClodexExecution
 from .aggregate import ProviderRegistry
 from .tariff_admin import ROUTES as TARIFF_ROUTES,RUBLE_MENU,TariffAdmin,default_params,rate_button,tariff_fields,tariff_params
 from .progress import ReportedTaskError,TaskProgress,UNKNOWN,WAITING
+from .r116_studios import STUDIO_SCREENS, StaleHandleError, TelegramStudiosUI
+from .r122_telegram_support import DRAFT_CONTEXT_KEY as R122_DRAFT_KEY, SUPPORT_UI_ROUTES, TelegramSupportUI
 import httpx
 from asyncpg import PostgresError
 
@@ -52,7 +54,7 @@ ANYMODEL_ROUTES={'am','amcat','ammdl','amrun','amwork','amworkrun','amsection','
 REGISTERED_ROUTES={'pentry','pall','pview','pcat','pcard','prun','prefresh'}
 REGISTERED_PILOT_ROUTES={'pilotconfirm','pilotcancel','pilotwork'}
 AGGREGATOR_ROUTES={'agroot','agmanage','agfunctions','agfunction'}
-CATALOGUE_CALLBACKS=TOPUP_ROUTES|MODEL_POLICY_ROUTES|ANYMODEL_ROUTES|TARIFF_ROUTES|REGISTERED_ROUTES|REGISTERED_PILOT_ROUTES|AGGREGATOR_ROUTES|BROADCAST_ROUTES|{'amconfirm','amcancel','provider','cat','mdl','pf','funcs','fn','choosefn','store','slist','smodel','mwork','veo','veoprompt','veoconfirm'}
+CATALOGUE_CALLBACKS=TOPUP_ROUTES|MODEL_POLICY_ROUTES|ANYMODEL_ROUTES|TARIFF_ROUTES|REGISTERED_ROUTES|REGISTERED_PILOT_ROUTES|AGGREGATOR_ROUTES|BROADCAST_ROUTES|SUPPORT_UI_ROUTES|{'amconfirm','amcancel','provider','cat','mdl','pf','funcs','fn','choosefn','store','slist','smodel','mwork','veo','veoprompt','veoconfirm'}
 STORE_SECTIONS={
     'video':('🎬 Генерировать видео','video'),
     'image':('🖼 Генерировать изображение','images.generate'),
@@ -159,6 +161,8 @@ class TelegramApp:
         self.broadcasts = BroadcastUI(self,Broadcasts(pool,cfg=cfg),buttons)
         self.topups = Topups(pool,cfg)
         self.topup_ui = TopupUI(self,buttons)
+        self.r116_studios = TelegramStudiosUI(self)
+        self.r122_support = TelegramSupportUI(self, buttons)
         self.request_admin = ContextVar('telegram_request_admin', default=None)
         self.panel_source = ContextVar("panel_source", default=None)
     async def say(self,chat,text,markup=None):
@@ -699,8 +703,8 @@ class TelegramApp:
             navigation=(data in ('providers','home') or data.partition(':')[0] in CATALOGUE_CALLBACKS
                         or data.startswith(('voices:','history:','section:','get:','image:','mget:','mimage:','video:','prompt:','chatwork:'))
                         or aggregator_menu or text==TOPUP_MENU or text in CATALOGUE_COMMANDS or text in MENU or text in ('/cancel',RUBLE_MENU)
-                        or data.startswith('r1:')
-                        or data.partition(':')[0] in SUPPORT_ROUTES|VISIBILITY_ROUTES|OPERATIONS_ROUTES|FIXTURE_TARIFF_ROUTES
+                        or data.startswith(('r1:', 'r1s:'))
+                        or data.partition(':')[0] in SUPPORT_ROUTES|SUPPORT_UI_ROUTES|VISIBILITY_ROUTES|OPERATIONS_ROUTES|FIXTURE_TARIFF_ROUTES
                         or command in RATE_COMMANDS or command in ('/miniapp','/referral'))
             if update.callback_query:
                 e=update.callback_query
@@ -730,7 +734,7 @@ class TelegramApp:
                 if e.message and not await self.navigation.allows(ext,e.message.message_id,data):
                     return
                 await self.svc.rate(u,navigation=navigation)
-                catalogue_callback = data=='accept' or data=='providers' or data.partition(':')[0] in SCREEN_CALLBACKS
+                catalogue_callback = data=='accept' or data=='providers' or data.startswith('r1s:') or data.partition(':')[0] in SCREEN_CALLBACKS
                 source = self.panel_source.set(e.message.message_id if e.message else None)
                 try:
                     if from_inbox and data.startswith('amconfirm:'):
@@ -881,9 +885,14 @@ class TelegramApp:
                 return
             if command.startswith('/'):
                 await self.say(ext,'Команда не распознана. Откройте меню через /menu.',menu());return
+            if self.pool is not None and update.message and await self.r116_studios.handle_message(u, ext, update.message, update_id=update.update_id):
+                return
             state=await self.svc.conversation(u)
             if state['step']=='aggregate':
                 context=await self.svc.aggregate_context(u)
+                if context and R122_DRAFT_KEY in context:
+                    await self.r122_support.handle_message(u, ext, update.message, context)
+                    return
                 if context and any(key in context for key in ('topup_amount','topup_admin')):
                     await self.topup_ui.input(u,ext,text,context)
                     return
@@ -1264,6 +1273,15 @@ class TelegramApp:
             page = self.read_navigation.resolve(data, ext)
             await self.r1_screen(ext, page or Page('home'), user=u)
             return
+        if data.startswith('r1s:'):
+            try:
+                await self.r116_studios.handle_callback(u, ext, data, update_id=request_id)
+            except StaleHandleError:
+                await self.r1_screen(ext, Page('home'), user=u)
+            return
+        if route in SUPPORT_UI_ROUTES:
+            await self.r122_support.callback(u, ext, route, data.partition(':')[2])
+            return
         if admin_callback(data) and not self.has_admin_session(ext):
             raise Rejected('Действие доступно только администратору.')
         if route in SUPPORT_ROUTES:
@@ -1570,6 +1588,18 @@ class TelegramApp:
             await self.r1_read_error(ext, page)
             return
         content = None
+        if user is not None and self.pool is not None and page.screen in STUDIO_SCREENS:
+            await self.r116_studios.open_category(user, ext, page.screen)
+            return
+        if user is not None and self.pool is not None and page.screen == 'support':
+            await self.r122_support.show_menu(user, ext)
+            return
+        if user is not None and self.pool is not None and page.screen == 'ticket-new':
+            await self.r122_support.open_new_draft(user, ext)
+            return
+        if user is not None and self.pool is not None and page.screen == 'tickets':
+            await self.r122_support.callback(user, ext, 'suplist', str(max(0, page.page - 1)))
+            return
         if user is not None and page.screen.startswith('library-'):
             from .r106_telegram_library import TelegramLibrary
             if not hasattr(self, 'r106_library'):

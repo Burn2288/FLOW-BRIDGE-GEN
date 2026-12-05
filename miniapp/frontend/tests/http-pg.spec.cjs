@@ -313,7 +313,7 @@ function localRequest(url,request){
   check((await page.locator('#r119-topup-preview-body').textContent()).includes('На данный момент пополнения не принимаются'),'R119 A68 HTTP/PG preview renders exact zero-gateway Russian text');
   await page.screenshot({path:path.join(output,'r119-real-http-pg-gateways.png'),fullPage:true});
   // R1-21 publication only in this guarded disposable fixture, never VDS legal text.
-  await page.keyboard.press('Escape');await page.locator('[data-route=home]').click();await page.locator('[data-route=legal]').click();
+  await page.keyboard.press('Escape');await page.locator('[data-route=home]').click();await page.locator('[data-route=settings]').click();await page.locator('#admin-settings [data-route=legal]').click();
   await page.getByText('Опубликованная версия загружена.',{exact:false}).waitFor();
   const original=await page.locator('#legal-markdown').inputValue();
   await page.locator('#legal-markdown').fill(original+'\n\nSynthetic HTTP/PG browser legal edition.\n');

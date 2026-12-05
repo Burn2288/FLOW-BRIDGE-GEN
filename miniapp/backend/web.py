@@ -755,12 +755,14 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     async def asset(request):
         scope = request_scope(request)
         name = request.match_info.get('asset', 'admin.html' if scope == 'admin' else 'index.html')
-        if name in ('admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js') and scope != 'admin':
+        if name in ('admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r122-support-admin.js') and scope != 'admin':
             raise web.HTTPNotFound()
         mime = {'index.html': ('index.html', 'text/html'), 'admin.html': ('admin.html', 'text/html'),
                 'admin.js': ('admin.js', 'text/javascript'), 'r114-routing.js': ('r114-routing.js', 'text/javascript'),
                 'r115-tariffs.js': ('r115-tariffs.js', 'text/javascript'),
                 'r119-gateways.js': ('r119-gateways.js', 'text/javascript'),
+                'r122-support-admin.js': ('r122-support-admin.js', 'text/javascript'),
+                'r122-support-user.js': ('r122-support-user.js', 'text/javascript'),
                 'shell.js': ('shell.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
                 'style.css': ('style.css', 'text/css'), 'legal-view.js': ('legal-view.js','text/javascript'),
                 'campaign-click.js': ('campaign-click.js','text/javascript'),
@@ -808,10 +810,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     app.router.add_post('/api/v1/admin/flux-tariff/{action:preview|confirm}', admin_flux_tariff)
     app.router.add_get('/api/v1/admin/operations', operations_report)
     app.router.add_get('/api/v1/admin/objects/{section}', operations_objects)
-    app.router.add_post('/api/v1/admin/support/reply', support_reply)
-    app.router.add_get('/api/v1/admin/support', support_inbox)
-    app.router.add_get('/api/v1/support', owner_support)
-    app.router.add_post('/api/v1/support', owner_support)
+    from .r122_support import register_r122_support
+    register_r122_support(app, pool, cfg, account, view=view)
     from .stars import add_stars_routes
     add_stars_routes(app, service, account, cfg, view.bot)
     app.router.add_get('/api/v1/referral', referral)

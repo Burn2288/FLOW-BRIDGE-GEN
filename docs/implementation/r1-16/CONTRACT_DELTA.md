@@ -1,0 +1,17 @@
+# R1-16 Implementation & Contract Delta (BC07 / AC16 / TG04, TG10–TG45, TG81, TG90–TG91)
+
+Адресная дельта реализации поверх замороженных контрактов PR #118 (без переписывания frozen [ROADMAP.md](../../planning/ftl1-manual-acceptance-r1/ROADMAP.md)) и принятых `R1-14` / `R1-15`.
+
+## 1. Соответствие замороженным строкам `ROADMAP.md` (`R1-16.01`–`R1-16.05`)
+
+- **`R1-16.01` (`Четыре category→model Telegram студии без обязательного агрегатора`):** [TelegramStudiosUI](../../../src/elevenbot/r116_studios.py) и wiring в [telegram.py](../../../src/elevenbot/telegram.py) (`STUDIO_SCREENS = {'photo', 'video', 'speech', 'music'}`, префикс `r1s:` + `r116_callback_handles`) открывают модели четырёх категорий (`image`, `video`, `audio`, `music`) напрямую без шага выбора агрегатора через `R1-14` published studio routes и `approved_models`; реализованы отключённая студия (`STUDIO_DISABLED_TEXT`), пустой каталог (`EMPTY_MODELS_TEXT`), пагинация по `5` и дезавуирование stale callback handles (`STALE_HANDLE_TEXT`).
+- **`R1-16.02` (`Динамические inputs и upload по общей server schema`):** динамическая форма и загрузка файлов в [r116_studios.py](../../../src/elevenbot/r116_studios.py), [model_capabilities.py](../../../src/elevenbot/model_capabilities.py) (`kind == 'r116'`) и `r116_studio_drafts` / `r116_studio_uploads` в [082_r116_telegram_studios.sql](../../../migrations/082_r116_telegram_studios.sql) используют единый серверный `validate_submission_inputs` / `validate_r14_schema` из `R1-14`; неподдерживаемые комбинации параметров/файлов/MIME/длительности отклоняются сервером до создания котировки.
+- **`R1-16.03` (`Server quote, цена/баланс и confirm/cancel до оплаты`):** экран котировки отображает модель, единицу расчёта (`BILLING_UNIT_LABELS`), стоимость в `darkflow_token` (`UNKNOWN_PRICE_TEXT` / `EXPIRED_QUOTE_TEXT`) и актуальный баланс из `task_wallet` до подтверждения; отмена на этапе confirm не создаёт резерв в `ledger`.
+- **`R1-16.04` (`Job status/result/download с safe failure/unknown`):** статусы (`LOCALIZED_STATES` / `STATE_EXPLANATIONS`) не маскируют `UnknownOutcome` (`uncertain`) под `succeeded` и не выполняют повторный платный запуск; открытие и скачивание результата (`Открыть результат` / `Скачать`) проверяют ownership (`StudioNotFoundError` / `NOT_FOUND_TEXT`) и опираются на сохранённую работу в `R1-06`.
+- **`R1-16.05` (`Четыре полных прохода, duplicate submit и библиотека без лишнего списания`):** `r116_confirm_receipts` (`PRIMARY KEY (user_id, quote_id)`, `UNIQUE (user_id, idempotency_key)`) + `r116_job_cancellations` гарантируют ровно один `task_reserve` / `task_capture` и одну работу в библиотеке `R1-06` (`image_works`, `video_jobs`, `task_speech_works`, `clodex_music_jobs`) при повторном callback по всем четырём категориям (`test_r116_05_ac16_four_studios_full_e2e_to_library`).
+
+## 2. `DATA_MODEL`, ACL & Hygiene
+
+- **DDL и очистка:** [082_r116_telegram_studios.sql](../../../migrations/082_r116_telegram_studios.sql) добавляет таблицы `r116_studio_drafts`, `r116_studio_uploads`, `r116_callback_handles`, `r116_confirm_receipts`, `r116_job_cancellations`, функцию bounded cleanup `r116_cleanup_expired(integer)` и triggers `immutable_row()` на `r116_confirm_receipts` и `r116_job_cancellations`.
+- **ACL:** least-privilege права для `elevenbot_app` в `082` и синхронный `apply_runtime_acl()` в [r1_runtime_acl.py](../../../src/elevenbot/r1_runtime_acl.py).
+- **Границы:** Mini App генерационные студии `R1-17` и новый HTTP surface студий не добавлялись.

@@ -393,7 +393,14 @@
     replyForm.append(closedNotice, replyLabel, replyText, replyFileLabel, replyFile, replyStaged, replySubmit);
     detailCard.append(detailHeader, detailMeta, backBtn, historyList, replyForm);
 
-    sec.replaceChildren(title, banner, statusP, createCard, listCard, detailCard);
+    if (title.parentNode === sec) {
+      for (const child of [...sec.children]) {
+        if (child !== title) child.remove();
+      }
+      sec.append(banner, statusP, createCard, listCard, detailCard);
+    } else {
+      sec.replaceChildren(title, banner, statusP, createCard, listCard, detailCard);
+    }
     renderPolicyBanner();
     return sec;
   }

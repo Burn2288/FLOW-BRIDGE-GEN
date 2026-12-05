@@ -1735,7 +1735,7 @@
         }
       },
       "post": {
-        "summary": "Create an owned text ticket",
+        "summary": "Create an owned support ticket (R1-22 API100 / legacy compatible)",
         "security": [
           {
             "bearerAuth": []
@@ -1745,6 +1745,9 @@
           "200": {
             "description": "Ticket data"
           },
+          "201": {
+            "description": "Ticket created"
+          },
           "400": {
             "description": "Invalid request"
           },
@@ -1752,12 +1755,103 @@
             "description": "Invalid session"
           },
           "403": {
-            "description": "Access denied"
+            "description": "Access denied or REPORT_BANNED"
           },
           "404": {
             "description": "Ticket unavailable"
+          },
+          "409": {
+            "description": "Idempotency conflict"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "429": {
+            "description": "REPORT_COOLDOWN with retry_after_seconds"
           }
         }
+      }
+    },
+    "/api/v1/support/{id}": {
+      "get": {
+        "summary": "Read owned support ticket detail and thread (API101)",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {"200": {"description": "Ticket detail"}, "401": {"description": "Invalid session"}, "403": {"description": "Access denied"}, "404": {"description": "Ticket not found"}}
+      }
+    },
+    "/api/v1/support/{id}/messages": {
+      "post": {
+        "summary": "Append owner message to open support ticket (API102)",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {"201": {"description": "Message appended"}, "401": {"description": "Invalid session"}, "403": {"description": "Access denied"}, "404": {"description": "Ticket not found"}, "409": {"description": "TICKET_CLOSED or idempotency conflict"}, "422": {"description": "Validation error"}}
+      }
+    },
+    "/api/v1/uploads": {
+      "post": {
+        "summary": "Upload owned support attachment (API117)",
+        "security": [{"bearerAuth": []}],
+        "responses": {"201": {"description": "Upload stored"}, "401": {"description": "Invalid session"}, "403": {"description": "Access denied"}, "413": {"description": "Payload too large"}, "415": {"description": "Unsupported media type"}, "422": {"description": "Validation error"}}
+      }
+    },
+    "/api/v1/support/attachments/{id}": {
+      "get": {
+        "summary": "Download authorized support attachment (API118)",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {"200": {"description": "Raw derived image bytes"}, "401": {"description": "Invalid session"}, "404": {"description": "Not found"}, "410": {"description": "Media expired"}}
+      }
+    },
+    "/api/v1/admin/support/{id}": {
+      "get": {
+        "summary": "Admin read operator ticket detail (API133)",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {"200": {"description": "Operator ticket detail"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "404": {"description": "Ticket not found"}}
+      }
+    },
+    "/api/v1/admin/support/{id}/status": {
+      "post": {
+        "summary": "Admin explicit close or reopen support ticket with CAS (API132)",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {"200": {"description": "Ticket status updated"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "404": {"description": "Ticket not found"}, "409": {"description": "Revision conflict"}, "422": {"description": "Validation error"}}
+      }
+    },
+    "/api/v1/admin/report-policy": {
+      "get": {
+        "summary": "Admin read support cooldown policy (API107)",
+        "security": [{"bearerAuth": []}],
+        "responses": {"200": {"description": "Current policy"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}}
+      },
+      "put": {
+        "summary": "Admin update support cooldown policy with CAS (API108)",
+        "security": [{"bearerAuth": []}],
+        "responses": {"200": {"description": "Policy updated"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "409": {"description": "Revision conflict"}, "422": {"description": "Validation error"}}
+      }
+    },
+    "/api/v1/admin/report-bans": {
+      "get": {
+        "summary": "Admin list report bans or lookup target user (API119)",
+        "security": [{"bearerAuth": []}],
+        "responses": {"200": {"description": "Report bans or lookup profile"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "409": {"description": "TARGET_AMBIGUOUS"}}
+      }
+    },
+    "/api/v1/admin/report-bans/{id}/ban": {
+      "post": {
+        "summary": "Admin apply report_create-only ban (API109)",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {"200": {"description": "Report ban active"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "404": {"description": "User not found"}, "409": {"description": "Revision conflict"}}
+      }
+    },
+    "/api/v1/admin/report-bans/{id}/unban": {
+      "post": {
+        "summary": "Admin remove report_create-only ban (API110)",
+        "security": [{"bearerAuth": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {"200": {"description": "Report ban removed"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "404": {"description": "User not found"}, "409": {"description": "Revision conflict"}}
       }
     },
     "/api/v1/admin/model-visibility": {
