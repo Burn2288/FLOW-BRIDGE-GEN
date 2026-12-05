@@ -290,7 +290,7 @@ async def test_r113_04_disable_and_archive_block_new_bindings_preserve_history_a
     owned_bytes = b'\x89PNG\r\n\x1a\nr113-owned-work-bytes'
     await pool.execute(
         "INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename,created_at) "
-        "VALUES($1,$2,$3,'fixture-image','Historical work prompt',$4,'historical.png',now())",
+        "VALUES($1,$2,$3,'fixture-image','Historical work prompt',$4,'test.png',now())",
         work_id, -(work_id.int % 10**15), other, owned_bytes,
     )
 
