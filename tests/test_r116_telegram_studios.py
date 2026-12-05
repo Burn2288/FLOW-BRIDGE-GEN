@@ -965,7 +965,7 @@ async def test_r116_dw02_a01_music_unified_launch_pinned_config_and_unknown_outc
             prov_ver_2, bid,
         )
         route_v2 = await _publish_studio_route(pool, owner, 'music', [bid], enabled=True)
-        assert route_v2['published_version'] != route_v1['published_version']
+        assert route_v2['version']['id'] != route_v1['version']['id']
 
         # 3. Execute deferred dispatch -> adapter.run MUST receive pinned config N (v1) and route N!
         _, run_fn = tg.r116_studios.deferred_dispatches.pop(0)
@@ -975,7 +975,7 @@ async def test_r116_dw02_a01_music_unified_launch_pinned_config_and_unknown_outc
         assert observed_runs[0]['provider_config_version'] == str(prov_ver_1)
         assert observed_runs[0]['provider_config']['id'] == str(prov_ver_1)
         assert observed_runs[0]['provider_config']['config']['version_tag'] == 'v1'
-        assert observed_runs[0]['route_id'] == route_v1['published_version']
+        assert observed_runs[0]['route_id'] == route_v1['version']['id']
         assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", qid_1) == 1
         assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", qid_1) == 1
 

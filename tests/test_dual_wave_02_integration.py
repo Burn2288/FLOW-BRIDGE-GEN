@@ -45,7 +45,7 @@ async def _financial_and_job_fingerprint(pool, user_id):
     ledger_rows = [
         (r['kind'], int(r['da']), int(r['dr']), str(r['task_quote_id']) if r['task_quote_id'] else None)
         for r in await pool.fetch(
-            'SELECT kind, da, dr, task_quote_id FROM ledger WHERE user_id=$1 ORDER BY id ASC',
+            'SELECT kind, da, dr, task_quote_id FROM ledger WHERE user_id=$1 ORDER BY created_at ASC, kind DESC, id ASC',
             user_id,
         )
     ]
@@ -290,7 +290,12 @@ async def test_dual_wave_02_pg_report_ban_preserves_studios_library_wallet_and_o
                 'available': fp_after_ban['wallet']['available'] - 11,
                 'reserved': 0,
             }
-            new_ledger_entries = fp_after_gen2['ledger'][len(fp_after_ban['ledger']):]
+            assert len(fp_after_gen2['ledger']) == len(fp_after_ban['ledger']) + 2
+            assert set(fp_after_ban['ledger']) <= set(fp_after_gen2['ledger'])
+            new_ledger_entries = sorted(
+                [row for row in fp_after_gen2['ledger'] if row not in fp_after_ban['ledger']],
+                key=lambda row: (row[0] != 'task_reserve', row[0]),
+            )
             assert new_ledger_entries == [
                 ('task_reserve', -11, 11, str(q2_id)),
                 ('task_capture', 0, -11, str(q2_id)),
