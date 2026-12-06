@@ -1019,6 +1019,14 @@ async def test_r123_dw04_b01_api125_authoritative_evidence_authority(env):
         unk_a2 = await r123.process_one_delivery(pool, timeout_sender, now=retry_now)
         assert unk_a2 is not None and unk_a2['id'] == ev_a['outbox_id']
         assert unk_a2['attempts'] == 2 and unk_a2['state'] == 'unknown'
+
+        async def ok_diag_sender(_row):
+            return {'outcome': 'sent', 'message_ids': [991100]}
+
+        diag_res = await r123.process_one_delivery(pool, ok_diag_sender, now=retry_now)
+        assert diag_res is not None and diag_res['state'] == 'sent'
+        assert diag_res['id'] not in (ev_a['outbox_id'], ev_b['outbox_id'], ev_exh['outbox_id'])
+        assert await pool.fetchval("SELECT count(*) FROM domain_events WHERE event_type='operations.delivery_failed'") == 1
         r_stale_att = await client.post(
             f"/api/v1/admin/notification-deliveries/{unk_a2['id']}/reconcile",
             json={'expected_revision': unk_a2['revision'], 'confirmed_outcome': 'not_sent', 'evidence_ref': 'tg-audit:a-absent-101', 'reason': 'Stale attempt 1 ref'},
@@ -1082,7 +1090,7 @@ async def test_r123_dw04_b01_api125_authoritative_evidence_authority(env):
         assert len(audit_rows) == 2
         with pytest.raises(asyncpg.exceptions.RaiseError, match='immutable ledger'):
             await conn.execute('DELETE FROM notification_delivery_evidence WHERE outbox_id=$1', UUID(ev_a['outbox_id']))
-    assert await r123.process_one_delivery(pool, lambda _: pytest.fail('sent delivery must never resend after restart'), now=base_now + timedelta(hours=2)) is None
+    assert await r123.process_one_delivery(pool, lambda _: pytest.fail('sent delivery must never resend after restart'), now=retry_now + timedelta(hours=2)) is None
 
 
 # ---------------------------------------------------------------------------
