@@ -355,12 +355,14 @@ async function runTests() {
     });
 
     await page.goto(`${baseUrl}/admin`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => document.querySelector('#admin-session-status')?.textContent?.includes('Подключено'));
 
     // Open A73 -> A83
     await page.click('[data-route="settings"]');
     await page.waitForSelector('[data-route="notifications"]');
     await page.click('[data-route="notifications"]');
     await page.waitForSelector('#r123-routes-view h1');
+    await page.waitForFunction(() => /0/.test(document.getElementById('r123-routes-revision')?.textContent || ''));
 
     // Empty rev 0 baseline + configured_unverified badge
     const revText = await page.textContent('#r123-routes-revision');
