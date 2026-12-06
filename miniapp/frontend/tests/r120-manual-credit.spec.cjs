@@ -308,7 +308,7 @@ function startMockServer() {
       const allowedFiles = [
         'admin.html', 'admin.js', 'style.css', 'shell.js', 'legal-view.js',
         'r114-routing.js', 'r115-tariffs.js', 'r118-referrals-admin.js',
-        'r119-gateways.js', 'r120-manual-credit.js', 'r122-support-admin.js',
+        'r119-gateways.js', 'r120-manual-credit.js', 'r122-support-admin.js', 'r123-notifications.js',
       ];
       if (!allowedFiles.includes(file)) {
         res.writeHead(404);

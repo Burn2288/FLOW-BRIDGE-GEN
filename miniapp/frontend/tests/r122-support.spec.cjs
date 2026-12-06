@@ -294,7 +294,7 @@ async function runAdminTests(browser) {
     }
 
     const file = p === '/' ? 'admin.html' : p.replace('/assets/', '');
-    if (!['admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r122-support-admin.js', 'r118-referrals-admin.js', 'style.css', 'shell.js', 'legal-view.js'].includes(file)) {
+    if (!['admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r122-support-admin.js', 'r118-referrals-admin.js', 'r120-manual-credit.js', 'r123-notifications.js', 'style.css', 'shell.js', 'legal-view.js'].includes(file)) {
       return route.abort();
     }
     let body = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
