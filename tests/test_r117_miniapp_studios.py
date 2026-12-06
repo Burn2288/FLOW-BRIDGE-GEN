@@ -1041,23 +1041,37 @@ async def test_r117_dw03_a02_atomic_command_receipt_and_replay(funded_env, monke
             assert r_conf.status == 409 and (await r_conf.json())['error']['code'] == 'IDEMPOTENCY_CONFLICT'
             assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', q2_id) == 'pending'
 
-            # 3) Post-commit enqueue failure + same-key recovery -> durable job recovered without 2nd reserve/dispatch!
+            # 3) Post-commit enqueue failure -> pre-dispatch settle/release; same-key replay returns truthful failed job without 2nd reserve/dispatch!
             ikey_2 = str(uuid4())
             fail_enqueue['flag'] = True
             r_post_fail = await client.post('/api/v1/jobs', json={'quote_id': str(q2_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_2})
             assert r_post_fail.status == 503
+            assert (await r_post_fail.json())['error']['code'] == 'DISPATCH_UNAVAILABLE'
             assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', q2_id) == 'accepted'
+            assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', q2_id) == 'interrupted'
             assert await pool.fetchval('SELECT count(*) FROM http_image_commands WHERE quote_id=$1', q2_id) == 1
             assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q2_id) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", q2_id) == 1
+            assert await pool.fetchval("SELECT reserved FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == 0
 
             fail_enqueue['flag'] = False
             r_recover = await client.post('/api/v1/jobs', json={'quote_id': str(q2_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_2})
             assert r_recover.status == 200
-            assert (await r_recover.json())['data']['id'] == str(q2_id)
+            rec_dto = (await r_recover.json())['data']
+            assert rec_dto['id'] == str(q2_id)
+            assert rec_dto['state'] == 'failed'
+            assert rec_dto['can_cancel'] is False
+            assert rec_dto['refunded_cost'] == '20'
             assert len(enqueue_calls) == 1  # zero second dispatch!
             assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q2_id) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", q2_id) == 1
             assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", q2_id) == 0
             assert (await client.get(f'/api/v1/jobs/{q2_id}', headers=hdrs_b)).status == 404
+            rep_a02 = await svc.reconciliation_report()
+            assert rep_a02['wallet_mismatches'] == 0
+            assert rep_a02['funding_mismatches'] == 0
+            assert rep_a02['referral_obligation_mismatches'] == 0
+            assert rep_a02['r118_referral_v2_mismatches'] == 0
 
             # 4) MusicPilot atomic receipt rollback on on_prepare error.
             grant_q = await view.pricing.quote(owner, Request('fal', LYRIA, 'audio.generate', 'Atomic Music', 'grant', {}))
@@ -1168,3 +1182,189 @@ async def test_r117_dw03_a03_truthful_job_projection_unavailable(funded_env, mon
             r_can_unavail = await client.post(f'/api/v1/jobs/{qid}/cancel', headers=hdrs_a)
             assert r_can_unavail.status == 503 and (await r_can_unavail.json())['error']['code'] == 'JOB_PROJECTION_UNAVAILABLE'
             assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", qid) == 1
+
+
+# ---------------------------------------------------------------------------
+# DW03-A02-R2: Post-commit enqueue failure, started-dispatch race & UnknownOutcome
+# ---------------------------------------------------------------------------
+
+@_SKIP_NO_PG
+async def test_r117_dw03_a02_r2_post_commit_enqueue_failure_race_and_unknown_outcome(funded_env, monkeypatch):
+    pool, cfg, svc, owner = funded_env
+    user_a = await svc.identity(101)
+    await svc.accept(user_a)
+    user_b = await svc.identity(102)
+    await svc.accept(user_b)
+
+    pay_order = uuid4()
+    await pool.execute(
+        """INSERT INTO payments(id, user_id, amount, credits, currency, tariff, status)
+           VALUES($1, $2, 100, 2000, 'XTR', 'fixture', 'pending')""",
+        pay_order, user_a,
+    )
+    assert await Service(pool, replace(cfg, mode='clodex')).payment(user_a, pay_order, 100, 'XTR', f'r2-{uuid4()}')
+
+    bid = await _seed_model(
+        pool, owner, provider='fixture', model_id='fixture/a02-r2-img',
+        operation='images.generate', category='image', title='A02-R2 Model',
+        schema={'properties': {}, 'required': []},
+    )
+    await _seed_fx_tariff(pool, owner, bid, source_cost='20')
+    await _publish_route(pool, owner, 'image', [bid], enabled=True)
+
+    test_cfg = replace(
+        cfg,
+        token='fixture',
+        access_mode='private',
+        generation_enabled=True,
+        public_image_models=('fixture:fixture/a02-r2-img',),
+        admin_ids=(100,),
+        pilot_user_ids=(101, 102),
+    )
+
+    provider_posts = 0
+    enqueue_attempts = 0
+    run_calls = 0
+    sched_mode = {'kind': 'raise_err'}
+
+    def transport_handler(request):
+        nonlocal provider_posts
+        if request.method == 'POST':
+            provider_posts += 1
+        return httpx.Response(200, json={})
+
+    def scheduler(run):
+        nonlocal enqueue_attempts
+        enqueue_attempts += 1
+        if sched_mode['kind'] == 'unknown_outcome':
+            raise UnknownOutcome('PROVIDER_TRANSPORT')
+        if sched_mode['kind'] == 'raise_err':
+            raise RuntimeError('simulated enqueue outage')
+        raise AssertionError(f"Unexpected sched_mode: {sched_mode['kind']}")
+
+    async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(transport_handler)) as http:
+        from test_provider_extensibility import app_with_fixture
+        view = app_with_fixture(pool, test_cfg, StudioBot(), http)
+        view.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
+        view.providers.launches['fixture'].prepare = lambda *a, **kw: asyncio.sleep(0)
+
+        async def _run_track(*a, **kw):
+            nonlocal run_calls
+            run_calls += 1
+            return uuid4()
+
+        view.providers.launches['fixture'].run = _run_track
+        assert view.launch.authorize is None
+
+        main_app = create_app(pool, test_cfg, view=view, job_scheduler=scheduler)
+        async with TestClient(TestServer(main_app)) as client:
+            hdrs_a = await _login_user_session(client, 'fixture', 101)
+            hdrs_b = await _login_user_session(client, 'fixture', 102)
+            bal_start = await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", user_a)
+            assert bal_start == 2000
+
+            # 1) Deterministic pre-dispatch enqueue failure -> 503 DISPATCH_UNAVAILABLE, state='interrupted', reserve released cleanly.
+            q1_resp = await client.post('/api/v1/quotes', json={'binding_id': str(bid), 'prompt': 'pre-dispatch fail', 'params': {}}, headers=hdrs_a)
+            assert q1_resp.status == 201
+            q1_id = UUID((await q1_resp.json())['data']['quote_id'])
+            ikey_1 = str(uuid4())
+            sched_mode['kind'] = 'raise_err'
+
+            r1_fail = await client.post('/api/v1/jobs', json={'quote_id': str(q1_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_1})
+            assert r1_fail.status == 503
+            assert (await r1_fail.json())['error']['code'] == 'DISPATCH_UNAVAILABLE'
+            assert enqueue_attempts == 1
+            assert run_calls == 0
+            assert provider_posts == 0
+            assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', q1_id) == 'accepted'
+            assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', q1_id) == 'interrupted'
+            assert await pool.fetchval('SELECT count(*) FROM http_image_commands WHERE quote_id=$1', q1_id) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q1_id) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", q1_id) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", q1_id) == 0
+            assert await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == bal_start
+            assert await pool.fetchval("SELECT reserved FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == 0
+
+            # Same-key replay after pre-dispatch failure: returns 200 failed job with zero 2nd reserve/enqueue.
+            r1_rep = await client.post('/api/v1/jobs', json={'quote_id': str(q1_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_1})
+            assert r1_rep.status == 200
+            dto1 = (await r1_rep.json())['data']
+            assert dto1['id'] == str(q1_id) and dto1['state'] == 'failed' and dto1['can_cancel'] is False
+            assert dto1['reconciliation_required'] is False and dto1['refunded_cost'] == '20' and dto1['charged_cost'] == '0'
+            assert enqueue_attempts == 1
+            assert (await client.post(f'/api/v1/jobs/{q1_id}/cancel', headers=hdrs_a)).status == 409
+
+            # 2) Race with already-started dispatch/provider row -> must NOT downgrade to interrupted or release reserve!
+            q2_resp = await client.post('/api/v1/quotes', json={'binding_id': str(bid), 'prompt': 'started race', 'params': {}}, headers=hdrs_a)
+            assert q2_resp.status == 201
+            q2_id = UUID((await q2_resp.json())['data']['quote_id'])
+            ikey_2 = str(uuid4())
+
+            orig_finalize = r117_studios._finalize_failed_enqueue
+            race_active = {'flag': True}
+
+            async def race_finalize(p, u, qid, *, unknown_outcome=False):
+                if race_active['flag']:
+                    uid = await p.fetchval('SELECT update_id FROM task_price_quotes WHERE id=$1', qid)
+                    await p.execute("UPDATE task_dispatch SET state='dispatching' WHERE quote_id=$1", qid)
+                    await p.execute(
+                        """INSERT INTO anymodel_image_jobs(update_id, user_id, prompt, provider_id, status, next_at, model_id)
+                           VALUES($1, $2, 'started race', 'prov-race-a02-r2', 'pending', clock_timestamp(), 'fixture/a02-r2-img')""",
+                        uid, u,
+                    )
+                return await orig_finalize(p, u, qid, unknown_outcome=unknown_outcome)
+
+            monkeypatch.setattr(r117_studios, '_finalize_failed_enqueue', race_finalize)
+            r2_fail = await client.post('/api/v1/jobs', json={'quote_id': str(q2_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_2})
+            assert r2_fail.status == 503
+            assert (await r2_fail.json())['error']['code'] == 'DISPATCH_UNCERTAIN'
+            assert enqueue_attempts == 2
+            assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', q2_id) == 'dispatching'
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q2_id) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", q2_id) == 0
+            assert await pool.fetchval("SELECT reserved FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == 20
+            assert await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == bal_start - 20
+
+            race_active['flag'] = False
+            monkeypatch.setattr(r117_studios, '_finalize_failed_enqueue', orig_finalize)
+
+            r2_rep = await client.post('/api/v1/jobs', json={'quote_id': str(q2_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_2})
+            assert r2_rep.status == 200
+            dto2 = (await r2_rep.json())['data']
+            assert dto2['id'] == str(q2_id) and dto2['state'] == 'dispatching' and dto2['can_cancel'] is False
+            assert dto2['refunded_cost'] == '0'
+            assert enqueue_attempts == 2
+            assert (await client.post(f'/api/v1/jobs/{q2_id}/cancel', headers=hdrs_a)).status == 409
+
+            # 3) UnknownOutcome raised by enqueue -> fail closed to uncertain, reserve held, reconciliation_required=True!
+            q3_resp = await client.post('/api/v1/quotes', json={'binding_id': str(bid), 'prompt': 'unknown outcome', 'params': {}}, headers=hdrs_a)
+            assert q3_resp.status == 201
+            q3_id = UUID((await q3_resp.json())['data']['quote_id'])
+            ikey_3 = str(uuid4())
+            sched_mode['kind'] = 'unknown_outcome'
+
+            r3_fail = await client.post('/api/v1/jobs', json={'quote_id': str(q3_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_3})
+            assert r3_fail.status == 503
+            assert (await r3_fail.json())['error']['code'] == 'DISPATCH_UNCERTAIN'
+            assert enqueue_attempts == 3
+            assert await pool.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', q3_id) == 'uncertain'
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q3_id) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", q3_id) == 0
+            assert await pool.fetchval("SELECT reserved FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == 40
+            assert await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == bal_start - 40
+
+            r3_rep = await client.post('/api/v1/jobs', json={'quote_id': str(q3_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_3})
+            assert r3_rep.status == 200
+            dto3 = (await r3_rep.json())['data']
+            assert dto3['id'] == str(q3_id) and dto3['state'] == 'uncertain'
+            assert dto3['reconciliation_required'] is True and dto3['can_cancel'] is False and dto3['refunded_cost'] == '0'
+            assert enqueue_attempts == 3
+            assert (await client.post(f'/api/v1/jobs/{q3_id}/cancel', headers=hdrs_a)).status == 409
+            assert (await client.get(f'/api/v1/jobs/{q3_id}', headers=hdrs_b)).status == 404
+            assert provider_posts == 0
+
+            rep = await svc.reconciliation_report()
+            assert rep['wallet_mismatches'] == 0
+            assert rep['funding_mismatches'] == 0
+            assert rep['referral_obligation_mismatches'] == 0
+            assert rep['r118_referral_v2_mismatches'] == 0

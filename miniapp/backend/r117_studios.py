@@ -30,6 +30,7 @@ from elevenbot.model_capabilities import (
 )
 from elevenbot.model_policy import admitted
 from elevenbot.pricing import Request
+from elevenbot.providers import UnknownOutcome
 from elevenbot.r106_library import LibraryError, media_type
 from elevenbot.r114_routing import (
     CANONICAL_CATEGORIES,
@@ -1073,6 +1074,42 @@ async def _record_http_command_and_attach(
         )
 
 
+async def _finalize_failed_enqueue(pool, user: UUID, quote_id: UUID, *, unknown_outcome: bool = False) -> str:
+    """Reconcile dispatch state and token reserve after a post-commit enqueue failure."""
+    async with pool.acquire() as conn, conn.transaction():
+        row = await conn.fetchrow(
+            """SELECT d.state, q.update_id,
+                      (EXISTS(SELECT 1 FROM video_jobs v WHERE v.id=d.quote_id AND v.provider_id IS NOT NULL)
+                       OR EXISTS(SELECT 1 FROM anymodel_image_jobs i WHERE i.update_id=q.update_id AND i.user_id=q.user_id
+                                 AND (i.provider_id IS NOT NULL OR i.status IN ('ready','delivered')))
+                       OR EXISTS(SELECT 1 FROM task_chat_works w WHERE w.quote_id=d.quote_id)
+                       OR EXISTS(SELECT 1 FROM task_speech_works s WHERE s.id=d.quote_id AND s.audio IS NOT NULL)
+                       OR EXISTS(SELECT 1 FROM image_works iw WHERE iw.update_id=q.update_id AND iw.user_id=q.user_id))
+                      AS has_provider_or_work
+               FROM task_dispatch d
+               JOIN task_price_quotes q ON q.id=d.quote_id
+               WHERE d.quote_id=$1 AND q.user_id=$2
+               FOR UPDATE OF d""",
+            quote_id, user,
+        )
+        if row is None:
+            return 'missing'
+        if row['state'] != 'pending' or row['has_provider_or_work']:
+            return 'already_started'
+        if unknown_outcome:
+            await conn.execute(
+                "UPDATE task_dispatch SET state='uncertain', recovery_notice=true WHERE quote_id=$1",
+                quote_id,
+            )
+            return 'uncertain'
+        await conn.execute(
+            "UPDATE task_dispatch SET state='interrupted', recovery_notice=true WHERE quote_id=$1",
+            quote_id,
+        )
+        await settle_task_tokens(conn, quote_id)
+        return 'interrupted'
+
+
 async def create_studio_job(
     pool, cfg, view, user, data: dict, header_key: str, enqueue, background_started, *, is_r1: bool = False,
 ) -> tuple[dict, int]:
@@ -1225,7 +1262,29 @@ async def create_studio_job(
                 raise web.HTTPConflict(text='Задание недоступно для подтверждения.') from None
 
     if deferred:
-        enqueue(deferred[0])
+        try:
+            enqueue(deferred[0])
+        except Exception as exc:
+            unknown = isinstance(exc, UnknownOutcome)
+            try:
+                outcome = await _finalize_failed_enqueue(pool, user, quote_id, unknown_outcome=unknown)
+            except Exception:
+                outcome = 'uncertain'
+            if is_r1:
+                if outcome == 'interrupted':
+                    raise StudioApiError(
+                        'DISPATCH_UNAVAILABLE',
+                        'Не удалось поставить задание в очередь. Резерв средств освобождён.',
+                        503,
+                    ) from None
+                raise StudioApiError(
+                    'DISPATCH_UNCERTAIN',
+                    'Не удалось подтвердить постановку задания в очередь. Проверьте список заданий перед повторным запуском.',
+                    503,
+                ) from None
+            raise web.HTTPServiceUnavailable(
+                text='Не удалось поставить задание в очередь. Проверьте статус задания без повторного списания.',
+            ) from None
 
     status = 200 if replayed else 201
     if is_r1:
