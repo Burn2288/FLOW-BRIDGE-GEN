@@ -1,7 +1,44 @@
 """Reserve the live wallet before dispatch and settle from durable outcomes."""
+from uuid import UUID
 
 from .core import Rejected
 from .referral_rewards import functional_test_enabled, lock_referral_settlement, post_task_rewards, record_payment_reviews
+
+
+async def lock_task_settlement_fence(conn, user_id=None):
+    """Acquire canonical FINANCE_CONTRACT lock order before task_dispatch / quote locks:
+    1) referral_policy_heads FOR SHARE (when present)
+    2) referral settlement advisory lock (921181, 52)
+    3) affected live wallets in deterministic (user_id, 'live') order
+    """
+    try:
+        async with conn.transaction():
+            await conn.fetchval("SELECT revision FROM referral_policy_heads WHERE id='default' FOR SHARE")
+    except Exception as exc:
+        if type(exc).__name__ not in ('UndefinedTableError', 'UndefinedColumnError'):
+            raise
+    await lock_referral_settlement(conn)
+    if user_id is None:
+        return
+    uid_val = user_id if isinstance(user_id, UUID) else UUID(str(user_id))
+    referrer_id = None
+    try:
+        async with conn.transaction():
+            referrer_id = await conn.fetchval(
+                'SELECT referrer_id FROM referral_attributions WHERE user_id=$1',
+                uid_val,
+            )
+    except Exception as exc:
+        if type(exc).__name__ not in ('UndefinedTableError', 'UndefinedColumnError'):
+            raise
+    wallet_users = [uid_val]
+    if referrer_id is not None and referrer_id != uid_val:
+        wallet_users.append(referrer_id)
+    for w_uid in sorted(wallet_users, key=lambda item: str(item)):
+        await conn.fetchval(
+            "SELECT available FROM wallets WHERE user_id=$1 AND mode='live' FOR UPDATE",
+            w_uid,
+        )
 
 
 async def check_task_balance(conn, user, amount):
@@ -24,14 +61,13 @@ async def reserve_task_tokens(conn, user, quote_id, amount):
 
 
 async def settle_task_tokens(conn, quote_id=None):
-    if functional_test_enabled() and not hasattr(conn, 'transaction'):
+    if not hasattr(conn, 'transaction'):
         async with conn.acquire() as acquired:
             return await settle_task_tokens(acquired, quote_id)
-    if functional_test_enabled() and not conn.is_in_transaction():
+    if not conn.is_in_transaction():
         async with conn.transaction():
             return await settle_task_tokens(conn, quote_id)
-    if functional_test_enabled():
-        await lock_referral_settlement(conn)
+    await lock_task_settlement_fence(conn)
     # Completed work is charged even when Telegram delivery has to be retried.
     # Ambiguous provider outcomes retain their hold for reconciliation.
     await conn.execute("""

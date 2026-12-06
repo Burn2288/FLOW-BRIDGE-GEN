@@ -7,10 +7,12 @@ Initial TOPUP_V2 cutover requires explicit owner approval evidence (approval_ref
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import os
 import re
 from uuid import UUID, uuid4
 
 from .core import Rejected
+from .referral_rewards import functional_test_database
 
 TRIGGER_CAPTURE_V1 = 'CAPTURE_V1'
 TRIGGER_TOPUP_V2 = 'TOPUP_V2'
@@ -20,7 +22,9 @@ CANONICAL_BASIS_BY_MODE = {
     TRIGGER_CAPTURE_V1: 'confirmed_paid_capture',
     TRIGGER_TOPUP_V2: 'confirmed_purchased_units',
 }
-OWNER_AUTH_SCOPES = frozenset({'isolated_synthetic_test', 'owner_production_cutover'})
+SCOPE_ISOLATED_SYNTHETIC = 'isolated_synthetic_test'
+SCOPE_OWNER_PRODUCTION = 'owner_production_cutover'
+OWNER_AUTH_SCOPES = frozenset({SCOPE_ISOLATED_SYNTHETIC, SCOPE_OWNER_PRODUCTION})
 
 ELIGIBLE_V2_SOURCE_KINDS = frozenset({'paid_topup', 'stars_topup', 'gateway_topup'})
 EXCLUDED_SOURCE_KINDS = frozenset({
@@ -801,6 +805,41 @@ def _owner_auth_dto(row):
     }
 
 
+def _is_disposable_test_env():
+    """Return True only when running against a verified local disposable test environment."""
+    if functional_test_database() is not None:
+        return True
+    if os.environ.get('DISPOSABLE_POSTGRES_CONFIRM') != 'YES':
+        return False
+    try:
+        from scripts.disposable_test_db import require_disposable_dsn
+        require_disposable_dsn(os.environ)
+        return True
+    except (ImportError, ValueError):
+        return False
+
+
+async def _resolve_deployment_scope(conn, deployment_context=None):
+    """Fail-closed resolution separating isolated_synthetic_test from owner_production_cutover."""
+    if deployment_context is not None and deployment_context not in OWNER_AUTH_SCOPES:
+        raise ReferralPolicyError(
+            'INVALID_INPUT',
+            'Допустимый контекст T0: isolated_synthetic_test или owner_production_cutover.',
+            422,
+        )
+    db_synthetic = bool(await conn.fetchval('SELECT r118_is_isolated_synthetic_db()'))
+    env_synthetic = _is_disposable_test_env()
+    if deployment_context is None:
+        return SCOPE_ISOLATED_SYNTHETIC if (db_synthetic and env_synthetic) else SCOPE_OWNER_PRODUCTION
+    if deployment_context == SCOPE_ISOLATED_SYNTHETIC and not (db_synthetic and env_synthetic):
+        raise ReferralPolicyError(
+            'OWNER_AUTHORIZATION_REQUIRED',
+            'Контекст isolated_synthetic_test запрещён вне изолированной тестовой БД.',
+            403,
+        )
+    return deployment_context
+
+
 async def record_owner_v2_authorization(
     conn,
     actor_id,
@@ -812,6 +851,7 @@ async def record_owner_v2_authorization(
     approved_min_eligible_units=None,
     expires_at=None,
     ttl_seconds=3600,
+    deployment_context=None,
 ):
     """Record a durable owner authorization in referral_v2_owner_authorizations (active protected_owner only)."""
     actor_uid = await _require_protected_owner(conn, actor_id, lock=True)
@@ -824,6 +864,13 @@ async def record_owner_v2_authorization(
             'INVALID_INPUT',
             'Допустимый scope: isolated_synthetic_test или owner_production_cutover.',
             422,
+        )
+    resolved_ctx = await _resolve_deployment_scope(conn, deployment_context)
+    if scope == SCOPE_ISOLATED_SYNTHETIC and resolved_ctx != SCOPE_ISOLATED_SYNTHETIC:
+        raise ReferralPolicyError(
+            'OWNER_AUTHORIZATION_REQUIRED',
+            'Авторизация с scope=isolated_synthetic_test запрещена в production-контексте.',
+            403,
         )
     if approved_rate_bps is not None:
         if type(approved_rate_bps) is not int or not MIN_RATE_BPS <= approved_rate_bps <= MAX_RATE_BPS:
@@ -1147,6 +1194,7 @@ async def publish_policy(
     basis_kind=None,
     exclude_sources=None,
     operation_id=None,
+    deployment_context=None,
 ):
     """API93: Publish new prospective referral policy revision with mandatory preview binding, CAS, and owner T0 gate."""
     actor_uid, authority = await _require_admin_authority(conn, actor_id, lock=True)
@@ -1241,6 +1289,7 @@ async def publish_policy(
         )
 
     owner_auth_id = None
+    cutover_scope = None
     if is_initial_v2_cutover:
         if not authority.get('protected_owner'):
             raise ReferralPolicyError(
@@ -1256,6 +1305,7 @@ async def publish_policy(
                 403,
                 current_revision=str(head['revision']),
             )
+        required_scope = await _resolve_deployment_scope(conn, deployment_context)
         auth_row = await conn.fetchrow(
             """SELECT a.*, (a.expires_at > now()) AS not_expired,
                       r118_is_active_protected_owner(a.authorized_by_user_id) AS authorizer_is_owner
@@ -1267,6 +1317,7 @@ async def publish_policy(
         if (
             auth_row is None
             or auth_row['target_trigger_mode'] != TRIGGER_TOPUP_V2
+            or auth_row['scope'] != required_scope
             or auth_row['revoked_at'] is not None
             or auth_row['consumed_version_id'] is not None
             or not auth_row['not_expired']
@@ -1279,11 +1330,12 @@ async def publish_policy(
         ):
             raise ReferralPolicyError(
                 'CUTOFF_NOT_APPROVED',
-                'Отсутствует действующая неиспользованная авторизация владельца в referral_v2_owner_authorizations.',
+                'Отсутствует действующая неиспользованная авторизация владельца соответствующей области (scope) в referral_v2_owner_authorizations.',
                 403,
                 current_revision=str(head['revision']),
             )
         owner_auth_id = auth_row['id']
+        cutover_scope = required_scope
 
     new_rev = expected + 1
     new_ver_id = uuid4()
@@ -1293,8 +1345,8 @@ async def publish_policy(
         """INSERT INTO referral_policy_versions(
                id, revision, trigger_mode, rate_bps, min_eligible_units,
                approval_reference, reason, actor_user_id,
-               is_initial_v2_cutover, is_rollback, rollback_of_version_id)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+               is_initial_v2_cutover, cutover_scope, is_rollback, rollback_of_version_id)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
            RETURNING *""",
         new_ver_id,
         new_rev,
@@ -1305,6 +1357,7 @@ async def publish_policy(
         clean_reason,
         actor_uid,
         is_initial_v2_cutover,
+        cutover_scope,
         is_rollback,
         rollback_of,
     )

@@ -14,10 +14,12 @@ CREATE TABLE referral_policy_versions (
     reason text NOT NULL CHECK (char_length(btrim(reason)) BETWEEN 1 AND 200),
     actor_user_id uuid REFERENCES users(id),
     is_initial_v2_cutover boolean NOT NULL DEFAULT false,
+    cutover_scope text CHECK (cutover_scope IS NULL OR cutover_scope IN ('isolated_synthetic_test', 'owner_production_cutover')),
     is_rollback boolean NOT NULL DEFAULT false,
     rollback_of_version_id uuid REFERENCES referral_policy_versions(id),
     effective_from timestamptz NOT NULL DEFAULT now(),
-    created_at timestamptz NOT NULL DEFAULT now()
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK ((is_initial_v2_cutover = false AND cutover_scope IS NULL) OR (is_initial_v2_cutover = true AND cutover_scope IS NOT NULL))
 );
 
 CREATE INDEX referral_policy_versions_rev_idx
@@ -112,6 +114,10 @@ CREATE INDEX referral_v2_owner_auth_active_idx
     ON referral_v2_owner_authorizations(approval_reference)
     WHERE revoked_at IS NULL AND consumed_version_id IS NULL;
 
+CREATE FUNCTION r118_is_isolated_synthetic_db() RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT current_database() IN ('elevenbot_test', 'flowbridge_dev')
+$$;
+
 CREATE FUNCTION r118_referral_v2_owner_auth_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
@@ -121,6 +127,10 @@ BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NOT r118_is_active_protected_owner(NEW.authorized_by_user_id) THEN
             RAISE EXCEPTION 'TOPUP_V2 owner authorization requires active protected_owner'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF NEW.scope = 'isolated_synthetic_test' AND NOT r118_is_isolated_synthetic_db() THEN
+            RAISE EXCEPTION 'isolated_synthetic_test authorization is forbidden outside isolated synthetic database'
                 USING ERRCODE = 'check_violation';
         END IF;
         IF NEW.expires_at <= now() THEN
@@ -171,14 +181,19 @@ BEGIN
             RAISE EXCEPTION 'invalid consumption on referral_v2_owner_authorizations'
                 USING ERRCODE = 'check_violation';
         END IF;
+        IF OLD.scope = 'isolated_synthetic_test' AND NOT r118_is_isolated_synthetic_db() THEN
+            RAISE EXCEPTION 'isolated_synthetic_test authorization cannot be consumed outside isolated synthetic database'
+                USING ERRCODE = 'check_violation';
+        END IF;
         IF NOT EXISTS (
             SELECT 1 FROM referral_policy_versions v
             WHERE v.id = NEW.consumed_version_id
               AND v.is_initial_v2_cutover = true
               AND v.trigger_mode = 'TOPUP_V2'
               AND v.approval_reference = OLD.approval_reference
+              AND v.cutover_scope = OLD.scope
         ) THEN
-            RAISE EXCEPTION 'consumed_version_id must reference matching initial TOPUP_V2 cutover version'
+            RAISE EXCEPTION 'consumed_version_id must reference matching initial TOPUP_V2 cutover version and scope'
                 USING ERRCODE = 'check_violation';
         END IF;
         RETURN NEW;
@@ -199,6 +214,14 @@ BEGIN
             RAISE EXCEPTION 'initial V2 cutover requires TOPUP_V2 trigger_mode'
                 USING ERRCODE = 'check_violation';
         END IF;
+        IF NEW.cutover_scope IS NULL THEN
+            RAISE EXCEPTION 'initial V2 cutover requires explicit cutover_scope'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF NEW.cutover_scope = 'isolated_synthetic_test' AND NOT r118_is_isolated_synthetic_db() THEN
+            RAISE EXCEPTION 'isolated_synthetic_test cutover is forbidden outside isolated synthetic database'
+                USING ERRCODE = 'check_violation';
+        END IF;
         IF NEW.actor_user_id IS NULL OR NOT r118_is_active_protected_owner(NEW.actor_user_id) THEN
             RAISE EXCEPTION 'initial TOPUP_V2 cutover requires active protected_owner actor'
                 USING ERRCODE = 'check_violation';
@@ -208,6 +231,8 @@ BEGIN
             FROM referral_v2_owner_authorizations a
             WHERE a.approval_reference = NEW.approval_reference
               AND a.target_trigger_mode = 'TOPUP_V2'
+              AND a.scope = NEW.cutover_scope
+              AND (a.scope = 'owner_production_cutover' OR r118_is_isolated_synthetic_db())
               AND a.revoked_at IS NULL
               AND a.consumed_version_id IS NULL
               AND a.expires_at > now()
@@ -215,7 +240,7 @@ BEGIN
               AND (a.approved_rate_bps IS NULL OR a.approved_rate_bps = NEW.rate_bps)
               AND (a.approved_min_eligible_units IS NULL OR a.approved_min_eligible_units = NEW.min_eligible_units)
         ) THEN
-            RAISE EXCEPTION 'initial TOPUP_V2 cutover requires active unconsumed owner authorization'
+            RAISE EXCEPTION 'initial TOPUP_V2 cutover requires active unconsumed owner authorization matching scope'
                 USING ERRCODE = 'check_violation';
         END IF;
     ELSIF NEW.trigger_mode = 'TOPUP_V2' THEN

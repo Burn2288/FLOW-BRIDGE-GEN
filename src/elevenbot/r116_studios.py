@@ -51,7 +51,7 @@ from .r115_pricing import (
     calculate_retail,
     resolve_published_tariff,
 )
-from .task_wallet import check_task_balance, settle_task_tokens
+from .task_wallet import check_task_balance, lock_task_settlement_fence, settle_task_tokens
 from .telegram_navigation import Page, STALE as STALE_HANDLE_TEXT, style_unsupported, unstyled
 
 PREFIX = 'r1s:'
@@ -652,6 +652,8 @@ async def cancel_job(conn, user_id: UUID, quote_id: UUID | str) -> dict:
     qid = _parse_uuid(quote_id)
     if qid is None:
         raise StudioNotFoundError(NOT_FOUND_TEXT)
+
+    await lock_task_settlement_fence(conn, user_id=user_id)
 
     qrow = await conn.fetchrow(
         'SELECT id, operation, state FROM task_price_quotes WHERE id=$1 AND user_id=$2 FOR UPDATE',

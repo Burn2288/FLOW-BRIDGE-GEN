@@ -6,7 +6,7 @@ from typing import Protocol
 
 from .core import Rejected
 from .submission import ProviderRefused
-from .task_wallet import reserve_task_tokens,settle_task_tokens
+from .task_wallet import lock_task_settlement_fence, reserve_task_tokens, settle_task_tokens
 
 
 @dataclass
@@ -166,10 +166,12 @@ class TaskLaunch:
                 is_refusal = isinstance(error, ProviderRefused) and not isinstance(error, UnknownOutcome)
                 state = 'rejected' if is_refusal else 'uncertain'
                 async with pool.acquire() as conn, conn.transaction():
+                    await lock_task_settlement_fence(conn, user_id=user)
                     await conn.execute('UPDATE task_dispatch SET state=$2 WHERE quote_id=$1',quote.id,state)
                     await settle_task_tokens(conn,quote.id)
                 raise
             async with pool.acquire() as conn, conn.transaction():
+                await lock_task_settlement_fence(conn, user_id=user)
                 await conn.execute('UPDATE task_dispatch SET state=$2 WHERE quote_id=$1',
                                    quote.id,'delegated' if kind else 'completed')
                 await settle_task_tokens(conn,quote.id)

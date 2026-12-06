@@ -55,7 +55,7 @@ from elevenbot.r116_studios import (
     cancel_job as r116_cancel_job,
 )
 from elevenbot.tariff_admin import default_params
-from elevenbot.task_wallet import settle_task_tokens
+from elevenbot.task_wallet import lock_task_settlement_fence, settle_task_tokens
 from elevenbot.video import DEFAULT_VIDEO_MODELS, VIDEO_PARAMS
 from .session_security import bearer
 
@@ -1077,6 +1077,8 @@ async def _record_http_command_and_attach(
 async def _finalize_failed_enqueue(pool, user: UUID, quote_id: UUID, *, unknown_outcome: bool = False) -> str:
     """Reconcile dispatch state and token reserve after a post-commit enqueue failure."""
     async with pool.acquire() as conn, conn.transaction():
+        # Acquire canonical FINANCE_CONTRACT lock fence BEFORE locking task_dispatch / quote rows.
+        await lock_task_settlement_fence(conn, user_id=user)
         row = await conn.fetchrow(
             """SELECT d.state, q.update_id,
                       (EXISTS(SELECT 1 FROM video_jobs v WHERE v.id=d.quote_id AND v.provider_id IS NOT NULL)
@@ -1310,6 +1312,7 @@ async def cancel_studio_job(pool, cfg, view, user, job_id: UUID, *, is_r1: bool 
     """API55: Cancel only queued/pending jobs (releasing reserve cleanly); 409 CANCEL_NOT_ALLOWED in R1 mode once dispatching/terminal."""
     if not is_r1:
         async with pool.acquire() as conn, conn.transaction():
+            await lock_task_settlement_fence(conn, user_id=user)
             state = await conn.fetchval("""UPDATE task_dispatch d SET state='interrupted'
                 FROM task_price_quotes q WHERE d.quote_id=q.id AND q.id=$1 AND q.user_id=$2
                 AND q.operation='images.generate' AND d.state='pending'
