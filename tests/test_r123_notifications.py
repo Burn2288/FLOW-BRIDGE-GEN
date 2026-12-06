@@ -720,7 +720,10 @@ async def test_r123_06_commit_isolation_and_http_api111_to_114_and_125(env):
     app = _make_r123_app(pool, cfg)
     async with TestClient(TestServer(app)) as client:
         # Unauthenticated -> 401; non-ADMIN USER -> 403
-        assert (await client.get('/api/v1/admin/notification-routes')).status == 401
+        assert (await client.get(
+            '/api/v1/admin/notification-routes',
+            headers={'Host': 'admin.flowgen.jcmir.ru', 'Origin': 'https://admin.flowgen.jcmir.ru'},
+        )).status == 401
         assert (await client.get('/api/v1/admin/notification-routes', headers=USER)).status == 403
         assert (await client.get('/api/v1/admin/notification-deliveries', headers=USER)).status == 403
 
@@ -765,7 +768,10 @@ async def test_r123_06_commit_isolation_and_http_api111_to_114_and_125(env):
         assert len(d_deliv['items']) == 2 and d_deliv['next_cursor'] is not None
 
         # Create an unknown delivery via timeout & reconcile via API125 HTTP
-        unk_http = await r123.process_one_delivery(pool, lambda _: (_ for _ in ()).throw(TimeoutError('http-unk')))
+        async def _timeout_http(_row):
+            raise TimeoutError('http-unk')
+
+        unk_http = await r123.process_one_delivery(pool, _timeout_http)
         assert unk_http['state'] == 'unknown'
 
         # Non-unknown reconcile -> 409; weak evidence -> 422; valid reconcile -> 200

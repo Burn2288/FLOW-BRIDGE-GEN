@@ -97,11 +97,11 @@ async def _noop_progress(_req):
 
 async def _login_scope(client: TestClient, cfg, tg_id: int, scope: str):
     host = 'admin.flowgen.jcmir.ru' if scope == 'admin' else 'flowgen.jcmir.ru'
-    headers = {'Host': host, 'Origin': f'https://{host}', 'X-Contract-Version': 'r1'}
+    headers = {'Host': host, 'Origin': f'https://{host}'}
     r = await client.post('/api/v1/session', json={'initData': signed(cfg.token, tg_id)}, headers=headers)
     assert r.status == 200
     tok = _unwrap(await r.json())['token']
-    return {**headers, 'Authorization': f'Bearer {tok}'}
+    return {**headers, 'Authorization': f'Bearer {tok}', 'X-Contract-Version': 'r1'}
 
 
 @requires_pg
@@ -132,7 +132,6 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
     referrer_uid = await svc.identity(REF_TG)
     await svc.accept(referrer_uid)
     async with pool.acquire() as conn, conn.transaction():
-        await conn.execute("UPDATE admission_policy SET mode='public' WHERE id=1")
         ref_code = await ensure_ref_code(conn, referrer_uid)
         await attribute_new_user(conn, user_uid, ref_code)
     await pool.execute('UPDATE settings SET halted=false WHERE id=1')
@@ -155,7 +154,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
 
         r_deny_routes = await client.get(
             '/api/v1/admin/notification-routes',
-            headers={**user_h, 'Host': 'admin.flowgen.jcmir.ru', 'Origin': 'https://admin.flowgen.jcmir.ru'},
+            headers=user_h,
         )
         assert r_deny_routes.status == 403
 
@@ -219,7 +218,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         r_u_deny = await client.post(
             '/api/v1/admin/manual-credit-targets/resolve',
             json={'kind': 'telegram_id', 'value': str(USER_TG)},
-            headers={**user_h, 'Host': 'admin.flowgen.jcmir.ru', 'Origin': 'https://admin.flowgen.jcmir.ru'},
+            headers=user_h,
         )
         assert r_u_deny.status == 403
 
