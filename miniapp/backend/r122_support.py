@@ -3,7 +3,10 @@
 Implements API99-104, API107-110, API117-119, API132-133 with backward-compatible
 legacy support handling when X-Contract-Version != 'r1' on the 4 pre-existing routes.
 """
+import hashlib
+import io
 import json
+import os
 import re
 from uuid import UUID, uuid4
 
@@ -30,6 +33,9 @@ _STATUS_CODES = {
 
 _MAX_SINGLE_ATTACHMENT_BYTES = 5 * 1024 * 1024
 _MAX_MULTIPART_ENVELOPE_BYTES = 6 * 1024 * 1024
+_MAX_GENERATION_UPLOAD_BYTES = 10 * 1024 * 1024
+_MAX_GENERATION_ENVELOPE_BYTES = 11 * 1024 * 1024
+_MAX_GENERATION_IMAGE_PIXELS = 20_000_000
 _ALLOWED_PURPOSES = frozenset({'support', 'generation', 'campaign'})
 _SAFE_IMAGE_MIMES = frozenset({'image/jpeg', 'image/png', 'image/webp'})
 _MIME_TO_EXT = {
@@ -37,6 +43,184 @@ _MIME_TO_EXT = {
     'image/png': 'png',
     'image/webp': 'webp',
 }
+_GENERATION_MIME_TO_EXT = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'audio/wav': 'wav',
+    'audio/mpeg': 'mp3',
+    'audio/ogg': 'ogg',
+    'video/mp4': 'mp4',
+    'video/webm': 'webm',
+}
+_GENERATION_ALLOWED_EXTS = {
+    'image/jpeg': frozenset({'.jpg', '.jpeg'}),
+    'image/png': frozenset({'.png'}),
+    'image/webp': frozenset({'.webp'}),
+    'audio/wav': frozenset({'.wav'}),
+    'audio/mpeg': frozenset({'.mp3'}),
+    'audio/ogg': frozenset({'.ogg', '.oga'}),
+    'video/mp4': frozenset({'.mp4', '.m4v'}),
+    'video/webm': frozenset({'.webm'}),
+}
+_GENERATION_MIME_ALIASES = {
+    'image/jpg': 'image/jpeg',
+    'audio/x-wav': 'audio/wav',
+    'audio/wave': 'audio/wav',
+    'audio/mp3': 'audio/mpeg',
+    'application/ogg': 'audio/ogg',
+}
+_GENERATION_PIL_FORMAT = {
+    'image/jpeg': 'JPEG',
+    'image/png': 'PNG',
+    'image/webp': 'WEBP',
+}
+_DANGEROUS_PREFIX_RE = re.compile(rb'^\s*(?:<\?xml|<!doctype\s+html|<html\b|<svg\b|<script\b)', re.IGNORECASE)
+
+
+def _sniff_generation_mime(raw: bytes):
+    if _DANGEROUS_PREFIX_RE.search(raw[:1024]):
+        return None
+    if raw.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    if raw.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP':
+        return 'image/webp'
+    if len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WAVE':
+        return 'audio/wav'
+    if raw.startswith(b'ID3') or (len(raw) >= 2 and raw[0] == 0xFF and (raw[1] & 0xE0) == 0xE0):
+        return 'audio/mpeg'
+    if raw.startswith(b'OggS'):
+        return 'audio/ogg'
+    if len(raw) >= 12 and raw[4:8] == b'ftyp':
+        return 'video/mp4'
+    if raw.startswith(b'\x1a\x45\xdf\xa3'):
+        return 'video/webm'
+    return None
+
+
+def _sanitize_generation_filename(filename: str, mime_type: str, upload_id: UUID) -> str:
+    ext = _GENERATION_MIME_TO_EXT.get(mime_type, 'bin')
+    if not isinstance(filename, str) or not filename.strip():
+        return f'gen-{str(upload_id)[:8]}.{ext}'
+    base = os.path.basename(filename.replace('\\', '/')).strip()
+    clean = ''.join(ch for ch in base if ord(ch) >= 32 and ch not in '<>:"/\\|?*')
+    clean = clean[:120].strip(' .')
+    if not clean:
+        return f'gen-{str(upload_id)[:8]}.{ext}'
+    return clean
+
+
+async def _upload_generation_media(conn, owner_id, *, raw_bytes: bytes, filename: str = '', claimed_mime: str = ''):
+    support_core = _core()
+    if not raw_bytes:
+        raise support_core.SupportError('VALIDATION_ERROR', 'Файл не передан или пуст.', 422)
+    if len(raw_bytes) > _MAX_GENERATION_UPLOAD_BYTES:
+        raise support_core.SupportError('PAYLOAD_TOO_LARGE', 'Размер файла превышает 10 МБ (10485760 байт).', 413)
+
+    sniffed = _sniff_generation_mime(raw_bytes)
+    if sniffed is None:
+        raise support_core.SupportError(
+            'UNSUPPORTED_MEDIA_TYPE',
+            'Неподдерживаемый формат файла. Разрешены JPEG, PNG, WebP, WAV, MP3, OGG, MP4, WebM.',
+            415,
+        )
+
+    claimed = (claimed_mime or '').split(';', 1)[0].strip().lower()
+    claimed = _GENERATION_MIME_ALIASES.get(claimed, claimed)
+    if claimed and claimed != 'application/octet-stream' and claimed != sniffed:
+        raise support_core.SupportError(
+            'UNSUPPORTED_MEDIA_TYPE',
+            'Заявленный MIME-тип не соответствует фактическому содержимому файла.',
+            415,
+        )
+
+    if isinstance(filename, str) and filename.strip():
+        base_name = os.path.basename(filename.replace('\\', '/')).strip()
+        _, raw_ext = os.path.splitext(base_name)
+        ext_lower = raw_ext.lower()
+        if ext_lower and ext_lower not in _GENERATION_ALLOWED_EXTS[sniffed]:
+            raise support_core.SupportError(
+                'UNSUPPORTED_MEDIA_TYPE',
+                'Расширение файла не соответствует фактическому формату.',
+                415,
+            )
+
+    width = None
+    height = None
+    if sniffed in _GENERATION_PIL_FORMAT:
+        from PIL import Image
+        old_max = Image.MAX_IMAGE_PIXELS
+        Image.MAX_IMAGE_PIXELS = _MAX_GENERATION_IMAGE_PIXELS + 1
+        try:
+            with Image.open(io.BytesIO(raw_bytes)) as img:
+                if img.format != _GENERATION_PIL_FORMAT[sniffed]:
+                    raise support_core.SupportError(
+                        'UNSUPPORTED_MEDIA_TYPE',
+                        'Формат изображения не соответствует содержимому файла.',
+                        415,
+                    )
+                w, h = img.size
+                if w <= 0 or h <= 0 or (w * h) > _MAX_GENERATION_IMAGE_PIXELS:
+                    raise support_core.SupportError(
+                        'VALIDATION_ERROR',
+                        'Разрешение изображения превышает допустимый лимит.',
+                        422,
+                    )
+                img.verify()
+                width, height = int(w), int(h)
+        except support_core.SupportError:
+            raise
+        except Image.DecompressionBombError:
+            raise support_core.SupportError(
+                'VALIDATION_ERROR',
+                'Разрешение изображения превышает допустимый лимит.',
+                422,
+            ) from None
+        except Exception:
+            raise support_core.SupportError(
+                'UNSUPPORTED_MEDIA_TYPE',
+                'Не удалось проверить изображение.',
+                415,
+            ) from None
+        finally:
+            Image.MAX_IMAGE_PIXELS = old_max
+
+    upload_id = uuid4()
+    ext = _GENERATION_MIME_TO_EXT[sniffed]
+    storage_key = f'generation/{owner_id}/{upload_id}.{ext}'
+    safe_name = _sanitize_generation_filename(filename, sniffed, upload_id)
+    digest = hashlib.sha256(raw_bytes).hexdigest()
+    row = await conn.fetchrow(
+        """INSERT INTO owned_uploads(
+               id, owner_id, purpose, storage_key, mime, size, sha256,
+               width, height, filename, payload, state, expires_at)
+           VALUES($1, $2, 'generation', $3, $4, $5, $6, $7, $8, $9, $10, 'staged', now() + interval '1 hour')
+           RETURNING id, owner_id, purpose, storage_key, mime, size, sha256,
+                     width, height, filename, state, created_at, expires_at""",
+        upload_id, owner_id, storage_key, sniffed, len(raw_bytes), digest,
+        width, height, safe_name, raw_bytes,
+    )
+    return {
+        'id': str(row['id']),
+        'upload_id': str(row['id']),
+        'media_ref': f"owned_upload:{row['id']}",
+        'owner_id': str(row['owner_id']),
+        'purpose': row['purpose'],
+        'storage_key': row['storage_key'],
+        'mime': row['mime'],
+        'mime_type': row['mime'],
+        'size': int(row['size']),
+        'byte_size': int(row['size']),
+        'width': int(row['width']) if row['width'] is not None else None,
+        'height': int(row['height']) if row['height'] is not None else None,
+        'sha256': row['sha256'],
+        'filename': row['filename'],
+        'state': row['state'],
+        'created_at': row['created_at'].isoformat(),
+        'expires_at': row['expires_at'].isoformat(),
+    }
 
 
 def _core():
@@ -503,7 +687,7 @@ def register_r122_support(app, pool, cfg, account, view=None):
                 if name == 'purpose':
                     raw_p = await part.read(decode=True)
                     total_read += len(raw_p)
-                    if total_read > _MAX_MULTIPART_ENVELOPE_BYTES:
+                    if total_read > _MAX_GENERATION_ENVELOPE_BYTES:
                         raise support_core.SupportError('PAYLOAD_TOO_LARGE', 'Размер запроса превышает допустимый предел.', 413)
                     purpose = raw_p.decode('utf-8', errors='strict').strip()
                 elif name == 'file':
@@ -511,16 +695,23 @@ def register_r122_support(app, pool, cfg, account, view=None):
                         raise support_core.SupportError('VALIDATION_ERROR', 'Допускается загрузка одного файла за запрос.', 422)
                     filename = part.filename or ''
                     claimed_mime = part.headers.get('Content-Type', '')
+                    max_file = _MAX_SINGLE_ATTACHMENT_BYTES if purpose == 'support' else _MAX_GENERATION_UPLOAD_BYTES
+                    max_env = _MAX_MULTIPART_ENVELOPE_BYTES if purpose == 'support' else _MAX_GENERATION_ENVELOPE_BYTES
                     buf = bytearray()
                     while True:
                         chunk = await part.read_chunk(65536)
                         if not chunk:
                             break
                         total_read += len(chunk)
-                        if len(buf) + len(chunk) > _MAX_SINGLE_ATTACHMENT_BYTES or total_read > _MAX_MULTIPART_ENVELOPE_BYTES:
+                        if len(buf) + len(chunk) > max_file or total_read > max_env:
+                            limit_msg = (
+                                'Размер файла превышает 5 МБ (5242880 байт).'
+                                if purpose == 'support'
+                                else 'Размер файла превышает 10 МБ (10485760 байт).'
+                            )
                             raise support_core.SupportError(
                                 'PAYLOAD_TOO_LARGE',
-                                'Размер файла превышает 5 МБ (5242880 байт).',
+                                limit_msg,
                                 413,
                             )
                         buf.extend(chunk)
@@ -536,25 +727,40 @@ def register_r122_support(app, pool, cfg, account, view=None):
                 )
             if file_bytes is None or not file_bytes:
                 raise support_core.SupportError('VALIDATION_ERROR', 'Файл не передан или пуст.', 422)
+            if purpose == 'support' and len(file_bytes) > _MAX_SINGLE_ATTACHMENT_BYTES:
+                raise support_core.SupportError(
+                    'PAYLOAD_TOO_LARGE',
+                    'Размер файла превышает 5 МБ (5242880 байт).',
+                    413,
+                )
 
             async with pool.acquire() as conn, conn.transaction():
                 await conn.execute("SET LOCAL statement_timeout='5s'")
                 user = await account(request, conn)
                 if purpose == 'campaign':
                     await require_support_admin(conn, user, lock=False)
-                if purpose != 'support':
+                if purpose == 'generation':
+                    uploaded = await _upload_generation_media(
+                        conn,
+                        user,
+                        raw_bytes=file_bytes,
+                        filename=filename,
+                        claimed_mime=claimed_mime,
+                    )
+                elif purpose == 'support':
+                    uploaded = await support_core.upload_support_attachment(
+                        conn,
+                        user,
+                        raw_bytes=file_bytes,
+                        filename=filename,
+                        claimed_mime=claimed_mime,
+                    )
+                else:
                     raise support_core.SupportError(
                         'VALIDATION_ERROR',
                         f'Назначение {purpose} не поддерживается этим обработчиком загрузки.',
                         422,
                     )
-                uploaded = await support_core.upload_support_attachment(
-                    conn,
-                    user,
-                    raw_bytes=file_bytes,
-                    filename=filename,
-                    claimed_mime=claimed_mime,
-                )
             return ok_response(rid, uploaded, status=201)
         except Exception as exc:
             return wrap_error(rid, exc)
