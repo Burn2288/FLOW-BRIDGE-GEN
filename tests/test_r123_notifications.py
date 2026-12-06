@@ -1049,9 +1049,14 @@ async def test_r123_dw04_b01_api125_authoritative_evidence_authority(env):
                 source_kind='telegram_receipt',
                 message_ids=[880011],
                 recorded_by_user_id=owner,
+                details={'secret_token': 'drop-me', 'audit_channel': 'ops'},
                 now=base_now + timedelta(minutes=2),
             )
             assert ev_a2_sent['attempt_no'] == 2
+            ev_det = r123._decode(
+                await conn.fetchval('SELECT details FROM notification_delivery_evidence WHERE id=$1', UUID(ev_a2_sent['id']))
+            )
+            assert ev_det == {'audit_channel': 'ops'}
 
         r_revoked = await client.post(
             f"/api/v1/admin/notification-deliveries/{unk_a2['id']}/reconcile",

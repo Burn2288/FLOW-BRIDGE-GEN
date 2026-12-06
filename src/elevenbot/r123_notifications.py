@@ -1825,7 +1825,7 @@ def _sanitize_evidence_details(details):
         if not isinstance(k, str) or len(clean) >= 16:
             continue
         lk = k.lower()
-        if any(bad in lk for bad in _FORBIDDEN_KEY_SUBSTRINGS):
+        if any(bad in lk for bad in _FORBIDDEN_KEY_FRAGMENTS):
             continue
         if isinstance(v, (str, int, float, bool)) or v is None:
             if isinstance(v, str):
