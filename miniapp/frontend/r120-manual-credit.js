@@ -604,6 +604,7 @@
 
     const resolveForm = node('form', undefined, 'r114-toolbar');
     resolveForm.id = 'r120-resolve-form';
+    resolveForm.noValidate = true;
     const resolveGrid = node('div', undefined, 'r114-field-grid');
 
     const kindLabel = node('label', 'Способ поиска');
@@ -648,6 +649,7 @@
 
     const previewForm = node('form', undefined, 'r114-toolbar');
     previewForm.id = 'r120-preview-form';
+    previewForm.noValidate = true;
     const formGrid = node('div', undefined, 'r114-field-grid');
 
     const modeLabel = node('label', 'Режим кошелька');
