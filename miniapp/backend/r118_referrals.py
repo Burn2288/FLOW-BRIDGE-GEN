@@ -716,12 +716,23 @@ def register_r118_referrals(app, pool, cfg, account, *, register_user_routes=Fal
                         dt_from=dt_from, dt_to=dt_to, limit=limit, offset=offset,
                     )
                 else:
-                    # manual_credit (R1-20) not enabled on current stage; return honest empty page.
-                    items, has_more = [], False
+                    from elevenbot import r120_manual_credit as _r120
+                    mc_res = await _r120.read_manual_credit_audit(
+                        conn,
+                        cursor=request.query.get('cursor'),
+                        limit=limit,
+                        target_id=target_id,
+                        receipt_id=receipt_id,
+                        from_ts=dt_from,
+                        to_ts=dt_to,
+                    )
+                    items = mc_res.get('items', [])
+                    next_cursor_override = mc_res.get('next_cursor')
+                    has_more = bool(mc_res.get('has_more') or next_cursor_override is not None)
 
             next_cursor = (
                 next_cursor_override
-                if domain == 'referral' and next_cursor_override is not None
+                if domain in ('referral', 'manual_credit') and next_cursor_override is not None
                 else (str(offset + limit) if has_more else None)
             )
             return ok_response(rid, {

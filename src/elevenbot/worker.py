@@ -60,13 +60,49 @@ class Worker:
             ok=await self.svc.settle(j,'capture',f,artifact)
             trace_interaction(request_id,'work_completed' if ok else 'work_uncertain')
             if not ok:await self.uncertain(j,f,'STALE_EXECUTOR')
+            from . import r123_notifications as r123
+            async with self.pool.acquire() as nc, nc.transaction():
+                await r123.try_record_domain_event(
+                    nc,
+                    event_type='generation.succeeded' if ok else 'generation.uncertain',
+                    kind='audio',
+                    aggregate_type='job',
+                    aggregate_id=str(j),
+                    source_key=f"worker-job:{j}:{'succeeded' if ok else 'stale'}",
+                    user_id=r['user_id'],
+                    raw_payload={'job_id': str(j), 'model_id': self.cfg.clodex_model if r['mode'] == 'live' else 'demo'},
+                )
             if fault=='after_commit':return True
         except DefinitiveFailure as error:
             trace_interaction(request_id,'generation_failed',failed_at=stage,error_type=type(error).__name__)
             await self.svc.settle(j,'release',f)
+            from . import r123_notifications as r123
+            async with self.pool.acquire() as nc, nc.transaction():
+                await r123.try_record_domain_event(
+                    nc,
+                    event_type='generation.failed',
+                    kind='audio',
+                    aggregate_type='job',
+                    aggregate_id=str(j),
+                    source_key=f'worker-job:{j}:failed',
+                    user_id=r['user_id'],
+                    raw_payload={'job_id': str(j), 'error_type': type(error).__name__},
+                )
         except (UnknownOutcome,ValueError,TimeoutError,OSError,subprocess.SubprocessError) as error:
             trace_interaction(request_id,'work_uncertain',failed_at=stage,error_type=type(error).__name__)
             await self.uncertain(j,f,'RESULT_UNKNOWN')
+            from . import r123_notifications as r123
+            async with self.pool.acquire() as nc, nc.transaction():
+                await r123.try_record_domain_event(
+                    nc,
+                    event_type='generation.uncertain',
+                    kind='audio',
+                    aggregate_type='job',
+                    aggregate_id=str(j),
+                    source_key=f'worker-job:{j}:uncertain',
+                    user_id=r['user_id'],
+                    raw_payload={'job_id': str(j), 'error_type': type(error).__name__},
+                )
             if self.cfg.mode=='clodex':
                 async with self.pool.acquire() as c:await c.execute('UPDATE settings SET halted=true WHERE id=1')
         except Exception as error:
@@ -78,6 +114,12 @@ class Worker:
         async with self.pool.acquire() as c:
             await c.execute("UPDATE jobs SET status='uncertain',error_code='LEASE_EXPIRED',lease_until=NULL WHERE status='dispatching' AND lease_until<now()")
             await c.execute("UPDATE deliveries SET status='uncertain',lease_until=NULL WHERE status='sending' AND lease_until<now()")
+        try:
+            from . import r123_notifications as r123
+            await r123.recover_expired_leases(self.pool)
+        except Exception as exc:
+            if type(exc).__name__ not in ('UndefinedTableError', 'UndefinedColumnError'):
+                raise
     async def reconcile_saved(self):
         # A valid private artifact with the exact persisted job/fence is evidence of a
         # completed response. Never call provider during reconciliation.
@@ -126,6 +168,35 @@ class Worker:
             async with self.pool.acquire() as c:
                 await c.execute("UPDATE deliveries SET status='sent',platform_message_id=$3,lease_until=NULL WHERE job_id=$1 AND fence=$2 AND status='sending'",r['job_id'],f,message_id)
         return True
+
+    async def notification_one(self, *, telegram_sender=None):
+        sender_fn = telegram_sender
+        if sender_fn is None:
+            bot = getattr(self.sender, 'bot', None)
+            if bot is not None and hasattr(bot, 'send_message'):
+                sender_fn = bot.send_message
+            elif hasattr(self.sender, 'send_message'):
+                sender_fn = self.sender.send_message
+        if sender_fn is None:
+            return False
+        from . import r123_notifications as r123
+
+        async def _dispatch_outbox(row):
+            text = r123.render_outbox_message(row)
+            kwargs = {}
+            if row.get('target_thread_id') is not None:
+                kwargs['message_thread_id'] = int(row['target_thread_id'])
+            sent = await sender_fn(int(row['target_chat_id']), text, **kwargs)
+            msg_id = sent if type(sent) is int else getattr(sent, 'message_id', None)
+            return {'outcome': 'sent', 'message_ids': [int(msg_id)] if msg_id is not None else []}
+
+        try:
+            res = await r123.process_one_delivery(self.pool, _dispatch_outbox)
+            return res is not None
+        except Exception as exc:
+            if type(exc).__name__ in ('UndefinedTableError', 'UndefinedColumnError'):
+                return False
+            raise
     async def cleanup(self):
         async with self.pool.acquire() as c,c.transaction():
             # Serialize deletion against explicit redelivery/claim using delivery row locks.
@@ -178,4 +249,5 @@ class Worker:
             tasks.create_task(self._poll_work(self.run_one))
             if self.sender:
                 tasks.create_task(self._poll_work(self.delivery_one))
+                tasks.create_task(self._poll_work(self.notification_one))
             tasks.create_task(self._maintenance())

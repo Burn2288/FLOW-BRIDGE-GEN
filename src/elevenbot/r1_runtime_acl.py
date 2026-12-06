@@ -123,3 +123,21 @@ async def apply_runtime_acl(conn, runtime):
         await conn.execute(f'GRANT UPDATE(revoked_at,revoked_by_user_id,consumed_version_id) ON {schema}.referral_v2_owner_authorizations TO {role}')
         await conn.execute(f'GRANT SELECT ON {schema}.referral_policy_heads,{schema}.referral_debt_balances TO {role}')
         await conn.execute(f'GRANT UPDATE(revision,active_version_id,trigger_mode,rate_bps,min_eligible_units,cutoff_activated_at,cutoff_approved_by,updated_at) ON {schema}.referral_policy_heads TO {role}')
+
+        if await conn.fetchval('SELECT to_regclass($1) IS NOT NULL', f'{schema}.domain_events'):
+            r123_immutable=('domain_events','notification_admin_operations','notification_admin_audit')
+            r123_all=(*r123_immutable,'notification_route_heads','notification_route_versions',
+                'notification_approved_test_targets','notification_outbox','notification_delivery_attempts')
+            await conn.execute('REVOKE ALL ON '+','.join(f'{schema}.{name}' for name in r123_all)+f' FROM {role}')
+            await conn.execute('GRANT SELECT,INSERT ON '+','.join(f'{schema}.{name}' for name in (*r123_immutable,'notification_route_versions','notification_approved_test_targets','notification_outbox','notification_delivery_attempts'))+f' TO {role}')
+            await conn.execute(f'GRANT SELECT ON {schema}.notification_route_heads TO {role}')
+            await conn.execute(f'GRANT UPDATE(revision,reason,updated_by,updated_at) ON {schema}.notification_route_heads TO {role}')
+            await conn.execute(f'GRANT UPDATE(state) ON {schema}.notification_route_versions TO {role}')
+            await conn.execute(f'GRANT UPDATE(active) ON {schema}.notification_approved_test_targets TO {role}')
+            await conn.execute(f'GRANT UPDATE(revision,state,suppressed_reason,attempts,next_at,fence,lease_until,message_ids,last_error,updated_at) ON {schema}.notification_outbox TO {role}')
+            await conn.execute(f'GRANT UPDATE(outcome,error_code,retry_after_seconds,message_ids,evidence_ref,actor_id,finished_at) ON {schema}.notification_delivery_attempts TO {role}')
+
+        if await conn.fetchval('SELECT to_regclass($1) IS NOT NULL', f'{schema}.manual_credit_previews'):
+            await conn.execute(f'REVOKE ALL ON {schema}.manual_credit_previews,{schema}.manual_credit_receipts FROM {role}')
+            await conn.execute(f'GRANT SELECT,INSERT ON {schema}.manual_credit_previews,{schema}.manual_credit_receipts TO {role}')
+            await conn.execute(f'GRANT UPDATE(consumed_operation_id) ON {schema}.manual_credit_previews TO {role}')

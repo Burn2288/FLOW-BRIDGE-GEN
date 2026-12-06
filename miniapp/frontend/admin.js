@@ -61,13 +61,15 @@ const cursorHistory = [];
 const resource = () => rosterKind === 'administrators' ? 'admins' : 'testers';
 const isRevision = value => typeof value === 'string' && /^\d+$/.test(value);
 const dialog = element('access-confirm');
-const parents = {providers:'provider-settings',studios:'provider-settings',models:'provider-settings',routes:'provider-settings',tariffs:'provider-settings',referrals:'provider-settings','provider-settings':'home',gateways:'finance',presets:'finance',finance:'home',broadcasts:'communications',polls:'communications',settings:'home',legal:'settings','support-inbox':'settings','support-cooldown':'settings','report-bans':'settings',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
+const parents = {providers:'provider-settings',studios:'provider-settings',models:'provider-settings',routes:'provider-settings',tariffs:'provider-settings',referrals:'provider-settings','provider-settings':'home',gateways:'finance',presets:'finance','manual-credit':'finance',finance:'home',broadcasts:'communications',polls:'communications',settings:'home',legal:'settings','support-inbox':'settings','support-cooldown':'settings','report-bans':'settings',notifications:'settings','notification-deliveries':'notifications',communications:'home', statistics:'home', access:'home', administrators:'access', pilots:'access'};
 function sessionFailure(message) {
   window.__r114Routing?.reset?.();
   window.R115Tariffs?.reset?.();
   window.R118ReferralsAdmin?.reset?.();
   window.R119Gateways?.reset?.();
+  window.R120ManualCredit?.reset?.();
   window.R122SupportAdmin?.reset?.();
+  window.R123Notifications?.reset?.();
   resetProviders();
   resetBroadcasts();
   resetPolls();
@@ -147,13 +149,13 @@ async function adminRequest(path, options = {}) {
 }
 function navigateAdmin(target) {
   if(adminConsent)return;
-  if (!['home','access','administrators','pilots','statistics','communications','settings','legal','support-inbox','support-cooldown','report-bans','polls','broadcasts','provider-settings','providers','studios','models','routes','tariffs','referrals','finance','gateways','presets'].includes(target)) return;
+  if (!['home','access','administrators','pilots','statistics','communications','settings','legal','support-inbox','support-cooldown','report-bans','notifications','notification-deliveries','polls','broadcasts','provider-settings','providers','studios','models','routes','tariffs','referrals','finance','gateways','presets','manual-credit'].includes(target)) return;
   if (dialog.open || mutationPending) return;
   lookupSequence++; selectedProfile = undefined;
   element('profile-result').replaceChildren(); element('profile-status').textContent = '';
   route = target;
   readSequence++;
-  for (const id of ['home','access','roster','statistics','communications','settings','legal','support-inbox','support-cooldown','report-bans','polls','broadcasts','provider-settings','providers','studios','models','routes','tariffs','referrals','finance','gateways','presets']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
+  for (const id of ['home','access','roster','statistics','communications','settings','legal','support-inbox','support-cooldown','report-bans','notifications','notification-deliveries','polls','broadcasts','provider-settings','providers','studios','models','routes','tariffs','referrals','finance','gateways','presets','manual-credit']) element('admin-'+id).hidden = id !== (['administrators','pilots'].includes(target) ? 'roster' : target);
   if(element('admin-consent')&&!adminConsent)element('admin-consent').hidden=true;
   element('admin-back').hidden = target === 'home';
   if (target === 'home') adminTelegram?.BackButton?.hide(); else adminTelegram?.BackButton?.show();
@@ -183,10 +185,13 @@ function navigateAdmin(target) {
   if (target === 'finance') window.R119Gateways?.loadFinance?.();
   if (target === 'gateways') window.R119Gateways?.loadGateways?.();
   if (target === 'presets') window.R119Gateways?.loadPresets?.();
+  if (target === 'manual-credit') window.R120ManualCredit?.openManualCredit?.();
   if (target === 'settings') window.R122SupportAdmin?.loadSettingsHub?.();
   if (target === 'support-inbox') window.R122SupportAdmin?.loadInbox?.();
   if (target === 'support-cooldown') window.R122SupportAdmin?.loadCooldown?.();
   if (target === 'report-bans') window.R122SupportAdmin?.loadReportBans?.();
+  if (target === 'notifications') window.R123Notifications?.loadRoutes?.();
+  if (target === 'notification-deliveries') window.R123Notifications?.loadDeliveries?.();
   const heading = document.querySelector('main > section:not([hidden]) h1');
   heading?.focus({preventScroll:true});
   window.scrollTo(0,0);

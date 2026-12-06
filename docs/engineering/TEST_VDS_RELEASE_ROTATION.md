@@ -94,3 +94,20 @@
   - `pg_restore -l`: код `0`, `1 269` записей TOC (`schema_migrations`, `users`, `wallets`, `support_tickets`); `trial_restore_drill=NOT_RUN`;
   - применены исключительно `082_r116_telegram_studios.sql` (+6 таблиц) и `083_r122_support_system.sql` (+8 таблиц), итого `163` базовые таблицы; все `148/148` исторических rowsets (кроме `schema_migrations`) сохранены побитово;
   - `bot`, `worker`, `miniapp` переключены на `flowbridge-vds-test:da2e104eadcc` (`sha256:32b0d38bb29a4bae47c14a41262703b37ff6a3347e9dc89d71b211ef5a08bac8`, `RestartCount=0`, `SOURCE_HASHES=PASS`), `/healthz -> 200`, защищённые API возвращают `401`, свободно после деплоя `4 474 896 384` байт (`~4.17 GiB`). Receipt: Draft PR #119 `issuecomment-7452968940`.
+
+## 8. Фактическая ротация и развёртывание R1-17 + R1-18 (`2026-12-06`, `DUAL-WAVE-04`)
+
+- **Разрешённый pre-deploy кандидат (strictly without `R1-20`/`R1-23`)**: `9da2663b1293a3620e9b8f7dd781f1ed482d1790` (`tree d6b1b6b3c40f7ee5769e713b4360af0ad65a0d60`), архив `flowbridge-9da2663b1293a3620e9b8f7dd781f1ed482d1790.tar.gz` (`sha256:7ac0e20f12420a51d33b5c00f8d1e8f463535c59b79fdc113f7c4770b3832a80`), `90/90` CI (`MAX_ATTEMPT=1`) и `T0-SCOPE-01` + `REFERRAL-LOCK-ORDER-01` подтверждены (`581 passed`).
+- **Свободное место до ротации (`2026-12-06T15:14Z`)**: `4 446 846 976` байт (`78%` used), БД `16 808 983` байт (`163` базовых таблицы, последняя миграция `083_r122_support_system.sql`).
+- **Минимально достаточная standing rotation (без `--force` и без blanket prune)**:
+  - `(a)` `docker builder prune --filter "until=24h" -f` освободил `1.778 GB`;
+  - `(b)` удалён строго более старый исторический образ `flowbridge-vds-test:1497c2b534bb` (`sha256:f99281d778ae...`, `CONTAINERS=0`, `1.07GB`) → свободно `6 868 234 240` байт.
+- **Не тронуты (`KEEP`)**: БД PostgreSQL и Docker volumes, резервные копии, `.env`, действовавший `da2e104eadcc638d85cc02de2ff01f31a5235203` (`sha256:32b0d38bb29a...`, закреплён как новый `previous_rollback`) и `215defa833103872b50c7f172b8480e2dda1d422`.
+- **Stage guard (`wave04-stage.sh`) и backup guard**:
+  - `RELEASE_SPACE_FREE_BYTES=6 868 234 240 >= REQUIRED_BYTES=4 294 967 296` (`WAVE04_BUILD=PASS`, `UNPRIVILEGED_IMAGE_IMPORT=PASS`, `CONFIG_BYTES_PRESERVED=PASS`, `SCHEMA_APPLIED=NONE_AT_BUILD`);
+  - перед cutover `FREE_BYTES=5 294 075 904 >= REQ_BACKUP=570 488 878` (`2*db_size + 512 MiB`).
+- **Резервная копия `pg_dump -Fc` и миграция `084` (`TOPUP_V2` НЕАКТИВЕН)**:
+  - приватный `pg_dump -Fc`: `/root/flowbridge-backups/20261206T151823Z-9da2663b1293/database.dump` (`658 998` байт, `sha256:33456000117bd75b96e79147db4e6aba69d6e156c3dee536bc7cb13863f57d37`, `pg_restore -l`: `1 429` записей TOC, `trial_restore_drill=NOT_RUN`);
+  - применена исключительно `084_r118_referral_topup_v2.sql` (`86 -> 87` миграций, `163 -> 171` базовых таблиц, `ROWSET_PREEXISTING_COUNT=167`, `ROWSET_DIFF_LINES=0`, `ledger: 0 -> 0`);
+  - подтверждено неактивное состояние `TOPUP_V2`: `referral_policy_heads` (`revision=0`, `trigger_mode='CAPTURE_V1'`, `cutoff_activated_at=null`, `cutoff_approved_by=null`), `referral_v2_owner_authorizations=0`, `r118_is_isolated_synthetic_db()=false`;
+  - `bot`, `worker`, `miniapp` переключены на `flowbridge-vds-test:9da2663b1293` (`sha256:c3ab7ece860003bd79f99d42332348247c92633c02c671cb191f1f5ccb7cee9c`, `RestartCount=0`, `SOURCE_HASHES=PASS` `263` файлов), `/healthz -> 200`, защищённые API возвращают `403 ORIGIN_DENIED`, свободно после деплоя `5 292 544 000` байт (`74%`). Receipt: Draft PR #119 `issuecomment-7459767329`.

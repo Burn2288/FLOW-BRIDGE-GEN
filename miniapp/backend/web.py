@@ -764,13 +764,15 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     async def asset(request):
         scope = request_scope(request)
         name = request.match_info.get('asset', 'admin.html' if scope == 'admin' else 'index.html')
-        if name in ('admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r122-support-admin.js', 'r118-referrals-admin.js') and scope != 'admin':
+        if name in ('admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r120-manual-credit.js', 'r122-support-admin.js', 'r123-notifications.js', 'r118-referrals-admin.js') and scope != 'admin':
             raise web.HTTPNotFound()
         mime = {'index.html': ('index.html', 'text/html'), 'admin.html': ('admin.html', 'text/html'),
                 'admin.js': ('admin.js', 'text/javascript'), 'r114-routing.js': ('r114-routing.js', 'text/javascript'),
                 'r115-tariffs.js': ('r115-tariffs.js', 'text/javascript'),
                 'r119-gateways.js': ('r119-gateways.js', 'text/javascript'),
+                'r120-manual-credit.js': ('r120-manual-credit.js', 'text/javascript'),
                 'r122-support-admin.js': ('r122-support-admin.js', 'text/javascript'),
+                'r123-notifications.js': ('r123-notifications.js', 'text/javascript'),
                 'r122-support-user.js': ('r122-support-user.js', 'text/javascript'),
                 'r117-studios-user.js': ('r117-studios-user.js', 'text/javascript'),
                 'r118-referrals-admin.js': ('r118-referrals-admin.js', 'text/javascript'),
@@ -828,6 +830,15 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     add_stars_routes(app, service, account, cfg, view.bot)
     from .r118_referrals import register_r118_referrals
     register_r118_referrals(app, pool, cfg, account, register_user_routes=True)
+    async def _r120_sender(chat_id, text):
+        bot = getattr(view, 'bot', None)
+        if bot is None:
+            return None
+        return await bot.send_message(chat_id, text)
+    from .r120_manual_credit import register_r120_manual_credit
+    register_r120_manual_credit(app, pool, cfg, account, sender=_r120_sender if getattr(view, 'bot', None) is not None else None)
+    from .r123_notifications import register_r123_notifications
+    register_r123_notifications(app, pool, cfg, account)
     app.router.add_get('/api/v1/settings', settings)
     app.router.add_put('/api/v1/settings', settings)
     app.router.add_get('/api/v1/works', history)

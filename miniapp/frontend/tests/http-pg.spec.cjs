@@ -286,10 +286,10 @@ function localRequest(url,request){
   const histText=await page.locator('#tariff-history').textContent();
   check(histText.includes('published')&&histText.includes('R115 HTTP/PG FE01 tariff publish'),'R115 tariff audit history persisted in PostgreSQL');
   await page.screenshot({path:path.join(output,'r115-real-http-pg-tariffs.png'),fullPage:true});
-  // R1-19: real HTTP and PostgreSQL for A63-A68 finance hub (R1-20 disabled), gateways, presets, zero-gateways preview.
+  // R1-19: real HTTP and PostgreSQL for A63-A68 finance hub (R1-20 card enabled), gateways, presets, zero-gateways preview.
   await page.keyboard.press('Escape');await page.locator('[data-route=home]').click();await page.locator('[data-route=finance]').click();
   await page.waitForSelector('#admin-finance:not([hidden])');
-  check(await page.locator('#r119-manual-credit-card').isDisabled(),'R119 A63 keeps R1-20 manual credit disabled');
+  check(!(await page.locator('#r119-manual-credit-card').isDisabled()),'R119 A63 shows R1-20 manual credit enabled after DUAL-WAVE-04');
   await page.locator('#admin-finance [data-route=gateways]').click();
   await page.waitForFunction(()=>document.querySelector('#r119-gateways-status').textContent.includes('Платёжные шлюзы загружены'));
   const pgGwText=await page.locator('#r119-gateways-list').textContent();

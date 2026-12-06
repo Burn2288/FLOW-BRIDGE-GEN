@@ -311,14 +311,15 @@ async function runAdminTests(browser) {
   await page.goto('https://admin.flowgen.jcmir.ru/');
   await page.waitForFunction(() => document.querySelector('#admin-session-status').textContent.includes('Подключено'));
 
-  // A63: Finance Hub + disabled R1-20 card
+  // A63: Finance Hub + enabled R1-20 card
   await page.click('[data-route=finance]');
   await page.waitForSelector('#admin-finance:not([hidden])');
   assert(await page.locator('#admin-finance [data-route="gateways"]').isVisible(), 'gateways link visible');
   assert(await page.locator('#admin-finance [data-route="presets"]').isVisible(), 'presets link visible');
   const manualBtn = page.locator('#r119-manual-credit-card');
-  assert(await manualBtn.isDisabled(), 'R1-20 manual credit card must be disabled');
-  assert((await manualBtn.textContent()).includes('R1-20 — недоступно в текущем этапе'), 'R1-20 unavailable text');
+  assert(await manualBtn.isVisible(), 'R1-20 manual credit card must be visible');
+  assert(!(await manualBtn.isDisabled()), 'R1-20 manual credit card must be enabled after R1-20 wiring');
+  assert((await manualBtn.textContent()).includes('Ручное начисление (R1-20'), 'R1-20 enabled title');
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `finance no overflow at ${width}`);

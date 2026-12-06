@@ -9,6 +9,19 @@ from .submission import ProviderRefused
 from .task_wallet import lock_task_settlement_fence, reserve_task_tokens, settle_task_tokens
 
 
+def _r123_kind(operation):
+    op = str(operation or '').lower()
+    if op.startswith('images.'):
+        return 'image'
+    if op.startswith('videos.'):
+        return 'video'
+    if op.startswith('audio.') or op.startswith('speech.'):
+        return 'audio'
+    if op.startswith('music.'):
+        return 'music'
+    return None
+
+
 @dataclass
 class Outcome:
     kind: str
@@ -169,12 +182,39 @@ class TaskLaunch:
                     await lock_task_settlement_fence(conn, user_id=user)
                     await conn.execute('UPDATE task_dispatch SET state=$2 WHERE quote_id=$1',quote.id,state)
                     await settle_task_tokens(conn,quote.id)
+                    g_kind = _r123_kind(getattr(dispatch_quote.request, 'operation', None))
+                    if g_kind is not None:
+                        from . import r123_notifications as r123
+                        await r123.try_record_domain_event(
+                            conn,
+                            event_type='generation.failed' if state == 'rejected' else 'generation.uncertain',
+                            kind=g_kind,
+                            aggregate_type='task_quote',
+                            aggregate_id=str(quote.id),
+                            source_key=f'generation:{quote.id}:{state}',
+                            user_id=user,
+                            raw_payload={'quote_id': str(quote.id), 'model_id': getattr(dispatch_quote.request, 'model', None), 'state': state},
+                        )
                 raise
             async with pool.acquire() as conn, conn.transaction():
                 await lock_task_settlement_fence(conn, user_id=user)
                 await conn.execute('UPDATE task_dispatch SET state=$2 WHERE quote_id=$1',
                                    quote.id,'delegated' if kind else 'completed')
                 await settle_task_tokens(conn,quote.id)
+                if not kind:
+                    g_kind = _r123_kind(getattr(dispatch_quote.request, 'operation', None))
+                    if g_kind is not None:
+                        from . import r123_notifications as r123
+                        await r123.try_record_domain_event(
+                            conn,
+                            event_type='generation.succeeded',
+                            kind=g_kind,
+                            aggregate_type='task_quote',
+                            aggregate_id=str(quote.id),
+                            source_key=f'generation:{quote.id}:succeeded',
+                            user_id=user,
+                            raw_payload={'quote_id': str(quote.id), 'model_id': getattr(dispatch_quote.request, 'model', None)},
+                        )
             return result
 
         async def run():
@@ -191,20 +231,41 @@ class TaskLaunch:
 
 async def recover_interrupted(pool):
     # Called once after acquiring the Telegram polling lock. Never replays a POST.
-    await pool.execute("""
-        UPDATE task_dispatch d SET state=CASE
-            WHEN d.state='pending' THEN 'interrupted'
-            WHEN EXISTS(SELECT 1 FROM video_jobs v WHERE v.id=d.quote_id AND v.provider_id IS NOT NULL)
-              OR EXISTS(SELECT 1 FROM anymodel_image_jobs i WHERE i.update_id=q.update_id
-                        AND (i.provider_id IS NOT NULL OR i.status IN ('ready','delivered')))
-              THEN 'delegated'
-            WHEN EXISTS(SELECT 1 FROM task_chat_works w WHERE w.quote_id=d.quote_id)
-              OR EXISTS(SELECT 1 FROM task_speech_works s WHERE s.id=d.quote_id AND s.audio IS NOT NULL)
-              OR EXISTS(SELECT 1 FROM image_works i WHERE i.update_id=q.update_id) THEN 'completed'
-            ELSE 'uncertain' END,
-            recovery_notice=true
-        FROM task_price_quotes q WHERE q.id=d.quote_id AND d.state IN ('pending','dispatching')
-        """)
+    async with pool.acquire() as conn, conn.transaction():
+        rows = await conn.fetch("""
+            UPDATE task_dispatch d SET state=CASE
+                WHEN d.state='pending' THEN 'interrupted'
+                WHEN EXISTS(SELECT 1 FROM video_jobs v WHERE v.id=d.quote_id AND v.provider_id IS NOT NULL)
+                  OR EXISTS(SELECT 1 FROM anymodel_image_jobs i WHERE i.update_id=q.update_id
+                            AND (i.provider_id IS NOT NULL OR i.status IN ('ready','delivered')))
+                  THEN 'delegated'
+                WHEN EXISTS(SELECT 1 FROM task_chat_works w WHERE w.quote_id=d.quote_id)
+                  OR EXISTS(SELECT 1 FROM task_speech_works s WHERE s.id=d.quote_id AND s.audio IS NOT NULL)
+                  OR EXISTS(SELECT 1 FROM image_works i WHERE i.update_id=q.update_id) THEN 'completed'
+                ELSE 'uncertain' END,
+                recovery_notice=true
+            FROM task_price_quotes q WHERE q.id=d.quote_id AND d.state IN ('pending','dispatching')
+            RETURNING d.quote_id, d.state, q.user_id, q.operation, q.model_id
+            """)
+        from . import r123_notifications as r123
+        for rec in rows:
+            g_kind = _r123_kind(rec['operation'])
+            if g_kind is None:
+                continue
+            ev_map = {'completed': 'generation.succeeded', 'interrupted': 'generation.failed', 'uncertain': 'generation.uncertain'}
+            ev_type = ev_map.get(rec['state'])
+            if ev_type is None:
+                continue
+            await r123.try_record_domain_event(
+                conn,
+                event_type=ev_type,
+                kind=g_kind,
+                aggregate_type='task_quote',
+                aggregate_id=str(rec['quote_id']),
+                source_key=f"generation:{rec['quote_id']}:recover:{rec['state']}",
+                user_id=rec['user_id'],
+                raw_payload={'quote_id': str(rec['quote_id']), 'model_id': rec['model_id'], 'state': rec['state']},
+            )
     await settle_task_tokens(pool)
 
 

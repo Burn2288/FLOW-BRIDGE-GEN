@@ -11355,6 +11355,132 @@
           }
         }
       }
+    },
+    "/api/v1/admin/manual-credit-targets/resolve": {
+      "post": {
+        "x-contract-id": "API86",
+        "x-business-contract": "BC13",
+        "summary": "Resolve existing target user account for manual credit",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Resolved target account and current wallet revision" },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Target account not found" },
+          "422": { "description": "Validation error" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
+    },
+    "/api/v1/admin/manual-credits/preview": {
+      "post": {
+        "x-contract-id": "API87",
+        "x-business-contract": "BC13",
+        "summary": "Compute server-side manual credit preview without mutating ledger or wallet",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Server preview with before/after balances and fingerprint" },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Target account not found" },
+          "409": { "description": "Stale wallet revision" },
+          "422": { "description": "Validation error" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
+    },
+    "/api/v1/admin/manual-credits/confirm": {
+      "post": {
+        "x-contract-id": "API88",
+        "x-business-contract": "BC13",
+        "summary": "Confirm idempotent PROMOTIONAL/MANUAL credit via immutable ledger",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Manual credit receipt" },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "409": { "description": "Stale revision, expired/consumed preview, or idempotency conflict" },
+          "422": { "description": "Validation error" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
+    },
+    "/api/v1/admin/notification-routes": {
+      "get": {
+        "x-contract-id": "API111",
+        "x-business-contract": "BC17",
+        "summary": "Read published/disabled notification routing table",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Current notification routes and revision" },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "422": { "description": "Validation error" },
+          "503": { "description": "Service unavailable" }
+        }
+      },
+      "put": {
+        "x-contract-id": "API112",
+        "x-business-contract": "BC17",
+        "summary": "Validate and save notification route batch atomically under CAS",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Updated notification routes and revision" },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "409": { "description": "Revision conflict or idempotency mismatch" },
+          "422": { "description": "Validation error" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
+    },
+    "/api/v1/admin/notification-routes/test": {
+      "post": {
+        "x-contract-id": "API113",
+        "x-business-contract": "BC17",
+        "summary": "Enqueue synthetic notification test to approved test target",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "202": { "description": "Synthetic test delivery queued" },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden or unapproved target" },
+          "409": { "description": "Revision conflict" },
+          "422": { "description": "Validation error" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
+    },
+    "/api/v1/admin/notification-deliveries": {
+      "get": {
+        "x-contract-id": "API114",
+        "x-business-contract": "BC17",
+        "summary": "List operational notification outbox deliveries and delivery attempts",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Paged notification delivery records" },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "422": { "description": "Validation error" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
+    },
+    "/api/v1/admin/notification-deliveries/{id}/reconcile": {
+      "post": {
+        "x-contract-id": "API125",
+        "x-business-contract": "BC17",
+        "summary": "Reconcile unknown notification delivery with explicit evidence ref",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Reconciled delivery state" },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Delivery not found" },
+          "409": { "description": "Delivery not unknown or revision conflict" },
+          "422": { "description": "Validation error" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
     }
   },
   "components": {

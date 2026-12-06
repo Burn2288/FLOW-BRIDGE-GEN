@@ -1089,6 +1089,17 @@ async def create_support_ticket(conn, owner_id, *, request_id, text='', attachme
                updated_at = EXCLUDED.updated_at""",
         owner_uid, ticket['id'],
     )
+    from . import r123_notifications as r123
+    await r123.try_record_domain_event(
+        conn,
+        event_type='support.ticket_created',
+        aggregate_type='support_ticket',
+        aggregate_id=str(ticket['id']),
+        source_key=f"support-ticket:{ticket['id']}",
+        user_id=owner_uid,
+        request_id=req_uid,
+        raw_payload={'ticket_id': str(ticket['id']), 'has_attachments': bool(att_ids), 'attachment_count': len(att_ids)},
+    )
 
     messages, has_more = await _fetch_ticket_messages(conn, ticket['id'])
     return {
@@ -1424,6 +1435,20 @@ async def create_operator_reply(conn, actor_id, ticket_id, *, request_id, text):
            VALUES($1, $2, $3, $4)
            RETURNING id, ticket_id, actor_id, body, created_at""",
         t_uid, actor_uid, req_uid, clean_text,
+    )
+    from . import r123_notifications as r123
+    await r123.try_record_domain_event(
+        conn,
+        event_type='support.reply_recorded',
+        aggregate_type='support_reply',
+        aggregate_id=str(saved['id']),
+        source_key=f"support-reply:{saved['id']}",
+        user_id=ticket['owner_id'],
+        actor_id=actor_uid,
+        request_id=req_uid,
+        delivery_purpose='user_direct',
+        target_chat_id=int(ticket['owner_telegram_id']) if ticket['owner_telegram_id'] is not None else None,
+        raw_payload={'ticket_id': str(ticket['id']), 'reply_id': str(saved['id'])},
     )
     return {
         'id': str(saved['id']),

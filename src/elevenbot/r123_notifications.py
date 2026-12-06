@@ -1950,3 +1950,34 @@ async def reconcile_notification_delivery(
     if op is not None:
         return await _save_admin_receipt(conn, actor_uid, op, digest, result)
     return result
+
+
+async def try_record_domain_event(conn, **kwargs):
+    """Best-effort savepoint-guarded R1-23 producer hook inside existing domain transactions."""
+    try:
+        async with conn.transaction():
+            return await record_domain_event_and_enqueue(conn, **kwargs)
+    except Exception as exc:
+        if type(exc).__name__ in ('UndefinedTableError', 'UndefinedColumnError'):
+            return None
+        raise
+
+
+def render_outbox_message(outbox_row):
+    """Render concise operator/user Telegram text strictly from already-sanitized outbox fields."""
+    ev_type = outbox_row.get('event_type') or 'notification'
+    kind = outbox_row.get('kind')
+    payload = _decode(outbox_row.get('safe_payload')) or {}
+    if outbox_row.get('is_synthetic'):
+        return (
+            f"[TEST R1-23] {ev_type}"
+            + (f" ({kind})" if kind else '')
+            + f" · route_rev={outbox_row.get('route_revision') or '0'}"
+        )
+    if ev_type == 'finance.manual.credited':
+        mode_lbl = 'основной баланс' if payload.get('mode') == 'live' else 'демо-баланс'
+        return f"На ваш {mode_lbl} выполнено ручное начисление: +{payload.get('amount', '?')} токенов DarkFlow | Gen (PROMOTIONAL)."
+    if ev_type == 'support.reply_recorded':
+        return f"Получен ответ оператора по обращению #{str(payload.get('ticket_id', ''))[:8]}."
+    summary = ', '.join(f'{k}={v}' for k, v in sorted(payload.items()) if k != 'kind')
+    return f"[{ev_type}" + (f"/{kind}" if kind else '') + "]" + (f" {summary}" if summary else '')

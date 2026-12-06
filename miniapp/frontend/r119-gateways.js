@@ -180,12 +180,13 @@
     const manualCard = node('button', undefined, 'section-card');
     manualCard.type = 'button';
     manualCard.id = 'r119-manual-credit-card';
-    manualCard.disabled = true;
-    manualCard.setAttribute('aria-disabled', 'true');
+    manualCard.dataset.route = 'manual-credit';
+    manualCard.disabled = false;
+    manualCard.onclick = () => host()?.navigate?.('manual-credit');
     const mcSpan = node('span');
     mcSpan.append(
-      node('strong', 'Ручное начисление (R1-20 — недоступно в текущем этапе)'),
-      node('small', 'Функциональность R1-20 не реализована и отключена.'),
+      node('strong', 'Ручное начисление (R1-20 — A69–A72)'),
+      node('small', 'Поиск получателя, предпросмотр до/после и подтверждённое промо-начисление.'),
     );
     manualCard.append(mcSpan);
 

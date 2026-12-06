@@ -132,6 +132,22 @@ async def read_report(conn, limit):
         v2_rows = []
 
     v2_count = int(v2_rows[0]['total']) if v2_rows else 0
+    mc_rows = []
+    try:
+        if conn.is_in_transaction():
+            async with conn.transaction():
+                mc_rows = await _read_r120_manual_credit_findings(conn, limit)
+        else:
+            mc_rows = await _read_r120_manual_credit_findings(conn, limit)
+    except Exception as exc:
+        if type(exc).__name__ not in ('UndefinedTableError', 'UndefinedColumnError'):
+            raise
+        mc_rows = []
+    mc_count = int(mc_rows[0]['total']) if mc_rows else 0
+    mc_details = [
+        dict(status='MISMATCH', check=row['reason'], user_id=str(row['user_id']), ref_id=str(row['ref_id']) if row['ref_id'] else None)
+        for row in mc_rows
+    ]
     v2_details = [
         dict(
             status='MISMATCH',
@@ -154,6 +170,9 @@ async def read_report(conn, limit):
             'r118_referral_v2_mismatches': v2_count,
             'r118_referral_v2_truncated': v2_count > len(v2_rows),
             'r118_referral_v2_details': v2_details,
+            'r120_manual_credit_mismatches': mc_count,
+            'r120_manual_credit_truncated': mc_count > len(mc_rows),
+            'r120_manual_credit_details': mc_details,
             'referral_payment_reviews': review_count,
             'referral_payment_reviews_truncated': review_count > len(review_rows),
             'referral_payment_review_details': [dict(payment_id=str(row['payment_id']),
@@ -261,6 +280,33 @@ async def _read_r118_v2_findings(conn, limit):
         )
         SELECT *, count(*) OVER() AS total
         FROM v2_findings
+        ORDER BY user_id, reason, ref_id
+        LIMIT $1
+    """, limit)
+
+
+async def _read_r120_manual_credit_findings(conn, limit):
+    return await conn.fetch("""
+        WITH mc_findings AS (
+            SELECT 'manual_credit_ledger_mismatch'::text AS reason, r.target_user_id AS user_id, r.operation_id AS ref_id
+            FROM manual_credit_receipts r
+            LEFT JOIN ledger l ON l.id = r.ledger_id
+            WHERE l.id IS NULL
+               OR l.kind IS DISTINCT FROM 'manual_credit'
+               OR l.user_id IS DISTINCT FROM r.target_user_id
+               OR l.mode IS DISTINCT FROM r.mode
+               OR l.da IS DISTINCT FROM r.amount
+               OR l.event_key IS DISTINCT FROM 'manual-credit:' || r.operation_id
+            UNION ALL
+            SELECT 'manual_credit_funding_lot_mismatch'::text, r.target_user_id, r.operation_id
+            FROM manual_credit_receipts r
+            LEFT JOIN wallet_funding_lots f ON f.credit_ledger_id = r.ledger_id
+            WHERE f.id IS NULL
+               OR f.origin IS DISTINCT FROM 'PROMOTIONAL'
+               OR f.payment_id IS NOT NULL
+        )
+        SELECT *, count(*) OVER() AS total
+        FROM mc_findings
         ORDER BY user_id, reason, ref_id
         LIMIT $1
     """, limit)

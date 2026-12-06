@@ -23,7 +23,7 @@ import asyncpg
 import pytest
 
 from elevenbot import r123_notifications as r123
-from elevenbot.admin_authority import set_admin_role
+from elevenbot.admin_authority import mutate_admin
 from elevenbot.core import ConsentRequired, Rejected, Service
 from miniapp.backend.r123_notifications import register_r123_notifications
 from miniapp.backend.session_security import bearer, scoped_hash
@@ -179,7 +179,7 @@ async def test_r123_02_route_policy_precedence_validation_cas_and_authority(env)
     second_admin = await svc.identity(102)
     await svc.accept(second_admin)
     async with pool.acquire() as conn, conn.transaction():
-        await set_admin_role(conn, actor=owner, target_telegram_id=102, role='ADMIN', reason='grant second admin')
+        await mutate_admin(conn, actor=owner, telegram_id=102, enabled=True, expected_revision=0, operation_id=uuid4(), reason='grant second admin')
 
     # Baseline rev-0 has no routes and resolves to suppressed/no_route.
     async with pool.acquire() as conn:
@@ -279,7 +279,7 @@ async def test_r123_02_route_policy_precedence_validation_cas_and_authority(env)
 
     # Revoked ADMIN denied (403)
     async with pool.acquire() as conn, conn.transaction():
-        await set_admin_role(conn, actor=owner, target_telegram_id=102, role='USER', reason='revoke second admin')
+        await mutate_admin(conn, actor=owner, telegram_id=102, enabled=False, expected_revision=1, operation_id=uuid4(), reason='revoke second admin')
     async with pool.acquire() as conn:
         with pytest.raises(r123.NotificationError) as exc_revoked:
             await r123.put_notification_routes(
@@ -450,7 +450,7 @@ async def test_r123_04_approved_test_targets_and_synthetic_api113(env):
     ordinary_admin = await svc.identity(102)
     await svc.accept(ordinary_admin)
     async with pool.acquire() as conn, conn.transaction():
-        await set_admin_role(conn, actor=owner, target_telegram_id=102, role='ADMIN', reason='ordinary admin')
+        await mutate_admin(conn, actor=owner, telegram_id=102, enabled=True, expected_revision=0, operation_id=uuid4(), reason='ordinary admin')
 
     # Initially empty approved test targets.
     assert await pool.fetchval('SELECT count(*) FROM notification_approved_test_targets') == 0
@@ -512,7 +512,7 @@ async def test_r123_04_approved_test_targets_and_synthetic_api113(env):
     # Deactivating target blocks subsequent test-sends; revoked admin blocked.
     async with pool.acquire() as conn, conn.transaction():
         await r123.deactivate_approved_test_target(conn, owner, approval_reference='REF-THREAD-5')
-        await set_admin_role(conn, actor=owner, target_telegram_id=102, role='USER', reason='revoke')
+        await mutate_admin(conn, actor=owner, telegram_id=102, enabled=False, expected_revision=1, operation_id=uuid4(), reason='revoke')
     async with pool.acquire() as conn:
         with pytest.raises(r123.NotificationError) as e_deact:
             await r123.request_route_test_send(conn, owner, event_family='__default__', target_revision=1)

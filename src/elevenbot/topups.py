@@ -36,6 +36,14 @@ def _import_r119():
         return None
 
 
+def _import_r123():
+    try:
+        from . import r123_notifications
+        return r123_notifications
+    except ImportError:
+        return None
+
+
 def _import_r118():
     try:
         from . import r118_referrals
@@ -506,6 +514,7 @@ class Topups:
                     row=await self._fetch_order_tx(conn,' WHERE p.id=$1 FOR UPDATE OF p,t',order)
                     await conn.execute("UPDATE payments SET remote_id=$2,remote_status=$3,creation_state='created' WHERE id=$1",order,remote,state)
                     credited=await conn.fetchval("SELECT EXISTS(SELECT 1 FROM ledger WHERE payment_id=$1 AND kind='topup')",order)
+                    credit_ledger_id=None
                     if state in ('CONFIRMED','PARTIALLY_REFUNDED') and row['returned_minor']<row['amount'] and not credited:
                         basis_units=int(row['credits'])
                         await self.svc.movement(conn,row['user_id'],row['mode'],'topup:'+str(remote),'topup',basis_units,0,payment=order)
@@ -550,6 +559,44 @@ class Topups:
                     if event is not None:
                         await conn.execute("""INSERT INTO payment_callback_events(provider,remote_id,status)
                             VALUES('platega',$1,$2)""",remote,event['status'])
+                    r123=_import_r123()
+                    if r123 is not None and hasattr(r123,'try_record_domain_event'):
+                        if credited and target=='paid':
+                            await r123.try_record_domain_event(
+                                conn,
+                                event_type='finance.topup.credited',
+                                aggregate_type='topup_order',
+                                aggregate_id=str(order),
+                                source_key=f'topup-credited:{order}',
+                                user_id=row['user_id'],
+                                financial_ledger_id=credit_ledger_id,
+                                raw_payload={
+                                    'payment_id': str(order),
+                                    'credits': int(row['credits']),
+                                    'amount_minor': int(row['amount']),
+                                    'currency': row['currency'] if 'currency' in row else 'RUB',
+                                },
+                            )
+                        elif v2_reconcile_required or target=='review':
+                            await r123.try_record_domain_event(
+                                conn,
+                                event_type='payment.reconciliation_required',
+                                aggregate_type='topup_order',
+                                aggregate_id=str(order),
+                                source_key=f'payment-reconcile:{order}:{target}',
+                                user_id=row['user_id'],
+                                raw_payload={'payment_id': str(order), 'state': target},
+                            )
+                        elif target in ('cancelled','expired') and not credited:
+                            await r123.try_record_domain_event(
+                                conn,
+                                event_type='payment.failed',
+                                aggregate_type='topup_order',
+                                aggregate_id=str(order),
+                                source_key=f'payment-failed:{order}:{target}',
+                                user_id=row['user_id'],
+                                raw_payload={'payment_id': str(order), 'status': target},
+                            )
                 return target
             finally:
                 await conn.execute('SELECT pg_advisory_unlock(hashtextextended($1,0))',lock)
@@ -636,6 +683,17 @@ class Topups:
                 "UPDATE topup_orders SET state='review',last_error='RECONCILIATION_REQUIRED' WHERE payment_id=$1",
                 pay_uid,
             )
+            r123=_import_r123()
+            if r123 is not None and hasattr(r123,'try_record_domain_event'):
+                await r123.try_record_domain_event(
+                    conn,
+                    event_type='payment.reconciliation_required',
+                    aggregate_type='topup_order',
+                    aggregate_id=str(pay_uid),
+                    source_key=f'payment-reconcile:{pay_uid}:refund',
+                    user_id=pay['user_id'],
+                    raw_payload={'payment_id': str(pay_uid), 'state': 'review'},
+                )
             return {'status':'RECONCILIATION_REQUIRED','reason':str(exc)}
 
     async def callback(self,headers,body):
