@@ -2844,7 +2844,7 @@
     "base_tree": "86595f7d0918abeb6229e957aa7bf5e3382b6ecf",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_R1_16_R1_22_DEPLOY_CLOSURE_AUDIT",
+    "status": "PASS_FOR_R1_16_R1_22_DEPLOY_REPORTED_SCOPE",
     "audit_1": "PASS_FOR_REVIEWED_SCOPE",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
@@ -2919,10 +2919,19 @@
       }
     ],
     "reaudit_1": "PASS_FOR_REVIEWED_SCOPE",
+    "deploy_verdict": "PASS_FOR_R1_16_R1_22_DEPLOY_REPORTED_SCOPE",
     "deployed_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
     "deployed_tree": "9266e772277af7d70e7fd13dd5c3b3b2d6eb531b",
     "deployed_image": "sha256:32b0d38bb29a4bae47c14a41262703b37ff6a3347e9dc89d71b211ef5a08bac8",
+    "migrations_applied": [
+      "082_r116_telegram_studios.sql",
+      "083_r122_support_system.sql"
+    ],
+    "table_count": 163,
     "previous_rollback_head": "215defa833103872b50c7f172b8480e2dda1d422",
+    "trial_restore_drill": "NOT_RUN",
+    "post_deploy_free_bytes": 4474896384,
+    "post_deploy_observed_at": "2026-12-06T06:24:54Z",
     "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7452968940"
   },
   "r1_22": {
@@ -2935,7 +2944,7 @@
     "base_tree": "86595f7d0918abeb6229e957aa7bf5e3382b6ecf",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_R1_16_R1_22_DEPLOY_CLOSURE_AUDIT",
+    "status": "PASS_FOR_R1_16_R1_22_DEPLOY_REPORTED_SCOPE",
     "audit_1": "PASS_FOR_REVIEWED_SCOPE",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
@@ -3011,10 +3020,19 @@
       }
     ],
     "reaudit_1": "PASS_FOR_REVIEWED_SCOPE",
+    "deploy_verdict": "PASS_FOR_R1_16_R1_22_DEPLOY_REPORTED_SCOPE",
     "deployed_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
     "deployed_tree": "9266e772277af7d70e7fd13dd5c3b3b2d6eb531b",
     "deployed_image": "sha256:32b0d38bb29a4bae47c14a41262703b37ff6a3347e9dc89d71b211ef5a08bac8",
+    "migrations_applied": [
+      "082_r116_telegram_studios.sql",
+      "083_r122_support_system.sql"
+    ],
+    "table_count": 163,
     "previous_rollback_head": "215defa833103872b50c7f172b8480e2dda1d422",
+    "trial_restore_drill": "NOT_RUN",
+    "post_deploy_free_bytes": 4474896384,
+    "post_deploy_observed_at": "2026-12-06T06:24:54Z",
     "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7452968940"
   },
   "historical_functional_checkpoint_runtime": {
@@ -3035,20 +3053,25 @@
   },
   "r1_17": {
     "task_id": "R1-17",
-    "wave": "DUAL-WAVE-03 (Group A)",
+    "wave": "DUAL-WAVE-03-CORRECTION-R1 (Group A)",
     "owner_order": "../r1-17/OWNER_ORDER.md",
     "contract_delta": "../r1-17/CONTRACT_DELTA.md",
     "report": "../r1-17/REPORT.md",
-    "base_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
-    "base_tree": "9266e772277af7d70e7fd13dd5c3b3b2d6eb531b",
+    "base_head": "679e936160f768013d64ab840f79f0d3ed1efbfa",
+    "base_tree": "5aaeea54fa0f4d73c4a2c265cb6a94cc49d93784",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_DUAL_WAVE_03_AUDIT",
-    "audit_1": "NOT_RUN",
+    "status": "READY_FOR_DUAL_WAVE_03_REAUDIT",
+    "audit_1": "CORRECTION_R1_SUBMITTED",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
     "deployed": false,
     "engineering_progress_percent": 100,
+    "correction_items": [
+      "DW03-A01",
+      "DW03-A02",
+      "DW03-A03"
+    ],
     "preserved_dependencies": [
       "R1-02.05",
       "R1-06.05",
@@ -3138,21 +3161,27 @@
   },
   "r1_18": {
     "task_id": "R1-18",
-    "wave": "DUAL-WAVE-03 (Group B)",
+    "wave": "DUAL-WAVE-03-CORRECTION-R1 (Group B)",
     "owner_order": "../r1-18/OWNER_ORDER.md",
     "contract_delta": "../r1-18/CONTRACT_DELTA.md",
     "report": "../r1-18/REPORT.md",
-    "base_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
-    "base_tree": "9266e772277af7d70e7fd13dd5c3b3b2d6eb531b",
+    "base_head": "679e936160f768013d64ab840f79f0d3ed1efbfa",
+    "base_tree": "5aaeea54fa0f4d73c4a2c265cb6a94cc49d93784",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_DUAL_WAVE_03_AUDIT",
-    "audit_1": "NOT_RUN",
+    "status": "READY_FOR_DUAL_WAVE_03_REAUDIT",
+    "audit_1": "CORRECTION_R1_SUBMITTED",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
     "deployed": false,
     "live_topup_v2_activated": false,
     "engineering_progress_percent": 100,
+    "correction_items": [
+      "DW03-B01",
+      "DW03-B02",
+      "DW03-B03",
+      "DW03-B04"
+    ],
     "preserved_dependencies": [
       "R1-01.05",
       "R1-03.05",

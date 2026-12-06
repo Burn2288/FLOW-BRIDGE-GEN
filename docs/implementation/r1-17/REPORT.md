@@ -2,7 +2,7 @@
 
 [Owner order](OWNER_ORDER.md); [contract delta](CONTRACT_DELTA.md); [Antigravity Swarm Contract V3.0](../../engineering/ANTIGRAVITY_SWARM_CONTRACT.md); [Functional Level Behavior Contract](../../engineering/FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT.md).
 
-**READY_FOR_R1_17_FUNCTIONAL_TEST_AUDIT** (в составе единого **READY_FOR_DUAL_WAVE_03_AUDIT**), с итоговым подтверждением CI (`90/90` workflow runs и `102/102` check-runs `SUCCESS`) на точном `RESULT_HEAD` в [PR119 delivery receipt](https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119). Реализация `5/5` (`100%` scope `R1-17`); `PRODUCT_STATUS=PARTIAL_WITH_EXPLICIT_FUNCTIONAL_BLOCKERS`; `audit_1=NOT_RUN`; `audit_2=NOT_RUN`; `achieved_level=null`; `merge_status=NOT_MERGED`. **R1-17 НЕ развёрнут на Test VDS** (Test VDS развёрнут строго на принятых `R1-16`/`R1-22` `da2e104eadcc638d85cc02de2ff01f31a5235203` / `082`–`083`, `163` таблицы).
+**READY_FOR_R1_17_FUNCTIONAL_TEST_REAUDIT** (в составе единого **READY_FOR_DUAL_WAVE_03_REAUDIT**), с итоговым подтверждением CI (`90/90` workflow runs и `102/102` check-runs `SUCCESS`) на точном `RESULT_HEAD` в [PR119 delivery receipt](https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119). Реализация `5/5` (`100%` scope `R1-17`); `PRODUCT_STATUS=PARTIAL_WITH_EXPLICIT_FUNCTIONAL_BLOCKERS`; `audit_1=CORRECTION_R1_SUBMITTED`; `audit_2=NOT_RUN`; `achieved_level=null`; `merge_status=NOT_MERGED`. **R1-17 НЕ развёрнут на Test VDS** (Test VDS развёрнут строго на принятых `R1-16`/`R1-22` `da2e104eadcc638d85cc02de2ff01f31a5235203` / `082`–`083`, `163` таблицы).
 
 ## Five Criteria Aligned Strictly to Frozen `ROADMAP.md` (`R1-17.01`–`R1-17.05`, `AC17`)
 

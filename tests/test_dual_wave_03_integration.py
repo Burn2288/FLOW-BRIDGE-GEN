@@ -156,7 +156,7 @@ def test_dual_wave_03_shared_wiring_and_contracts_non_pg():
 
 
 @_SKIP_NO_PG
-async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
+async def test_dual_wave_03_pg_15_step_cross_package_flow(env, monkeypatch):
     """15-step cross-package real-auth flow (ordinary non-ADMIN inviter & invitee):
     1. Establish immutable attribution (inviter 101 <- admin 100 separate, invitee 102 -> inviter 101).
     2. Activate isolated TOPUP_V2 (500 bps) via API92/API93 with explicit initial cutover approval gate.
@@ -200,6 +200,8 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
         anymodel_test_enabled=True,
         anymodel_key='fixture-any',
         anymodel_image_live=True,
+        generation_enabled=True,
+        public_image_models=('anymodel:anymodel/dw03-img',),
     )
     svc = Service(pool, real_cfg)
 
@@ -251,6 +253,16 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
         schema=schema,
         amount=None,
     )
+    nonpub_bid = await _seed_model(
+        pool, owner,
+        provider='anymodel',
+        model_id='anymodel/dw03-pilot-only',
+        operation='images.generate',
+        category='image',
+        title='DW03 Pilot Only Img',
+        schema={'properties': {'prompt': {'type': 'string', 'label': 'Промпт', 'min_length': 1, 'max_length': 200}}, 'required': ['prompt']},
+        amount='50',
+    )
     now = datetime.now(timezone.utc)
     async with pool.acquire() as conn, conn.transaction():
         td = await save_tariff_draft(conn, owner, bid, {
@@ -280,15 +292,16 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             'expected_revision': tp['revision'],
             'reason': 'publish tariff 100',
         }, uuid4())
-    await _publish_studio_route(pool, owner, 'image', [bid], enabled=True)
+    await _publish_studio_route(pool, owner, 'image', [bid, nonpub_bid], enabled=True)
 
     platega_fx = _PlategaTransportFixture(merchant_id, secret)
     provider_posts = {'count': 0}
 
     def anymodel_handler(req: httpx.Request) -> httpx.Response:
         if req.url.path == '/v1/models/info':
+            mid = req.url.params.get('id', 'anymodel/dw03-img')
             return httpx.Response(200, json={
-                'id': 'anymodel/dw03-img',
+                'id': mid,
                 'endpoint': '/v1/images/generations',
                 'params': [],
                 'billing': {'unit': 'image', 'base_tokens': 100, 'coefficient': {'input': 1, 'output': 1}},
@@ -315,7 +328,8 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
         tg.pricing.adapters['anymodel'] = AnyModelPricing(real_cfg.anymodel_key, api=any_api)
         tg.anymodel_images.adapter = any_api
         tg.anymodel_video = AnyModelVideoPilot(pool, real_cfg, api=any_api)
-        tg.launch.authorize = lambda conn, u, ext: svc.authorize(conn, u)
+        # DW03-A01: Never bypass TaskLaunch.authorize in cross-package integration tests.
+        assert tg.launch.authorize is None
 
         scheduled = []
         app = create_app(pool, real_cfg, view=tg, job_scheduler=scheduled.append)
@@ -337,10 +351,25 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             hdr_inviter = await _login(101, 'user')
             hdr_invitee = await _login(102, 'user')
 
-            # Step 2: Isolated V2 activation (500 bps) via API92/API93.
+            # Step 2: Isolated V2 activation (500 bps) with owner durable authorization + API92/API93.
+            async with pool.acquire() as conn, conn.transaction():
+                await r118.record_owner_v2_authorization(
+                    conn,
+                    owner,
+                    approval_reference='DW03-ISOLATED-TEST',
+                    reason='DW03 isolated cross-package integration test',
+                    scope='isolated_synthetic_test',
+                    approved_rate_bps=500,
+                )
             r_prev = await client.post(
                 '/api/v1/admin/referral-policy/preview',
-                json={'trigger_mode': 'TOPUP_V2', 'rate_bps': 500, 'expected_revision': '0', 'reason': 'dw03 activate v2'},
+                json={
+                    'trigger_mode': 'TOPUP_V2',
+                    'rate_bps': 500,
+                    'expected_revision': '0',
+                    'reason': 'dw03 activate v2',
+                    'approval_reference': 'DW03-ISOLATED-TEST',
+                },
                 headers=hdr_admin,
             )
             assert r_prev.status == 200, await r_prev.text()
@@ -395,6 +424,23 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             cap_dto = _unwrap(await r_cap.json())
             assert cap_dto['binding_id'] == str(bid)
 
+            # DW03-A01 negative check: ordinary non-ADMIN invitee (102) is DENIED on non-public pilot model.
+            r_q_denied = await client.post('/api/v1/quotes', json={
+                'binding_id': str(nonpub_bid),
+                'params': {'prompt': 'denied non-public'},
+            }, headers=hdr_invitee)
+            if r_q_denied.status == 201:
+                den_qid = UUID(_unwrap(await r_q_denied.json())['quote_id'])
+                r_j_denied = await client.post(
+                    '/api/v1/jobs',
+                    json={'quote_id': str(den_qid)},
+                    headers=hdr_invitee | {'Idempotency-Key': str(uuid4())},
+                )
+                assert r_j_denied.status == 409
+                assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", den_qid) == 0
+                assert await pool.fetchval("SELECT count(*) FROM task_dispatch WHERE quote_id=$1", den_qid) == 0
+                assert provider_posts['count'] == 0
+
             # Step 7: Invitee requests server quote via API47 (total=100).
             r_q = await client.post('/api/v1/quotes', json={
                 'binding_id': str(bid),
@@ -403,6 +449,27 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             assert r_q.status == 201, await r_q.text()
             q_dto = _unwrap(await r_q.json())
             assert str(q_dto.get('total_cost') or q_dto.get('retail_units') or q_dto['price']['total']) == '100'
+            q_id = UUID(q_dto['quote_id'])
+
+            # DW03-A02 atomic rollback verification: fault inside confirm tx rolls back quote/reserve/dispatch/upload.
+            import asyncpg
+            from miniapp.backend import r117_studios
+            orig_record = r117_studios._record_http_command_and_attach
+
+            async def _failing_record(conn, user, key, qid, corr, upload_uuids, *, is_r1=False):
+                assert await conn.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", qid) == 1
+                raise asyncpg.PostgresError('simulated dw03 receipt write error')
+
+            monkeypatch.setattr(r117_studios, '_record_http_command_and_attach', _failing_record)
+            r_tx_fail = await client.post('/api/v1/jobs', json={'quote_id': q_dto['quote_id']}, headers=hdr_invitee | {'Idempotency-Key': str(uuid4())})
+            assert r_tx_fail.status == 503
+            assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', q_id) == 'pending'
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q_id) == 0
+            assert await pool.fetchval('SELECT count(*) FROM task_dispatch WHERE quote_id=$1', q_id) == 0
+            assert await pool.fetchval('SELECT count(*) FROM http_image_commands WHERE quote_id=$1', q_id) == 0
+            assert await pool.fetchval('SELECT state FROM owned_uploads WHERE id=$1', UUID(up_dto['upload_id'])) == 'staged'
+            assert provider_posts['count'] == 0
+            monkeypatch.setattr(r117_studios, '_record_http_command_and_attach', orig_record)
 
             # Step 8 & 9: Confirm via API52 + duplicate API52 with same Idempotency-Key.
             idem = str(uuid4())
@@ -419,7 +486,8 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             async with pool.acquire() as conn, conn.transaction():
                 await settle_task_tokens(conn, UUID(q_dto['quote_id']))
 
-            # Step 10: Spent lot stayed TOPUP_V2 and yielded ZERO V1 capture rewards.
+            # Step 10: Spent lot stayed TOPUP_V2 and yielded ZERO V1 capture rewards; owned_upload attached.
+            assert await pool.fetchval('SELECT state FROM owned_uploads WHERE id=$1', UUID(up_dto['upload_id'])) == 'attached'
             assert await pool.fetchval("SELECT count(*) FROM referral_rewards WHERE referrer_id=$1", inviter) == 0
             assert await pool.fetchval("SELECT referral_policy_marker FROM wallet_funding_lots WHERE payment_id=$1", p1) == 'TOPUP_V2'
             assert await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", invitee) == 900
