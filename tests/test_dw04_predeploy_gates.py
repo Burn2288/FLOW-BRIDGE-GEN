@@ -337,6 +337,10 @@ async def test_referral_lock_order_01_concurrent_deadlock_free_settlement(funded
         assert await pool.fetchval("SELECT state FROM task_dispatch WHERE quote_id=$1", q_can) == 'interrupted'
         assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", q_can) == 1
         assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", q_stl) == 1
+        assert await pool.fetchval(
+            "SELECT count(*) FROM referral_rewards r JOIN ledger c ON c.id=r.capture_id WHERE c.task_quote_id=$1 AND c.kind='task_capture'",
+            q_stl,
+        ) == 1
 
     # Verify wallet balance and zero reconciliation discrepancies after concurrent settlement.
     rep = await read_report(pool, 100)
