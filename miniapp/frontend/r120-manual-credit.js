@@ -518,9 +518,9 @@
 
   function renderAuditItem(entry) {
     const safe = redactSecrets(entry || {});
-    const val = safe.value ?? safe;
     const beforeVal = safe.before?.value ?? safe.before;
     const afterVal = safe.after?.value ?? safe.after;
+    const val = safe.value ?? (afterVal && typeof afterVal === 'object' ? afterVal : safe);
 
     const card = node('article', undefined, 'card r114-item-card');
     const opId = val.operation_id ?? safe.receipt_id ?? safe.id ?? 'н/д';
