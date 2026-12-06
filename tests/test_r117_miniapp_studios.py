@@ -1052,7 +1052,9 @@ async def test_r117_dw03_a02_atomic_command_receipt_and_replay(funded_env, monke
             assert await pool.fetchval('SELECT count(*) FROM http_image_commands WHERE quote_id=$1', q2_id) == 1
             assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q2_id) == 1
             assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", q2_id) == 1
-            assert await pool.fetchval("SELECT reserved FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == 0
+            assert await pool.fetchval("SELECT coalesce(sum(dr), 0) FROM ledger WHERE task_quote_id=$1", q2_id) == 0
+            assert await pool.fetchval("SELECT reserved FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == 20  # only unsettled q1 reserve remains
+            assert await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == bal_before - 20
 
             fail_enqueue['flag'] = False
             r_recover = await client.post('/api/v1/jobs', json={'quote_id': str(q2_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_2})
