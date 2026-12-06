@@ -711,7 +711,7 @@ async def deliver_manual_credit_user_notification(pool, sender, outbox_id) -> di
             return {'outbox_id': str(oid), 'state': 'not_found', 'duplicate_prevented': False}
         if row['state'] == 'sent':
             return {'outbox_id': str(oid), 'state': 'sent', 'duplicate_prevented': True}
-        if row['state'] not in ('pending', 'retry'):
+        if row['state'] not in ('pending', 'retry_wait'):
             return {'outbox_id': str(oid), 'state': row['state'], 'duplicate_prevented': True}
         attempt_no = int(row['attempts']) + 1
         max_attempts = int(row['max_attempts'])
@@ -741,7 +741,7 @@ async def deliver_manual_credit_user_notification(pool, sender, outbox_id) -> di
         sent_result = await sender(chat_id, text)
     except Exception as exc:
         safe_err = _safe_error_text(exc)
-        next_state = 'failed' if attempt_no >= max_attempts else 'retry'
+        next_state = 'failed' if attempt_no >= max_attempts else 'retry_wait'
         async with pool.acquire() as conn, conn.transaction():
             await conn.execute(
                 """UPDATE notification_outbox
