@@ -209,10 +209,14 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
     invitee = await svc.identity(102)
     await svc.accept(invitee)
 
-    # Admit inviter & invitee in private pilot and confirm they are ordinary non-ADMIN users.
-    from elevenbot.admission_store import import_pilots
+    # Admit invitee (102) in private pilot (101 is already admitted by env at revision 0) and confirm non-ADMIN.
+    from elevenbot.admission_store import mutate_pilot
     async with pool.acquire() as conn, conn.transaction():
-        await import_pilots(conn, actor=owner, telegram_ids=[101, 102], approval='dw03 non-admin pilot admission', mode='private')
+        await mutate_pilot(
+            conn, actor=owner, telegram_id=102, enabled=True,
+            expected_revision=0, operation_id=uuid4(),
+            reason='dw03 non-admin pilot admission',
+        )
         assert await current_capabilities(conn, inviter) is None
         assert await current_capabilities(conn, invitee) is None
     await pool.execute('UPDATE settings SET halted=false WHERE id=1')
@@ -412,7 +416,8 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             assert provider_posts['count'] == 1
             await pool.execute("UPDATE anymodel_image_jobs SET next_at=now() WHERE user_id=$1", invitee)
             assert await tg.anymodel_images.poll_one(bot) is True
-            await settle_task_tokens(pool, UUID(q_dto['quote_id']))
+            async with pool.acquire() as conn, conn.transaction():
+                await settle_task_tokens(conn, UUID(q_dto['quote_id']))
 
             # Step 10: Spent lot stayed TOPUP_V2 and yielded ZERO V1 capture rewards.
             assert await pool.fetchval("SELECT count(*) FROM referral_rewards WHERE referrer_id=$1", inviter) == 0
@@ -475,5 +480,6 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             # Step 15: Reconciliation passes cleanly!
             rep = await svc.reconciliation_report()
             assert rep['wallet_mismatches'] == 0
+            assert rep['funding_mismatches'] == 0
             assert rep['referral_obligation_mismatches'] == 0
-            assert rep.get('r118_referral_v2_mismatch_count', 0) == 0
+            assert rep['r118_referral_v2_mismatches'] == 0
