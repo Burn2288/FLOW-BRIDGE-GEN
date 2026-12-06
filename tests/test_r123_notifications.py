@@ -876,7 +876,7 @@ async def test_r123_dw04_b01_api125_authoritative_evidence_authority(env):
         'X-Contract-Version': 'r1',
     }
 
-    base_now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+    base_now = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(minutes=5)
     async with pool.acquire() as conn, conn.transaction():
         ev_a = await r123.record_domain_event_and_enqueue(
             conn, event_type='support.ticket_created', aggregate_type='ticket', aggregate_id='b01-a',
@@ -1014,7 +1014,10 @@ async def test_r123_dw04_b01_api125_authoritative_evidence_authority(env):
         assert r_exh_ok.status == 200 and _unwrap(await r_exh_ok.json())['state'] == 'failed'
 
         # Re-deliver A attempt 2 -> timeout again -> unknown; old attempt-1 evidence must be rejected on attempt 2!
-        unk_a2 = await r123.process_one_delivery(pool, timeout_sender, now=base_now + timedelta(minutes=1))
+        # r_ns_ok set next_at to server now() which is between base_now and now()+2m, and earlier than r_exh_ok's diagnostic event.
+        retry_now = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(minutes=2)
+        unk_a2 = await r123.process_one_delivery(pool, timeout_sender, now=retry_now)
+        assert unk_a2 is not None and unk_a2['id'] == ev_a['outbox_id']
         assert unk_a2['attempts'] == 2 and unk_a2['state'] == 'unknown'
         r_stale_att = await client.post(
             f"/api/v1/admin/notification-deliveries/{unk_a2['id']}/reconcile",
