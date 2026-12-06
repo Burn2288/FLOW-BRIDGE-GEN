@@ -49,7 +49,7 @@ from test_video import video  # noqa: F401 (pytest fixture)
 _NO_PG = os.environ.get('DISPOSABLE_POSTGRES_CONFIRM') != 'YES'
 _SKIP_NO_PG = pytest.mark.skipif(_NO_PG, reason='Disposable PostgreSQL not configured locally')
 
-PNG_BYTES = b'\x89PNG\r\n\x1a\n' + b'\x00' * 32
+PNG_BYTES = encoded_image('PNG')
 WAV_BYTES = b'RIFF\x24\x00\x00\x00WAVEfmt ' + b'\x00' * 24
 
 
@@ -203,7 +203,7 @@ def _build_r117_extension_app(pool, cfg, view):
                     continue
                 rows.append({
                     'id': mid,
-                    'title': meta['title'],
+                    'title': meta.get('display_name') or meta.get('title') or mid,
                     'operation': op,
                     'binding_id': meta['binding_id'],
                     'category': meta['category'],
@@ -748,6 +748,7 @@ async def test_r117_negative_idor_expiry_unknown_cancel_and_revoked_session(env,
             assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", UUID(q_can_id)) == 1
             c_dup = await client.post(f'/api/v1/jobs/{q_can_id}/cancel', headers=hdrs_a)
             assert c_dup.status == 409
+            deferred.clear()
 
             # 4. UnknownOutcome -> state='uncertain', reconciliation_required=True, reserve held, ZERO second paid POST, cancel rejected (409).
             q_unc_resp = await client.post('/api/v1/quotes', json={'binding_id': str(bid), 'prompt': 'uncertain test', 'params': {}}, headers=hdrs_a)

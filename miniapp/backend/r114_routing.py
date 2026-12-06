@@ -151,7 +151,7 @@ def register_r114_routing(app, pool, cfg, account):
                     schema = result.get('input_schema')
                     if schema is None:
                         schema = result.get('schema')
-                    schema_dict = schema if isinstance(schema, dict) else {}
+                    schema_dict = schema if isinstance(schema, dict) and isinstance(schema.get('properties'), dict) else {'properties': {}, 'required': []}
                     max_uploads, allowed_mimes = r117_studios._capability_upload_limits(schema_dict)
                     cat = result.get('category') or ''
                     op = result.get('operation') or ''

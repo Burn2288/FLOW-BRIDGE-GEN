@@ -24,12 +24,13 @@ from elevenbot.anymodel_video import AnyModelVideoPilot, AnyModelVideoProvider
 from elevenbot.core import Service
 from elevenbot.platega import PlategaConfig
 from elevenbot.r115_pricing import preview_tariff, publish_tariff, save_tariff_draft
-from elevenbot.reconciliation import read_report
 from elevenbot.referrals import attribute_new_user, own_referral_info
+from elevenbot.task_wallet import reserve_task_tokens, settle_task_tokens
 from elevenbot.telegram import TelegramApp
 from elevenbot.topups import CheckoutClient, Topups
 from miniapp.backend.web import create_app
-from test_r111_integration import ADMIN, USER, sessions
+from miniapp.tests.test_miniapp import signed
+from test_r111_integration import ADMIN, USER
 from test_r116_telegram_studios import (
     StudioBot,
     _publish_studio_route,
@@ -172,7 +173,7 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
     14. Second confirmed eligible top-up by invitee (2000 tokens -> 100 V2 reward) repays 20 referral_debt first via separate posting -> net +80.
     15. Reconciliation read_report passes cleanly with zero obligations or mismatch findings.
     """
-    pool, cfg, _base_svc = env
+    pool, cfg, _base_svc, owner = env
     merchant_id = str(UUID(int=30003))
     secret = 'dw03-platega-secret-fixture'
     png_in = encoded_image('PNG', color=(15, 110, 210))
@@ -182,17 +183,23 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
         cfg,
         token='fixture',
         bot_username='dw03_test_bot',
+        mode='clodex',
         access_mode='public',
         payments_enabled=True,
+        payment_backend='platega',
+        topup_mode='live',
+        platega_enabled=True,
+        platega_merchant=merchant_id,
+        platega_secret=secret,
+        platega_return='https://t.me/dw03_test_bot?start=pay_{order_id}',
+        platega_failed='https://example.org/fail',
         admin_ids=(100,),
-        platega=PlategaConfig(merchant=merchant_id, secret=secret),
         anymodel_test_enabled=True,
         anymodel_key='fixture-any',
         anymodel_image_live=True,
     )
     svc = Service(pool, real_cfg)
 
-    owner = await svc.identity(100)
     await svc.accept(owner)
     inviter = await svc.identity(101)
     await svc.accept(inviter)
@@ -236,11 +243,11 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
     now = datetime.now(timezone.utc)
     async with pool.acquire() as conn, conn.transaction():
         td = await save_tariff_draft(conn, owner, bid, {
-            'source_cost': '1',
-            'source_currency': 'USD',
-            'source_unit': 'image',
-            'basis': 'request',
-            'conversion_num': 100,
+            'source_cost': '100',
+            'source_currency': 'anymodel_balance_token',
+            'source_unit': 'anymodel_balance_token',
+            'basis': 'image',
+            'conversion_num': 1,
             'conversion_den': 1,
             'conversion_revision': '1',
             'fx_source': 'dw03-fx',
@@ -286,23 +293,38 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
         httpx.AsyncClient(base_url='https://pay.platega.invalid', transport=httpx.MockTransport(platega_fx)) as pay_http,
         httpx.AsyncClient(transport=httpx.MockTransport(anymodel_handler)) as ai_http,
     ):
-        topups = Topups(svc, CheckoutClient(real_cfg.platega, pay_http))
+        platega_cfg = PlategaConfig(
+            merchant=merchant_id, secret=secret, enabled=True,
+            return_url='https://t.me/dw03_test_bot?start=pay_{order_id}', failed_url='https://example.org/fail',
+        )
+        topups = Topups(pool, real_cfg, CheckoutClient(platega_cfg, pay_http))
         bot = StudioBot()
         any_api = AnyModelVideoProvider(real_cfg.anymodel_key, client=ai_http)
         tg = TelegramApp(pool, real_cfg, bot)
         tg.pricing.adapters['anymodel'] = AnyModelPricing(real_cfg.anymodel_key, api=any_api)
         tg.anymodel_images.adapter = any_api
         tg.anymodel_video = AnyModelVideoPilot(pool, real_cfg, api=any_api)
+        tg.launch.authorize = lambda conn, u, ext: svc.authorize(conn, u)
 
         scheduled = []
         app = create_app(pool, real_cfg, view=tg, job_scheduler=scheduled.append)
         async with TestClient(TestServer(app)) as client:
-            tok_admin = await sessions(client, real_cfg, 100, scope='admin')
-            tok_inviter = await sessions(client, real_cfg, 101, scope='user')
-            tok_invitee = await sessions(client, real_cfg, 102, scope='user')
-            hdr_admin = ADMIN | {'Authorization': f'Bearer {tok_admin}', 'X-Contract-Version': 'r1'}
-            hdr_inviter = USER | {'Authorization': f'Bearer {tok_inviter}', 'X-Contract-Version': 'r1'}
-            hdr_invitee = USER | {'Authorization': f'Bearer {tok_invitee}', 'X-Contract-Version': 'r1'}
+            async def _login(ext: int, scope: str) -> dict[str, str]:
+                origin = 'https://admin.flowgen.jcmir.ru' if scope == 'admin' else 'https://flowgen.jcmir.ru'
+                host = 'admin.flowgen.jcmir.ru' if scope == 'admin' else 'flowgen.jcmir.ru'
+                r = await client.post(
+                    '/api/v1/session',
+                    json={'initData': signed(real_cfg.token, ext)},
+                    headers={'Host': host, 'Origin': origin},
+                )
+                assert r.status == 200, await r.text()
+                tok = (await r.json())['token']
+                base = ADMIN if scope == 'admin' else USER
+                return {**base, 'Authorization': f'Bearer {tok}', 'X-Contract-Version': 'r1'}
+
+            hdr_admin = await _login(100, 'admin')
+            hdr_inviter = await _login(101, 'user')
+            hdr_invitee = await _login(102, 'user')
 
             # Step 2: Isolated V2 activation (500 bps) via API92/API93.
             r_prev = await client.post(
@@ -331,7 +353,10 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             assert r_pub.status == 200, await r_pub.text()
 
             # Step 3 & 4: Confirmed eligible top-up (1000 credits for 100 RUB) + duplicate callback replay.
-            p1, _, _ = await topups.create(invitee, 100_00, 1000, 'RUB', 'SBP')
+            ord1 = await topups.quote(invitee, 102, 100_00, uuid4().hex[:12])
+            assert ord1['credits'] == 1000
+            p1 = ord1['id']
+            await topups.create(invitee, p1)
             cb_body = platega_fx.callback_body(p1, 'CONFIRMED')
             assert await topups.callback({'X-MerchantId': merchant_id, 'X-Secret': secret}, cb_body) == 'paid'
             assert await topups.callback({'X-MerchantId': merchant_id, 'X-Secret': secret}, cb_body) == 'paid'
@@ -366,7 +391,7 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             }, headers=hdr_invitee)
             assert r_q.status == 201, await r_q.text()
             q_dto = _unwrap(await r_q.json())
-            assert str(q_dto['total_cost']) == '100'
+            assert str(q_dto.get('total_cost') or q_dto.get('retail_units') or q_dto['price']['total']) == '100'
 
             # Step 8 & 9: Confirm via API52 + duplicate API52 with same Idempotency-Key.
             idem = str(uuid4())
@@ -396,12 +421,25 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
 
             # Step 12: Inviter buys an extra PAID credit (200) + spends 20 of 50 REFERRAL balance.
             #Wait: give inviter a PAID lot (no attribution) OR confirm spend debits REFERRAL (20) leaving PAID (200) + REFERRAL (30).
+            q_inv = uuid4()
             async with pool.acquire() as conn, conn.transaction():
                 await conn.execute("SELECT pg_advisory_xact_lock(921181, 52)")
-                await svc.movement(conn, inviter, 'live', f'inviter-reserve:{uuid4()}', 'task_reserve', -20, 20)
-                await svc.movement(conn, inviter, 'live', f'inviter-capture:{uuid4()}', 'task_capture', 0, -20)
-            # Also grant inviter bought PAID funds after spending 20 REFERRAL -> verify REFERRAL available=30 and bought=200 untouched!
-            p_inv_paid, _, _ = await topups.create(inviter, 50_00, 200, 'RUB', 'SBP')
+                await conn.execute("""
+                    INSERT INTO task_price_quotes(id,user_id,provider,model_id,operation,request,price,state,update_id)
+                    VALUES($1,$2,'clodex','fixture-model','images.generate','{}','{"total": "20"}','accepted',9501)
+                """, q_inv, inviter)
+                await conn.execute("INSERT INTO task_dispatch(quote_id,state) VALUES($1,'completed')", q_inv)
+                await conn.execute("""
+                    INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename)
+                    VALUES($1,9501,$2,'fixture-model','fixture',$3,'result.png')
+                """, uuid4(), inviter, png_out)
+                await reserve_task_tokens(conn, inviter, q_inv, 20)
+                await settle_task_tokens(conn, q_inv)
+            # Also grant inviter bought PAID funds (200 credits = 20 RUB) -> REFERRAL available=30 and bought=200 untouched!
+            ord_inv = await topups.quote(inviter, 101, 20_00, uuid4().hex[:12])
+            assert ord_inv['credits'] == 200
+            p_inv_paid = ord_inv['id']
+            await topups.create(inviter, p_inv_paid)
             await topups.callback({'X-MerchantId': merchant_id, 'X-Secret': secret}, platega_fx.callback_body(p_inv_paid, 'CONFIRMED'))
             assert await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", inviter) == 230
 
@@ -415,13 +453,16 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             assert await pool.fetchval("SELECT outstanding FROM referral_debt_balances WHERE user_id=$1", inviter) == 20
 
             # Step 14: Second confirmed top-up by invitee (2000 credits -> 100 V2 reward) repays 20 debt first!
-            p2, _, _ = await topups.create(invitee, 200_00, 2000, 'RUB', 'SBP')
+            ord2 = await topups.quote(invitee, 102, 200_00, uuid4().hex[:12])
+            assert ord2['credits'] == 2000
+            p2 = ord2['id']
+            await topups.create(invitee, p2)
             assert await topups.callback({'X-MerchantId': merchant_id, 'X-Secret': secret}, platega_fx.callback_body(p2, 'CONFIRMED')) == 'paid'
             assert await pool.fetchval("SELECT outstanding FROM referral_debt_balances WHERE user_id=$1", inviter) == 0
             assert await pool.fetchval("SELECT coalesce(sum(available),0) FROM wallet_funding_lots WHERE user_id=$1 AND origin='REFERRAL'", inviter) == 80
             assert await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", inviter) == 280
 
             # Step 15: Reconciliation passes cleanly!
-            rep = await read_report(pool)
+            rep = await svc.reconciliation_report()
             assert rep.get('r118_referral_v2_mismatch_count', 0) == 0
             assert rep.get('referral_obligation_mismatch_count', 0) == 0

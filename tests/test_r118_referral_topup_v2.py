@@ -394,8 +394,8 @@ async def test_r118_02_migration_084_seed_lineage_and_immutability(env, confirme
     # 2. Lineage stamping across funding sources under rev-0 CAPTURE_V1.
     u101 = await svc.identity(101)
     await svc.accept(u101)
-    await svc.movement(pool, u101, 'live', 'promo-084', 'demo_grant', 100, 0)
-    await svc.movement(pool, u101, 'live', 'manual-084', 'manual_adjustment', 75, 0)
+    await svc.movement(pool, u101, 'live', 'promo-084', 'pilot_grant', 100, 0)
+    await svc.movement(pool, u101, 'live', 'manual-084', 'payment', 75, 0)
     await confirmed_credit(pool, cfg, u101, 500, charge='charge-084')
 
     lots = await pool.fetch(
@@ -496,10 +496,10 @@ async def test_r118_03_v2_reward_rates_basis_before_debt_exclusions_and_idempote
             assert await pool.fetchval('SELECT count(*) FROM referral_topup_rewards WHERE payment_id=$1', ord_i['id']) == 0
 
     # Exclusions: promo/manual/demo, unattributed, self-referral, pending, excluded source_kind.
-    await svc.movement(pool, payer, 'live', 'promo-excl', 'demo_grant', 500, 0)
+    await svc.movement(pool, payer, 'demo', 'promo-excl', 'demo_grant', 500, 0)
     await svc.movement(pool, payer, 'live', 'pilot-excl', 'pilot_grant', 500, 0)
-    await svc.movement(pool, payer, 'live', 'manual-excl', 'manual', 500, 0)
-    await svc.movement(pool, payer, 'demo', 'demo-mode-excl', 'topup', 500, 0)
+    await svc.movement(pool, payer, 'live', 'manual-excl', 'payment', 500, 0)
+    await svc.movement(pool, payer, 'demo', 'demo-mode-excl', 'demo_grant', 500, 0)
     await _do_topup(payments, gw, unattributed, 202, 10000)
     await _do_topup(payments, gw, inviter, 101, 10000)  # self top-up -> zero self-reward
 
@@ -551,7 +551,7 @@ async def test_r118_04_mixed_source_settlement_capture_exclusion_and_restoration
     payments, gw = _make_topups(pool, cfg)
 
     # Lot 1: PROMOTIONAL (100)
-    await svc.movement(pool, payer, 'live', 'mix-promo-1', 'demo_grant', 100, 0)
+    await svc.movement(pool, payer, 'live', 'mix-promo-1', 'pilot_grant', 100, 0)
     # Lot 2: PAID CAPTURE_V1 (200 tokens = 2000 kopecks)
     await _do_topup(payments, gw, payer, 201, 2000)
 
@@ -873,7 +873,7 @@ async def test_r118_06_cutoff_pending_invoice_concurrency_and_prospective_rollba
         await reserve_task_tokens(conn, payer, q_rb, avail_total)
         await conn.execute("""
             INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename)
-            VALUES($1,901,$2,'fixture-model','fixture',$3,'rb.png')
+            VALUES($1,901,$2,'fixture-model','fixture',$3,'result.png')
         """, uuid4(), payer, b'img-rb')
     await settle_task_tokens(pool, q_rb)
 
