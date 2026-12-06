@@ -97,15 +97,20 @@
 
 ## 8. Фактическая ротация и развёртывание R1-17 + R1-18 (`2026-12-06`, `DUAL-WAVE-04`)
 
-- **Разрешённый pre-deploy кандидат (strictly without `R1-20`/`R1-23`)**: `9da2663b1293a3620e9b8f7dd781f1ed482d1790` (`tree d6b1b6b3c40f7ee5769e713b4360af0ad65a0d60`), архив `flowbridge-9da2663b1293a3620e9b8f7dd781f1ed482d1790.tar.gz` (`sha256:7ac0e20f12420a51d33b5c00f8d1e8f463535c59b79fdc113f7c4770b3832a80`), `90/90` CI (`MAX_ATTEMPT=1`) и `T0-SCOPE-01` + `REFERRAL-LOCK-ORDER-01` подтверждены (`581 passed`).
-- **Свободное место до ротации (`2026-12-06T15:14Z`)**: `4 446 846 976` байт (`78%` used), БД `16 808 983` байт (`163` базовых таблицы, последняя миграция `083_r122_support_system.sql`).
+- **Разрешённый pre-deploy кандидат (strictly without `R1-20`/`R1-23`)**: `9da2663b1293a3620e9b8f7dd781f1ed482d1790` (`tree d6b1b6b3c40f7ee5769e713b4360af0ad65a0d60`), архив `flowbridge-9da2663b1293a3620e9b8f7dd781f1ed482d1790.tar.gz` (`archive_size = 9 058 671` байт, `sha256:7ac0e20f12420a51d33b5c00f8d1e8f463535c59b79fdc113f7c4770b3832a80`), `90/90` CI (`MAX_ATTEMPT=1`) и `T0-SCOPE-01` + `REFERRAL-LOCK-ORDER-01` подтверждены (`581 passed`).
+- **Свободное место до ротации (`2026-12-06T15:14Z`)**: `4 446 846 976` байт (`78%` used), БД `db_size = 16 808 983` байт (`163` базовых таблицы, последняя миграция `083_r122_support_system.sql`).
 - **Минимально достаточная standing rotation (без `--force` и без blanket prune)**:
   - `(a)` `docker builder prune --filter "until=24h" -f` освободил `1.778 GB`;
   - `(b)` удалён строго более старый исторический образ `flowbridge-vds-test:1497c2b534bb` (`sha256:f99281d778ae...`, `CONTAINERS=0`, `1.07GB`) → свободно `6 868 234 240` байт.
-- **Не тронуты (`KEEP`)**: БД PostgreSQL и Docker volumes, резервные копии, `.env`, действовавший `da2e104eadcc638d85cc02de2ff01f31a5235203` (`sha256:32b0d38bb29a...`, закреплён как новый `previous_rollback`) и `215defa833103872b50c7f172b8480e2dda1d422`.
-- **Stage guard (`wave04-stage.sh`) и backup guard**:
-  - `RELEASE_SPACE_FREE_BYTES=6 868 234 240 >= REQUIRED_BYTES=4 294 967 296` (`WAVE04_BUILD=PASS`, `UNPRIVILEGED_IMAGE_IMPORT=PASS`, `CONFIG_BYTES_PRESERVED=PASS`, `SCHEMA_APPLIED=NONE_AT_BUILD`);
-  - перед cutover `FREE_BYTES=5 294 075 904 >= REQ_BACKUP=570 488 878` (`2*db_size + 512 MiB`).
+- **Не тронуты (`KEEP`)**: БД PostgreSQL и Docker volumes, резервные копии, `.env`, действовавший `da2e104eadcc638d85cc02de2ff01f31a5235203` (`sha256:32b0d38bb29a4bae47c14a41262703b37ff6a3347e9dc89d71b211ef5a08bac8`, закреплён как новый `previous_rollback`) и `215defa833103872b50c7f172b8480e2dda1d422`.
+- **Полный расчёт build/backup budget guard на момент развёртывания (`2026-12-06T15:14Z`–`15:19Z`)**:
+  - измеренные компоненты на этапе `wave04-stage.sh`:
+    - `image_size = 1 071 990 368` байт (размер активного базового образа `flowbridge-vds-test:da2e104eadcc` / `sha256:32b0d38bb29a...`, измеренный `wave04-stage.sh` на активном контейнере `flowbridge-vds-test-bot-1`; собранный далее `flowbridge-vds-test:9da2663b1293` / `sha256:c3ab7ece8600...` — `1 072 529 841` байт);
+    - `db_size = 16 808 983` байт (`SELECT pg_database_size(current_database())`);
+    - `archive_size = 9 058 671` байт (`flowbridge-9da2663b1293a3620e9b8f7dd781f1ed482d1790.tar.gz`);
+  - рассчитанный полный бюджет `3*image_size + 2*db_size + 2*archive_size + 512 MiB`: `3*1 071 990 368 + 2*16 808 983 + 2*9 058 671 + 536 870 912 = 3 215 971 104 + 33 617 966 + 18 117 342 + 536 870 912 = 3 804 577 324` байт;
+  - эффективный порог stage guard `max(4 294 967 296, 3 804 577 324) = 4 294 967 296` байт; фактические свободные байты на этапе stage `RELEASE_SPACE_FREE_BYTES = 6 868 234 240 >= 4 294 967 296` (запас `+2 573 266 944` байт; stdout `wave04-stage.sh` зафиксировал агрегат `RELEASE_SPACE_FREE_BYTES=6868234240; REQUIRED_BYTES=4294967296`, исходные значения компонентов сняты в той же сессии развёртывания `2026-12-06T14:10Z–15:20Z`), итого `WAVE04_BUILD=PASS`, `UNPRIVILEGED_IMAGE_IMPORT=PASS`, `CONFIG_BYTES_PRESERVED=PASS`, `SCHEMA_APPLIED=NONE_AT_BUILD`;
+  - backup guard перед cutover (`2026-12-06T15:18:23Z`): `REQ_BACKUP = 2*16 808 983 + 536 870 912 = 570 488 878` байт; фактические свободные байты `FREE_BYTES = 5 294 075 904 >= 570 488 878` (запас `+4 723 587 026` байт).
 - **Резервная копия `pg_dump -Fc` и миграция `084` (`TOPUP_V2` НЕАКТИВЕН)**:
   - приватный `pg_dump -Fc`: `/root/flowbridge-backups/20261206T151823Z-9da2663b1293/database.dump` (`658 998` байт, `sha256:33456000117bd75b96e79147db4e6aba69d6e156c3dee536bc7cb13863f57d37`, `pg_restore -l`: `1 429` записей TOC, `trial_restore_drill=NOT_RUN`);
   - применена исключительно `084_r118_referral_topup_v2.sql` (`86 -> 87` миграций, `163 -> 171` базовых таблиц, `ROWSET_PREEXISTING_COUNT=167`, `ROWSET_DIFF_LINES=0`, `ledger: 0 -> 0`);
