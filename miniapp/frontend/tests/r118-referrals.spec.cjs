@@ -392,11 +392,11 @@ function startMockServer() {
     }));
 
     await adminPage.goto(baseUrl + '/');
-    await adminPage.waitForFunction(() => document.querySelector('#admin-session-status').textContent.includes('Подключено'));
+    await adminPage.waitForFunction(() => document.querySelector('#admin-session-status')?.textContent?.includes('Подключено'));
 
     await adminPage.click('[data-route="provider-settings"]');
     await adminPage.click('[data-route="referrals"]');
-    await adminPage.waitForFunction(() => document.querySelector('#r118-admin-status').textContent.includes('Реферальная политика загружена'));
+    await adminPage.waitForFunction(() => document.querySelector('#r118-admin-status')?.textContent?.includes('Реферальная политика загружена'));
 
     assert((await adminPage.textContent('#r118-policy-current')).includes('CAPTURE_V1'));
     assert((await adminPage.textContent('#r118-v2-deferred-badge')).includes('Отложено: V2 не активирован'));
@@ -419,11 +419,11 @@ function startMockServer() {
     // 409 error preserves form inputs
     state.nextAdminFail = { status: 409, code: 'STALE_REVISION', message: 'Conflict' };
     await adminPage.click('#r118-publish-btn');
-    await adminPage.waitForFunction(() => document.querySelector('#r118-admin-status').textContent.includes('409'));
+    await adminPage.waitForFunction(() => document.querySelector('#r118-admin-status')?.textContent?.includes('409'));
     assert.equal(await adminPage.inputValue('#r118-reason'), 'Включение TOPUP_V2 по решению владельца');
 
     await adminPage.click('#r118-publish-btn');
-    await adminPage.waitForFunction(() => document.querySelector('#r118-admin-status').textContent.includes('опубликована'));
+    await adminPage.waitForFunction(() => document.querySelector('#r118-admin-status')?.textContent?.includes('опубликована'));
     assert((await adminPage.textContent('#r118-policy-current')).includes('TOPUP_V2'));
     assert(await adminPage.locator('#r118-rollback-v1-btn').isVisible());
 
@@ -440,7 +440,7 @@ function startMockServer() {
     assert(await adminPage.locator('#r118-v2-cutover-gate').isHidden(), 'no initial cutover gate on rollback');
     await adminPage.check('#r118-confirm-check');
     await adminPage.click('#r118-publish-btn');
-    await adminPage.waitForFunction(() => document.querySelector('#r118-policy-current').textContent.includes('Ревизия: 2'));
+    await adminPage.waitForFunction(() => document.querySelector('#r118-policy-current')?.textContent?.includes('Ревизия: 2'));
     assert((await adminPage.textContent('#r118-policy-current')).includes('CAPTURE_V1'));
 
     for (const [w, h] of [[390, 844], [1280, 800]]) {
@@ -451,7 +451,7 @@ function startMockServer() {
     // 403 revocation cleanup
     state.adminDenied = true;
     await adminPage.click('#r118-reload-btn');
-    await adminPage.waitForFunction(() => document.querySelector('#admin-session-status').textContent.includes('отозван'));
+    await adminPage.waitForFunction(() => document.querySelector('#admin-session-status')?.textContent?.includes('отозван'));
     assert.equal(await adminPage.textContent('#r118-policy-current'), '');
     assert.equal(await adminPage.textContent('#r118-audit-list'), '');
     assert.deepEqual(adminErrors, []);
@@ -475,10 +475,10 @@ function startMockServer() {
     }));
 
     await userPage.goto(baseUrl + '/');
-    await userPage.waitForFunction(() => document.querySelector('#status').textContent === 'Подключено');
+    await userPage.waitForFunction(() => document.querySelector('#status')?.textContent === 'Подключено');
 
     await userPage.click('[data-panel="referral"]');
-    await userPage.waitForFunction(() => document.querySelector('#referral-code').textContent === 'REF1234567890ABC');
+    await userPage.waitForFunction(() => document.querySelector('#referral-code')?.textContent === 'REF1234567890ABC');
 
     // Missing bot_username -> honest message, no fabricated link
     assert(await userPage.locator('#referral-link').isHidden(), '#referral-link hidden when link is null');
@@ -494,9 +494,9 @@ function startMockServer() {
     await userPage.waitForFunction(() => document.querySelectorAll('#referral-finances-history li').length === 1);
     assert((await userPage.textContent('#referral-finances-history')).includes('TOPUP_V2'));
     await userPage.click('#referral-finances-next');
-    await userPage.waitForFunction(() => document.querySelector('#referral-finances-history').textContent.includes('CAPTURE_V1'));
+    await userPage.waitForFunction(() => document.querySelector('#referral-finances-history')?.textContent?.includes('CAPTURE_V1'));
     await userPage.click('#referral-finances-prev');
-    await userPage.waitForFunction(() => document.querySelector('#referral-finances-history').textContent.includes('TOPUP_V2'));
+    await userPage.waitForFunction(() => document.querySelector('#referral-finances-history')?.textContent?.includes('TOPUP_V2'));
 
     // With bot_username configured -> real link rendered
     state.userHasLink = true;
@@ -513,7 +513,7 @@ function startMockServer() {
     // 401 cleanup
     state.userAuthFail = true;
     await userPage.click('#load-referral-finances');
-    await userPage.waitForFunction(() => document.querySelector('#referral-code').textContent === '');
+    await userPage.waitForFunction(() => document.querySelector('#referral-code')?.textContent === '');
     assert.equal(await userPage.textContent('#r118-user-balances-box'), '');
     assert.deepEqual(userErrors, []);
     await userCtx.close();

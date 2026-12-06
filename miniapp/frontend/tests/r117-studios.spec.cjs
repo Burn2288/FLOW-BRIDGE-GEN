@@ -400,12 +400,12 @@ function readReqBody(req) {
     }));
 
     await page.goto(baseUrl + '/');
-    await page.waitForFunction(() => document.querySelector('#status').textContent.includes('Подключено'));
+    await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('Подключено'));
 
     // 1. Outage test (503) -> honest error + retry without fake zero balance
     catalogueOutage = true;
     await page.locator('[data-panel="studio"]').click();
-    await page.waitForFunction(() => document.querySelector('#r117-studios-host').textContent.includes('Не удалось') || document.querySelector('#r117-studios-host').textContent.includes('временно недоступен'));
+    await page.waitForFunction(() => document.querySelector('#r117-studios-host')?.textContent?.includes('Не удалось') || document.querySelector('#r117-studios-host')?.textContent?.includes('временно недоступен'));
     catalogueOutage = false;
     await page.locator('#r117-studios-host').getByRole('button', { name: 'Повторить' }).click();
     await page.waitForSelector('#r117-studio-grid');
@@ -415,7 +415,7 @@ function readReqBody(req) {
       assert(await page.locator(`[data-r117-studio="${cat}"]`).isVisible(), `studio ${cat} visible`);
     }
     await page.locator('[data-r117-studio="audio"]').click();
-    await page.waitForFunction(() => document.querySelector('#r117-studio-status').textContent.includes('отключена'));
+    await page.waitForFunction(() => document.querySelector('#r117-studio-status')?.textContent?.includes('отключена'));
     await page.locator('#r117-studios-host').getByRole('button', { name: '← К студиям' }).click();
     await page.waitForSelector('#r117-studio-grid');
 
@@ -439,9 +439,9 @@ function readReqBody(req) {
 
     // 4. Upload UX: invalid SVG -> 415 error; valid PNG -> metadata shown
     await page.setInputFiles('#r117-upload-ref_img', { name: 'bad.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg></svg>') });
-    await page.waitForFunction(() => document.querySelector('#r117-upload-status-ref_img').textContent.includes('SVG') || document.querySelector('#r117-upload-status-ref_img').textContent.includes('Формат'));
+    await page.waitForFunction(() => document.querySelector('#r117-upload-status-ref_img')?.textContent?.includes('SVG') || document.querySelector('#r117-upload-status-ref_img')?.textContent?.includes('Формат'));
     await page.setInputFiles('#r117-upload-ref_img', { name: 'ref.png', mimeType: 'image/png', buffer: PNG_BYTES });
-    await page.waitForFunction(() => document.querySelector('#r117-upload-status-ref_img').textContent.includes('ref.png') && document.querySelector('#r117-upload-status-ref_img').textContent.includes('image/png'));
+    await page.waitForFunction(() => document.querySelector('#r117-upload-status-ref_img')?.textContent?.includes('ref.png') && document.querySelector('#r117-upload-status-ref_img')?.textContent?.includes('image/png'));
 
     // 5. Quote -> input edit invalidates quote -> Back preserves draft -> Cancel quote
     await page.fill('#r117-field-prompt', 'горы на закате');
@@ -475,7 +475,7 @@ function readReqBody(req) {
     await page.waitForSelector('#r117-job-card');
     assert((await page.textContent('#r117-job-card')).includes('В очереди'));
     await page.click('#r117-job-cancel');
-    await page.waitForFunction(() => document.querySelector('#r117-job-card').textContent.includes('Отменено'));
+    await page.waitForFunction(() => document.querySelector('#r117-job-card')?.textContent?.includes('Отменено'));
     assert.equal(await page.locator('#r117-job-cancel').count(), 0);
 
     // 7. Uncertain job -> honest reconciliation notice, no cancel button
@@ -506,7 +506,7 @@ function readReqBody(req) {
     await page.waitForSelector('#r117-work-detail');
     assert((await page.textContent('#r117-work-detail')).includes('15 darkflow_token'));
     await page.locator('#r117-work-detail').getByRole('button', { name: 'Таймлайн' }).click();
-    await page.waitForFunction(() => document.querySelector('#r117-work-detail').textContent.includes('succeeded'));
+    await page.waitForFunction(() => document.querySelector('#r117-work-detail')?.textContent?.includes('succeeded'));
     await page.locator('#r117-work-detail').getByRole('button', { name: 'Открыть результат' }).click();
     await page.waitForSelector('#r117-work-detail img[src^="blob:"]');
 
@@ -539,7 +539,7 @@ function readReqBody(req) {
     // 10. Revoked session (401) halts, resets UI, prompts re-login, never auto-confirms
     sessionRevoked = true;
     await page.click('#r117-quote-btn');
-    await page.waitForFunction(() => document.querySelector('#status').textContent.includes('Telegram') || document.querySelector('#status').dataset.error === 'true');
+    await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('Telegram') || document.querySelector('#status')?.dataset?.error === 'true');
     assert.equal(await page.textContent('#r117-studios-host'), '');
     assert.equal(await page.textContent('#r117-job-host'), '');
     assert.equal(await page.textContent('#r117-library-host'), '');
