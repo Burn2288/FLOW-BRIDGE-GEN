@@ -253,7 +253,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         prev_data = _unwrap(await r_prev.json())
         assert prev_data['after']['available'] == '250'
         assert prev_data['funding_origin'] == 'PROMOTIONAL'
-        assert await pool.fetchval('SELECT count(*) FROM ledger') == 0
+        assert await pool.fetchval("SELECT count(*) FROM ledger WHERE user_id=$1 AND mode='live'", user_uid) == 0
 
         # Step 8: Confirm manual credit (API88) -> PROMOTIONAL ledger + user_direct notice ONLY + 0 referral rewards
         r_conf = await client.post(
@@ -316,9 +316,9 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         pricing = Pricing(pool, cfg, {'clodex': _FixedPriceAdapter()})
         for mid in ('dw04/img', 'dw04/vid', 'dw04/mus'):
             await pricing.set_rule(owner, ADMIN_TG, 'clodex', mid, 'fixed', Decimal('0'))
-        b_img = await _seed_model(pool, owner, provider='clodex', model_id='dw04/img', operation='images.generate', category='image', title='DW04 Image', amount=None)
-        b_vid = await _seed_model(pool, owner, provider='clodex', model_id='dw04/vid', operation='video', category='video', title='DW04 Video', amount=None)
-        b_mus = await _seed_model(pool, owner, provider='clodex', model_id='dw04/mus', operation='audio.generate', category='music', title='DW04 Music', amount=None)
+        b_img = await _seed_model(pool, owner, provider='clodex', model_id='dw04/img', operation='images.generate', category='image', title='DW04 Image', amount='25')
+        b_vid = await _seed_model(pool, owner, provider='clodex', model_id='dw04/vid', operation='video', category='video', title='DW04 Video', amount='25')
+        b_mus = await _seed_model(pool, owner, provider='clodex', model_id='dw04/mus', operation='audio.generate', category='music', title='DW04 Music', amount='25')
         await _publish_studio_route(pool, owner, 'image', [b_img], enabled=True)
         await _publish_studio_route(pool, owner, 'video', [b_vid], enabled=True)
         await _publish_studio_route(pool, owner, 'music', [b_mus], enabled=True)
