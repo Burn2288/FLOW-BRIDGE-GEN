@@ -260,7 +260,7 @@ class Service:
             await self.movement(c,u,r['mode'],f'reserve:{j}','reserve',-r['price'],r['price'],j)
             return j
 
-    async def settle(self,j,kind,fence=None,storage=None,cancel=False,operator_release=False):
+    async def settle(self,j,kind,fence=None,storage=None,cancel=False,operator_release=False,*,event_payload=None):
         if kind not in ('capture','release') or (operator_release and kind!='release'):raise ValueError('Invalid settlement')
         async with self.pool.acquire() as c,c.transaction():
             owner=await c.fetchrow('SELECT user_id,mode FROM jobs WHERE id=$1',uid(j))
@@ -283,6 +283,24 @@ class Service:
             await c.execute('UPDATE jobs SET status=$2,settlement=$3,completed_at=now(),lease_until=NULL WHERE id=$1',r['id'],'succeeded' if kind=='capture' else ('cancelled' if cancel else 'failed'),kind)
             if operator_release:
                 await c.execute("INSERT INTO audit_events(action,target) VALUES('operator_release_possibly_billed',$1)",r['id'])
+            if not cancel:
+                from . import r123_notifications as r123
+                ev_type = 'generation.succeeded' if kind == 'capture' else 'generation.failed'
+                ev_tag = 'succeeded' if kind == 'capture' else 'failed'
+                model_val = r['model_id'] if ('model_id' in r and r['model_id'] is not None) else (self.cfg.clodex_model if r['mode'] == 'live' else 'demo')
+                payload = {'job_id': str(r['id']), 'model_id': model_val}
+                if isinstance(event_payload, dict):
+                    payload.update(event_payload)
+                await r123.try_record_domain_event(
+                    c,
+                    event_type=ev_type,
+                    kind='audio',
+                    aggregate_type='job',
+                    aggregate_id=str(r['id']),
+                    source_key=f"worker-job:{r['id']}:{ev_tag}",
+                    user_id=r['user_id'],
+                    raw_payload=payload,
+                )
             return True
 
     async def cancel(self,u,j):

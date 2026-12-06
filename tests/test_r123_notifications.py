@@ -634,8 +634,31 @@ async def test_r123_05_delivery_lifecycle_fencing_backoff_unknown_and_reconcile(
     assert unk_res['state'] == 'unknown' and unk_res['attempts'] == 1
     assert await r123.process_one_delivery(pool, lambda _: pytest.fail('unknown must never auto-retry'), now=base_now + timedelta(hours=1)) is None
 
-    # API125 reconcile not_sent -> retry_wait -> resend -> timeout -> unknown -> reconcile sent -> sent
+    # API125 without durable authoritative evidence -> 422 INSUFFICIENT_EVIDENCE (unknown preserved)
     async with pool.acquire() as conn, conn.transaction():
+        with pytest.raises(r123.NotificationError) as err_no_ev:
+            await r123.reconcile_notification_delivery(
+                conn, owner, ev_unk['outbox_id'],
+                expected_revision=int(unk_res['revision']),
+                confirmed_outcome='not_sent',
+                evidence_ref='tg-audit:checked-group-absent-101',
+                reason='No durable evidence recorded yet',
+                operation_id=uuid4(),
+                now=base_now + timedelta(minutes=1),
+            )
+        assert err_no_ev.value.code == 'INSUFFICIENT_EVIDENCE' and err_no_ev.value.status == 422
+
+    # Record durable not_sent evidence & API125 reconcile not_sent -> retry_wait -> resend -> timeout -> unknown -> reconcile sent -> sent
+    async with pool.acquire() as conn, conn.transaction():
+        await r123.record_delivery_evidence(
+            conn,
+            outbox_id=ev_unk['outbox_id'],
+            evidence_ref='tg-audit:checked-group-absent-101',
+            verified_outcome='not_sent',
+            source_kind='admin_chat_audit',
+            recorded_by_user_id=owner,
+            now=base_now + timedelta(minutes=1, seconds=30),
+        )
         rec_not_sent = await r123.reconcile_notification_delivery(
             conn, owner, ev_unk['outbox_id'],
             expected_revision=int(unk_res['revision']),
@@ -647,10 +670,20 @@ async def test_r123_05_delivery_lifecycle_fencing_backoff_unknown_and_reconcile(
         )
     assert rec_not_sent['state'] == 'retry_wait'
 
-    # Re-deliver -> timeout again -> unknown -> reconcile confirmed_outcome='sent'
+    # Re-deliver -> timeout again -> unknown -> record sent evidence -> reconcile confirmed_outcome='sent' -> sent
     unk2 = await r123.process_one_delivery(pool, sender_timeout, now=base_now + timedelta(minutes=3))
     assert unk2['state'] == 'unknown' and unk2['attempts'] == 2
     async with pool.acquire() as conn, conn.transaction():
+        await r123.record_delivery_evidence(
+            conn,
+            outbox_id=ev_unk['outbox_id'],
+            evidence_ref='tg-msg:55443322',
+            verified_outcome='sent',
+            source_kind='telegram_receipt',
+            message_ids=[55443322],
+            recorded_by_user_id=owner,
+            now=base_now + timedelta(minutes=3, seconds=30),
+        )
         rec_sent = await r123.reconcile_notification_delivery(
             conn, owner, ev_unk['outbox_id'],
             expected_revision=int(unk2['revision']),
@@ -660,7 +693,7 @@ async def test_r123_05_delivery_lifecycle_fencing_backoff_unknown_and_reconcile(
             operation_id=uuid4(),
             now=base_now + timedelta(minutes=4),
         )
-    assert rec_sent['state'] == 'sent'
+    assert rec_sent['state'] == 'sent' and rec_sent['message_ids'] == ['55443322']
     assert await r123.process_one_delivery(pool, lambda _: pytest.fail('reconciled sent must never resend'), now=base_now + timedelta(minutes=5)) is None
 
     # 4. Expired 'sending' lease -> 'unknown' (never blind resend!)
@@ -774,7 +807,7 @@ async def test_r123_06_commit_isolation_and_http_api111_to_114_and_125(env):
         unk_http = await r123.process_one_delivery(pool, _timeout_http)
         assert unk_http['state'] == 'unknown'
 
-        # Non-unknown reconcile -> 409; weak evidence -> 422; valid reconcile -> 200
+        # Non-unknown reconcile -> 409; weak/nonexistent evidence -> 422; valid durable evidence -> 200
         assert (await client.post(
             f"/api/v1/admin/notification-deliveries/{ev['outbox_id']}/reconcile",
             json={'expected_revision': out['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': 'tg-msg:123456', 'reason': 'Not unknown'},
@@ -785,9 +818,450 @@ async def test_r123_06_commit_isolation_and_http_api111_to_114_and_125(env):
             json={'expected_revision': unk_http['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': 'ok', 'reason': 'Weak'},
             headers=ADMIN,
         )).status == 422
+        assert (await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_http['id']}/reconcile",
+            json={'expected_revision': unk_http['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': 'tg-msg:unrecorded-998877', 'reason': 'Missing record'},
+            headers=ADMIN,
+        )).status == 422
+        async with pool.acquire() as conn, conn.transaction():
+            await r123.record_delivery_evidence(
+                conn,
+                outbox_id=unk_http['id'],
+                evidence_ref='tg-msg:998877',
+                verified_outcome='sent',
+                source_kind='telegram_receipt',
+                message_ids=[998877],
+                recorded_by_user_id=owner,
+            )
         r_rec = await client.post(
             f"/api/v1/admin/notification-deliveries/{unk_http['id']}/reconcile",
             json={'expected_revision': unk_http['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': 'tg-msg:998877', 'reason': 'Verified in chat'},
             headers=ADMIN | {'Idempotency-Key': str(uuid4())},
         )
-        assert r_rec.status == 200 and _unwrap(await r_rec.json())['state'] == 'sent'
+        assert r_rec.status == 200
+        d_rec = _unwrap(await r_rec.json())
+        assert d_rec['state'] == 'sent' and d_rec['message_ids'] == ['998877']
+
+
+# ---------------------------------------------------------------------------
+# Section 7: DW04-B01 Authoritative API125 Evidence Authority (10 Scenarios)
+# ---------------------------------------------------------------------------
+
+@requires_pg
+async def test_r123_dw04_b01_api125_authoritative_evidence_authority(env):
+    pool, cfg, svc, owner = env
+    temp_admin = await svc.identity(199)
+    await svc.accept(temp_admin)
+    async with pool.acquire() as conn, conn.transaction():
+        await mutate_admin(
+            conn, actor=owner, telegram_id=199, enabled=True,
+            expected_revision=0, operation_id=uuid4(), reason='Temp admin for DW04-B01',
+        )
+        await r123.put_notification_routes(
+            conn, owner, expected_revision=0,
+            routes=[{'event_family': '__default__', 'kind': None, 'enabled': True, 'group_id': SYNTHETIC_GROUP_1, 'thread_id': 7}],
+            reason='DW04-B01 route',
+        )
+
+    await sessions(pool, owner, temp_admin)
+    temp_tok = 't' * 43
+    await pool.execute(
+        "INSERT INTO miniapp_sessions(token_hash, init_hash, user_id, expires_at) VALUES($1, $2, $3, now()+interval '10 minutes')",
+        scoped_hash(temp_tok, 'admin'), uuid4().bytes, temp_admin,
+    )
+    temp_headers = {
+        'Host': 'admin.flowgen.jcmir.ru',
+        'Origin': 'https://admin.flowgen.jcmir.ru',
+        'Authorization': 'Bearer ' + temp_tok,
+        'X-Contract-Version': 'r1',
+    }
+
+    base_now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+    async with pool.acquire() as conn, conn.transaction():
+        ev_a = await r123.record_domain_event_and_enqueue(
+            conn, event_type='support.ticket_created', aggregate_type='ticket', aggregate_id='b01-a',
+            source_key='b01:a',
+        )
+        ev_b = await r123.record_domain_event_and_enqueue(
+            conn, event_type='support.ticket_created', aggregate_type='ticket', aggregate_id='b01-b',
+            source_key='b01:b',
+        )
+        ev_exh = await r123.record_domain_event_and_enqueue(
+            conn, event_type='support.ticket_created', aggregate_type='ticket', aggregate_id='b01-exh',
+            source_key='b01:exh',
+        )
+        await conn.execute(
+            'UPDATE notification_outbox SET next_at=$2 WHERE id IN ($1, $3, $4)',
+            UUID(ev_a['outbox_id']), base_now, UUID(ev_b['outbox_id']), UUID(ev_exh['outbox_id']),
+        )
+
+    async def timeout_sender(_row):
+        raise TimeoutError('lost telegram response')
+
+    unk_a = await r123.process_one_delivery(pool, timeout_sender, now=base_now)
+    unk_b = await r123.process_one_delivery(pool, timeout_sender, now=base_now)
+    assert unk_a['id'] == ev_a['outbox_id'] and unk_b['id'] == ev_b['outbox_id']
+
+    # Drive ev_exh to attempt 5 (=max_attempts) then timeout -> unknown with zero budget remaining
+    async with pool.acquire() as conn, conn.transaction():
+        await conn.execute('UPDATE notification_outbox SET attempts=4 WHERE id=$1', UUID(ev_exh['outbox_id']))
+    unk_exh = await r123.process_one_delivery(pool, timeout_sender, now=base_now)
+    assert unk_exh['id'] == ev_exh['outbox_id'] and unk_exh['state'] == 'unknown' and unk_exh['attempts'] == 5
+
+    # Authoritative evidence records bound specifically to B and EXH
+    async with pool.acquire() as conn, conn.transaction():
+        await r123.record_delivery_evidence(
+            conn,
+            outbox_id=ev_b['outbox_id'],
+            evidence_ref='tg-msg:foreign-777001',
+            verified_outcome='sent',
+            source_kind='telegram_receipt',
+            message_ids=[777001],
+            recorded_by_user_id=owner,
+            now=base_now + timedelta(seconds=10),
+        )
+        await r123.record_delivery_evidence(
+            conn,
+            outbox_id=ev_exh['outbox_id'],
+            evidence_ref='tg-audit:exh-absent-777002',
+            verified_outcome='not_sent',
+            source_kind='admin_chat_audit',
+            recorded_by_user_id=owner,
+            now=base_now + timedelta(seconds=10),
+        )
+
+    app = _make_r123_app(pool, cfg)
+    async with TestClient(TestServer(app)) as client:
+        # 1. Missing/empty/weak evidence rejected (422)
+        for bad_ref in ('', 'ok'):
+            r_bad = await client.post(
+                f"/api/v1/admin/notification-deliveries/{unk_a['id']}/reconcile",
+                json={'expected_revision': unk_a['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': bad_ref, 'reason': 'Bad ref check'},
+                headers=ADMIN,
+            )
+            assert r_bad.status == 422
+
+        # 2. Structured ref pointing to nonexistent record rejected (422 INSUFFICIENT_EVIDENCE)
+        r_missing = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_a['id']}/reconcile",
+            json={'expected_revision': unk_a['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': 'tg-msg:99999999', 'reason': 'No DB row'},
+            headers=ADMIN,
+        )
+        assert r_missing.status == 422 and (await r_missing.json())['error']['code'] == 'INSUFFICIENT_EVIDENCE'
+
+        # 3. Evidence belonging to delivery B rejected when reconciling delivery A (422)
+        r_foreign = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_a['id']}/reconcile",
+            json={'expected_revision': unk_a['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': 'tg-msg:foreign-777001', 'reason': 'Cross delivery check'},
+            headers=ADMIN,
+        )
+        assert r_foreign.status == 422 and (await r_foreign.json())['error']['code'] == 'INSUFFICIENT_EVIDENCE'
+
+        # Unconfirmed unknown A remains unknown and must never auto-resend
+        assert await r123.process_one_delivery(pool, lambda _: pytest.fail('unconfirmed unknown must not resend'), now=base_now + timedelta(hours=1)) is None
+
+        # 4. Incompatible outcome (not_sent evidence used for sent, and sent evidence used for not_sent) rejected (422)
+        async with pool.acquire() as conn, conn.transaction():
+            ev_a_not_sent = await r123.record_delivery_evidence(
+                conn,
+                outbox_id=ev_a['outbox_id'],
+                evidence_ref='tg-audit:a-absent-101',
+                verified_outcome='not_sent',
+                source_kind='admin_chat_audit',
+                recorded_by_user_id=owner,
+                now=base_now + timedelta(seconds=20),
+            )
+            assert ev_a_not_sent['attempt_no'] == 1
+        r_mismatch_1 = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_a['id']}/reconcile",
+            json={'expected_revision': unk_a['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': 'tg-audit:a-absent-101', 'reason': 'Mismatch outcome'},
+            headers=ADMIN,
+        )
+        assert r_mismatch_1.status == 422 and (await r_mismatch_1.json())['error']['code'] == 'INSUFFICIENT_EVIDENCE'
+
+        r_mismatch_2 = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_b['id']}/reconcile",
+            json={'expected_revision': unk_b['revision'], 'confirmed_outcome': 'not_sent', 'evidence_ref': 'tg-msg:foreign-777001', 'reason': 'Mismatch sent->not_sent'},
+            headers=ADMIN,
+        )
+        assert r_mismatch_2.status == 422 and (await r_mismatch_2.json())['error']['code'] == 'INSUFFICIENT_EVIDENCE'
+
+        # 5. Stale expected_revision -> 409 REVISION_CONFLICT
+        r_stale_rev = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_a['id']}/reconcile",
+            json={'expected_revision': '0', 'confirmed_outcome': 'not_sent', 'evidence_ref': 'tg-audit:a-absent-101', 'reason': 'Stale rev'},
+            headers=ADMIN,
+        )
+        assert r_stale_rev.status == 409
+
+        # 6. Valid not_sent evidence within remaining budget -> retry_wait
+        op_not_sent = str(uuid4())
+        r_ns_ok = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_a['id']}/reconcile",
+            json={'expected_revision': unk_a['revision'], 'confirmed_outcome': 'not_sent', 'evidence_ref': 'tg-audit:a-absent-101', 'reason': 'Verified not sent on attempt 1'},
+            headers=ADMIN | {'Idempotency-Key': op_not_sent},
+        )
+        assert r_ns_ok.status == 200
+        d_ns_ok = _unwrap(await r_ns_ok.json())
+        assert d_ns_ok['state'] == 'retry_wait' and d_ns_ok['revision'] == str(int(unk_a['revision']) + 1)
+
+        # Valid not_sent evidence with exhausted attempts (5/5) -> terminal failed + non-recursive operations.delivery_failed (never retry_wait!)
+        r_exh_ok = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_exh['id']}/reconcile",
+            json={'expected_revision': unk_exh['revision'], 'confirmed_outcome': 'not_sent', 'evidence_ref': 'tg-audit:exh-absent-777002', 'reason': 'Budget exhausted'},
+            headers=ADMIN | {'Idempotency-Key': str(uuid4())},
+        )
+        assert r_exh_ok.status == 200 and _unwrap(await r_exh_ok.json())['state'] == 'failed'
+
+        # Re-deliver A attempt 2 -> timeout again -> unknown; old attempt-1 evidence must be rejected on attempt 2!
+        unk_a2 = await r123.process_one_delivery(pool, timeout_sender, now=base_now + timedelta(minutes=1))
+        assert unk_a2['attempts'] == 2 and unk_a2['state'] == 'unknown'
+        r_stale_att = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_a2['id']}/reconcile",
+            json={'expected_revision': unk_a2['revision'], 'confirmed_outcome': 'not_sent', 'evidence_ref': 'tg-audit:a-absent-101', 'reason': 'Stale attempt 1 ref'},
+            headers=ADMIN,
+        )
+        assert r_stale_att.status == 422 and (await r_stale_att.json())['error']['code'] == 'INSUFFICIENT_EVIDENCE'
+
+        # 7. Revoke ADMIN role of temp_admin -> 403 ADMIN_REQUIRED
+        async with pool.acquire() as conn, conn.transaction():
+            await mutate_admin(
+                conn, actor=owner, telegram_id=199, enabled=False,
+                expected_revision=1, operation_id=uuid4(), reason='Revoke temp admin for DW04-B01',
+            )
+        async with pool.acquire() as conn, conn.transaction():
+            ev_a2_sent = await r123.record_delivery_evidence(
+                conn,
+                outbox_id=ev_a['outbox_id'],
+                evidence_ref='tg-msg:a-attempt2-880011',
+                verified_outcome='sent',
+                source_kind='telegram_receipt',
+                message_ids=[880011],
+                recorded_by_user_id=owner,
+                now=base_now + timedelta(minutes=2),
+            )
+            assert ev_a2_sent['attempt_no'] == 2
+
+        r_revoked = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_a2['id']}/reconcile",
+            json={'expected_revision': unk_a2['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': 'tg-msg:a-attempt2-880011', 'reason': 'Revoked admin attempt'},
+            headers=temp_headers,
+        )
+        assert r_revoked.status in (401, 403)
+
+        # 8. Valid sent evidence by active ADMIN + idempotent replay + restart persistence + append-only audit + zero resends
+        op_sent = str(uuid4())
+        r_sent_ok = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_a2['id']}/reconcile",
+            json={'expected_revision': unk_a2['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': 'tg-msg:a-attempt2-880011', 'reason': 'Confirmed sent on attempt 2'},
+            headers=ADMIN | {'Idempotency-Key': op_sent},
+        )
+        assert r_sent_ok.status == 200
+        d_sent_1 = _unwrap(await r_sent_ok.json())
+        assert d_sent_1['state'] == 'sent' and d_sent_1['message_ids'] == ['880011']
+        assert d_sent_1['evidence_id'] == ev_a2_sent['id'] and d_sent_1['attempt_no'] == 2
+
+        r_replay = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_a2['id']}/reconcile",
+            json={'expected_revision': unk_a2['revision'], 'confirmed_outcome': 'sent', 'evidence_ref': 'tg-msg:a-attempt2-880011', 'reason': 'Confirmed sent on attempt 2'},
+            headers=ADMIN | {'Idempotency-Key': op_sent},
+        )
+        assert r_replay.status == 200 and _unwrap(await r_replay.json()) == d_sent_1
+
+    # Simulated restart: fresh DB state read confirms sent, message_ids, audit trail, immutability, zero resends
+    async with pool.acquire() as conn:
+        row_after = await conn.fetchrow('SELECT state, message_ids, revision FROM notification_outbox WHERE id=$1', UUID(ev_a['outbox_id']))
+        assert row_after['state'] == 'sent' and list(row_after['message_ids']) == [880011]
+        audit_rows = await conn.fetch(
+            "SELECT after_state FROM notification_admin_audit WHERE outbox_id=$1 AND operation='notification.delivery_reconciled' ORDER BY occurred_at DESC",
+            UUID(ev_a['outbox_id']),
+        )
+        assert len(audit_rows) == 2
+        with pytest.raises(asyncpg.CheckViolationError):
+            await conn.execute('DELETE FROM notification_delivery_evidence WHERE outbox_id=$1', UUID(ev_a['outbox_id']))
+    assert await r123.process_one_delivery(pool, lambda _: pytest.fail('sent delivery must never resend after restart'), now=base_now + timedelta(hours=2)) is None
+
+
+# ---------------------------------------------------------------------------
+# Section 8: DW04-B02 Atomic Business Transition + Transactional Outbox
+# ---------------------------------------------------------------------------
+
+@requires_pg
+async def test_r123_dw04_b02_atomic_worker_settlement_and_transactional_outbox(env, monkeypatch, tmp_path):
+    from elevenbot.providers import DefinitiveFailure, MockProvider, UnknownOutcome
+    from elevenbot.reconciliation import read_report
+    from elevenbot.worker import Worker
+
+    pool, cfg, svc, owner = env
+    async with pool.acquire() as conn, conn.transaction():
+        await r123.put_notification_routes(
+            conn, owner, expected_revision=0,
+            routes=[
+                {'event_family': 'generation.succeeded', 'kind': 'audio', 'enabled': True, 'group_id': SYNTHETIC_GROUP_1, 'thread_id': 1},
+                {'event_family': 'generation.failed', 'kind': 'audio', 'enabled': True, 'group_id': SYNTHETIC_GROUP_1, 'thread_id': 2},
+                {'event_family': 'generation.uncertain', 'kind': 'audio', 'enabled': True, 'group_id': SYNTHETIC_GROUP_1, 'thread_id': 3},
+            ],
+            reason='DW04-B02 atomic worker routes',
+        )
+
+    # 1. Fault injection at the old settlement->event boundary rolls back ENTIRE capture transaction atomically
+    q_fault, _ = await svc.quote(owner, 'Test', 'demo')
+    j_fault = await svc.confirm(owner, q_fault)
+    real_try_record = r123.try_record_domain_event
+
+    async def boom_try_record(conn, **kwargs):
+        raise RuntimeError('Simulated crash between settlement and event recording')
+
+    monkeypatch.setattr(r123, 'try_record_domain_event', boom_try_record)
+    w_fault = Worker(pool, cfg, MockProvider())
+    with pytest.raises(RuntimeError, match='Simulated crash'):
+        await w_fault.run_one()
+
+    async with pool.acquire() as conn:
+        job_row = await conn.fetchrow('SELECT status, settlement FROM jobs WHERE id=$1', j_fault)
+        assert job_row['status'] == 'dispatching' and job_row['settlement'] is None
+        assert await conn.fetchval("SELECT count(*) FROM ledger WHERE job_id=$1 AND kind='capture'", j_fault) == 0
+        assert await conn.fetchval("SELECT count(*) FROM domain_events WHERE aggregate_id=$1", str(j_fault)) == 0
+        assert await conn.fetchval("SELECT count(*) FROM files WHERE job_id=$1", j_fault) == 0
+
+    # 2. Restore real event recording -> Worker.recover() transitions dispatching->uncertain atomically with ONE generation.uncertain;
+    #    then Worker.reconcile_saved() (after restart, artifact already on disk) transitions uncertain->succeeded atomically with ONE generation.succeeded;
+    #    repeated reconcile_saved()/settle() emits ZERO duplicates.
+    monkeypatch.setattr(r123, 'try_record_domain_event', real_try_record)
+    async with pool.acquire() as conn:
+        await conn.execute("UPDATE jobs SET lease_until=now()-interval '1 second' WHERE id=$1", j_fault)
+    await w_fault.recover()
+    async with pool.acquire() as conn:
+        assert await conn.fetchval('SELECT status FROM jobs WHERE id=$1', j_fault) == 'uncertain'
+        assert await conn.fetchval("SELECT count(*) FROM domain_events WHERE aggregate_id=$1 AND event_type='generation.uncertain'", str(j_fault)) == 1
+        assert await conn.fetchval("SELECT count(*) FROM notification_outbox WHERE event_id IN (SELECT id FROM domain_events WHERE aggregate_id=$1)", str(j_fault)) == 1
+
+    restarted_worker = Worker(pool, cfg, MockProvider())
+    await restarted_worker.reconcile_saved()
+    await restarted_worker.reconcile_saved()  # idempotent repeat -> zero duplicates
+    assert await svc.settle(j_fault, 'capture') is True
+    async with pool.acquire() as conn:
+        assert await conn.fetchval('SELECT status FROM jobs WHERE id=$1', j_fault) == 'succeeded'
+        assert await conn.fetchval("SELECT count(*) FROM ledger WHERE job_id=$1 AND kind='capture'", j_fault) == 1
+        assert await conn.fetchval("SELECT count(*) FROM domain_events WHERE aggregate_id=$1 AND event_type='generation.succeeded'", str(j_fault)) == 1
+        assert await conn.fetchval("SELECT count(*) FROM domain_events WHERE aggregate_id=$1", str(j_fault)) == 2
+
+    # 3. Normal success + known delivery failure does NOT roll back committed job/settlement
+    q_ok, _ = await svc.quote(owner, 'OkJob', 'demo')
+    j_ok = await svc.confirm(owner, q_ok)
+    w_ok = Worker(pool, cfg, MockProvider())
+    assert await w_ok.run_one() is True
+    async with pool.acquire() as conn:
+        assert await conn.fetchval('SELECT status FROM jobs WHERE id=$1', j_ok) == 'succeeded'
+        ob_ok = await conn.fetchval(
+            "SELECT o.id FROM notification_outbox o JOIN domain_events e ON e.id=o.event_id WHERE e.aggregate_id=$1 AND e.event_type='generation.succeeded'",
+            str(j_ok),
+        )
+        assert ob_ok is not None
+
+    async def fail_tg_delivery(_row):
+        return {'outcome': 'rejected', 'error_code': 'BOT_KICKED'}
+
+    while True:
+        res_fail = await r123.process_one_delivery(pool, fail_tg_delivery)
+        if res_fail is None:
+            break
+    async with pool.acquire() as conn:
+        assert await conn.fetchval('SELECT state FROM notification_outbox WHERE id=$1', ob_ok) == 'failed'
+        row_ok = await conn.fetchrow('SELECT status, settlement FROM jobs WHERE id=$1', j_ok)
+        assert row_ok['status'] == 'succeeded' and row_ok['settlement'] == 'capture'
+
+    # 4. DefinitiveFailure fault-injection rollback -> release + generation.failed atomic commit
+    class _RefusedProvider:
+        async def synthesize(self, *args):
+            raise DefinitiveFailure('provider refused')
+
+    q_fail, _ = await svc.quote(owner, 'FailJob', 'demo')
+    j_fail = await svc.confirm(owner, q_fail)
+    monkeypatch.setattr(r123, 'try_record_domain_event', boom_try_record)
+    with pytest.raises(RuntimeError, match='Simulated crash'):
+        await Worker(pool, cfg, _RefusedProvider()).run_one()
+    async with pool.acquire() as conn:
+        assert await conn.fetchval('SELECT settlement FROM jobs WHERE id=$1', j_fail) is None
+        assert await conn.fetchval("SELECT count(*) FROM ledger WHERE job_id=$1 AND kind='release'", j_fail) == 0
+        assert await conn.fetchval("SELECT count(*) FROM domain_events WHERE aggregate_id=$1", str(j_fail)) == 0
+
+    monkeypatch.setattr(r123, 'try_record_domain_event', real_try_record)
+    assert await svc.settle(j_fail, 'release', event_payload={'error_type': 'DefinitiveFailure'}) is True
+    async with pool.acquire() as conn:
+        assert await conn.fetchval('SELECT status FROM jobs WHERE id=$1', j_fail) == 'failed'
+        assert await conn.fetchval("SELECT count(*) FROM ledger WHERE job_id=$1 AND kind='release'", j_fail) == 1
+        assert await conn.fetchval("SELECT count(*) FROM domain_events WHERE aggregate_id=$1 AND event_type='generation.failed'", str(j_fail)) == 1
+
+    # 5. UnknownOutcome fault-injection rollback -> Worker.uncertain atomic commit (without touching settings.halted on crash before commit)
+    class _UnknownProvider:
+        async def synthesize(self, *args):
+            raise UnknownOutcome('timeout')
+
+    q_unk, _ = await svc.quote(owner, 'UnkJob', 'demo')
+    j_unk = await svc.confirm(owner, q_unk)
+    monkeypatch.setattr(r123, 'try_record_domain_event', boom_try_record)
+    with pytest.raises(RuntimeError, match='Simulated crash'):
+        await Worker(pool, cfg, _UnknownProvider()).run_one()
+    async with pool.acquire() as conn:
+        assert await conn.fetchval('SELECT status FROM jobs WHERE id=$1', j_unk) == 'dispatching'
+        assert await conn.fetchval("SELECT count(*) FROM domain_events WHERE aggregate_id=$1", str(j_unk)) == 0
+
+    monkeypatch.setattr(r123, 'try_record_domain_event', real_try_record)
+    async with pool.acquire() as conn:
+        fence_unk = await conn.fetchval('SELECT fence FROM jobs WHERE id=$1', j_unk)
+    w_unk = Worker(pool, cfg, _UnknownProvider())
+    assert await w_unk.uncertain(j_unk, fence_unk, 'RESULT_UNKNOWN', error_type='UnknownOutcome') is True
+    assert await w_unk.uncertain(j_unk, fence_unk, 'RESULT_UNKNOWN', error_type='UnknownOutcome') is False  # no duplicate
+    async with pool.acquire() as conn:
+        assert await conn.fetchval('SELECT status FROM jobs WHERE id=$1', j_unk) == 'uncertain'
+        assert await conn.fetchval("SELECT count(*) FROM domain_events WHERE aggregate_id=$1 AND event_type='generation.uncertain'", str(j_unk)) == 1
+
+    # 5b. TaskLaunch recover_interrupted atomically settles task_dispatch + ledger + unified source_key event
+    from elevenbot.task_launch import recover_interrupted
+    from elevenbot.task_wallet import lock_task_settlement_fence, reserve_task_tokens
+    live_user = await svc.identity(102)
+    await svc.accept(live_user)
+    pay_id = uuid4()
+    async with pool.acquire() as conn, conn.transaction():
+        await conn.execute(
+            "INSERT INTO payments(id, user_id, amount, credits, currency, tariff, status) VALUES($1,$2,100,50,'XTR','fixture','pending')",
+            pay_id, live_user,
+        )
+    assert await Service(pool, replace(cfg, mode='clodex')).payment(live_user, pay_id, 100, 'XTR', f'dw04b02-{uuid4()}')
+    tl_quote = uuid4()
+    async with pool.acquire() as conn, conn.transaction():
+        await lock_task_settlement_fence(conn, user_id=live_user)
+        await conn.execute(
+            """INSERT INTO task_price_quotes(
+                   id, user_id, provider, model_id, operation, request, price,
+                   state, expires_at, accepted_at, update_id)
+               VALUES($1, $2, 'clodex', 'fixture/rec', 'images.generate',
+                      '{}'::jsonb, '{"total":"25"}'::jsonb, 'accepted',
+                      now()+interval '1 hour', now(), -99111)""",
+            tl_quote, live_user,
+        )
+        await conn.execute('INSERT INTO task_dispatch(quote_id, state, recovery_notice) VALUES($1, $2, false)', tl_quote, 'pending')
+        await reserve_task_tokens(conn, live_user, tl_quote, 25)
+
+    monkeypatch.setattr(r123, 'try_record_domain_event', boom_try_record)
+    with pytest.raises(RuntimeError, match='Simulated crash'):
+        await recover_interrupted(pool)
+    async with pool.acquire() as conn:
+        assert await conn.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', tl_quote) == 'pending'
+        assert await conn.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", tl_quote) == 0
+
+    monkeypatch.setattr(r123, 'try_record_domain_event', real_try_record)
+    await recover_interrupted(pool)
+    await recover_interrupted(pool)
+    async with pool.acquire() as conn:
+        assert await conn.fetchval('SELECT state FROM task_dispatch WHERE quote_id=$1', tl_quote) == 'interrupted'
+        assert await conn.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", tl_quote) == 1
+        assert await conn.fetchval("SELECT count(*) FROM domain_events WHERE source_key=$1", f'generation:{tl_quote}:failed') == 1
+
+        # 6. Financial reconciliation has ZERO mismatches across all atomic transitions
+        rep = await read_report(conn, 100)
+        assert rep['wallet_mismatches'] == 0
+        assert rep['funding_mismatches'] == 0
+        assert rep['r120_manual_credit_mismatches'] == 0
+        assert rep['r118_referral_v2_mismatches'] == 0

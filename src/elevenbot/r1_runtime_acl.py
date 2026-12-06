@@ -125,7 +125,7 @@ async def apply_runtime_acl(conn, runtime):
         await conn.execute(f'GRANT UPDATE(revision,active_version_id,trigger_mode,rate_bps,min_eligible_units,cutoff_activated_at,cutoff_approved_by,updated_at) ON {schema}.referral_policy_heads TO {role}')
 
         if await conn.fetchval('SELECT to_regclass($1) IS NOT NULL', f'{schema}.domain_events'):
-            r123_immutable=('domain_events','notification_admin_operations','notification_admin_audit')
+            r123_immutable=('domain_events','notification_delivery_evidence','notification_admin_operations','notification_admin_audit')
             r123_all=(*r123_immutable,'notification_route_heads','notification_route_versions',
                 'notification_approved_test_targets','notification_outbox','notification_delivery_attempts')
             await conn.execute('REVOKE ALL ON '+','.join(f'{schema}.{name}' for name in r123_all)+f' FROM {role}')

@@ -422,6 +422,30 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         unk_items = _unwrap(await r_list_unk.json())['items']
         assert any(item['id'] == unk_ev['outbox_id'] for item in unk_items)
 
+        # Non-existent synthetic evidence must fail closed with 422 INSUFFICIENT_EVIDENCE
+        r_rec_missing = await client.post(
+            f"/api/v1/admin/notification-deliveries/{unk_ev['outbox_id']}/reconcile",
+            json={
+                'expected_revision': str(res_unk['revision']),
+                'confirmed_outcome': 'sent',
+                'evidence_ref': 'tg:msg:99001',
+                'reason': 'Not recorded yet',
+            },
+            headers={**admin_h, 'Idempotency-Key': str(uuid4())},
+        )
+        assert r_rec_missing.status == 422 and (await r_rec_missing.json())['error']['code'] == 'INSUFFICIENT_EVIDENCE'
+
+        async with pool.acquire() as conn, conn.transaction():
+            await r123.record_delivery_evidence(
+                conn,
+                outbox_id=unk_ev['outbox_id'],
+                evidence_ref='tg:msg:99001',
+                verified_outcome='sent',
+                source_kind='telegram_receipt',
+                message_ids=[99001],
+                recorded_by_user_id=owner,
+            )
+
         r_rec = await client.post(
             f"/api/v1/admin/notification-deliveries/{unk_ev['outbox_id']}/reconcile",
             json={
@@ -432,7 +456,9 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
             },
             headers={**admin_h, 'Idempotency-Key': str(uuid4())},
         )
-        assert r_rec.status == 200 and _unwrap(await r_rec.json())['state'] == 'sent'
+        assert r_rec.status == 200
+        d_rec = _unwrap(await r_rec.json())
+        assert d_rec['state'] == 'sent' and d_rec['message_ids'] == ['99001']
 
         async with pool.acquire() as conn:
             rep = await read_report(conn, 100)

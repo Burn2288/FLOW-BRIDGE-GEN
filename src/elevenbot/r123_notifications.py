@@ -176,6 +176,13 @@ _WEAK_EVIDENCE_REFS = frozenset({
     'placeholder',
 })
 
+VALID_EVIDENCE_SOURCE_KINDS = frozenset({
+    'telegram_receipt',
+    'admin_chat_audit',
+    'transport_log',
+    'synthetic_test',
+})
+
 _DEFAULT_STATUS = {
     'INVALID_INPUT': 422,
     'INVALID_GROUP_OR_TOPIC': 422,
@@ -1793,6 +1800,164 @@ async def list_notification_deliveries(
     }
 
 
+def _evidence_dto(row):
+    return {
+        'id': str(row['id']),
+        'evidence_ref': row['evidence_ref'],
+        'outbox_id': str(row['outbox_id']),
+        'attempt_id': str(row['attempt_id']),
+        'attempt_no': int(row['attempt_no']),
+        'verified_outcome': row['verified_outcome'],
+        'source_kind': row['source_kind'],
+        'message_ids': [int(m) for m in row['message_ids']] if row['message_ids'] else None,
+        'recorded_by_user_id': str(row['recorded_by_user_id']) if row['recorded_by_user_id'] is not None else None,
+        'recorded_at': row['recorded_at'].isoformat(),
+    }
+
+
+def _sanitize_evidence_details(details):
+    if details is None:
+        return {}
+    if not isinstance(details, dict):
+        raise NotificationError('INVALID_INPUT', 'details доказательства должен быть JSON-объектом.', 422)
+    clean = {}
+    for k, v in details.items():
+        if not isinstance(k, str) or len(clean) >= 16:
+            continue
+        lk = k.lower()
+        if any(bad in lk for bad in _FORBIDDEN_KEY_SUBSTRINGS):
+            continue
+        if isinstance(v, (str, int, float, bool)) or v is None:
+            if isinstance(v, str):
+                if '\x00' in v or _FORBIDDEN_VALUE_RE.search(v) or len(v) > 200:
+                    continue
+            clean[k[:64]] = v
+    return clean
+
+
+async def record_delivery_evidence(
+    conn,
+    *,
+    outbox_id,
+    evidence_ref,
+    verified_outcome,
+    attempt_id=None,
+    attempt_no=None,
+    source_kind='admin_chat_audit',
+    message_ids=None,
+    recorded_by_user_id=None,
+    details=None,
+    now=None,
+):
+    """Record a durable authoritative evidence item bound to an outbox delivery + unknown attempt + outcome."""
+    oid = _parse_uuid(outbox_id)
+    clean_ref = _validate_evidence_ref(evidence_ref)
+    if verified_outcome not in ('sent', 'not_sent'):
+        raise NotificationError('INVALID_INPUT', 'verified_outcome должен быть sent или not_sent.', 422)
+    if source_kind not in VALID_EVIDENCE_SOURCE_KINDS:
+        raise NotificationError('INVALID_INPUT', 'Некорректный source_kind доказательства.', 422)
+    recorder_uid = _parse_uuid(recorded_by_user_id) if recorded_by_user_id is not None else None
+    now_ts = _now(now)
+
+    msg_ids = None
+    if verified_outcome == 'sent':
+        if type(message_ids) is int and 0 < message_ids < 2**63:
+            msg_ids = [message_ids]
+        elif (
+            isinstance(message_ids, (list, tuple))
+            and len(message_ids) >= 1
+            and all(type(m) is int and 0 < m < 2**63 for m in message_ids)
+        ):
+            msg_ids = list(message_ids)
+        else:
+            raise NotificationError(
+                'INSUFFICIENT_EVIDENCE',
+                'Для доказательства sent требуется непустой список message_ids.',
+                422,
+            )
+    elif message_ids is not None:
+        if isinstance(message_ids, (list, tuple)) and len(message_ids) == 0:
+            msg_ids = None
+        else:
+            raise NotificationError('INVALID_INPUT', 'Для доказательства not_sent список message_ids не допускается.', 422)
+
+    safe_details = _sanitize_evidence_details(details)
+    box = await conn.fetchrow('SELECT id, state, attempts FROM notification_outbox WHERE id=$1 FOR UPDATE', oid)
+    if box is None:
+        raise NotificationError('NOT_FOUND', 'Доставка уведомления не найдена.', 404)
+
+    if attempt_id is not None:
+        att_uid = _parse_uuid(attempt_id)
+        att_row = await conn.fetchrow(
+            'SELECT id, outbox_id, attempt_no, outcome FROM notification_delivery_attempts WHERE id=$1',
+            att_uid,
+        )
+    else:
+        att_row = await conn.fetchrow(
+            """SELECT id, outbox_id, attempt_no, outcome
+               FROM notification_delivery_attempts
+               WHERE outbox_id=$1 AND outcome='unknown'
+               ORDER BY attempt_no DESC, started_at DESC, id DESC
+               LIMIT 1""",
+            oid,
+        )
+
+    if att_row is None or att_row['outbox_id'] != oid or att_row['outcome'] != 'unknown':
+        raise NotificationError(
+            'INSUFFICIENT_EVIDENCE',
+            'Доказательство может быть привязано только к существующей попытке в состоянии unknown для этой доставки.',
+            422,
+        )
+    resolved_attempt_no = int(att_row['attempt_no'])
+    if attempt_no is not None:
+        if type(attempt_no) is not int or attempt_no != resolved_attempt_no:
+            raise NotificationError(
+                'INSUFFICIENT_EVIDENCE',
+                'Номер попытки доказательства не совпадает с целевой попыткой.',
+                422,
+            )
+
+    existing = await conn.fetchrow(
+        'SELECT * FROM notification_delivery_evidence WHERE evidence_ref=$1',
+        clean_ref,
+    )
+    if existing is not None:
+        existing_msgs = [int(m) for m in existing['message_ids']] if existing['message_ids'] else None
+        if (
+            existing['outbox_id'] == oid
+            and existing['attempt_id'] == att_row['id']
+            and existing['verified_outcome'] == verified_outcome
+            and existing_msgs == msg_ids
+        ):
+            return _evidence_dto(existing)
+        raise NotificationError(
+            'IDEMPOTENCY_CONFLICT',
+            'evidence_ref уже зарегистрирован с другими параметрами.',
+            409,
+        )
+
+    inserted = await conn.fetchrow(
+        """INSERT INTO notification_delivery_evidence(
+               id, evidence_ref, outbox_id, attempt_id, attempt_no,
+               verified_outcome, source_kind, message_ids, recorded_by_user_id,
+               details, recorded_at)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11)
+           RETURNING *""",
+        uuid4(),
+        clean_ref,
+        oid,
+        att_row['id'],
+        resolved_attempt_no,
+        verified_outcome,
+        source_kind,
+        msg_ids,
+        recorder_uid,
+        _json(safe_details),
+        now_ts,
+    )
+    return _evidence_dto(inserted)
+
+
 async def reconcile_notification_delivery(
     conn,
     actor_id,
@@ -1807,9 +1972,11 @@ async def reconcile_notification_delivery(
 ):
     """API125: Evidence-based reconciliation of an 'unknown' notification delivery under CAS.
 
-    - confirmed_outcome='sent' -> marks 'sent' without resending;
+    - Requires an existing durable notification_delivery_evidence record bound to:
+      this exact delivery (outbox_id), its latest unknown attempt, and matching verified_outcome;
+    - confirmed_outcome='sent' -> marks 'sent' without resending and attaches verified message_ids;
     - confirmed_outcome='not_sent' -> marks 'retry_wait' if budget/deadline remain, else 'failed';
-    - Rejects non-unknown deliveries, stale revision, revoked ADMIN, or weak/missing evidence_ref.
+    - Rejects non-unknown deliveries, missing/foreign/mismatched/stale evidence, stale revision, or revoked ADMIN.
     """
     actor_uid = await _require_admin(conn, actor_id, lock=True)
     oid = _parse_uuid(delivery_id)
@@ -1852,6 +2019,49 @@ async def reconcile_notification_delivery(
             current_revision=str(row['revision']),
         )
 
+    ev_row = await conn.fetchrow(
+        'SELECT * FROM notification_delivery_evidence WHERE evidence_ref=$1',
+        clean_evidence,
+    )
+    if ev_row is None:
+        raise NotificationError(
+            'INSUFFICIENT_EVIDENCE',
+            'Авторитетная запись доказательства для указанного evidence_ref не найдена.',
+            422,
+        )
+    if ev_row['outbox_id'] != oid:
+        raise NotificationError(
+            'INSUFFICIENT_EVIDENCE',
+            'Указанное доказательство принадлежит другой доставке.',
+            422,
+        )
+    latest_unknown = await conn.fetchrow(
+        """SELECT id, attempt_no, outcome
+           FROM notification_delivery_attempts
+           WHERE outbox_id=$1 AND outcome='unknown'
+           ORDER BY attempt_no DESC, started_at DESC, id DESC
+           LIMIT 1""",
+        oid,
+    )
+    if (
+        latest_unknown is None
+        or ev_row['attempt_id'] != latest_unknown['id']
+        or int(ev_row['attempt_no']) != int(latest_unknown['attempt_no'])
+        or int(ev_row['attempt_no']) != int(row['attempts'])
+    ):
+        raise NotificationError(
+            'INSUFFICIENT_EVIDENCE',
+            'Доказательство не привязано к актуальной неизвестной попытке доставки.',
+            422,
+        )
+    if ev_row['verified_outcome'] != confirmed_outcome:
+        raise NotificationError(
+            'INSUFFICIENT_EVIDENCE',
+            'Подтверждаемый исход не соответствует зафиксированному доказательству.',
+            422,
+        )
+
+    ev_msg_ids = [int(m) for m in ev_row['message_ids']] if ev_row['message_ids'] else None
     before_state = {
         'state': row['state'],
         'revision': str(row['revision']),
@@ -1865,8 +2075,12 @@ async def reconcile_notification_delivery(
         attempt_outcome = 'reconciled_sent'
         new_next_at = row['next_at']
         new_last_error = None
+        new_message_ids = ev_msg_ids
+        attempt_msg_ids = ev_msg_ids
     else:
         attempt_outcome = 'reconciled_not_sent'
+        new_message_ids = row['message_ids']
+        attempt_msg_ids = None
         if int(row['attempts']) < int(row['max_attempts']) and now_ts < row['deadline_at']:
             new_state = 'retry_wait'
             new_next_at = now_ts
@@ -1885,14 +2099,16 @@ async def reconcile_notification_delivery(
                next_at = $4,
                fence = NULL,
                lease_until = NULL,
-               last_error = $5,
-               updated_at = $6
+               message_ids = $5,
+               last_error = $6,
+               updated_at = $7
            WHERE id = $1
            RETURNING *""",
         oid,
         new_state,
         new_rev,
         new_next_at,
+        new_message_ids,
         new_last_error,
         now_ts,
     )
@@ -1900,13 +2116,14 @@ async def reconcile_notification_delivery(
     await conn.execute(
         """INSERT INTO notification_delivery_attempts(
                id, outbox_id, attempt_no, fence, outcome, error_code,
-               evidence_ref, actor_id, started_at, finished_at)
-           VALUES($1,$2,$3,NULL,$4,$5,$6,$7,$8,$8)""",
+               message_ids, evidence_ref, actor_id, started_at, finished_at)
+           VALUES($1,$2,$3,NULL,$4,$5,$6,$7,$8,$9,$9)""",
         uuid4(),
         oid,
         int(updated['attempts']),
         attempt_outcome,
         new_last_error,
+        attempt_msg_ids,
         clean_evidence,
         actor_uid,
         now_ts,
@@ -1916,7 +2133,11 @@ async def reconcile_notification_delivery(
         'state': updated['state'],
         'revision': str(updated['revision']),
         'confirmed_outcome': confirmed_outcome,
+        'evidence_id': str(ev_row['id']),
         'evidence_ref': clean_evidence,
+        'attempt_id': str(ev_row['attempt_id']),
+        'attempt_no': int(ev_row['attempt_no']),
+        'verified_outcome': ev_row['verified_outcome'],
     }
     await conn.execute(
         """INSERT INTO notification_admin_audit(
@@ -1945,7 +2166,11 @@ async def reconcile_notification_delivery(
         'attempts': int(updated['attempts']),
         'max_attempts': int(updated['max_attempts']),
         'next_at': updated['next_at'].isoformat() if updated['next_at'] is not None else None,
+        'message_ids': [str(m) for m in updated['message_ids']] if updated['message_ids'] else None,
+        'evidence_id': str(ev_row['id']),
         'evidence_ref': clean_evidence,
+        'attempt_id': str(ev_row['attempt_id']),
+        'attempt_no': int(ev_row['attempt_no']),
     }
     if op is not None:
         return await _save_admin_receipt(conn, actor_uid, op, digest, result)

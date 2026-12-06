@@ -25,9 +25,35 @@ class Worker:
             model_id=self.cfg.clodex_model if r['mode']=='live' else 'demo'
             await c.execute("UPDATE jobs SET status='dispatching',fence=$2,lease_until=now()+interval '180 seconds',model_id=$3 WHERE id=$1",r['id'],fence,model_id)
             return dict(r)|{'fence':fence}
-    async def uncertain(self,j,fence,code):
-        async with self.pool.acquire() as c:
-            await c.execute("UPDATE jobs SET status='uncertain',error_code=$3,lease_until=NULL WHERE id=$1 AND fence=$2 AND status='dispatching'",j,fence,code)
+    async def uncertain(self,j,fence,code,*,error_type=None):
+        async with self.pool.acquire() as c, c.transaction():
+            row=await c.fetchrow(
+                "UPDATE jobs SET status='uncertain',error_code=$3,lease_until=NULL "
+                "WHERE id=$1 AND fence=$2 AND status='dispatching' "
+                "RETURNING id,user_id,mode,model_id",
+                j,fence,code,
+            )
+            if row is None:
+                return False
+            from . import r123_notifications as r123
+            payload = {
+                'job_id': str(row['id']),
+                'model_id': row['model_id'] if row['model_id'] is not None else (self.cfg.clodex_model if row['mode'] == 'live' else 'demo'),
+                'error_code': code,
+            }
+            if error_type:
+                payload['error_type'] = error_type
+            await r123.try_record_domain_event(
+                c,
+                event_type='generation.uncertain',
+                kind='audio',
+                aggregate_type='job',
+                aggregate_id=str(row['id']),
+                source_key=f"worker-job:{row['id']}:uncertain",
+                user_id=row['user_id'],
+                raw_payload=payload,
+            )
+            return True
     async def run_one(self,fault=None):
         r=await self.claim()
         if not r:return False
@@ -60,49 +86,13 @@ class Worker:
             ok=await self.svc.settle(j,'capture',f,artifact)
             trace_interaction(request_id,'work_completed' if ok else 'work_uncertain')
             if not ok:await self.uncertain(j,f,'STALE_EXECUTOR')
-            from . import r123_notifications as r123
-            async with self.pool.acquire() as nc, nc.transaction():
-                await r123.try_record_domain_event(
-                    nc,
-                    event_type='generation.succeeded' if ok else 'generation.uncertain',
-                    kind='audio',
-                    aggregate_type='job',
-                    aggregate_id=str(j),
-                    source_key=f"worker-job:{j}:{'succeeded' if ok else 'stale'}",
-                    user_id=r['user_id'],
-                    raw_payload={'job_id': str(j), 'model_id': self.cfg.clodex_model if r['mode'] == 'live' else 'demo'},
-                )
             if fault=='after_commit':return True
         except DefinitiveFailure as error:
             trace_interaction(request_id,'generation_failed',failed_at=stage,error_type=type(error).__name__)
-            await self.svc.settle(j,'release',f)
-            from . import r123_notifications as r123
-            async with self.pool.acquire() as nc, nc.transaction():
-                await r123.try_record_domain_event(
-                    nc,
-                    event_type='generation.failed',
-                    kind='audio',
-                    aggregate_type='job',
-                    aggregate_id=str(j),
-                    source_key=f'worker-job:{j}:failed',
-                    user_id=r['user_id'],
-                    raw_payload={'job_id': str(j), 'error_type': type(error).__name__},
-                )
+            await self.svc.settle(j,'release',f,event_payload={'error_type': type(error).__name__})
         except (UnknownOutcome,ValueError,TimeoutError,OSError,subprocess.SubprocessError) as error:
             trace_interaction(request_id,'work_uncertain',failed_at=stage,error_type=type(error).__name__)
-            await self.uncertain(j,f,'RESULT_UNKNOWN')
-            from . import r123_notifications as r123
-            async with self.pool.acquire() as nc, nc.transaction():
-                await r123.try_record_domain_event(
-                    nc,
-                    event_type='generation.uncertain',
-                    kind='audio',
-                    aggregate_type='job',
-                    aggregate_id=str(j),
-                    source_key=f'worker-job:{j}:uncertain',
-                    user_id=r['user_id'],
-                    raw_payload={'job_id': str(j), 'error_type': type(error).__name__},
-                )
+            await self.uncertain(j,f,'RESULT_UNKNOWN',error_type=type(error).__name__)
             if self.cfg.mode=='clodex':
                 async with self.pool.acquire() as c:await c.execute('UPDATE settings SET halted=true WHERE id=1')
         except Exception as error:
@@ -111,8 +101,28 @@ class Worker:
         # DB failures propagate to supervisor; persisted dispatching is never requeued.
         return True
     async def recover(self):
-        async with self.pool.acquire() as c:
-            await c.execute("UPDATE jobs SET status='uncertain',error_code='LEASE_EXPIRED',lease_until=NULL WHERE status='dispatching' AND lease_until<now()")
+        async with self.pool.acquire() as c, c.transaction():
+            rows=await c.fetch(
+                "UPDATE jobs SET status='uncertain',error_code='LEASE_EXPIRED',lease_until=NULL "
+                "WHERE status='dispatching' AND lease_until<now() "
+                "RETURNING id,user_id,mode,model_id"
+            )
+            from . import r123_notifications as r123
+            for row in rows:
+                await r123.try_record_domain_event(
+                    c,
+                    event_type='generation.uncertain',
+                    kind='audio',
+                    aggregate_type='job',
+                    aggregate_id=str(row['id']),
+                    source_key=f"worker-job:{row['id']}:uncertain",
+                    user_id=row['user_id'],
+                    raw_payload={
+                        'job_id': str(row['id']),
+                        'model_id': row['model_id'] if row['model_id'] is not None else (self.cfg.clodex_model if row['mode'] == 'live' else 'demo'),
+                        'error_code': 'LEASE_EXPIRED',
+                    },
+                )
             await c.execute("UPDATE deliveries SET status='uncertain',lease_until=NULL WHERE status='sending' AND lease_until<now()")
         try:
             from . import r123_notifications as r123

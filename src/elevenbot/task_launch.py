@@ -178,6 +178,7 @@ class TaskLaunch:
                 # always transitions to 'uncertain' without retrying or failing over to another provider.
                 is_refusal = isinstance(error, ProviderRefused) and not isinstance(error, UnknownOutcome)
                 state = 'rejected' if is_refusal else 'uncertain'
+                outcome_tag = 'failed' if state == 'rejected' else 'uncertain'
                 async with pool.acquire() as conn, conn.transaction():
                     await lock_task_settlement_fence(conn, user_id=user)
                     await conn.execute('UPDATE task_dispatch SET state=$2 WHERE quote_id=$1',quote.id,state)
@@ -187,11 +188,11 @@ class TaskLaunch:
                         from . import r123_notifications as r123
                         await r123.try_record_domain_event(
                             conn,
-                            event_type='generation.failed' if state == 'rejected' else 'generation.uncertain',
+                            event_type=f'generation.{outcome_tag}',
                             kind=g_kind,
                             aggregate_type='task_quote',
                             aggregate_id=str(quote.id),
-                            source_key=f'generation:{quote.id}:{state}',
+                            source_key=f'generation:{quote.id}:{outcome_tag}',
                             user_id=user,
                             raw_payload={'quote_id': str(quote.id), 'model_id': getattr(dispatch_quote.request, 'model', None), 'state': state},
                         )
@@ -232,6 +233,7 @@ class TaskLaunch:
 async def recover_interrupted(pool):
     # Called once after acquiring the Telegram polling lock. Never replays a POST.
     async with pool.acquire() as conn, conn.transaction():
+        await lock_task_settlement_fence(conn)
         rows = await conn.fetch("""
             UPDATE task_dispatch d SET state=CASE
                 WHEN d.state='pending' THEN 'interrupted'
@@ -247,26 +249,26 @@ async def recover_interrupted(pool):
             FROM task_price_quotes q WHERE q.id=d.quote_id AND d.state IN ('pending','dispatching')
             RETURNING d.quote_id, d.state, q.user_id, q.operation, q.model_id
             """)
+        await settle_task_tokens(conn)
         from . import r123_notifications as r123
         for rec in rows:
             g_kind = _r123_kind(rec['operation'])
             if g_kind is None:
                 continue
-            ev_map = {'completed': 'generation.succeeded', 'interrupted': 'generation.failed', 'uncertain': 'generation.uncertain'}
-            ev_type = ev_map.get(rec['state'])
-            if ev_type is None:
+            tag_map = {'completed': 'succeeded', 'interrupted': 'failed', 'uncertain': 'uncertain'}
+            ev_tag = tag_map.get(rec['state'])
+            if ev_tag is None:
                 continue
             await r123.try_record_domain_event(
                 conn,
-                event_type=ev_type,
+                event_type=f'generation.{ev_tag}',
                 kind=g_kind,
                 aggregate_type='task_quote',
                 aggregate_id=str(rec['quote_id']),
-                source_key=f"generation:{rec['quote_id']}:recover:{rec['state']}",
+                source_key=f"generation:{rec['quote_id']}:{ev_tag}",
                 user_id=rec['user_id'],
                 raw_payload={'quote_id': str(rec['quote_id']), 'model_id': rec['model_id'], 'state': rec['state']},
             )
-    await settle_task_tokens(pool)
 
 
 async def notify_interrupted(pool,bot):

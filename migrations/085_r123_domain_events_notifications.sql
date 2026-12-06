@@ -352,6 +352,49 @@ CREATE TRIGGER notification_delivery_attempts_r123_guard
     BEFORE UPDATE OR DELETE ON notification_delivery_attempts
     FOR EACH ROW EXECUTE FUNCTION r123_notification_delivery_attempts_guard();
 
+-- 6b. Durable authoritative evidence records bound to exact outbox delivery + unknown attempt + outcome.
+CREATE TABLE notification_delivery_evidence (
+    id uuid PRIMARY KEY,
+    evidence_ref text NOT NULL UNIQUE CHECK (char_length(btrim(evidence_ref)) BETWEEN 8 AND 200),
+    outbox_id uuid NOT NULL REFERENCES notification_outbox(id),
+    attempt_id uuid NOT NULL REFERENCES notification_delivery_attempts(id),
+    attempt_no integer NOT NULL CHECK (attempt_no >= 1),
+    verified_outcome text NOT NULL CHECK (verified_outcome IN ('sent', 'not_sent')),
+    source_kind text NOT NULL CHECK (source_kind IN ('telegram_receipt', 'admin_chat_audit', 'transport_log', 'synthetic_test')),
+    message_ids bigint[],
+    recorded_by_user_id uuid REFERENCES users(id),
+    details jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(details) = 'object'),
+    recorded_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (
+        (verified_outcome = 'sent' AND message_ids IS NOT NULL AND cardinality(message_ids) >= 1)
+        OR (verified_outcome = 'not_sent' AND (message_ids IS NULL OR cardinality(message_ids) = 0))
+    )
+);
+
+CREATE INDEX notification_delivery_evidence_outbox_attempt_idx
+    ON notification_delivery_evidence(outbox_id, attempt_id, recorded_at DESC);
+
+CREATE FUNCTION r123_delivery_evidence_bind_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM notification_delivery_attempts a
+        WHERE a.id = NEW.attempt_id
+          AND a.outbox_id = NEW.outbox_id
+          AND a.attempt_no = NEW.attempt_no
+          AND a.outcome = 'unknown'
+    ) THEN
+        RAISE EXCEPTION 'notification_delivery_evidence must bind to an existing unknown attempt for the same outbox delivery'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER notification_delivery_evidence_r123_bind_guard
+    BEFORE INSERT ON notification_delivery_evidence
+    FOR EACH ROW EXECUTE FUNCTION r123_delivery_evidence_bind_guard();
+
 -- 7. Admin idempotency receipts & immutable admin audit trail.
 CREATE TABLE notification_admin_operations (
     actor_id uuid NOT NULL REFERENCES users(id),
@@ -382,6 +425,7 @@ CREATE INDEX notification_admin_audit_occurred_idx
 DO $$ DECLARE t text; BEGIN
     FOREACH t IN ARRAY ARRAY[
         'domain_events',
+        'notification_delivery_evidence',
         'notification_admin_operations',
         'notification_admin_audit'
     ] LOOP
