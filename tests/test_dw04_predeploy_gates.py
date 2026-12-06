@@ -25,7 +25,7 @@ from elevenbot.admin_authority import mutate_admin
 from elevenbot.core import Service
 from elevenbot.r116_studios import cancel_job as r116_cancel_job
 from elevenbot.reconciliation import read_report
-from elevenbot.referrals import attribute_new_user
+from elevenbot.referrals import _ensure_code as ensure_ref_code, attribute_new_user
 from elevenbot.task_wallet import lock_task_settlement_fence, reserve_task_tokens, settle_task_tokens
 from miniapp.backend import r117_studios
 
@@ -60,7 +60,9 @@ async def test_t0_scope_01_fail_closed_production_vs_synthetic_boundary(env, mon
             operation_id=uuid4(),
             reason='Non-owner admin for T0-SCOPE-01 negative check',
         )
-        assert await attribute_new_user(conn, payer, owner) is True
+        owner_code = await ensure_ref_code(conn, owner)
+        await attribute_new_user(conn, payer, owner_code)
+        assert await conn.fetchval('SELECT referrer_id FROM referral_attributions WHERE user_id=$1', payer) == owner
 
     # Seed proven V1 PAID credit & historical lot BEFORE checking T0 gates.
     pay_id = uuid4()
@@ -248,7 +250,9 @@ async def test_referral_lock_order_01_concurrent_deadlock_free_settlement(funded
     user_a = await svc.identity(101)
     await svc.accept(user_a)
     async with pool.acquire() as conn, conn.transaction():
-        await attribute_new_user(conn, user_a, owner)
+        owner_code = await ensure_ref_code(conn, owner)
+        await attribute_new_user(conn, user_a, owner_code)
+        assert await conn.fetchval('SELECT referrer_id FROM referral_attributions WHERE user_id=$1', user_a) == owner
 
     pay_id = uuid4()
     await pool.execute(
@@ -280,16 +284,6 @@ async def test_referral_lock_order_01_concurrent_deadlock_free_settlement(funded
                     uuid4(), update_base, user_a, b'\x89PNG\r\n\x1a\n',
                 )
             await reserve_task_tokens(conn, user_a, qid, 25)
-            if completed:
-                res_id = await conn.fetchval(
-                    "SELECT id FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", qid,
-                )
-                await conn.execute(
-                    """INSERT INTO referral_policy_snapshots(
-                           reserve_ledger_id, quote_id, policy_version, rate_bps, owner_decision, effective_at)
-                       VALUES($1, $2, 'C-011-v1-functional-test', 500, 'D-07', now())""",
-                    res_id, qid,
-                )
         return qid
 
     # Seed multiple pending/racing tasks and run all writers concurrently across 4 rounds!
