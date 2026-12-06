@@ -105,10 +105,10 @@ async def _login_scope(client: TestClient, cfg, tg_id: int, scope: str):
 
 
 @requires_pg
-async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(funded_env, monkeypatch, tmp_path):
+async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(env, monkeypatch, tmp_path):
     """Execute full 16-step cross-package real-auth DW04 flow with all 6 notification categories."""
     monkeypatch.setenv('RF02_FUNCTIONAL_TEST', 'YES')
-    pool, cfg, svc, owner = funded_env
+    pool, cfg, svc, owner = env
     cfg = replace(
         cfg,
         mode='clodex',
@@ -121,20 +121,23 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         platega_failed='https://example.invalid/failed',
         generation_enabled=True,
         payments_enabled=True,
-        public_image_models=('dw04/img', 'dw04/vid', 'dw04/mus'),
+        public_image_models=('clodex:dw04/img',),
         storage=tmp_path,
         voices_file=(cfg.voices_file or 'voices.example.json'),
     )
     svc = Service(pool, cfg)
 
-    user_uid = await svc.identity(USER_TG, 'dw04_user')
+    user_uid = await svc.identity(USER_TG)
     await svc.accept(user_uid)
-    referrer_uid = await svc.identity(REF_TG, 'dw04_ref')
+    referrer_uid = await svc.identity(REF_TG)
     await svc.accept(referrer_uid)
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute("UPDATE admission_policy SET mode='public' WHERE id=1")
         ref_code = await ensure_ref_code(conn, referrer_uid)
         await attribute_new_user(conn, user_uid, ref_code)
+    await pool.execute('UPDATE settings SET halted=false WHERE id=1')
+    await Pricing(pool, cfg, {}).set_ruble_rate(owner, ADMIN_TG, '100', '10')
+    await pool.execute('UPDATE topup_settings SET minimum=1000 WHERE id=1')
 
     sender = _DummySender()
 
@@ -313,13 +316,13 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         for mid in ('dw04/img', 'dw04/vid', 'dw04/mus'):
             await pricing.set_rule(owner, ADMIN_TG, 'clodex', mid, 'fixed', Decimal('0'))
         b_img = await _seed_model(pool, owner, provider='clodex', model_id='dw04/img', operation='images.generate', category='image', title='DW04 Image', amount=None)
-        b_vid = await _seed_model(pool, owner, provider='clodex', model_id='dw04/vid', operation='videos.generate', category='video', title='DW04 Video', amount=None)
-        b_mus = await _seed_model(pool, owner, provider='clodex', model_id='dw04/mus', operation='music.generate', category='music', title='DW04 Music', amount=None)
+        b_vid = await _seed_model(pool, owner, provider='clodex', model_id='dw04/vid', operation='video', category='video', title='DW04 Video', amount=None)
+        b_mus = await _seed_model(pool, owner, provider='clodex', model_id='dw04/mus', operation='audio.generate', category='music', title='DW04 Music', amount=None)
         await _publish_studio_route(pool, owner, 'image', [b_img], enabled=True)
         await _publish_studio_route(pool, owner, 'video', [b_vid], enabled=True)
         await _publish_studio_route(pool, owner, 'music', [b_mus], enabled=True)
 
-        adapter = _FourCategoryAdapter(refuse_ops={'videos.generate'}, uncertain_ops={'music.generate'})
+        adapter = _FourCategoryAdapter(refuse_ops={'video'}, uncertain_ops={'audio.generate'})
         launch = TaskLaunch(pricing, {'clodex': adapter}, authorize=lambda c, u, e: svc.authorize(c, u))
 
         # 2: Photo / image succeeded
@@ -330,37 +333,39 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         assert ok_i is True
 
         # 3: Video failed (ProviderRefused)
-        q_vid = await pricing.quote(user_uid, Request('clodex', 'dw04/vid', 'videos.generate', 'Video', 'vid secret prompt'))
+        q_vid = await pricing.quote(user_uid, Request('clodex', 'dw04/vid', 'video', 'Video', 'vid secret prompt'))
         with pytest.raises(ProviderRefused):
             await launch.confirm(
                 user_uid, USER_TG, q_vid.id, -9902, progress=_noop_progress, background=lambda *a: None,
             )
 
         # 5: Music uncertain (UnknownOutcome)
-        q_mus = await pricing.quote(user_uid, Request('clodex', 'dw04/mus', 'music.generate', 'Music', 'music secret prompt'))
+        q_mus = await pricing.quote(user_uid, Request('clodex', 'dw04/mus', 'audio.generate', 'Music', 'music secret prompt'))
         with pytest.raises(UnknownOutcome):
             await launch.confirm(
                 user_uid, USER_TG, q_mus.id, -9903, progress=_noop_progress, background=lambda *a: None,
+                allow_audio_generate=True,
             )
 
         # Step 14: Category 4 (Audio / speech succeeded) via real Service + Worker.run_one
         voice_id = catalog(cfg)[0]['id']
         aud_q, _ = await svc.quote(user_uid, 'SECRET_SPEECH_TEXT', voice_id)
         await svc.confirm(user_uid, aud_q)
-        worker = Worker(pool, cfg, MockProvider(), sender)
+        outbox_sender = _DummySender()
+        worker = Worker(pool, cfg, MockProvider(), outbox_sender)
         assert await worker.run_one() is True
 
         # Step 15: Category 6 (Support report ticket_created + operator reply_recorded) via HTTP
         r_tk = await client.post(
-            '/api/v1/support/tickets',
-            json={'text': 'RAW_USER_SUPPORT_BODY https://private.signed/secret-url'},
+            '/api/v1/support',
+            json={'text': 'RAW_USER_SUPPORT_BODY https://private.signed/secret-url', 'request_id': str(uuid4())},
             headers={**user_h, 'Idempotency-Key': str(uuid4())},
         )
         assert r_tk.status == 201
         tk_id = _unwrap(await r_tk.json())['id']
         r_rep = await client.post(
-            f'/api/v1/admin/support/tickets/{tk_id}/reply',
-            json={'text': 'RAW_ADMIN_REPLY_TEXT'},
+            '/api/v1/admin/support/reply',
+            json={'ticket_id': tk_id, 'text': 'RAW_ADMIN_REPLY_TEXT', 'request_id': str(uuid4())},
             headers={**admin_h, 'Idempotency-Key': str(uuid4())},
         )
         assert r_rep.status == 201
@@ -386,7 +391,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         assert ('support.reply_recorded', None, 'user_direct', 'sent') in seen_events
         assert ('finance.manual.credited', None, 'user_direct', 'sent') in seen_events
 
-        all_rendered = '\n'.join(m['text'] for m in sender.messages)
+        all_rendered = '\n'.join(m['text'] for m in outbox_sender.messages)
         for forbidden in ('dw04-top-secret-key-999', 'SECRET_TOKEN=xyz', 'SECRET_SPEECH_TEXT', 'RAW_USER_SUPPORT_BODY', 'https://private.signed/secret-url', 'RAW_ADMIN_REPLY_TEXT'):
             assert forbidden not in all_rendered
 

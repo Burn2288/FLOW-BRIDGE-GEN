@@ -703,7 +703,10 @@ async def test_r123_06_commit_isolation_and_http_api111_to_114_and_125(env):
             raw_payload={'credits': 250, 'secret': 'MUST_NOT_LEAK', 'initData': 'query_id=leak'},
         )
     # External delivery fails permanently -> wallet credit remains 250!
-    out = await r123.process_one_delivery(pool, lambda _: {'outcome': 'rejected', 'error_code': 'BOT_KICKED'})
+    async def _reject_sender(_row):
+        return {'outcome': 'rejected', 'error_code': 'BOT_KICKED'}
+
+    out = await r123.process_one_delivery(pool, _reject_sender)
     assert out['state'] == 'failed'
     assert await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", ordinary) == 250
 

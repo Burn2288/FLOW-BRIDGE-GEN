@@ -479,7 +479,7 @@ async def test_r120_02_preview_validation_fe06_ttl_and_staleness(env, confirmed_
             mode='live', amount=25, unit='darkflow_token',
             reason='Will become stale preview', expected_revision=cur_rev,
         )
-    await confirmed_credit(pool, cfg, target, 10)
+    await confirmed_credit(pool, cfg, target, 10, charge=f'fixture-charge-{uuid4()}')
     async with pool.acquire() as conn, conn.transaction():
         with pytest.raises(r120.ManualCreditError) as exc_stale:
             await r120.confirm_manual_credit(
@@ -590,7 +590,7 @@ async def test_r120_03_04_atomic_confirm_provenance_no_referral_notifications_au
         await reserve_task_tokens(conn, invitee, q_cap, 500)
         await conn.execute(
             """INSERT INTO image_works(id, update_id, user_id, model_id, prompt, image, filename)
-               VALUES($1, 910, $2, 'fixture-model', 'fixture', $3, 'promo.png')""",
+               VALUES($1, 910, $2, 'fixture-model', 'fixture', $3, 'test.png')""",
             uuid4(), invitee, b'promo-spend',
         )
     await settle_task_tokens(pool, q_cap)

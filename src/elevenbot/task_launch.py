@@ -11,14 +11,14 @@ from .task_wallet import lock_task_settlement_fence, reserve_task_tokens, settle
 
 def _r123_kind(operation):
     op = str(operation or '').lower()
-    if op.startswith('images.'):
+    if op == 'images.generate' or op.startswith('images.'):
         return 'image'
-    if op.startswith('videos.'):
+    if op == 'video' or op.startswith('videos.'):
         return 'video'
-    if op.startswith('audio.') or op.startswith('speech.'):
-        return 'audio'
-    if op.startswith('music.'):
+    if op == 'audio.generate' or op.startswith('music.'):
         return 'music'
+    if op == 'audio.speech' or op.startswith('audio.') or op.startswith('speech.'):
+        return 'audio'
     return None
 
 
