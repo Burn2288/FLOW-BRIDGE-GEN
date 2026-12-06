@@ -182,7 +182,7 @@
     manualCard.id = 'r119-manual-credit-card';
     manualCard.dataset.route = 'manual-credit';
     manualCard.disabled = false;
-    manualCard.onclick = () => host()?.navigate?.('manual-credit');
+    manualCard.onclick = () => host.navigateAdmin('manual-credit');
     const mcSpan = node('span');
     mcSpan.append(
       node('strong', 'Ручное начисление (R1-20 — A69–A72)'),
