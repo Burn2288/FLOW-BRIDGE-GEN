@@ -66,6 +66,175 @@ INSERT INTO referral_policy_heads(
     NULL
 );
 
+CREATE FUNCTION r118_is_active_protected_owner(actor_uid uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT EXISTS(
+        SELECT 1
+        FROM r1_authority_state s
+        JOIN r1_admin_members m
+          ON m.telegram_id = s.global_admin AND m.active
+        JOIN identities i
+          ON i.platform = 'telegram' AND i.external_id = s.global_admin
+        JOIN users u
+          ON u.id = i.user_id AND NOT u.blocked
+        WHERE s.id = 1
+          AND u.id = actor_uid
+          AND (
+              SELECT e.role
+              FROM http_admin_role_events e
+              WHERE e.subject_id = u.id
+              ORDER BY e.revision DESC
+              LIMIT 1
+          ) = 'ADMIN'
+    )
+$$;
+
+-- Durable owner authorization records for initial TOPUP_V2 cutover (T0).
+-- Starts EMPTY: migration 084 NEVER seeds an authorization or activates TOPUP_V2.
+CREATE TABLE referral_v2_owner_authorizations (
+    id uuid PRIMARY KEY,
+    approval_reference text NOT NULL UNIQUE CHECK (char_length(btrim(approval_reference)) BETWEEN 1 AND 200),
+    authorized_by_user_id uuid NOT NULL REFERENCES users(id),
+    target_trigger_mode text NOT NULL DEFAULT 'TOPUP_V2' CHECK (target_trigger_mode = 'TOPUP_V2'),
+    approved_rate_bps integer CHECK (approved_rate_bps IS NULL OR approved_rate_bps BETWEEN 0 AND 10000),
+    approved_min_eligible_units bigint CHECK (approved_min_eligible_units IS NULL OR approved_min_eligible_units >= 1),
+    scope text NOT NULL CHECK (scope IN ('isolated_synthetic_test', 'owner_production_cutover')),
+    reason text NOT NULL CHECK (char_length(btrim(reason)) BETWEEN 1 AND 200),
+    expires_at timestamptz NOT NULL,
+    revoked_at timestamptz,
+    revoked_by_user_id uuid REFERENCES users(id),
+    consumed_version_id uuid UNIQUE REFERENCES referral_policy_versions(id),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK ((revoked_at IS NULL) = (revoked_by_user_id IS NULL)),
+    CHECK (NOT (revoked_at IS NOT NULL AND consumed_version_id IS NOT NULL))
+);
+
+CREATE INDEX referral_v2_owner_auth_active_idx
+    ON referral_v2_owner_authorizations(approval_reference)
+    WHERE revoked_at IS NULL AND consumed_version_id IS NULL;
+
+CREATE FUNCTION r118_referral_v2_owner_auth_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'referral_v2_owner_authorizations cannot be deleted'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        IF NOT r118_is_active_protected_owner(NEW.authorized_by_user_id) THEN
+            RAISE EXCEPTION 'TOPUP_V2 owner authorization requires active protected_owner'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF NEW.expires_at <= now() THEN
+            RAISE EXCEPTION 'TOPUP_V2 owner authorization expires_at must be in the future'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF NEW.revoked_at IS NOT NULL OR NEW.revoked_by_user_id IS NOT NULL OR NEW.consumed_version_id IS NOT NULL THEN
+            RAISE EXCEPTION 'new TOPUP_V2 owner authorization cannot be pre-revoked or pre-consumed'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+    -- UPDATE: content and identity columns are strictly immutable.
+    IF NEW.id IS DISTINCT FROM OLD.id
+       OR NEW.approval_reference IS DISTINCT FROM OLD.approval_reference
+       OR NEW.authorized_by_user_id IS DISTINCT FROM OLD.authorized_by_user_id
+       OR NEW.target_trigger_mode IS DISTINCT FROM OLD.target_trigger_mode
+       OR NEW.approved_rate_bps IS DISTINCT FROM OLD.approved_rate_bps
+       OR NEW.approved_min_eligible_units IS DISTINCT FROM OLD.approved_min_eligible_units
+       OR NEW.scope IS DISTINCT FROM OLD.scope
+       OR NEW.reason IS DISTINCT FROM OLD.reason
+       OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+        RAISE EXCEPTION 'referral_v2_owner_authorizations content columns are immutable'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    -- Allowed transition 1: one-time revocation by active protected_owner before consumption.
+    IF NEW.revoked_at IS DISTINCT FROM OLD.revoked_at
+       OR NEW.revoked_by_user_id IS DISTINCT FROM OLD.revoked_by_user_id THEN
+        IF OLD.revoked_at IS NOT NULL
+           OR OLD.consumed_version_id IS NOT NULL
+           OR NEW.consumed_version_id IS NOT NULL
+           OR NEW.revoked_at IS NULL
+           OR NEW.revoked_by_user_id IS NULL
+           OR NOT r118_is_active_protected_owner(NEW.revoked_by_user_id) THEN
+            RAISE EXCEPTION 'invalid revocation on referral_v2_owner_authorizations'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+    -- Allowed transition 2: one-time consumption by an initial TOPUP_V2 policy version.
+    IF NEW.consumed_version_id IS DISTINCT FROM OLD.consumed_version_id THEN
+        IF OLD.consumed_version_id IS NOT NULL
+           OR OLD.revoked_at IS NOT NULL
+           OR NEW.revoked_at IS NOT NULL
+           OR OLD.expires_at <= now()
+           OR NEW.consumed_version_id IS NULL THEN
+            RAISE EXCEPTION 'invalid consumption on referral_v2_owner_authorizations'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF NOT EXISTS (
+            SELECT 1 FROM referral_policy_versions v
+            WHERE v.id = NEW.consumed_version_id
+              AND v.is_initial_v2_cutover = true
+              AND v.trigger_mode = 'TOPUP_V2'
+              AND v.approval_reference = OLD.approval_reference
+        ) THEN
+            RAISE EXCEPTION 'consumed_version_id must reference matching initial TOPUP_V2 cutover version'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'no-op or unsupported update on referral_v2_owner_authorizations'
+        USING ERRCODE = 'check_violation';
+END
+$$;
+
+CREATE TRIGGER referral_v2_owner_authorizations_r118_guard
+    BEFORE INSERT OR UPDATE OR DELETE ON referral_v2_owner_authorizations
+    FOR EACH ROW EXECUTE FUNCTION r118_referral_v2_owner_auth_guard();
+
+CREATE FUNCTION r118_referral_policy_version_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.is_initial_v2_cutover THEN
+        IF NEW.trigger_mode <> 'TOPUP_V2' THEN
+            RAISE EXCEPTION 'initial V2 cutover requires TOPUP_V2 trigger_mode'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF NEW.actor_user_id IS NULL OR NOT r118_is_active_protected_owner(NEW.actor_user_id) THEN
+            RAISE EXCEPTION 'initial TOPUP_V2 cutover requires active protected_owner actor'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        IF NEW.approval_reference IS NULL OR NOT EXISTS (
+            SELECT 1
+            FROM referral_v2_owner_authorizations a
+            WHERE a.approval_reference = NEW.approval_reference
+              AND a.target_trigger_mode = 'TOPUP_V2'
+              AND a.revoked_at IS NULL
+              AND a.consumed_version_id IS NULL
+              AND a.expires_at > now()
+              AND r118_is_active_protected_owner(a.authorized_by_user_id)
+              AND (a.approved_rate_bps IS NULL OR a.approved_rate_bps = NEW.rate_bps)
+              AND (a.approved_min_eligible_units IS NULL OR a.approved_min_eligible_units = NEW.min_eligible_units)
+        ) THEN
+            RAISE EXCEPTION 'initial TOPUP_V2 cutover requires active unconsumed owner authorization'
+                USING ERRCODE = 'check_violation';
+        END IF;
+    ELSIF NEW.trigger_mode = 'TOPUP_V2' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM referral_policy_heads h
+            WHERE h.id = 'default' AND h.cutoff_activated_at IS NOT NULL
+        ) THEN
+            RAISE EXCEPTION 'TOPUP_V2 cannot be activated without initial owner-authorized cutover'
+                USING ERRCODE = 'check_violation';
+        END IF;
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER referral_policy_versions_owner_auth_guard
+    BEFORE INSERT ON referral_policy_versions
+    FOR EACH ROW EXECUTE FUNCTION r118_referral_policy_version_guard();
+
 CREATE FUNCTION r118_referral_policy_heads_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     ver referral_policy_versions%ROWTYPE;
@@ -263,6 +432,8 @@ CREATE TABLE referral_topup_rewards (
     policy_revision bigint NOT NULL CHECK (policy_revision >= 0),
     rate_bps integer NOT NULL CHECK (rate_bps BETWEEN 0 AND 10000),
     basis_units bigint NOT NULL CHECK (basis_units > 0),
+    source_kind text NOT NULL DEFAULT 'paid_topup' CHECK (source_kind IN ('paid_topup', 'stars_topup', 'gateway_topup')),
+    wallet_mode text NOT NULL DEFAULT 'live' CHECK (wallet_mode = 'live'),
     amount bigint NOT NULL CHECK (amount > 0),
     reward_ledger_id uuid NOT NULL UNIQUE REFERENCES ledger(id) DEFERRABLE INITIALLY DEFERRED,
     created_at timestamptz NOT NULL DEFAULT now()
@@ -278,10 +449,12 @@ CREATE TABLE referral_topup_reversals (
     payment_id uuid NOT NULL REFERENCES payments(id),
     cumulative_returned_minor bigint NOT NULL CHECK (cumulative_returned_minor > 0),
     original_minor bigint NOT NULL CHECK (original_minor > 0 AND cumulative_returned_minor <= original_minor),
+    currency text NOT NULL DEFAULT 'RUB',
+    approved_mapping boolean NOT NULL DEFAULT false,
     cumulative_returned_units bigint NOT NULL CHECK (cumulative_returned_units > 0),
     permitted_remaining_reward bigint NOT NULL CHECK (permitted_remaining_reward >= 0),
-    cumulative_reversed bigint NOT NULL CHECK (cumulative_reversed > 0),
-    delta_reversed bigint NOT NULL CHECK (delta_reversed > 0),
+    cumulative_reversed bigint NOT NULL CHECK (cumulative_reversed >= 0),
+    delta_reversed bigint NOT NULL CHECK (delta_reversed >= 0),
     debited bigint NOT NULL CHECK (debited >= 0),
     debt_added bigint NOT NULL CHECK (debt_added >= 0 AND delta_reversed = debited + debt_added),
     ledger_id uuid UNIQUE REFERENCES ledger(id) DEFERRABLE INITIALLY DEFERRED,
@@ -445,7 +618,7 @@ BEGIN
        OR NEW.cumulative_reversed <> expected_cum_rev
        OR NEW.cumulative_reversed > rw.amount
        OR NEW.delta_reversed <> expected_delta
-       OR expected_delta <= 0 THEN
+       OR expected_delta < 0 THEN
         RAISE EXCEPTION 'referral topup reversal math mismatch'
             USING ERRCODE = 'check_violation';
     END IF;
@@ -486,6 +659,8 @@ BEGIN
         ) THEN
             RAISE EXCEPTION 'referral topup reversal missing its matching ledger debit';
         END IF;
+    ELSIF NEW.ledger_id IS NOT NULL THEN
+        RAISE EXCEPTION 'zero-debit referral topup reversal must not reference a ledger row';
     END IF;
     RETURN NULL;
 END
@@ -635,6 +810,13 @@ DO $$ DECLARE t text; BEGIN
             EXECUTE format('GRANT SELECT, INSERT ON %I TO elevenbot_app', t);
         END IF;
     END LOOP;
+
+    REVOKE ALL ON referral_v2_owner_authorizations FROM PUBLIC;
+    IF to_regrole('elevenbot_app') IS NOT NULL THEN
+        REVOKE ALL ON referral_v2_owner_authorizations FROM elevenbot_app;
+        GRANT SELECT, INSERT ON referral_v2_owner_authorizations TO elevenbot_app;
+        GRANT UPDATE(revoked_at, revoked_by_user_id, consumed_version_id) ON referral_v2_owner_authorizations TO elevenbot_app;
+    END IF;
 
     REVOKE ALL ON referral_policy_heads FROM PUBLIC;
     IF to_regrole('elevenbot_app') IS NOT NULL THEN

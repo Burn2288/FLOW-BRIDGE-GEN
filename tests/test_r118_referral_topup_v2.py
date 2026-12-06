@@ -160,6 +160,14 @@ async def _do_topup(payments, gw, user, chat, minor, *, key=None):
 async def _activate_v2(pool, owner, *, rate_bps=500, approval_ref='OWNER-V2-CUTOVER-01', reason='Activate TOPUP_V2'):
     async with pool.acquire() as conn, conn.transaction():
         head = await r118.get_policy(conn)
+        await r118.record_owner_v2_authorization(
+            conn,
+            owner,
+            approval_reference=approval_ref,
+            reason=reason,
+            scope='isolated_synthetic_test',
+            approved_rate_bps=rate_bps,
+        )
         prev = await r118.preview_policy(
             conn, owner,
             trigger_mode='TOPUP_V2',
@@ -180,6 +188,28 @@ async def _activate_v2(pool, owner, *, rate_bps=500, approval_ref='OWNER-V2-CUTO
             initial_cutover_approved=True,
             operation_id=uuid4(),
         )
+
+
+async def _preview_and_publish(conn, actor, *, trigger_mode, rate_bps, reason, min_eligible_units=1):
+    cur = await r118.get_policy(conn)
+    prev = await r118.preview_policy(
+        conn, actor,
+        trigger_mode=trigger_mode,
+        rate_bps=rate_bps,
+        expected_revision=cur['revision'],
+        reason=reason,
+        min_eligible_units=min_eligible_units,
+    )
+    return await r118.publish_policy(
+        conn, actor,
+        trigger_mode=trigger_mode,
+        rate_bps=rate_bps,
+        expected_revision=cur['revision'],
+        reason=reason,
+        min_eligible_units=min_eligible_units,
+        preview_id=prev['preview_id'],
+        fingerprint=prev['fingerprint'],
+    )
 
 
 def _make_r118_app(pool, cfg, *, view=None):
@@ -375,13 +405,14 @@ async def test_r118_02_migration_084_seed_lineage_and_immutability(env, confirme
     pool, cfg, svc, owner = env
     cfg = _live_cfg(cfg)
 
-    # 1. Seeded policy head must be CAPTURE_V1 rev-0, V2 NOT activated.
+    # 1. Seeded policy head must be CAPTURE_V1 rev-0, V2 NOT activated, owner authorizations EMPTY.
     head = await pool.fetchrow("SELECT * FROM referral_policy_heads WHERE id='default'")
     assert head['revision'] == 0
     assert head['trigger_mode'] == 'CAPTURE_V1'
     assert head['rate_bps'] == 500
     assert head['cutoff_activated_at'] is None
     assert head['cutoff_approved_by'] is None
+    assert await pool.fetchval('SELECT count(*) FROM referral_v2_owner_authorizations') == 0
 
     # Immutability on policy versions & head revision monotonicity.
     with pytest.raises(asyncpg.PostgresError):
@@ -412,6 +443,11 @@ async def test_r118_02_migration_084_seed_lineage_and_immutability(env, confirme
     async with _runtime_pool(pool) as (runtime, role, schema):
         assert await pool.fetchval("SELECT has_table_privilege($1, $2, 'SELECT')", role, schema + '.referral_policy_heads')
         assert not await pool.fetchval("SELECT has_table_privilege($1, $2, 'DELETE')", role, schema + '.referral_topup_rewards')
+        assert await pool.fetchval("SELECT has_table_privilege($1, $2, 'SELECT')", role, schema + '.referral_v2_owner_authorizations')
+        assert await pool.fetchval("SELECT has_table_privilege($1, $2, 'INSERT')", role, schema + '.referral_v2_owner_authorizations')
+        assert not await pool.fetchval("SELECT has_table_privilege($1, $2, 'DELETE')", role, schema + '.referral_v2_owner_authorizations')
+        assert await pool.fetchval("SELECT has_column_privilege($1, $2, 'consumed_version_id', 'UPDATE')", role, schema + '.referral_v2_owner_authorizations')
+        assert not await pool.fetchval("SELECT has_column_privilege($1, $2, 'approval_reference', 'UPDATE')", role, schema + '.referral_v2_owner_authorizations')
         async with runtime.acquire() as rconn:
             pol = await r118.get_policy(rconn)
             assert pol['trigger_mode'] == 'CAPTURE_V1' and pol['v2_activated'] is False
@@ -440,13 +476,26 @@ async def test_r118_03_v2_reward_rates_basis_before_debt_exclusions_and_idempote
     unattributed = await svc.identity(202)
     await svc.accept(unattributed)
 
-    # Initial V2 cutover MUST reject without approval_reference or initial_cutover_approved=True.
+    # Initial V2 cutover MUST reject without preview (422) and without durable owner authorization (403).
     async with pool.acquire() as conn, conn.transaction():
+        with pytest.raises(r118.ReferralPolicyError) as exc_no_prev:
+            await r118.publish_policy(
+                conn, owner,
+                trigger_mode='TOPUP_V2', rate_bps=500, expected_revision=0,
+                reason='Attempt without preview', initial_cutover_approved=True, approval_reference=None,
+            )
+        assert exc_no_prev.value.code == 'PREVIEW_REQUIRED'
+        prev_no_ref = await r118.preview_policy(
+            conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+            expected_revision=0, reason='Attempt without approval',
+        )
         with pytest.raises(r118.ReferralPolicyError) as exc_no_ref:
             await r118.publish_policy(
                 conn, owner,
                 trigger_mode='TOPUP_V2', rate_bps=500, expected_revision=0,
-                reason='Attempt without approval', initial_cutover_approved=True, approval_reference=None,
+                reason='Attempt without approval',
+                preview_id=prev_no_ref['preview_id'], fingerprint=prev_no_ref['fingerprint'],
+                initial_cutover_approved=True, approval_reference=None,
             )
         assert exc_no_ref.value.code == 'CUTOFF_NOT_APPROVED'
 
@@ -506,11 +555,7 @@ async def test_r118_03_v2_reward_rates_basis_before_debt_exclusions_and_idempote
 
     # Restore 500 bps and verify ineligible source_kind guard directly.
     async with pool.acquire() as conn, conn.transaction():
-        cur = await r118.get_policy(conn)
-        await r118.publish_policy(
-            conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
-            expected_revision=cur['revision'], reason='Restore 500 bps',
-        )
+        await _preview_and_publish(conn, owner, trigger_mode='TOPUP_V2', rate_bps=500, reason='Restore 500 bps')
         for bad_src in ('test', 'demo', 'manual', 'promo', 'promotional', 'referral', 'unverified'):
             res = await r118.grant_topup_v2_reward(
                 conn, credit_ledger_id=uuid4(), payment_id=uuid4(),
@@ -590,11 +635,7 @@ async def test_r118_04_mixed_source_settlement_capture_exclusion_and_restoration
 
     # Now rollback prospectively to CAPTURE_V1 and add a new CAPTURE_V1 PAID lot (200) AFTER remaining TOPUP_V2 (200).
     async with pool.acquire() as conn, conn.transaction():
-        cur = await r118.get_policy(conn)
-        await r118.publish_policy(
-            conn, owner, trigger_mode='CAPTURE_V1', rate_bps=500,
-            expected_revision=cur['revision'], reason='Prospective rollback to V1',
-        )
+        await _preview_and_publish(conn, owner, trigger_mode='CAPTURE_V1', rate_bps=500, reason='Prospective rollback to V1')
     await _do_topup(payments, gw, payer, 201, 2000)  # Lot 5: PAID CAPTURE_V1 (200)
 
     # Reserve 150 -> MUST consume older TOPUP_V2 lot (Lot 4) by id order (NO artificial V1/V2 priority!),
@@ -699,11 +740,7 @@ async def test_r118_05_fc12_refund_reversal_debt_repayment_and_unmapped_xtr(env,
 
     # Change policy rate to 1000 bps -> later refund MUST still use original snapshot rate_bps=500!
     async with pool.acquire() as conn, conn.transaction():
-        cur = await r118.get_policy(conn)
-        await r118.publish_policy(
-            conn, owner, trigger_mode='TOPUP_V2', rate_bps=1000,
-            expected_revision=cur['revision'], reason='Raise rate to 10%',
-        )
+        await _preview_and_publish(conn, owner, trigger_mode='TOPUP_V2', rate_bps=1000, reason='Raise rate to 10%')
 
     # Inviter spends 30 REFERRAL tokens and reserves 10 REFERRAL tokens (leaving 10 REFERRAL + 500 PAID available).
     spend_q = uuid4()
@@ -838,12 +875,19 @@ async def test_r118_06_cutoff_pending_invoice_concurrency_and_prospective_rollba
     race_order = await payments.quote(payer, 201, 10000, uuid4().hex[:12])
     await payments.create(payer, race_order['id'])
 
+    async with pool.acquire() as conn, conn.transaction():
+        cur_rb = await r118.get_policy(conn)
+        rb_prev = await r118.preview_policy(
+            conn, owner, trigger_mode='CAPTURE_V1', rate_bps=500,
+            expected_revision=cur_rb['revision'], reason='Concurrent rollback to V1',
+        )
+
     async def do_rollback():
         async with pool.acquire() as conn, conn.transaction():
-            cur = await r118.get_policy(conn)
             return await r118.publish_policy(
                 conn, owner, trigger_mode='CAPTURE_V1', rate_bps=500,
-                expected_revision=cur['revision'], reason='Concurrent rollback to V1',
+                expected_revision=cur_rb['revision'], reason='Concurrent rollback to V1',
+                preview_id=rb_prev['preview_id'], fingerprint=rb_prev['fingerprint'],
             )
 
     _, rb_res = await asyncio.gather(
@@ -934,18 +978,43 @@ async def test_r118_07_http_api89_93_api129_and_telegram_tg60_tg64(env, monkeypa
         assert prev['is_synthetic'] is True
         assert prev['requires_initial_cutover_approval'] is True
 
-        # API93: missing cutover approval -> 403; stale revision -> 409; valid -> 200 + idempotent replay.
+        # API93: missing preview -> 422 PREVIEW_REQUIRED; missing cutover approval -> 403;
+        # unrecorded approval_reference -> 403; stale revision -> 409; valid owner-authorized -> 200 + idempotent replay.
+        r_no_prev = await client.post('/api/v1/admin/referral-policy/publish', json={
+            'trigger_mode': 'TOPUP_V2', 'rate_bps': 500, 'expected_revision': '0',
+            'reason': 'Missing preview', 'initial_cutover_approved': True, 'approval_reference': 'OWNER-HTTP-01',
+        }, headers=ADMIN)
+        assert r_no_prev.status == 422 and (await r_no_prev.json())['error']['code'] == 'PREVIEW_REQUIRED'
+
         r_no_app = await client.post('/api/v1/admin/referral-policy/publish', json={
             'trigger_mode': 'TOPUP_V2', 'rate_bps': 500, 'expected_revision': '0',
-            'reason': 'Missing cutover approval', 'initial_cutover_approved': False,
+            'reason': 'Missing cutover approval', 'preview_id': prev['preview_id'],
+            'fingerprint': prev['fingerprint'], 'approval_reference': 'OWNER-HTTP-01',
+            'initial_cutover_approved': False,
         }, headers=ADMIN)
-        assert r_no_app.status == 403
+        assert r_no_app.status == 403 and (await r_no_app.json())['error']['code'] == 'CUTOFF_NOT_APPROVED'
+
+        r_unrec = await client.post('/api/v1/admin/referral-policy/publish', json={
+            'trigger_mode': 'TOPUP_V2', 'rate_bps': 500, 'expected_revision': '0',
+            'reason': 'Unrecorded owner auth', 'preview_id': prev['preview_id'],
+            'fingerprint': prev['fingerprint'], 'approval_reference': 'OWNER-HTTP-01',
+            'initial_cutover_approved': True,
+        }, headers=ADMIN)
+        assert r_unrec.status == 403 and (await r_unrec.json())['error']['code'] == 'CUTOFF_NOT_APPROVED'
 
         r_stale = await client.post('/api/v1/admin/referral-policy/publish', json={
             'trigger_mode': 'TOPUP_V2', 'rate_bps': 500, 'expected_revision': '99',
-            'reason': 'Stale rev', 'initial_cutover_approved': True, 'approval_reference': 'OWNER-HTTP-01',
+            'reason': 'Stale rev', 'preview_id': prev['preview_id'], 'fingerprint': prev['fingerprint'],
+            'initial_cutover_approved': True, 'approval_reference': 'OWNER-HTTP-01',
         }, headers=ADMIN)
         assert r_stale.status == 409
+
+        async with pool.acquire() as conn, conn.transaction():
+            await r118.record_owner_v2_authorization(
+                conn, owner, approval_reference='OWNER-HTTP-01',
+                reason='Isolated HTTP test owner authorization',
+                scope='isolated_synthetic_test', approved_rate_bps=500,
+            )
 
         op_key = str(uuid4())
         pub_body = {
@@ -973,10 +1042,24 @@ async def test_r118_07_http_api89_93_api129_and_telegram_tg60_tg64(env, monkeypa
         payments, gw = _make_topups(pool, cfg)
         await _do_topup(payments, gw, invitee, 201, 10000)
 
-        # Prospective rollback via API93.
+        # Prospective rollback via API93 MUST also require preview_id + fingerprint!
+        r_rb_no_prev = await client.post('/api/v1/admin/referral-policy/publish', json={
+            'trigger_mode': 'CAPTURE_V1', 'rate_bps': 500, 'expected_revision': '1',
+            'reason': 'Rollback without preview', 'is_rollback': True,
+        }, headers=ADMIN | {'Idempotency-Key': str(uuid4())})
+        assert r_rb_no_prev.status == 422 and (await r_rb_no_prev.json())['error']['code'] == 'PREVIEW_REQUIRED'
+
+        r_rb_prev = await client.post('/api/v1/admin/referral-policy/preview', json={
+            'trigger_mode': 'CAPTURE_V1', 'rate_bps': 500, 'expected_revision': '1',
+            'reason': 'Rollback via API93', 'is_rollback': True,
+        }, headers=ADMIN)
+        assert r_rb_prev.status == 200
+        rb_prev = _unwrap(await r_rb_prev.json())
+
         r_rb = await client.post('/api/v1/admin/referral-policy/publish', json={
             'trigger_mode': 'CAPTURE_V1', 'rate_bps': 500, 'expected_revision': '1',
             'reason': 'Rollback via API93', 'is_rollback': True,
+            'preview_id': rb_prev['preview_id'], 'fingerprint': rb_prev['fingerprint'],
         }, headers=ADMIN | {'Idempotency-Key': str(uuid4())})
         assert r_rb.status == 200 and _unwrap(await r_rb.json())['is_rollback'] is True
 
@@ -1026,3 +1109,461 @@ async def test_r118_07_http_api89_93_api129_and_telegram_tg60_tg64(env, monkeypa
     svc_with_bot = Service(pool, replace(cfg, bot_username='FlowBridge_bot'))
     info_bot = await own_referral_info(svc_with_bot, ordinary)
     assert info_bot['link'] == f'https://t.me/FlowBridge_bot?start=ref_{ord_code}'
+
+
+# ---------------------------------------------------------------------------
+# Section 7: DUAL-WAVE-03-CORRECTION-R1 (DW03-B01 .. DW03-B04)
+# ---------------------------------------------------------------------------
+
+@requires_pg
+async def test_r118_08_dw03_b01_zero_delta_cumulative_reversal_boundary_and_regression(env):
+    pool, cfg, svc, owner = env
+    cfg = _live_cfg(cfg)
+    await Pricing(pool, cfg, {}).set_ruble_rate(owner, 100, '100', '10')
+
+    inviter = await svc.identity(101)
+    await svc.accept(inviter)
+    inv_code = (await svc.referral_info(inviter))['code']
+    payer = await svc.identity(201, referral_code=inv_code)
+    await svc.accept(payer)
+
+    await _activate_v2(pool, owner, rate_bps=500, approval_ref='DW03-B01-AUTH')
+    await pool.execute('UPDATE topup_settings SET minimum=1000 WHERE id=1')
+    payments, gw = _make_topups(pool, cfg)
+
+    # 10100 kopecks = 1010 credits @ 500 bps -> floor(1010*500/10000) = 50 reward.
+    order = await _do_topup(payments, gw, payer, 201, 10100)
+    assert await pool.fetchval('SELECT amount FROM referral_topup_rewards WHERE payment_id=$1', order['id']) == 50
+    ledger_before = await pool.fetchval("SELECT count(*) FROM ledger WHERE user_id=$1 AND kind='referral_reversal'", inviter)
+    assert ledger_before == 0
+
+    # Step 1: First small refund 50/10100 -> returned_units=5, permitted=floor(1005*500/10000)=50 -> delta=0!
+    # MUST persist immutable boundary row with delta_reversed=0, debited=0, debt_added=0, ledger_id=NULL and ZERO ledger rows.
+    async with pool.acquire() as conn, conn.transaction():
+        r0 = await r118.reverse_topup_v2_on_refund(
+            conn, payment_id=order['id'], cumulative_returned_minor=50,
+            original_minor=10100, refund_event_key='b01-zero-1',
+        )
+        assert r0['reversed'] is False
+        assert r0['zero_delta'] is True
+        assert r0['boundary_recorded'] is True
+        assert r0['replay'] is False
+        assert r0['delta_reversed'] == 0 and r0['debited'] == 0 and r0['debt_added'] == 0
+        assert r0['ledger_id'] is None and r0['cumulative_reversed'] == 0
+
+        # Exact replay of zero-delta boundary succeeds cleanly.
+        r0_rep = await r118.reverse_topup_v2_on_refund(
+            conn, payment_id=order['id'], cumulative_returned_minor=50,
+            original_minor=10100, refund_event_key='b01-zero-1',
+        )
+        assert r0_rep['replay'] is True and r0_rep['zero_delta'] is True and r0_rep['reversed'] is False
+
+        # Subsequent lower cumulative refund (< 50) MUST fail closed with REFUND_REGRESSION!
+        with pytest.raises(r118.ReconciliationRequiredError) as exc_reg1:
+            await r118.reverse_topup_v2_on_refund(
+                conn, payment_id=order['id'], cumulative_returned_minor=30,
+                original_minor=10100, refund_event_key='b01-regress-1',
+            )
+        assert exc_reg1.value.code == 'REFUND_REGRESSION'
+
+        # Step 2: Second zero-delta increment 100/10100 (returned_units=10, permitted=50, delta=0).
+        r1 = await r118.reverse_topup_v2_on_refund(
+            conn, payment_id=order['id'], cumulative_returned_minor=100,
+            original_minor=10100, refund_event_key='b01-zero-2',
+        )
+        assert r1['zero_delta'] is True and r1['boundary_recorded'] is True and r1['delta_reversed'] == 0
+
+        # Step 3: Non-zero increment 200/10100 (returned_units=20, permitted=49, delta=1, debited=1).
+        r2 = await r118.reverse_topup_v2_on_refund(
+            conn, payment_id=order['id'], cumulative_returned_minor=200,
+            original_minor=10100, refund_event_key='b01-nonzero-3',
+        )
+        assert r2['reversed'] is True and r2['zero_delta'] is False and r2['delta_reversed'] == 1 and r2['debited'] == 1
+        assert r2['ledger_id'] is not None
+
+        # Step 4: Subsequent zero-delta increment after non-zero (250/10100 -> returned_units=25, permitted=49, delta=0).
+        r3 = await r118.reverse_topup_v2_on_refund(
+            conn, payment_id=order['id'], cumulative_returned_minor=250,
+            original_minor=10100, refund_event_key='b01-zero-4',
+        )
+        assert r3['reversed'] is False and r3['zero_delta'] is True and r3['boundary_recorded'] is True
+        assert r3['cumulative_reversed'] == 1 and r3['delta_reversed'] == 0 and r3['ledger_id'] is None
+
+        # Regression below recorded boundary 250 (e.g. 220) fails closed.
+        with pytest.raises(r118.ReconciliationRequiredError) as exc_reg2:
+            await r118.reverse_topup_v2_on_refund(
+                conn, payment_id=order['id'], cumulative_returned_minor=220,
+                original_minor=10100, refund_event_key='b01-regress-2',
+            )
+        assert exc_reg2.value.code == 'REFUND_REGRESSION'
+
+    assert await pool.fetchval('SELECT count(*) FROM referral_topup_reversals WHERE payment_id=$1', order['id']) == 4
+    assert await pool.fetchval("SELECT count(*) FROM ledger WHERE user_id=$1 AND kind='referral_reversal'", inviter) == 1
+
+    # User financial history MUST omit zero-delta boundary records (only 1 non-zero reversal + 1 reward = 2 rows).
+    fin = await own_finances(svc, inviter, limit=20)
+    rev_items = [item for item in fin['items'] if item['kind'] == 'referral_reversal']
+    assert len(rev_items) == 1 and rev_items[0]['amount'] == '-1'
+
+    report = await svc.reconciliation_report()
+    assert report['wallet_mismatches'] == 0
+    assert report['funding_mismatches'] == 0
+    assert report['referral_obligation_mismatches'] == 0
+    assert report['r118_referral_v2_mismatches'] == 0
+
+
+@requires_pg
+async def test_r118_09_dw03_b02_owner_authorized_durable_t0_and_db_guards(env):
+    from elevenbot.admin_authority import mutate_admin
+    pool, cfg, svc, owner = env
+    cfg = _live_cfg(cfg)
+
+    # Create a regular active ADMIN (protected_owner=False).
+    regular_admin = await svc.identity(101)
+    await svc.accept(regular_admin)
+    async with pool.acquire() as conn, conn.transaction():
+        await mutate_admin(
+            conn, actor=owner, telegram_id=101, enabled=True,
+            expected_revision=0, operation_id=uuid4(), reason='Grant regular admin for DW03-B02',
+        )
+
+    # 1. Fresh DB starts with EMPTY referral_v2_owner_authorizations and rev-0 CAPTURE_V1.
+    assert await pool.fetchval('SELECT count(*) FROM referral_v2_owner_authorizations') == 0
+
+    # 2. Regular ADMIN cannot record owner authorization (403 OWNER_AUTHORIZATION_REQUIRED).
+    async with pool.acquire() as conn, conn.transaction():
+        with pytest.raises(r118.ReferralPolicyError) as exc_reg_auth:
+            await r118.record_owner_v2_authorization(
+                conn, regular_admin, approval_reference='REG-ADMIN-ATTEMPT',
+                reason='Non-owner cannot authorize T0', scope='isolated_synthetic_test',
+            )
+        assert exc_reg_auth.value.code == 'OWNER_AUTHORIZATION_REQUIRED' and exc_reg_auth.value.status == 403
+
+    # 3. Direct SQL bypass attempts into referral_policy_versions without owner auth MUST fail at DB trigger!
+    with pytest.raises(asyncpg.PostgresError):
+        await pool.execute("""
+            INSERT INTO referral_policy_versions(
+                id, revision, trigger_mode, rate_bps, min_eligible_units,
+                approval_reference, reason, actor_user_id, is_initial_v2_cutover, is_rollback)
+            VALUES($1, 1, 'TOPUP_V2', 500, 1, 'FAKE-DIRECT-SQL', 'Bypass T0', $2, true, false)
+        """, uuid4(), owner)
+    with pytest.raises(asyncpg.PostgresError):
+        await pool.execute("""
+            INSERT INTO referral_policy_versions(
+                id, revision, trigger_mode, rate_bps, min_eligible_units,
+                approval_reference, reason, actor_user_id, is_initial_v2_cutover, is_rollback)
+            VALUES($1, 1, 'TOPUP_V2', 500, 1, NULL, 'Bypass T0 flag=false', $2, false, false)
+        """, uuid4(), owner)
+
+    # 4. Owner records an authorization scoped to rate_bps=500.
+    async with pool.acquire() as conn, conn.transaction():
+        auth1 = await r118.record_owner_v2_authorization(
+            conn, owner, approval_reference='OWNER-T0-REVOKABLE',
+            reason='Owner auth to test revocation and non-owner denial',
+            scope='isolated_synthetic_test', approved_rate_bps=500,
+        )
+        assert auth1['approval_reference'] == 'OWNER-T0-REVOKABLE'
+
+    # Regular ADMIN still CANNOT publish initial T0 even with a valid owner approval_reference!
+    async with pool.acquire() as conn, conn.transaction():
+        reg_prev = await r118.preview_policy(
+            conn, regular_admin, trigger_mode='TOPUP_V2', rate_bps=500,
+            expected_revision=0, reason='Regular admin T0 publish attempt',
+            approval_reference='OWNER-T0-REVOKABLE',
+        )
+        with pytest.raises(r118.ReferralPolicyError) as exc_reg_pub:
+            await r118.publish_policy(
+                conn, regular_admin, trigger_mode='TOPUP_V2', rate_bps=500,
+                expected_revision=0, reason='Regular admin T0 publish attempt',
+                preview_id=reg_prev['preview_id'], fingerprint=reg_prev['fingerprint'],
+                approval_reference='OWNER-T0-REVOKABLE', initial_cutover_approved=True,
+            )
+        assert exc_reg_pub.value.code == 'OWNER_AUTHORIZATION_REQUIRED'
+
+    # Rate mismatch against approved_rate_bps=500 rejected with CUTOFF_NOT_APPROVED.
+    async with pool.acquire() as conn, conn.transaction():
+        rate_prev = await r118.preview_policy(
+            conn, owner, trigger_mode='TOPUP_V2', rate_bps=600,
+            expected_revision=0, reason='Wrong rate for approved auth',
+            approval_reference='OWNER-T0-REVOKABLE',
+        )
+        with pytest.raises(r118.ReferralPolicyError) as exc_rate:
+            await r118.publish_policy(
+                conn, owner, trigger_mode='TOPUP_V2', rate_bps=600,
+                expected_revision=0, reason='Wrong rate for approved auth',
+                preview_id=rate_prev['preview_id'], fingerprint=rate_prev['fingerprint'],
+                approval_reference='OWNER-T0-REVOKABLE', initial_cutover_approved=True,
+            )
+        assert exc_rate.value.code == 'CUTOFF_NOT_APPROVED'
+
+    # Revoking authorization prevents publish; DELETE and content UPDATE blocked by DB trigger.
+    async with pool.acquire() as conn, conn.transaction():
+        revoked = await r118.revoke_owner_v2_authorization(conn, owner, approval_reference='OWNER-T0-REVOKABLE')
+        assert revoked['revoked_at'] is not None
+        prev_rev = await r118.preview_policy(
+            conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+            expected_revision=0, reason='Publish with revoked auth',
+            approval_reference='OWNER-T0-REVOKABLE',
+        )
+        with pytest.raises(r118.ReferralPolicyError) as exc_rev:
+            await r118.publish_policy(
+                conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+                expected_revision=0, reason='Publish with revoked auth',
+                preview_id=prev_rev['preview_id'], fingerprint=prev_rev['fingerprint'],
+                approval_reference='OWNER-T0-REVOKABLE', initial_cutover_approved=True,
+            )
+        assert exc_rev.value.code == 'CUTOFF_NOT_APPROVED'
+
+    with pytest.raises(asyncpg.PostgresError):
+        await pool.execute("DELETE FROM referral_v2_owner_authorizations WHERE approval_reference='OWNER-T0-REVOKABLE'")
+    with pytest.raises(asyncpg.PostgresError):
+        await pool.execute("UPDATE referral_v2_owner_authorizations SET approved_rate_bps=999 WHERE approval_reference='OWNER-T0-REVOKABLE'")
+
+    # Expired authorization rejected cleanly.
+    async with pool.acquire() as conn, conn.transaction():
+        await r118.record_owner_v2_authorization(
+            conn, owner, approval_reference='OWNER-T0-EXPIRED',
+            reason='Short TTL auth', scope='isolated_synthetic_test', ttl_seconds=1,
+        )
+    await asyncio.sleep(1.1)
+    async with pool.acquire() as conn, conn.transaction():
+        prev_exp = await r118.preview_policy(
+            conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+            expected_revision=0, reason='Publish with expired auth',
+            approval_reference='OWNER-T0-EXPIRED',
+        )
+        with pytest.raises(r118.ReferralPolicyError) as exc_exp:
+            await r118.publish_policy(
+                conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+                expected_revision=0, reason='Publish with expired auth',
+                preview_id=prev_exp['preview_id'], fingerprint=prev_exp['fingerprint'],
+                approval_reference='OWNER-T0-EXPIRED', initial_cutover_approved=True,
+            )
+        assert exc_exp.value.code == 'CUTOFF_NOT_APPROVED'
+
+    # Valid fresh owner authorization succeeds and atomically records consumed_version_id.
+    pub = await _activate_v2(pool, owner, rate_bps=500, approval_ref='OWNER-T0-VALID-FINAL', reason='Authorized T0')
+    assert pub['v2_activated'] is True and pub['revision'] == '1'
+    consumed_ver = await pool.fetchval(
+        "SELECT consumed_version_id FROM referral_v2_owner_authorizations WHERE approval_reference='OWNER-T0-VALID-FINAL'"
+    )
+    assert str(consumed_ver) == pub['version_id']
+
+
+@requires_pg
+async def test_r118_10_dw03_b03_mandatory_preview_and_publish_binding(env):
+    from elevenbot.admin_authority import mutate_admin
+    pool, cfg, svc, owner = env
+    cfg = _live_cfg(cfg)
+
+    other_admin = await svc.identity(101)
+    await svc.accept(other_admin)
+    async with pool.acquire() as conn, conn.transaction():
+        await mutate_admin(
+            conn, actor=owner, telegram_id=101, enabled=True,
+            expected_revision=0, operation_id=uuid4(), reason='Second admin for preview binding test',
+        )
+        await r118.record_owner_v2_authorization(
+            conn, owner, approval_reference='B03-AUTH-01',
+            reason='Auth for preview binding', scope='isolated_synthetic_test',
+        )
+
+    async with pool.acquire() as conn, conn.transaction():
+        # Missing preview_id or missing fingerprint -> 422 PREVIEW_REQUIRED.
+        with pytest.raises(r118.ReferralPolicyError) as exc_m1:
+            await r118.publish_policy(
+                conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+                expected_revision=0, reason='No preview id',
+                preview_id=None, fingerprint='abc',
+                approval_reference='B03-AUTH-01', initial_cutover_approved=True,
+            )
+        assert exc_m1.value.code == 'PREVIEW_REQUIRED' and exc_m1.value.status == 422
+
+        with pytest.raises(r118.ReferralPolicyError) as exc_m2:
+            await r118.publish_policy(
+                conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+                expected_revision=0, reason='No fingerprint',
+                preview_id=uuid4(), fingerprint='',
+                approval_reference='B03-AUTH-01', initial_cutover_approved=True,
+            )
+        assert exc_m2.value.code == 'PREVIEW_REQUIRED' and exc_m2.value.status == 422
+
+        # Invalid basis or tampered exclude_sources rejected with 422 INVALID_INPUT.
+        with pytest.raises(r118.ReferralPolicyError) as exc_basis:
+            await r118.preview_policy(
+                conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+                expected_revision=0, reason='Wrong basis',
+                basis_kind='confirmed_paid_capture',
+            )
+        assert exc_basis.value.code == 'INVALID_INPUT'
+
+        with pytest.raises(r118.ReferralPolicyError) as exc_excl:
+            await r118.preview_policy(
+                conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+                expected_revision=0, reason='Dropped exclusions',
+                exclude_sources=['test'],
+            )
+        assert exc_excl.value.code == 'INVALID_INPUT'
+
+        # Create valid preview by owner for TOPUP_V2 @ 500 bps with approval_reference='B03-AUTH-01'.
+        prev = await r118.preview_policy(
+            conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+            expected_revision=0, reason='Valid preview',
+            approval_reference='B03-AUTH-01',
+            basis_kind='confirmed_purchased_units',
+            exclude_sources=list(r118.EXCLUDED_SOURCES_DISPLAY),
+        )
+        assert prev['basis'] == 'confirmed_purchased_units'
+
+        # Tampered rate_bps, min_eligible_units, approval_reference, or actor -> 409 PREVIEW_STALE!
+        for bad_kwargs in (
+            {'rate_bps': 600, 'approval_reference': 'B03-AUTH-01'},
+            {'rate_bps': 500, 'min_eligible_units': 10, 'approval_reference': 'B03-AUTH-01'},
+            {'rate_bps': 500, 'approval_reference': 'B03-AUTH-OTHER'},
+        ):
+            with pytest.raises(r118.ReferralPolicyError) as exc_tamp:
+                await r118.publish_policy(
+                    conn, owner, trigger_mode='TOPUP_V2', expected_revision=0,
+                    reason='Tampered publish',
+                    preview_id=prev['preview_id'], fingerprint=prev['fingerprint'],
+                    initial_cutover_approved=True, **bad_kwargs,
+                )
+            assert exc_tamp.value.code == 'PREVIEW_STALE'
+
+        with pytest.raises(r118.ReferralPolicyError) as exc_actor:
+            await r118.publish_policy(
+                conn, other_admin, trigger_mode='TOPUP_V2', rate_bps=500,
+                expected_revision=0, reason='Different actor using owner preview',
+                preview_id=prev['preview_id'], fingerprint=prev['fingerprint'],
+                approval_reference='B03-AUTH-01', initial_cutover_approved=True,
+            )
+        assert exc_actor.value.code == 'PREVIEW_STALE'
+
+        # Matching preview succeeds.
+        pub1 = await r118.publish_policy(
+            conn, owner, trigger_mode='TOPUP_V2', rate_bps=500,
+            expected_revision=0, reason='Valid publish',
+            preview_id=prev['preview_id'], fingerprint=prev['fingerprint'],
+            approval_reference='B03-AUTH-01', initial_cutover_approved=True,
+        )
+        assert pub1['revision'] == '1'
+
+        # Rollback without preview -> 422 PREVIEW_REQUIRED; rollback with valid preview -> succeeds.
+        with pytest.raises(r118.ReferralPolicyError) as exc_rb_req:
+            await r118.publish_policy(
+                conn, owner, trigger_mode='CAPTURE_V1', rate_bps=500,
+                expected_revision=1, reason='Rollback missing preview',
+            )
+        assert exc_rb_req.value.code == 'PREVIEW_REQUIRED'
+
+        rb = await _preview_and_publish(conn, owner, trigger_mode='CAPTURE_V1', rate_bps=500, reason='Bound rollback')
+        assert rb['is_rollback'] is True and rb['revision'] == '2'
+
+
+@requires_pg
+async def test_r118_11_dw03_b04_economic_replay_identity_conflicts(env):
+    pool, cfg, svc, owner = env
+    cfg = _live_cfg(cfg)
+    await Pricing(pool, cfg, {}).set_ruble_rate(owner, 100, '100', '10')
+
+    inviter = await svc.identity(101)
+    await svc.accept(inviter)
+    inv_code = (await svc.referral_info(inviter))['code']
+    payer = await svc.identity(201, referral_code=inv_code)
+    await svc.accept(payer)
+    other_user = await svc.identity(202)
+    await svc.accept(other_user)
+
+    await _activate_v2(pool, owner, rate_bps=500, approval_ref='DW03-B04-AUTH')
+    await pool.execute('UPDATE topup_settings SET minimum=1000 WHERE id=1')
+    payments, gw = _make_topups(pool, cfg)
+
+    ord1 = await _do_topup(payments, gw, payer, 201, 10000)
+    ord2 = await _do_topup(payments, gw, payer, 201, 10000)
+    rw1 = await pool.fetchrow('SELECT * FROM referral_topup_rewards WHERE payment_id=$1', ord1['id'])
+    rw2 = await pool.fetchrow('SELECT * FROM referral_topup_rewards WHERE payment_id=$1', ord2['id'])
+    assert rw1['source_kind'] == 'paid_topup' and rw1['wallet_mode'] == 'live'
+
+    # Change active policy rate -> exact replay MUST still return original 500 bps snapshot!
+    async with pool.acquire() as conn, conn.transaction():
+        await _preview_and_publish(conn, owner, trigger_mode='TOPUP_V2', rate_bps=1000, reason='Change rate before replay')
+
+    async with pool.acquire() as conn, conn.transaction():
+        exact = await r118.grant_topup_v2_reward(
+            conn,
+            credit_ledger_id=rw1['credit_ledger_id'],
+            payment_id=rw1['payment_id'],
+            payer_user_id=rw1['payer_user_id'],
+            basis_units=int(rw1['basis_units']),
+            source_kind='paid_topup',
+            wallet_mode='live',
+        )
+        assert exact['replay'] is True and exact['rate_bps'] == 500 and exact['reward_amount'] == 50
+
+        # ANY mismatch in payment_id, credit_ledger_id, payer_user_id, source_kind (even ineligible!),
+        # basis_units, or wallet_mode MUST fail closed with 409 REPLAY_IDENTITY_CONFLICT!
+        bad_grant_cases = [
+            {'payment_id': uuid4()},
+            {'credit_ledger_id': uuid4()},
+            {'payment_id': rw1['payment_id'], 'credit_ledger_id': rw2['credit_ledger_id']},
+            {'payer_user_id': other_user},
+            {'basis_units': int(rw1['basis_units']) + 1},
+            {'source_kind': 'stars_topup'},
+            {'source_kind': 'manual'},
+            {'wallet_mode': 'demo'},
+        ]
+        base_grant = {
+            'credit_ledger_id': rw1['credit_ledger_id'],
+            'payment_id': rw1['payment_id'],
+            'payer_user_id': rw1['payer_user_id'],
+            'basis_units': int(rw1['basis_units']),
+            'source_kind': 'paid_topup',
+            'wallet_mode': 'live',
+        }
+        for override in bad_grant_cases:
+            with pytest.raises(r118.ReconciliationRequiredError) as exc_g:
+                await r118.grant_topup_v2_reward(conn, **(base_grant | override))
+            assert exc_g.value.code == 'REPLAY_IDENTITY_CONFLICT' and exc_g.value.status == 409
+
+    assert await pool.fetchval('SELECT count(*) FROM referral_topup_rewards') == 2
+
+    # Refund reversal replay identity checks.
+    async with pool.acquire() as conn, conn.transaction():
+        rev1 = await r118.reverse_topup_v2_on_refund(
+            conn, payment_id=ord1['id'], cumulative_returned_minor=3000,
+            original_minor=10000, refund_event_key='b04-rev-1',
+            currency='RUB', approved_mapping=False,
+        )
+        assert rev1['reversed'] is True and rev1['delta_reversed'] == 15
+
+        rev1_rep = await r118.reverse_topup_v2_on_refund(
+            conn, payment_id=ord1['id'], cumulative_returned_minor=3000,
+            original_minor=10000, refund_event_key='b04-rev-1',
+            currency='RUB', approved_mapping=False,
+        )
+        assert rev1_rep['replay'] is True and rev1_rep['delta_reversed'] == 15
+
+        base_rev = {
+            'payment_id': ord1['id'],
+            'cumulative_returned_minor': 3000,
+            'original_minor': 10000,
+            'refund_event_key': 'b04-rev-1',
+            'currency': 'RUB',
+            'approved_mapping': False,
+        }
+        for override in (
+            {'payment_id': ord2['id']},
+            {'cumulative_returned_minor': 4000},
+            {'original_minor': 20000},
+            {'currency': 'XTR'},
+            {'approved_mapping': True},
+        ):
+            with pytest.raises(r118.ReconciliationRequiredError) as exc_r:
+                await r118.reverse_topup_v2_on_refund(conn, **(base_rev | override))
+            assert exc_r.value.code == 'REPLAY_IDENTITY_CONFLICT' and exc_r.value.status == 409
+
+    report = await svc.reconciliation_report()
+    assert report['wallet_mismatches'] == 0
+    assert report['funding_mismatches'] == 0
+    assert report['referral_obligation_mismatches'] == 0
+    assert report['r118_referral_v2_mismatches'] == 0

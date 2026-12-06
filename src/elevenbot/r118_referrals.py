@@ -4,7 +4,7 @@ All money math is exact integer arithmetic (zero binary floating point).
 CAPTURE_V1 and TOPUP_V2 are strictly mutually exclusive per purchased unit.
 Initial TOPUP_V2 cutover requires explicit owner approval evidence (approval_reference + confirmation).
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import re
@@ -15,6 +15,12 @@ from .core import Rejected
 TRIGGER_CAPTURE_V1 = 'CAPTURE_V1'
 TRIGGER_TOPUP_V2 = 'TOPUP_V2'
 VALID_TRIGGER_MODES = (TRIGGER_CAPTURE_V1, TRIGGER_TOPUP_V2)
+
+CANONICAL_BASIS_BY_MODE = {
+    TRIGGER_CAPTURE_V1: 'confirmed_paid_capture',
+    TRIGGER_TOPUP_V2: 'confirmed_purchased_units',
+}
+OWNER_AUTH_SCOPES = frozenset({'isolated_synthetic_test', 'owner_production_cutover'})
 
 ELIGIBLE_V2_SOURCE_KINDS = frozenset({'paid_topup', 'stars_topup', 'gateway_topup'})
 EXCLUDED_SOURCE_KINDS = frozenset({
@@ -34,7 +40,9 @@ _REV_RE = re.compile(r'^(0|[1-9][0-9]{0,17})$')
 
 _DEFAULT_STATUS = {
     'INVALID_INPUT': 422,
+    'PREVIEW_REQUIRED': 422,
     'ADMIN_REQUIRED': 403,
+    'OWNER_AUTHORIZATION_REQUIRED': 403,
     'FORBIDDEN': 403,
     'CUTOFF_NOT_APPROVED': 403,
     'NOT_FOUND': 404,
@@ -42,6 +50,7 @@ _DEFAULT_STATUS = {
     'STALE_REVISION': 409,
     'PREVIEW_STALE': 409,
     'IDEMPOTENCY_CONFLICT': 409,
+    'REPLAY_IDENTITY_CONFLICT': 409,
     'RECONCILIATION_REQUIRED': 409,
     'REFUND_MAPPING_UNAPPROVED': 409,
     'REFUND_REGRESSION': 409,
@@ -132,13 +141,63 @@ def _validate_policy_inputs(trigger_mode, rate_bps, min_eligible_units=1):
     return trigger_mode, rate_bps, min_eligible_units
 
 
-def _preview_fingerprint(head_revision, trigger_mode, rate_bps, min_eligible_units, is_initial_cutover):
+def _validate_basis_and_exclusions(trigger_mode, basis_kind=None, exclude_sources=None):
+    expected_basis = CANONICAL_BASIS_BY_MODE[trigger_mode]
+    if basis_kind is None:
+        basis_val = expected_basis
+    else:
+        if not isinstance(basis_kind, str) or basis_kind.strip() != expected_basis:
+            raise ReferralPolicyError(
+                'INVALID_INPUT',
+                f'База расчёта basis для {trigger_mode} должна быть {expected_basis}.',
+                422,
+            )
+        basis_val = expected_basis
+
+    canonical_exclusions = set(EXCLUDED_SOURCES_DISPLAY)
+    if exclude_sources is None:
+        excl_val = tuple(sorted(canonical_exclusions))
+    else:
+        if (
+            not isinstance(exclude_sources, (list, tuple, set, frozenset))
+            or any(not isinstance(item, str) or not item.strip() for item in exclude_sources)
+        ):
+            raise ReferralPolicyError('INVALID_INPUT', 'Некорректный формат exclude_sources.', 422)
+        normalized = {item.strip() for item in exclude_sources}
+        if normalized != canonical_exclusions:
+            raise ReferralPolicyError(
+                'INVALID_INPUT',
+                'Список исключённых источников exclude_sources не соответствует политике безопасности.',
+                422,
+            )
+        excl_val = tuple(sorted(normalized))
+    return basis_val, excl_val
+
+
+def _preview_fingerprint(
+    head_revision,
+    trigger_mode,
+    rate_bps,
+    min_eligible_units,
+    is_initial_cutover,
+    *,
+    basis_kind=None,
+    exclude_sources=None,
+    is_rollback=False,
+    approval_reference=None,
+):
+    basis = basis_kind or CANONICAL_BASIS_BY_MODE[trigger_mode]
+    exclusions = sorted(set(exclude_sources or EXCLUDED_SOURCES_DISPLAY))
     payload = {
         'head_revision': int(head_revision),
         'trigger_mode': trigger_mode,
         'rate_bps': int(rate_bps),
         'min_eligible_units': int(min_eligible_units),
+        'basis_kind': basis,
+        'exclude_sources': exclusions,
         'is_initial_v2_cutover': bool(is_initial_cutover),
+        'is_rollback': bool(is_rollback),
+        'approval_reference': approval_reference if is_initial_cutover else None,
     }
     return hashlib.sha256(_json(payload).encode('utf-8')).hexdigest()
 
@@ -290,19 +349,15 @@ async def grant_topup_v2_reward(
     if not conn.is_in_transaction():
         raise RuntimeError('grant_topup_v2_reward requires an active transaction')
 
-    if wallet_mode != 'live' or source_kind not in ELIGIBLE_V2_SOURCE_KINDS:
-        return {'granted': False, 'replay': False, 'reason': 'ineligible_source', 'reward_amount': 0}
-
     credit_uid = _parse_uuid(credit_ledger_id)
     pay_uid = _parse_uuid(payment_id)
     payer_uid = _parse_uuid(payer_user_id)
-    if type(basis_units) is not int or basis_units <= 0:
-        return {'granted': False, 'replay': False, 'reason': 'invalid_basis', 'reward_amount': 0}
 
     policy = await lock_referral_policy_for_credit(conn)
 
-    # Idempotency check by payment_id / credit_ledger_id (economic uniqueness).
-    existing = await conn.fetchrow(
+    # Strict economic replay identity check BEFORE ineligible_source early return:
+    # reusing payment_id or credit_ledger_id with ANY altered economic parameter fails closed (409).
+    existing_rows = await conn.fetch(
         """SELECT r.*, coalesce(d.amount, 0) AS debt_repaid
            FROM referral_topup_rewards r
            LEFT JOIN referral_topup_debt_repayments d ON d.topup_reward_id = r.id
@@ -310,7 +365,28 @@ async def grant_topup_v2_reward(
         pay_uid,
         credit_uid,
     )
-    if existing is not None:
+    if existing_rows:
+        if len(existing_rows) != 1:
+            raise ReconciliationRequiredError(
+                'REPLAY_IDENTITY_CONFLICT',
+                'Конфликт идентификаторов повторного начисления (payment_id и credit_ledger_id принадлежат разным записям).',
+                409,
+            )
+        existing = existing_rows[0]
+        if (
+            existing['payment_id'] != pay_uid
+            or existing['credit_ledger_id'] != credit_uid
+            or existing['payer_user_id'] != payer_uid
+            or existing['source_kind'] != source_kind
+            or type(basis_units) is not int
+            or int(existing['basis_units']) != basis_units
+            or existing['wallet_mode'] != wallet_mode
+        ):
+            raise ReconciliationRequiredError(
+                'REPLAY_IDENTITY_CONFLICT',
+                'Повторный вызов начисления с изменёнными экономическими параметрами отклонён.',
+                409,
+            )
         return {
             'granted': True,
             'replay': True,
@@ -324,11 +400,19 @@ async def grant_topup_v2_reward(
             'policy_revision': str(existing['policy_revision']),
             'rate_bps': int(existing['rate_bps']),
             'basis_units': int(existing['basis_units']),
+            'source_kind': existing['source_kind'],
+            'wallet_mode': existing['wallet_mode'],
             'reward_amount': int(existing['amount']),
             'debt_repaid': int(existing['debt_repaid']),
             'net_reward': int(existing['amount']) - int(existing['debt_repaid']),
             'reward_ledger_id': str(existing['reward_ledger_id']),
         }
+
+    if wallet_mode != 'live' or source_kind not in ELIGIBLE_V2_SOURCE_KINDS:
+        return {'granted': False, 'replay': False, 'reason': 'ineligible_source', 'reward_amount': 0}
+
+    if type(basis_units) is not int or basis_units <= 0:
+        return {'granted': False, 'replay': False, 'reason': 'invalid_basis', 'reward_amount': 0}
 
     # Check lot lineage stamped by track_wallet_funding() at credit time.
     lot = await conn.fetchrow(
@@ -367,8 +451,9 @@ async def grant_topup_v2_reward(
     inserted = await conn.fetchval(
         """INSERT INTO referral_topup_rewards(
                id, credit_ledger_id, payment_id, payer_user_id, referrer_id,
-               policy_version_id, policy_revision, rate_bps, basis_units, amount, reward_ledger_id)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+               policy_version_id, policy_revision, rate_bps, basis_units,
+               source_kind, wallet_mode, amount, reward_ledger_id)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
            ON CONFLICT DO NOTHING
            RETURNING id""",
         topup_reward_id,
@@ -380,6 +465,8 @@ async def grant_topup_v2_reward(
         int(lot['referral_policy_revision']),
         rate_bps,
         basis_units,
+        source_kind,
+        wallet_mode,
         reward_amount,
         reward_ledger_id,
     )
@@ -438,6 +525,8 @@ async def grant_topup_v2_reward(
         'policy_revision': str(lot['referral_policy_revision']),
         'rate_bps': rate_bps,
         'basis_units': basis_units,
+        'source_kind': source_kind,
+        'wallet_mode': wallet_mode,
         'reward_amount': reward_amount,
         'debt_repaid': debt_repaid,
         'net_reward': reward_amount - debt_repaid,
@@ -471,7 +560,7 @@ async def reverse_topup_v2_on_refund(
 
     await lock_referral_policy_for_credit(conn)
 
-    # Idempotency replay by refund_event_key.
+    # Strict economic replay identity check by refund_event_key.
     existing = await conn.fetchrow(
         """SELECT tv.*, tr.referrer_id
            FROM referral_topup_reversals tv
@@ -480,8 +569,26 @@ async def reverse_topup_v2_on_refund(
         event_key,
     )
     if existing is not None:
+        if (
+            existing['payment_id'] != pay_uid
+            or type(cumulative_returned_minor) is not int
+            or int(existing['cumulative_returned_minor']) != cumulative_returned_minor
+            or type(original_minor) is not int
+            or int(existing['original_minor']) != original_minor
+            or existing['currency'] != currency
+            or type(approved_mapping) is not bool
+            or bool(existing['approved_mapping']) != approved_mapping
+        ):
+            raise ReconciliationRequiredError(
+                'REPLAY_IDENTITY_CONFLICT',
+                'Повторный вызов возврата с тем же refund_event_key и изменёнными экономическими параметрами отклонён.',
+                409,
+            )
+        delta_val = int(existing['delta_reversed'])
         return {
-            'reversed': True,
+            'reversed': delta_val > 0,
+            'zero_delta': delta_val == 0,
+            'boundary_recorded': True,
             'replay': True,
             'id': str(existing['id']),
             'topup_reward_id': str(existing['topup_reward_id']),
@@ -489,10 +596,12 @@ async def reverse_topup_v2_on_refund(
             'referrer_id': str(existing['referrer_id']),
             'cumulative_returned_minor': int(existing['cumulative_returned_minor']),
             'original_minor': int(existing['original_minor']),
+            'currency': existing['currency'],
+            'approved_mapping': bool(existing['approved_mapping']),
             'cumulative_returned_units': int(existing['cumulative_returned_units']),
             'permitted_remaining_reward': int(existing['permitted_remaining_reward']),
             'cumulative_reversed': int(existing['cumulative_reversed']),
-            'delta_reversed': int(existing['delta_reversed']),
+            'delta_reversed': delta_val,
             'debited': int(existing['debited']),
             'debt_added': int(existing['debt_added']),
             'ledger_id': str(existing['ledger_id']) if existing['ledger_id'] is not None else None,
@@ -503,9 +612,11 @@ async def reverse_topup_v2_on_refund(
         pay_uid,
     )
     if reward is None:
-        return {'reversed': False, 'replay': False, 'reason': 'no_v2_reward', 'delta_reversed': 0}
+        return {'reversed': False, 'zero_delta': False, 'boundary_recorded': False, 'replay': False, 'reason': 'no_v2_reward', 'delta_reversed': 0}
 
     # Validate currency & mapping BEFORE mutating anything.
+    if type(approved_mapping) is not bool:
+        raise ReconciliationRequiredError('RECONCILIATION_REQUIRED', 'Параметр approved_mapping должен быть логическим.')
     if not currency or not isinstance(currency, str):
         raise ReconciliationRequiredError('RECONCILIATION_REQUIRED', 'Отсутствует валюта платежа для возврата.')
     if currency == 'XTR' and not approved_mapping:
@@ -548,6 +659,8 @@ async def reverse_topup_v2_on_refund(
     if cumulative_returned_minor == prev_minor:
         return {
             'reversed': False,
+            'zero_delta': True,
+            'boundary_recorded': False,
             'replay': False,
             'reason': 'no_new_refund_increment',
             'delta_reversed': 0,
@@ -563,41 +676,41 @@ async def reverse_topup_v2_on_refund(
         previously_reversed=prev_rev,
     )
     delta = calc['delta_reversed']
-    if delta <= 0:
-        return {
-            'reversed': False,
-            'replay': False,
-            'reason': 'zero_delta',
-            'delta_reversed': 0,
-            'cumulative_returned_units': calc['cumulative_returned_units'],
-            'permitted_remaining_reward': calc['permitted_remaining_reward'],
-            'cumulative_reversed': prev_rev,
-        }
 
-    available_ref = await conn.fetchval(
-        """SELECT coalesce(sum(available), 0)::bigint
-           FROM wallet_funding_lots
-           WHERE user_id=$1 AND mode='live' AND origin='REFERRAL'""",
-        reward['referrer_id'],
-    )
-    debited = min(delta, int(available_ref or 0))
-    debt_added = delta - debited
+    if delta > 0:
+        available_ref = await conn.fetchval(
+            """SELECT coalesce(sum(available), 0)::bigint
+               FROM wallet_funding_lots
+               WHERE user_id=$1 AND mode='live' AND origin='REFERRAL'""",
+            reward['referrer_id'],
+        )
+        debited = min(delta, int(available_ref or 0))
+        debt_added = delta - debited
+        ledger_id = uuid4() if debited > 0 else None
+    else:
+        debited = 0
+        debt_added = 0
+        ledger_id = None
+
     reversal_id = uuid4()
-    ledger_id = uuid4() if debited > 0 else None
 
+    # ALWAYS persist immutable cumulative boundary row (including zero-delta steps)
+    # so subsequent regressions fail closed and replay identity is preserved.
     await conn.execute(
         """INSERT INTO referral_topup_reversals(
                id, topup_reward_id, refund_event_key, payment_id,
-               cumulative_returned_minor, original_minor, cumulative_returned_units,
-               permitted_remaining_reward, cumulative_reversed, delta_reversed,
-               debited, debt_added, ledger_id)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)""",
+               cumulative_returned_minor, original_minor, currency, approved_mapping,
+               cumulative_returned_units, permitted_remaining_reward,
+               cumulative_reversed, delta_reversed, debited, debt_added, ledger_id)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)""",
         reversal_id,
         reward['id'],
         event_key,
         pay_uid,
         cumulative_returned_minor,
         original_minor,
+        currency,
+        approved_mapping,
         calc['cumulative_returned_units'],
         calc['permitted_remaining_reward'],
         calc['desired_cumulative_reversed'],
@@ -617,7 +730,9 @@ async def reverse_topup_v2_on_refund(
         )
 
     return {
-        'reversed': True,
+        'reversed': delta > 0,
+        'zero_delta': delta == 0,
+        'boundary_recorded': True,
         'replay': False,
         'id': str(reversal_id),
         'topup_reward_id': str(reward['id']),
@@ -625,6 +740,8 @@ async def reverse_topup_v2_on_refund(
         'referrer_id': str(reward['referrer_id']),
         'cumulative_returned_minor': cumulative_returned_minor,
         'original_minor': original_minor,
+        'currency': currency,
+        'approved_mapping': approved_mapping,
         'cumulative_returned_units': calc['cumulative_returned_units'],
         'permitted_remaining_reward': calc['permitted_remaining_reward'],
         'cumulative_reversed': calc['desired_cumulative_reversed'],
@@ -639,12 +756,162 @@ async def reverse_topup_v2_on_refund(
 # Admin Policy APIs (API91, API92, API93, API129 domain=referral)
 # ---------------------------------------------------------------------------
 
-async def _require_admin(conn, actor_id, *, lock=True):
+async def _require_admin_authority(conn, actor_id, *, lock=True):
     actor_uid = _parse_uuid(actor_id, code='ADMIN_REQUIRED', status=403, message='Требуются права администратора.')
     from .admin_authority import current_capabilities
-    if await current_capabilities(conn, actor_uid, lock=lock) is None:
+    authority = await current_capabilities(conn, actor_uid, lock=lock)
+    if authority is None:
         raise ReferralPolicyError('ADMIN_REQUIRED', 'Требуются права администратора.', 403)
+    return actor_uid, authority
+
+
+async def _require_admin(conn, actor_id, *, lock=True):
+    actor_uid, _ = await _require_admin_authority(conn, actor_id, lock=lock)
     return actor_uid
+
+
+async def _require_protected_owner(conn, actor_id, *, lock=True):
+    actor_uid, authority = await _require_admin_authority(conn, actor_id, lock=lock)
+    if not authority.get('protected_owner'):
+        raise ReferralPolicyError(
+            'OWNER_AUTHORIZATION_REQUIRED',
+            'Первичная активация TOPUP_V2 и управление авторизацией T0 доступны только владельцу (protected_owner).',
+            403,
+        )
+    return actor_uid
+
+
+def _owner_auth_dto(row):
+    return {
+        'id': str(row['id']),
+        'approval_reference': row['approval_reference'],
+        'authorized_by_user_id': str(row['authorized_by_user_id']),
+        'target_trigger_mode': row['target_trigger_mode'],
+        'approved_rate_bps': int(row['approved_rate_bps']) if row['approved_rate_bps'] is not None else None,
+        'approved_min_eligible_units': (
+            int(row['approved_min_eligible_units']) if row['approved_min_eligible_units'] is not None else None
+        ),
+        'scope': row['scope'],
+        'reason': row['reason'],
+        'expires_at': row['expires_at'].isoformat(),
+        'revoked_at': row['revoked_at'].isoformat() if row['revoked_at'] is not None else None,
+        'revoked_by_user_id': str(row['revoked_by_user_id']) if row['revoked_by_user_id'] is not None else None,
+        'consumed_version_id': str(row['consumed_version_id']) if row['consumed_version_id'] is not None else None,
+        'created_at': row['created_at'].isoformat(),
+    }
+
+
+async def record_owner_v2_authorization(
+    conn,
+    actor_id,
+    *,
+    approval_reference,
+    reason,
+    scope='isolated_synthetic_test',
+    approved_rate_bps=None,
+    approved_min_eligible_units=None,
+    expires_at=None,
+    ttl_seconds=3600,
+):
+    """Record a durable owner authorization in referral_v2_owner_authorizations (active protected_owner only)."""
+    actor_uid = await _require_protected_owner(conn, actor_id, lock=True)
+    clean_ref = _parse_optional_ref(approval_reference)
+    if not clean_ref:
+        raise ReferralPolicyError('INVALID_INPUT', 'Укажите непустую ссылку approval_reference.', 422)
+    clean_reason = _parse_reason(reason, required=True)
+    if scope not in OWNER_AUTH_SCOPES:
+        raise ReferralPolicyError(
+            'INVALID_INPUT',
+            'Допустимый scope: isolated_synthetic_test или owner_production_cutover.',
+            422,
+        )
+    if approved_rate_bps is not None:
+        if type(approved_rate_bps) is not int or not MIN_RATE_BPS <= approved_rate_bps <= MAX_RATE_BPS:
+            raise ReferralPolicyError('INVALID_INPUT', 'approved_rate_bps должен быть целым числом от 0 до 10000.', 422)
+    if approved_min_eligible_units is not None:
+        if type(approved_min_eligible_units) is not int or not 1 <= approved_min_eligible_units <= 10**12:
+            raise ReferralPolicyError('INVALID_INPUT', 'approved_min_eligible_units должен быть целым >= 1.', 422)
+
+    now_utc = datetime.now(timezone.utc)
+    if expires_at is None:
+        if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 86400 * 30:
+            raise ReferralPolicyError('INVALID_INPUT', 'ttl_seconds должен быть положительным целым числом.', 422)
+        exp_ts = now_utc + timedelta(seconds=ttl_seconds)
+    else:
+        if not isinstance(expires_at, datetime) or expires_at.tzinfo is None:
+            raise ReferralPolicyError('INVALID_INPUT', 'expires_at должен быть timezone-aware datetime.', 422)
+        if expires_at <= now_utc:
+            raise ReferralPolicyError('INVALID_INPUT', 'expires_at должен быть в будущем.', 422)
+        exp_ts = expires_at
+
+    auth_id = uuid4()
+    try:
+        row = await conn.fetchrow(
+            """INSERT INTO referral_v2_owner_authorizations(
+                   id, approval_reference, authorized_by_user_id, target_trigger_mode,
+                   approved_rate_bps, approved_min_eligible_units, scope, reason, expires_at)
+               VALUES($1,$2,$3,'TOPUP_V2',$4,$5,$6,$7,$8)
+               RETURNING *""",
+            auth_id,
+            clean_ref,
+            actor_uid,
+            approved_rate_bps,
+            approved_min_eligible_units,
+            scope,
+            clean_reason,
+            exp_ts,
+        )
+    except Exception as exc:
+        if type(exc).__name__ == 'UniqueViolationError':
+            raise ReferralPolicyError(
+                'IDEMPOTENCY_CONFLICT',
+                'Ссылка подтверждения approval_reference уже зарегистрирована.',
+                409,
+            ) from None
+        raise
+    return _owner_auth_dto(row)
+
+
+async def revoke_owner_v2_authorization(
+    conn,
+    actor_id,
+    *,
+    approval_reference=None,
+    authorization_id=None,
+):
+    """Revoke an unconsumed durable owner authorization (active protected_owner only)."""
+    actor_uid = await _require_protected_owner(conn, actor_id, lock=True)
+    clean_ref = _parse_optional_ref(approval_reference)
+    auth_uid = _parse_uuid(authorization_id) if authorization_id is not None else None
+    if clean_ref is None and auth_uid is None:
+        raise ReferralPolicyError('INVALID_INPUT', 'Укажите approval_reference или authorization_id.', 422)
+
+    if auth_uid is not None:
+        row = await conn.fetchrow(
+            'SELECT * FROM referral_v2_owner_authorizations WHERE id=$1 FOR UPDATE',
+            auth_uid,
+        )
+    else:
+        row = await conn.fetchrow(
+            'SELECT * FROM referral_v2_owner_authorizations WHERE approval_reference=$1 FOR UPDATE',
+            clean_ref,
+        )
+    if row is None:
+        raise ReferralPolicyError('NOT_FOUND', 'Авторизация T0 не найдена.', 404)
+    if row['consumed_version_id'] is not None:
+        raise ReferralPolicyError('REVISION_CONFLICT', 'Авторизация T0 уже использована.', 409)
+    if row['revoked_at'] is not None:
+        raise ReferralPolicyError('REVISION_CONFLICT', 'Авторизация T0 уже отозвана.', 409)
+
+    updated = await conn.fetchrow(
+        """UPDATE referral_v2_owner_authorizations
+           SET revoked_at = now(), revoked_by_user_id = $2
+           WHERE id = $1
+           RETURNING *""",
+        row['id'],
+        actor_uid,
+    )
+    return _owner_auth_dto(updated)
 
 
 async def _admin_operation(conn, actor_uid, operation_id, command):
@@ -685,6 +952,8 @@ def _policy_dto(head, version_row=None):
         'active_version_id': str(head['active_version_id']),
         'policy_version': f"r118-rev-{head['revision']}-{head['trigger_mode'].lower()}",
         'trigger_mode': head['trigger_mode'],
+        'basis': CANONICAL_BASIS_BY_MODE[head['trigger_mode']],
+        'basis_kind': CANONICAL_BASIS_BY_MODE[head['trigger_mode']],
         'rate_bps': int(head['rate_bps']),
         'min_eligible_units': int(head['min_eligible_units']),
         'v2_activated': head['cutoff_activated_at'] is not None,
@@ -720,10 +989,13 @@ async def preview_policy(
     reason='',
     min_eligible_units=1,
     approval_reference=None,
+    basis_kind=None,
+    exclude_sources=None,
 ):
     """API92: Generate an explicitly synthetic preview snapshot (zero financial mutations)."""
     actor_uid = await _require_admin(conn, actor_id, lock=True)
     mode_val, bps_val, min_val = _validate_policy_inputs(trigger_mode, rate_bps, min_eligible_units)
+    basis_val, excl_val = _validate_basis_and_exclusions(mode_val, basis_kind, exclude_sources)
     expected = _parse_revision(expected_revision)
     clean_reason = _parse_reason(reason, required=False, default='Synthetic referral policy preview')
     clean_ref = _parse_optional_ref(approval_reference)
@@ -749,24 +1021,26 @@ async def preview_policy(
 
     before = {
         'trigger_mode': head['trigger_mode'],
+        'basis': CANONICAL_BASIS_BY_MODE[head['trigger_mode']],
         'rate_bps': int(head['rate_bps']),
         'min_eligible_units': int(head['min_eligible_units']),
     }
     after = {
         'trigger_mode': mode_val,
+        'basis': basis_val,
         'rate_bps': bps_val,
         'min_eligible_units': min_val,
     }
     diff = {
         k: {'before': before[k], 'after': after[k]}
-        for k in ('trigger_mode', 'rate_bps', 'min_eligible_units')
+        for k in ('trigger_mode', 'basis', 'rate_bps', 'min_eligible_units')
         if before[k] != after[k]
     }
 
     warnings = []
     if is_initial_v2_cutover:
         warnings.append(
-            'Первичная активация TOPUP_V2 требует явного подтверждения владельца (approval_reference + чекбокс).'
+            'Первичная активация TOPUP_V2 требует действующей авторизации владельца (protected_owner), approval_reference и явного подтверждения.'
         )
         warnings.append(
             'Ожидающие оплаты счета, подтверждённые после T0, получат маркер TOPUP_V2; ранее подтверждённые PAID-лоты останутся CAPTURE_V1.'
@@ -789,12 +1063,24 @@ async def preview_policy(
         for sample_basis in (100, 1000)
     ]
 
-    fp = _preview_fingerprint(expected, mode_val, bps_val, min_val, is_initial_v2_cutover)
+    fp = _preview_fingerprint(
+        expected,
+        mode_val,
+        bps_val,
+        min_val,
+        is_initial_v2_cutover,
+        basis_kind=basis_val,
+        exclude_sources=excl_val,
+        is_rollback=is_rollback,
+        approval_reference=clean_ref,
+    )
     preview_id = uuid4()
     preview_payload = {
         'before': before,
         'after': after,
         'diff': diff,
+        'basis': basis_val,
+        'basis_kind': basis_val,
         'reason': clean_reason,
         'is_synthetic': True,
         'is_initial_v2_cutover': is_initial_v2_cutover,
@@ -802,7 +1088,7 @@ async def preview_policy(
         'requires_initial_cutover_approval': is_initial_v2_cutover,
         'approval_reference': clean_ref,
         'warnings': warnings,
-        'exclude_sources': list(EXCLUDED_SOURCES_DISPLAY),
+        'exclude_sources': list(excl_val),
         'synthetic_examples': synthetic_examples,
     }
     saved = await conn.fetchrow(
@@ -832,12 +1118,14 @@ async def preview_policy(
         'before': before,
         'after': after,
         'diff': diff,
+        'basis': basis_val,
+        'basis_kind': basis_val,
         'is_initial_v2_cutover': is_initial_v2_cutover,
         'is_rollback': is_rollback,
         'requires_initial_cutover_approval': is_initial_v2_cutover,
         'approval_reference': clean_ref,
         'warnings': warnings,
-        'exclude_sources': list(EXCLUDED_SOURCES_DISPLAY),
+        'exclude_sources': list(excl_val),
         'synthetic_examples': synthetic_examples,
         'valid': True,
     }
@@ -856,16 +1144,27 @@ async def publish_policy(
     fingerprint=None,
     approval_reference=None,
     initial_cutover_approved=False,
+    basis_kind=None,
+    exclude_sources=None,
     operation_id=None,
 ):
-    """API93: Publish new prospective referral policy revision with CAS & initial-V2 cutover approval gate."""
-    actor_uid = await _require_admin(conn, actor_id, lock=True)
+    """API93: Publish new prospective referral policy revision with mandatory preview binding, CAS, and owner T0 gate."""
+    actor_uid, authority = await _require_admin_authority(conn, actor_id, lock=True)
     mode_val, bps_val, min_val = _validate_policy_inputs(trigger_mode, rate_bps, min_eligible_units)
+    basis_val, excl_val = _validate_basis_and_exclusions(mode_val, basis_kind, exclude_sources)
     expected = _parse_revision(expected_revision)
     clean_reason = _parse_reason(reason, required=True)
     clean_ref = _parse_optional_ref(approval_reference)
     if type(initial_cutover_approved) is not bool:
         raise ReferralPolicyError('INVALID_INPUT', 'Поле initial_cutover_approved должно быть логическим.', 422)
+
+    if preview_id is None or not isinstance(fingerprint, str) or not fingerprint.strip():
+        raise ReferralPolicyError(
+            'PREVIEW_REQUIRED',
+            'Для публикации политики требуется актуальный preview_id и fingerprint из предпросмотра.',
+            422,
+        )
+    fp_val = fingerprint.strip()
 
     if operation_id is not None:
         op, digest, replay = await _admin_operation(conn, actor_uid, operation_id, {
@@ -873,10 +1172,12 @@ async def publish_policy(
             'trigger_mode': mode_val,
             'rate_bps': bps_val,
             'min_eligible_units': min_val,
+            'basis_kind': basis_val,
+            'exclude_sources': list(excl_val),
             'expected_revision': expected,
             'reason': clean_reason,
-            'preview_id': str(preview_id) if preview_id is not None else None,
-            'fingerprint': fingerprint,
+            'preview_id': str(preview_id),
+            'fingerprint': fp_val,
             'approval_reference': clean_ref,
             'initial_cutover_approved': initial_cutover_approved,
         })
@@ -897,38 +1198,57 @@ async def publish_policy(
     is_initial_v2_cutover = head['cutoff_activated_at'] is None and mode_val == TRIGGER_TOPUP_V2
     is_rollback = head['trigger_mode'] == TRIGGER_TOPUP_V2 and mode_val == TRIGGER_CAPTURE_V1
 
-    if preview_id is not None or fingerprint is not None:
-        p_uid = _parse_uuid(preview_id, code='PREVIEW_STALE', status=409, message='Предпросмотр устарел.')
-        expected_fp = _preview_fingerprint(expected, mode_val, bps_val, min_val, is_initial_v2_cutover)
-        valid_preview = await conn.fetchval(
-            """SELECT EXISTS(
-                   SELECT 1 FROM referral_policy_previews
-                   WHERE id=$1
-                     AND actor_user_id=$2
-                     AND head_revision=$3
-                     AND fingerprint=$4
-                     AND proposed_trigger_mode=$5
-                     AND proposed_rate_bps=$6
-                     AND proposed_min_eligible_units=$7
-                     AND expires_at > now()
-               )""",
-            p_uid,
-            actor_uid,
-            expected,
-            fingerprint,
-            mode_val,
-            bps_val,
-            min_val,
+    p_uid = _parse_uuid(preview_id, code='PREVIEW_STALE', status=409, message='Предпросмотр устарел.')
+    expected_fp = _preview_fingerprint(
+        expected,
+        mode_val,
+        bps_val,
+        min_val,
+        is_initial_v2_cutover,
+        basis_kind=basis_val,
+        exclude_sources=excl_val,
+        is_rollback=is_rollback,
+        approval_reference=clean_ref,
+    )
+    valid_preview = await conn.fetchval(
+        """SELECT EXISTS(
+               SELECT 1 FROM referral_policy_previews
+               WHERE id=$1
+                 AND actor_user_id=$2
+                 AND head_revision=$3
+                 AND fingerprint=$4
+                 AND proposed_trigger_mode=$5
+                 AND proposed_rate_bps=$6
+                 AND proposed_min_eligible_units=$7
+                 AND requires_initial_cutover_approval=$8
+                 AND expires_at > now()
+           )""",
+        p_uid,
+        actor_uid,
+        expected,
+        fp_val,
+        mode_val,
+        bps_val,
+        min_val,
+        is_initial_v2_cutover,
+    )
+    if not valid_preview or fp_val != expected_fp:
+        raise ReferralPolicyError(
+            'PREVIEW_STALE',
+            'Предпросмотр устарел или не соответствует параметрам публикации.',
+            409,
+            current_revision=str(head['revision']),
         )
-        if not valid_preview or fingerprint != expected_fp:
+
+    owner_auth_id = None
+    if is_initial_v2_cutover:
+        if not authority.get('protected_owner'):
             raise ReferralPolicyError(
-                'PREVIEW_STALE',
-                'Предпросмотр устарел или не соответствует параметрам публикации.',
-                409,
+                'OWNER_AUTHORIZATION_REQUIRED',
+                'Первичная активация TOPUP_V2 доступна только владельцу (protected_owner).',
+                403,
                 current_revision=str(head['revision']),
             )
-
-    if is_initial_v2_cutover:
         if not initial_cutover_approved or not clean_ref:
             raise ReferralPolicyError(
                 'CUTOFF_NOT_APPROVED',
@@ -936,6 +1256,34 @@ async def publish_policy(
                 403,
                 current_revision=str(head['revision']),
             )
+        auth_row = await conn.fetchrow(
+            """SELECT a.*, (a.expires_at > now()) AS not_expired,
+                      r118_is_active_protected_owner(a.authorized_by_user_id) AS authorizer_is_owner
+               FROM referral_v2_owner_authorizations a
+               WHERE a.approval_reference = $1
+               FOR UPDATE""",
+            clean_ref,
+        )
+        if (
+            auth_row is None
+            or auth_row['target_trigger_mode'] != TRIGGER_TOPUP_V2
+            or auth_row['revoked_at'] is not None
+            or auth_row['consumed_version_id'] is not None
+            or not auth_row['not_expired']
+            or not auth_row['authorizer_is_owner']
+            or (auth_row['approved_rate_bps'] is not None and int(auth_row['approved_rate_bps']) != bps_val)
+            or (
+                auth_row['approved_min_eligible_units'] is not None
+                and int(auth_row['approved_min_eligible_units']) != min_val
+            )
+        ):
+            raise ReferralPolicyError(
+                'CUTOFF_NOT_APPROVED',
+                'Отсутствует действующая неиспользованная авторизация владельца в referral_v2_owner_authorizations.',
+                403,
+                current_revision=str(head['revision']),
+            )
+        owner_auth_id = auth_row['id']
 
     new_rev = expected + 1
     new_ver_id = uuid4()
@@ -960,6 +1308,22 @@ async def publish_policy(
         is_rollback,
         rollback_of,
     )
+    if owner_auth_id is not None:
+        consumed = await conn.fetchval(
+            """UPDATE referral_v2_owner_authorizations
+               SET consumed_version_id = $2
+               WHERE id = $1 AND consumed_version_id IS NULL AND revoked_at IS NULL
+               RETURNING id""",
+            owner_auth_id,
+            new_ver_id,
+        )
+        if consumed is None:
+            raise ReferralPolicyError(
+                'CUTOFF_NOT_APPROVED',
+                'Авторизация владельца уже использована или отозвана.',
+                403,
+                current_revision=str(head['revision']),
+            )
     updated_head = await conn.fetchrow(
         """UPDATE referral_policy_heads
            SET revision = $1,
