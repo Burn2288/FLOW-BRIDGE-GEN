@@ -185,7 +185,7 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
         token='fixture',
         bot_username='dw03_test_bot',
         mode='clodex',
-        access_mode='public',
+        access_mode='private',
         payments_enabled=True,
         payment_backend='platega',
         topup_mode='live',
@@ -209,8 +209,10 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
     invitee = await svc.identity(102)
     await svc.accept(invitee)
 
-    # Confirm inviter & invitee are ordinary non-ADMIN users.
-    async with pool.acquire() as conn:
+    # Admit inviter & invitee in private pilot and confirm they are ordinary non-ADMIN users.
+    from elevenbot.admission_store import import_pilots
+    async with pool.acquire() as conn, conn.transaction():
+        await import_pilots(conn, actor=owner, telegram_ids=[101, 102], approval='dw03 non-admin pilot admission', mode='private')
         assert await current_capabilities(conn, inviter) is None
         assert await current_capabilities(conn, invitee) is None
     await pool.execute('UPDATE settings SET halted=false WHERE id=1')

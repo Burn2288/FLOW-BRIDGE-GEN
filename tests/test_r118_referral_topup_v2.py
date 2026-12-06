@@ -648,8 +648,9 @@ async def test_r118_04_mixed_source_settlement_capture_exclusion_and_restoration
 
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute("""
-            INSERT INTO task_financial_receipts(provider, operation_id, provider_job_id, quote_id, outcome, amount, unit)
-            VALUES('clodex', 'op-r118-q3', 'job-r118-q3', $1, 'full_refund', 250, 'darkflow_token')
+            INSERT INTO task_financial_receipts(provider, operation_id, provider_job_id, quote_id, outcome, amount, unit, refunded_operation_id)
+            VALUES('clodex', 'op-r118-q3-charge', 'job-r118-q3', $1, 'charged', 250, 'darkflow_token', NULL),
+                  ('clodex', 'op-r118-q3-refund', 'job-r118-q3', $1, 'full_refund', 250, 'darkflow_token', 'op-r118-q3-charge')
         """, q3)
         await conn.execute("""
             INSERT INTO ledger(id,user_id,mode,event_key,kind,da,dr,task_quote_id)
