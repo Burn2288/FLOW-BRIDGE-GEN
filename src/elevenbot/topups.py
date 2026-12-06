@@ -512,7 +512,8 @@ class Topups:
                         credit_ledger_id=await conn.fetchval("SELECT id FROM ledger WHERE payment_id=$1 AND kind='topup'",order)
                         await self.repay(conn,row)
                         if row['mode']=='live' and r118 is not None and credit_ledger_id is not None:
-                            source_kind='stars_topup' if row['currency']=='XTR' else 'paid_topup'
+                            row_currency=row['currency'] if 'currency' in row else 'RUB'
+                            source_kind='stars_topup' if row_currency=='XTR' else 'paid_topup'
                             await r118.grant_topup_v2_reward(
                                 conn,
                                 credit_ledger_id=credit_ledger_id,
@@ -587,7 +588,7 @@ class Topups:
                         cumulative_returned_minor=int(returned),
                         original_minor=int(row['amount']),
                         refund_event_key=f"topup-refund:{row['id']}:{returned}",
-                        currency=row['currency'],
+                        currency=(row['currency'] if 'currency' in row else 'RUB'),
                         approved_mapping=False,
                     )
                 except rec_err:

@@ -148,20 +148,24 @@ def register_r114_routing(app, pool, cfg, account):
                     if request.query:
                         raise core.RoutingError('INVALID_INPUT', 'Параметры строки запроса не поддерживаются.', 422)
                     result = await core.get_user_model_capabilities(conn, model_ref)
-                    if result.get('input_schema') is None:
-                        fallback = await r117_studios.get_model_capabilities_payload(conn, cfg, model_ref)
-                        result.update({k: v for k, v in fallback.items() if k not in result or result[k] is None})
-                    else:
-                        schema = result['input_schema']
-                        max_uploads, allowed_mimes = r117_studios._capability_upload_limits(schema)
+                    schema = result.get('input_schema')
+                    if schema is None:
+                        schema = result.get('schema')
+                    schema_dict = schema if isinstance(schema, dict) else {}
+                    max_uploads, allowed_mimes = r117_studios._capability_upload_limits(schema_dict)
+                    cat = result.get('category') or ''
+                    op = result.get('operation') or ''
+                    if result.get('binding_id') is not None:
                         result.setdefault('id', result['binding_id'])
-                        result.setdefault('studio_title', r117_studios.STUDIO_TITLES.get(result['category'], result['category']))
+                    if cat:
+                        result.setdefault('studio_title', r117_studios.STUDIO_TITLES.get(cat, cat))
                         result.setdefault('studio_enabled', True)
-                        result.setdefault('model_enabled', True)
-                        result.setdefault('fields', r117_studios._ui_fields_from_schema(schema, result['operation']))
-                        result.setdefault('max_uploads', max_uploads)
-                        result.setdefault('allowed_mimes', allowed_mimes)
-                        result.setdefault('price_preview_source', r117_studios.PRICE_PREVIEW_SOURCE)
+                    result.setdefault('model_enabled', True)
+                    if op and 'fields' not in result:
+                        result.setdefault('fields', r117_studios._ui_fields_from_schema(schema_dict, op))
+                    result.setdefault('max_uploads', max_uploads)
+                    result.setdefault('allowed_mimes', allowed_mimes)
+                    result.setdefault('price_preview_source', r117_studios.PRICE_PREVIEW_SOURCE)
                 else:
                     result = await r117_studios.get_model_capabilities_payload(
                         conn, cfg, model_ref,

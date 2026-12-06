@@ -614,7 +614,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             rid = request_id_for(request)
             try:
                 data = await works_list_payload(pool, service, view, user, request.query, music_access, library_media_access, is_r1=True)
-                return web.json_response({'data': data, 'request_id': rid}, headers={'X-Request-ID': rid})
+                return web.json_response(data, headers={'X-Request-ID': rid})
             except StudioApiError as exc:
                 return _wrap_studio_error(rid, exc, is_r1=True)
         if 'kind' in request.query:

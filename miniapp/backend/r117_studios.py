@@ -1091,8 +1091,7 @@ async def create_studio_job(
                     """SELECT id, provider, model_id, operation, request::text AS req_text,
                               state, binding_id, (expires_at <= clock_timestamp()) AS expired
                        FROM task_price_quotes
-                       WHERE id=$1 AND user_id=$2
-                       FOR UPDATE""",
+                       WHERE id=$1 AND user_id=$2""",
                     quote_id, user,
                 )
                 if qrow is None:
@@ -1122,8 +1121,6 @@ async def create_studio_job(
                     if qrow['state'] == 'cancelled':
                         raise StudioApiError('QUOTE_CANCELLED', 'Оценка была отменена. Создайте новый расчёт.', 409)
                     if qrow['state'] == 'superseded' or (qrow['state'] == 'pending' and qrow['expired']):
-                        if qrow['state'] == 'pending':
-                            await conn.execute("UPDATE task_price_quotes SET state='superseded' WHERE id=$1", quote_id)
                         raise StudioApiError('QUOTE_EXPIRED', EXPIRED_QUOTE_TEXT, 409)
 
                 req_obj = Request(**json.loads(qrow['req_text']))
@@ -1364,7 +1361,7 @@ def make_studio_handlers(*, pool, cfg, view, account, scheduler=None):
             user = await account(request)
             data = await parse_json_body(request, is_r1=r1)
             payload, status = await create_studio_quote(pool, cfg, view, user, data, is_r1=r1)
-            return ok_envelope(rid, payload, status=status) if r1 else web.json_response(payload, status=status)
+            return web.json_response({'data': payload, 'request_id': rid, **payload}, status=status, headers={'X-Request-ID': rid}) if r1 else web.json_response(payload, status=status)
         except Exception as exc:
             return _wrap_studio_error(rid, exc, is_r1=r1)
 
@@ -1402,7 +1399,7 @@ def make_studio_handlers(*, pool, cfg, view, account, scheduler=None):
                 pool, cfg, view, user, data, request.headers.get('Idempotency-Key', ''),
                 enqueue, background_started, is_r1=r1,
             )
-            return ok_envelope(rid, payload, status=status) if r1 else web.json_response(payload, status=status)
+            return web.json_response({'data': payload, 'request_id': rid, **payload}, status=status, headers={'X-Request-ID': rid}) if r1 else web.json_response(payload, status=status)
         except Exception as exc:
             return _wrap_studio_error(rid, exc, is_r1=r1)
 
