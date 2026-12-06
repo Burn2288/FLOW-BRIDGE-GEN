@@ -195,6 +195,7 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
         platega_return='https://t.me/dw03_test_bot?start=pay_{order_id}',
         platega_failed='https://example.org/fail',
         admin_ids=(100,),
+        pilot_user_ids=(101, 102),
         anymodel_test_enabled=True,
         anymodel_key='fixture-any',
         anymodel_image_live=True,
@@ -406,6 +407,9 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
             assert len(scheduled) == 1
             await scheduled.pop(0)()
             assert provider_posts['count'] == 1
+            await pool.execute("UPDATE anymodel_image_jobs SET next_at=now() WHERE user_id=$1", invitee)
+            assert await tg.anymodel_images.poll_one(bot) is True
+            await settle_task_tokens(pool, UUID(q_dto['quote_id']))
 
             # Step 10: Spent lot stayed TOPUP_V2 and yielded ZERO V1 capture rewards.
             assert await pool.fetchval("SELECT count(*) FROM referral_rewards WHERE referrer_id=$1", inviter) == 0

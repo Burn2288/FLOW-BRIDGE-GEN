@@ -665,7 +665,7 @@ async def create_studio_quote(pool, cfg, view, user, data: dict, *, is_r1: bool 
 
         model_params = {}
         for k, v in normalized.items():
-            if k == 'prompt':
+            if k == 'prompt' and 'prompt' not in props:
                 continue
             if k in file_fields and isinstance(v, list):
                 canonical_refs = []

@@ -577,7 +577,7 @@ async def test_r118_04_mixed_source_settlement_capture_exclusion_and_restoration
         await reserve_task_tokens(conn, payer, q1, 450)
         await conn.execute("""
             INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename)
-            VALUES($1,701,$2,'fixture-model','fixture',$3,'mix.png')
+            VALUES($1,701,$2,'fixture-model','fixture',$3,'result.png')
         """, uuid4(), payer, b'img')
     await settle_task_tokens(pool, q1)
 
@@ -637,7 +637,7 @@ async def test_r118_04_mixed_source_settlement_capture_exclusion_and_restoration
         await reserve_task_tokens(conn, payer, q3, 250)
         await conn.execute("""
             INSERT INTO image_works(id,update_id,user_id,model_id,prompt,image,filename)
-            VALUES($1,703,$2,'fixture-model','fixture',$3,'mix3.png')
+            VALUES($1,703,$2,'fixture-model','fixture',$3,'result.png')
         """, uuid4(), payer, b'img3')
     await settle_task_tokens(pool, q3)
     v1_q3 = await pool.fetchrow(
