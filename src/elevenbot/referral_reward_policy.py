@@ -64,3 +64,68 @@ def allocate_reserve(available: CaptureFunding, amount: int) -> CaptureFunding:
         allocations.append(used)
         amount -= used
     return CaptureFunding(*allocations)
+
+
+CAPTURE_V1_TRIGGER = 'CAPTURE_V1'
+TOPUP_V2_TRIGGER = 'TOPUP_V2'
+UNKNOWN_LEGACY_MARKER = 'UNKNOWN_LEGACY'
+SUPPORTED_TRIGGER_MODES = frozenset({CAPTURE_V1_TRIGGER, TOPUP_V2_TRIGGER})
+ELIGIBLE_V2_SOURCE_KINDS = frozenset({'paid_topup', 'stars_topup', 'gateway_topup'})
+EXCLUDED_V2_SOURCE_KINDS = frozenset({
+    'demo', 'test', 'manual_credit', 'promotional', 'referral_reward', 'unverified',
+})
+
+
+def topup_v2_reward_tokens(basis_units: int, rate_bps: int, min_eligible_units: int = 1) -> int:
+    """Integer floor reward for a confirmed purchased top-up (FC11)."""
+    if type(basis_units) is not int or basis_units < 0:
+        raise ValueError("basis_units must be a nonnegative integer")
+    if type(rate_bps) is not int or not 0 <= rate_bps <= 10_000:
+        raise ValueError("invalid basis point rate")
+    if type(min_eligible_units) is not int or min_eligible_units < 1:
+        raise ValueError("min_eligible_units must be a positive integer")
+    if basis_units < min_eligible_units:
+        return 0
+    return (basis_units * rate_bps) // 10_000
+
+
+def topup_v2_cumulative_returned_units(
+    basis_units: int,
+    cumulative_returned_minor: int,
+    original_minor: int,
+) -> int:
+    """Exact integer ceiling of returned purchased basis units (FC12)."""
+    if type(basis_units) is not int or basis_units <= 0:
+        raise ValueError("basis_units must be a positive integer")
+    if type(original_minor) is not int or original_minor <= 0:
+        raise ValueError("original_minor must be a positive integer")
+    if type(cumulative_returned_minor) is not int or not 0 <= cumulative_returned_minor <= original_minor:
+        raise ValueError("cumulative_returned_minor out of bounds")
+    if cumulative_returned_minor == 0:
+        return 0
+    returned = (basis_units * cumulative_returned_minor + original_minor - 1) // original_minor
+    return min(basis_units, returned)
+
+
+def topup_v2_refund_reversal_delta(
+    *,
+    basis_units: int,
+    original_minor: int,
+    cumulative_returned_minor: int,
+    original_rate_bps: int,
+    original_reward: int,
+    previously_reversed: int = 0,
+) -> tuple[int, int, int, int]:
+    """Compute (returned_units, permitted_remaining, cumulative_reversed, delta_reversed) per FC12."""
+    if type(original_reward) is not int or original_reward < 0:
+        raise ValueError("original_reward must be a nonnegative integer")
+    if type(previously_reversed) is not int or not 0 <= previously_reversed <= original_reward:
+        raise ValueError("previously_reversed out of bounds")
+    returned_units = topup_v2_cumulative_returned_units(
+        basis_units, cumulative_returned_minor, original_minor,
+    )
+    remaining_basis = max(0, basis_units - returned_units)
+    permitted_remaining = topup_v2_reward_tokens(remaining_basis, original_rate_bps, min_eligible_units=1)
+    desired_cumulative = max(previously_reversed, min(original_reward, max(0, original_reward - permitted_remaining)))
+    delta_reversed = desired_cumulative - previously_reversed
+    return returned_units, permitted_remaining, desired_cumulative, delta_reversed
