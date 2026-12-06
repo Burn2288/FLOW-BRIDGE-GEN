@@ -510,15 +510,18 @@ def register_r118_referrals(app, pool, cfg, account, *, register_user_routes=Fal
                 {
                     'trigger_mode', 'trigger', 'rate_bps', 'min_eligible_units',
                     'expected_revision', 'reason', 'is_rollback', 'rollback_of_version_id',
-                    'approval_reference',
+                    'approval_reference', 'basis', 'basis_kind', 'exclude_sources',
                 },
                 set(),
             )
-            trigger_mode = body.get('trigger_mode') or body.get('trigger')
+            is_rollback = bool(body.get('is_rollback', False))
+            trigger_mode = body.get('trigger_mode') or body.get('trigger') or ('CAPTURE_V1' if is_rollback else None)
             if trigger_mode not in ('CAPTURE_V1', 'TOPUP_V2'):
                 raise _AdapterError('VALIDATION_ERROR', 'Допустимы только режимы CAPTURE_V1 или TOPUP_V2.', 422)
             rate_bps = body.get('rate_bps')
-            if type(rate_bps) is not int or not 0 <= rate_bps <= 10_000:
+            if rate_bps is not None and (type(rate_bps) is not int or not 0 <= rate_bps <= 10_000):
+                raise _AdapterError('VALIDATION_ERROR', 'Ставка rate_bps должна быть целым числом от 0 до 10000.', 422)
+            if rate_bps is None and not is_rollback:
                 raise _AdapterError('VALIDATION_ERROR', 'Ставка rate_bps должна быть целым числом от 0 до 10000.', 422)
             expected_rev = (
                 _parse_revision(body['expected_revision'])
@@ -531,13 +534,18 @@ def register_r118_referrals(app, pool, cfg, account, *, register_user_routes=Fal
             approval_ref = body.get('approval_reference')
             if approval_ref is not None and not isinstance(approval_ref, str):
                 raise _AdapterError('VALIDATION_ERROR', 'approval_reference должно быть строкой.', 422)
+            basis_kind = body.get('basis_kind') if body.get('basis_kind') is not None else body.get('basis')
+            exclude_sources = body.get('exclude_sources')
             async with pool.acquire() as conn, conn.transaction():
                 await conn.execute("SET LOCAL statement_timeout='5s'")
                 actor = await account(request, conn)
-                await require_admin(conn, actor, lock=False)
-                if expected_rev is None:
+                await require_admin(conn, actor, lock=True)
+                if expected_rev is None or rate_bps is None:
                     cur = await core.get_policy(conn)
-                    expected_rev = int(cur.get('revision', 0))
+                    if expected_rev is None:
+                        expected_rev = int(cur.get('revision', 0))
+                    if rate_bps is None:
+                        rate_bps = int(cur.get('rate_bps', 500))
                 preview = await core.preview_policy(
                     conn,
                     actor,
@@ -547,6 +555,8 @@ def register_r118_referrals(app, pool, cfg, account, *, register_user_routes=Fal
                     reason=reason,
                     min_eligible_units=min_units,
                     approval_reference=approval_ref.strip() if isinstance(approval_ref, str) and approval_ref.strip() else None,
+                    basis_kind=basis_kind,
+                    exclude_sources=exclude_sources,
                 )
             if isinstance(preview, dict):
                 preview = dict(preview)
@@ -569,6 +579,7 @@ def register_r118_referrals(app, pool, cfg, account, *, register_user_routes=Fal
                     'expected_revision', 'reason', 'preview_id', 'fingerprint',
                     'approval_reference', 'initial_cutover_approved', 'initial_v2_cutover_approved',
                     'is_rollback', 'rollback_of_version_id',
+                    'basis', 'basis_kind', 'exclude_sources',
                     'request_id', 'operation_id',
                 },
                 {'expected_revision', 'reason'},
@@ -588,18 +599,28 @@ def register_r118_referrals(app, pool, cfg, account, *, register_user_routes=Fal
             min_units = body.get('min_eligible_units', 1)
             if type(min_units) is not int or min_units < 1:
                 raise _AdapterError('VALIDATION_ERROR', 'min_eligible_units должно быть целым >= 1.', 422)
-            preview_id = _parse_uuid(body['preview_id']) if body.get('preview_id') is not None else None
+            raw_preview_id = body.get('preview_id')
+            raw_fingerprint = body.get('fingerprint')
             approval_ref = body.get('approval_reference')
             if approval_ref is not None and not isinstance(approval_ref, str):
                 raise _AdapterError('VALIDATION_ERROR', 'approval_reference должно быть строкой.', 422)
             initial_cutover_approved = bool(
                 body.get('initial_cutover_approved', body.get('initial_v2_cutover_approved', False))
             )
+            basis_kind = body.get('basis_kind') if body.get('basis_kind') is not None else body.get('basis')
+            exclude_sources = body.get('exclude_sources')
 
             async with pool.acquire() as conn, conn.transaction():
                 await conn.execute("SET LOCAL statement_timeout='5s'")
                 actor = await account(request, conn)
                 await require_admin(conn, actor, lock=True)
+                if raw_preview_id is None or not isinstance(raw_fingerprint, str) or not raw_fingerprint.strip():
+                    raise _AdapterError(
+                        'PREVIEW_REQUIRED',
+                        'Для публикации политики требуется актуальный preview_id и fingerprint из предпросмотра.',
+                        422,
+                    )
+                preview_id = _parse_uuid(raw_preview_id, message='Некорректный preview_id.')
                 if rate_bps is None:
                     cur = await core.get_policy(conn)
                     rate_bps = int(cur.get('rate_bps', 500))
@@ -612,9 +633,11 @@ def register_r118_referrals(app, pool, cfg, account, *, register_user_routes=Fal
                     reason=reason.strip(),
                     min_eligible_units=min_units,
                     preview_id=preview_id,
-                    fingerprint=body.get('fingerprint'),
+                    fingerprint=raw_fingerprint.strip(),
                     approval_reference=approval_ref.strip() if isinstance(approval_ref, str) and approval_ref.strip() else None,
                     initial_cutover_approved=initial_cutover_approved,
+                    basis_kind=basis_kind,
+                    exclude_sources=exclude_sources,
                     operation_id=op_id,
                 )
             return ok_response(rid, published, status=200)

@@ -313,6 +313,7 @@ async def own_finances(service, user, page=0, *, cursor=None, limit=10):
                                ('topup-refund:' || v.payment_id || ':' || v.id)::text,
                                v.delta_reversed, v.debt_added
                         FROM own_v2_rewards r JOIN referral_topup_reversals v ON v.topup_reward_id=r.id
+                        WHERE v.delta_reversed > 0
                         UNION ALL
                         SELECT l.id, l.created_at, l.kind, l.da, r.policy_version,
                                'TOPUP_V2'::text, r.rate_bps::integer,

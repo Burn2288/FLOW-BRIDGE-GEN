@@ -210,6 +210,7 @@ async def _read_r118_v2_findings(conn, limit):
             WHERE v.cumulative_reversed > r.amount
                OR v.delta_reversed <> v.debited + v.debt_added
                OR v.cumulative_returned_minor > v.original_minor
+               OR (v.debited = 0 AND v.ledger_id IS NOT NULL)
                OR (v.debited > 0 AND (
                     l.id IS NULL
                     OR l.kind IS DISTINCT FROM 'referral_reversal'
