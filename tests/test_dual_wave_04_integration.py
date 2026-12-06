@@ -30,9 +30,12 @@ from elevenbot.topups import CheckoutClient, Topups
 from elevenbot.worker import Worker
 from miniapp.backend.web import create_app
 from miniapp.tests.test_miniapp import signed
-from test_r111_integration import ADMIN, USER
 from test_r116_telegram_studios import _publish_studio_route, _seed_model
 from test_dual_wave_03_integration import _PlategaTransportFixture
+
+ADMIN_TG = 100
+USER_TG = 101
+REF_TG = 102
 
 _HAS_DISPOSABLE_PG = (
     os.environ.get('DISPOSABLE_POSTGRES_CONFIRM') == 'YES'
@@ -94,7 +97,7 @@ async def _noop_progress(_req):
 
 async def _login_scope(client: TestClient, cfg, tg_id: int, scope: str):
     host = 'admin.flowgen.jcmir.ru' if scope == 'admin' else 'flowgen.jcmir.ru'
-    headers = {'Host': host, 'Origin': f'https://{host}'}
+    headers = {'Host': host, 'Origin': f'https://{host}', 'X-Contract-Version': 'r1'}
     r = await client.post('/api/v1/session', json={'initData': signed(cfg.token, tg_id)}, headers=headers)
     assert r.status == 200
     tok = _unwrap(await r.json())['token']
@@ -118,14 +121,15 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         platega_failed='https://example.invalid/failed',
         generation_enabled=True,
         payments_enabled=True,
+        public_image_models=('dw04/img', 'dw04/vid', 'dw04/mus'),
         storage=tmp_path,
         voices_file=(cfg.voices_file or 'voices.example.json'),
     )
     svc = Service(pool, cfg)
 
-    user_uid = await svc.identity(USER, 'dw04_user')
+    user_uid = await svc.identity(USER_TG, 'dw04_user')
     await svc.accept(user_uid)
-    referrer_uid = await svc.identity(102, 'dw04_ref')
+    referrer_uid = await svc.identity(REF_TG, 'dw04_ref')
     await svc.accept(referrer_uid)
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute("UPDATE admission_policy SET mode='public' WHERE id=1")
@@ -143,8 +147,8 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
 
     async with TestClient(TestServer(app)) as client:
         # Step 1: Real ADMIN and non-ADMIN USER sessions; non-ADMIN denied admin routes (403)
-        admin_h = await _login_scope(client, cfg, ADMIN, 'admin')
-        user_h = await _login_scope(client, cfg, USER, 'user')
+        admin_h = await _login_scope(client, cfg, ADMIN_TG, 'admin')
+        user_h = await _login_scope(client, cfg, USER_TG, 'user')
 
         r_deny_routes = await client.get(
             '/api/v1/admin/notification-routes',
@@ -211,14 +215,14 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         # Step 6: Ordinary USER denied manual credit resolve (403); ADMIN resolves USER (API86)
         r_u_deny = await client.post(
             '/api/v1/admin/manual-credit-targets/resolve',
-            json={'kind': 'telegram_id', 'value': str(USER)},
+            json={'kind': 'telegram_id', 'value': str(USER_TG)},
             headers={**user_h, 'Host': 'admin.flowgen.jcmir.ru', 'Origin': 'https://admin.flowgen.jcmir.ru'},
         )
         assert r_u_deny.status == 403
 
         r_res = await client.post(
             '/api/v1/admin/manual-credit-targets/resolve',
-            json={'kind': 'telegram_id', 'value': str(USER)},
+            json={'kind': 'telegram_id', 'value': str(USER_TG)},
             headers=admin_h,
         )
         assert r_res.status == 200
@@ -230,9 +234,9 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
             '/api/v1/admin/manual-credits/preview',
             json={
                 'target_user_id': str(user_uid),
-                'target_telegram_id': str(USER),
+                'target_telegram_id': str(USER_TG),
                 'selector_kind': 'telegram_id',
-                'selector_value': str(USER),
+                'selector_value': str(USER_TG),
                 'mode': 'live',
                 'amount': 250,
                 'unit': 'darkflow_token',
@@ -261,7 +265,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         conf_data = _unwrap(await r_conf.json())
         assert conf_data['funding_origin'] == 'PROMOTIONAL'
         assert conf_data['source_kind'] == 'MANUAL'
-        assert conf_data['referral_eligibility'] == 'NONE'
+        assert conf_data['referral_eligibility'] == 'INELIGIBLE'
         assert await pool.fetchval('SELECT count(*) FROM payments') == 0
         assert await pool.fetchval('SELECT count(*) FROM referral_topup_rewards') == 0
         mc_outbox = await pool.fetchrow(
@@ -270,7 +274,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         )
         assert mc_outbox['event_type'] == 'finance.manual.credited'
         assert mc_outbox['delivery_purpose'] == 'user_direct'
-        assert str(mc_outbox['target_chat_id']) == str(USER)
+        assert str(mc_outbox['target_chat_id']) == str(USER_TG)
 
         # Step 9: API129 domain=manual_credit returns tagged SafeAuditValue entry
         r_audit = await client.get('/api/v1/admin/audit?domain=manual_credit&limit=10', headers=admin_h)
@@ -291,7 +295,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         )
         async with httpx.AsyncClient(base_url='https://pay.platega.invalid', transport=httpx.MockTransport(platega_tx)) as pay_http:
             topups = Topups(pool, cfg, CheckoutClient(platega_cfg, pay_http))
-            ord1 = await topups.quote(user_uid, USER, 100_00, uuid4().hex[:12])
+            ord1 = await topups.quote(user_uid, USER_TG, 100_00, uuid4().hex[:12])
             order_id = ord1['id']
             await topups.create(user_uid, order_id)
             assert await topups.callback(
@@ -307,15 +311,10 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         # Steps 11-13: Categories 2, 3, 5 (image succeeded, video failed, music uncertain) via TaskLaunch
         pricing = Pricing(pool, cfg, {'clodex': _FixedPriceAdapter()})
         for mid in ('dw04/img', 'dw04/vid', 'dw04/mus'):
-            await pricing.set_rule(owner, ADMIN, 'clodex', mid, 'fixed', Decimal('0'))
-        async with pool.acquire() as conn, conn.transaction():
-            b_img = await _seed_model(conn, 'clodex', 'dw04/img', 'images.generate')
-            b_vid = await _seed_model(conn, 'clodex', 'dw04/vid', 'videos.generate')
-            b_mus = await _seed_model(conn, 'clodex', 'dw04/mus', 'music.generate')
-            await conn.execute('UPDATE approved_models SET user_visible=true WHERE binding_id IN ($1,$2,$3)', b_img, b_vid, b_mus)
-            await conn.execute(
-                "INSERT INTO public_image_models(model_id, enabled) VALUES('dw04/img',true),('dw04/vid',true),('dw04/mus',true) ON CONFLICT(model_id) DO UPDATE SET enabled=true"
-            )
+            await pricing.set_rule(owner, ADMIN_TG, 'clodex', mid, 'fixed', Decimal('0'))
+        b_img = await _seed_model(pool, owner, provider='clodex', model_id='dw04/img', operation='images.generate', category='image', title='DW04 Image', amount=None)
+        b_vid = await _seed_model(pool, owner, provider='clodex', model_id='dw04/vid', operation='videos.generate', category='video', title='DW04 Video', amount=None)
+        b_mus = await _seed_model(pool, owner, provider='clodex', model_id='dw04/mus', operation='music.generate', category='music', title='DW04 Music', amount=None)
         await _publish_studio_route(pool, owner, 'image', [b_img], enabled=True)
         await _publish_studio_route(pool, owner, 'video', [b_vid], enabled=True)
         await _publish_studio_route(pool, owner, 'music', [b_mus], enabled=True)
@@ -326,7 +325,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         # 2: Photo / image succeeded
         q_img = await pricing.quote(user_uid, Request('clodex', 'dw04/img', 'images.generate', 'Image', 'SECRET_TOKEN=xyz hidden prompt'))
         _q, ok_i, _res = await launch.confirm(
-            user_uid, USER, q_img.id, -9901, progress=_noop_progress, background=lambda *a: None,
+            user_uid, USER_TG, q_img.id, -9901, progress=_noop_progress, background=lambda *a: None,
         )
         assert ok_i is True
 
@@ -334,14 +333,14 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         q_vid = await pricing.quote(user_uid, Request('clodex', 'dw04/vid', 'videos.generate', 'Video', 'vid secret prompt'))
         with pytest.raises(ProviderRefused):
             await launch.confirm(
-                user_uid, USER, q_vid.id, -9902, progress=_noop_progress, background=lambda *a: None,
+                user_uid, USER_TG, q_vid.id, -9902, progress=_noop_progress, background=lambda *a: None,
             )
 
         # 5: Music uncertain (UnknownOutcome)
         q_mus = await pricing.quote(user_uid, Request('clodex', 'dw04/mus', 'music.generate', 'Music', 'music secret prompt'))
         with pytest.raises(UnknownOutcome):
             await launch.confirm(
-                user_uid, USER, q_mus.id, -9903, progress=_noop_progress, background=lambda *a: None,
+                user_uid, USER_TG, q_mus.id, -9903, progress=_noop_progress, background=lambda *a: None,
             )
 
         # Step 14: Category 4 (Audio / speech succeeded) via real Service + Worker.run_one

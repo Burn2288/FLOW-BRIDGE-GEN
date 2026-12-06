@@ -2,42 +2,16 @@
 -- Runs after 085_r123_domain_events_notifications.sql (depends on domain_events).
 -- Preserves 100% of existing ledger kinds, 084 track_wallet_funding() V1/V2 referral invariants, and financial tables.
 
--- 1. Additive observed username tracking on identities & monotonic wallet_revision on users.
-ALTER TABLE identities
-    ADD COLUMN IF NOT EXISTS current_username text,
-    ADD COLUMN IF NOT EXISTS username_observed_at timestamptz;
+-- 1. Additive observed username tracking table without modifying identities or users row lock order.
+CREATE TABLE r120_observed_usernames (
+    user_id uuid PRIMARY KEY REFERENCES users(id),
+    current_username text,
+    username_observed_at timestamptz NOT NULL DEFAULT now()
+);
 
-CREATE INDEX IF NOT EXISTS identities_username_lower_idx
-    ON identities (lower(current_username))
+CREATE INDEX r120_observed_usernames_lower_idx
+    ON r120_observed_usernames (lower(current_username))
     WHERE current_username IS NOT NULL;
-
-ALTER TABLE users
-    ADD COLUMN IF NOT EXISTS wallet_revision bigint NOT NULL DEFAULT 0 CHECK (wallet_revision >= 0);
-
-DO $install$
-DECLARE
-    target_schema text := current_schema();
-BEGIN
-    EXECUTE replace($definition$
-CREATE OR REPLACE FUNCTION @schema@.r120_bump_wallet_revision() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-BEGIN
-    IF TG_RELID <> '@schema@.ledger'::regclass OR TG_OP <> 'INSERT'
-       OR TG_WHEN <> 'AFTER' OR TG_LEVEL <> 'ROW' THEN
-        RAISE EXCEPTION 'wallet_revision tracker requires its ledger trigger';
-    END IF;
-    UPDATE @schema@.users
-       SET wallet_revision = wallet_revision + 1
-     WHERE id = NEW.user_id;
-    RETURN NEW;
-END $$;
-$definition$, '@schema@', quote_ident(target_schema));
-    EXECUTE format('REVOKE ALL ON FUNCTION %I.r120_bump_wallet_revision() FROM PUBLIC', target_schema);
-END
-$install$;
-
-CREATE TRIGGER r120_ledger_wallet_revision
-    AFTER INSERT ON ledger
-    FOR EACH ROW EXECUTE FUNCTION r120_bump_wallet_revision();
 
 -- 2. Ephemeral manual_credit_previews (5-minute TTL, one-time consumption only, immutable content).
 CREATE TABLE manual_credit_previews (
@@ -326,9 +300,13 @@ $install$;
 
 -- 7. Least-privilege grants for elevenbot_app (Coordinator mirrors into r1_runtime_acl.py).
 DO $$ BEGIN
+    REVOKE ALL ON r120_observed_usernames FROM PUBLIC;
     REVOKE ALL ON manual_credit_previews FROM PUBLIC;
     REVOKE ALL ON manual_credit_receipts FROM PUBLIC;
     IF to_regrole('elevenbot_app') IS NOT NULL THEN
+        REVOKE ALL ON r120_observed_usernames FROM elevenbot_app;
+        GRANT SELECT, INSERT, UPDATE ON r120_observed_usernames TO elevenbot_app;
+
         REVOKE ALL ON manual_credit_previews FROM elevenbot_app;
         GRANT SELECT, INSERT ON manual_credit_previews TO elevenbot_app;
         GRANT UPDATE(consumed_operation_id) ON manual_credit_previews TO elevenbot_app;

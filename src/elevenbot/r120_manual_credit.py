@@ -165,10 +165,11 @@ _EFFECTIVE_IDENTITIES_CTE = """
         SELECT i.user_id,
                i.external_id,
                u.blocked,
-               u.wallet_revision,
-               COALESCE(NULLIF(btrim(i.current_username), ''), il.inbox_username) AS effective_username
+               (SELECT count(*)::bigint FROM ledger l WHERE l.user_id = i.user_id) AS wallet_revision,
+               COALESCE(NULLIF(btrim(ou.current_username), ''), il.inbox_username) AS effective_username
         FROM identities i
         JOIN users u ON u.id = i.user_id
+        LEFT JOIN r120_observed_usernames ou ON ou.user_id = i.user_id
         LEFT JOIN inbox_latest il ON il.ext_id = i.external_id
         WHERE i.platform = 'telegram'
     )
@@ -509,7 +510,7 @@ async def confirm_manual_credit(
             "SELECT id, state FROM notification_outbox WHERE event_id=$1 AND delivery_purpose='user_direct'",
             existing['domain_event_id'],
         )
-        cur_rev = await conn.fetchval('SELECT wallet_revision FROM users WHERE id=$1', existing['target_user_id'])
+        cur_rev = await conn.fetchval('SELECT count(*)::bigint FROM ledger WHERE user_id=$1', existing['target_user_id'])
         return _receipt_dto(
             existing,
             outbox_id=outbox_row['id'] if outbox_row else None,
@@ -535,19 +536,20 @@ async def confirm_manual_credit(
         REFERRAL_SETTLEMENT_LOCK_KEY[0], REFERRAL_SETTLEMENT_LOCK_KEY[1],
     )
 
-    # 6. Lock wallet row (create zero row if absent)
+    # 6. Lock wallet rows deterministically for target user (no FOR UPDATE on users to prevent FK deadlocks)
     await conn.execute(
         'INSERT INTO wallets(user_id, mode, available, reserved) VALUES($1, $2, 0, 0) ON CONFLICT(user_id, mode) DO NOTHING',
         target_uid, target_mode,
     )
+    await conn.fetch('SELECT mode FROM wallets WHERE user_id=$1 ORDER BY mode FOR UPDATE', target_uid)
     wallet_row = await conn.fetchrow(
-        'SELECT available, reserved FROM wallets WHERE user_id=$1 AND mode=$2 FOR UPDATE',
+        'SELECT available, reserved FROM wallets WHERE user_id=$1 AND mode=$2',
         target_uid, target_mode,
     )
 
-    # 7. Lock users row
+    # 7. Read target user state (blocked check)
     user_row = await conn.fetchrow(
-        'SELECT id, blocked, wallet_revision FROM users WHERE id=$1 FOR UPDATE',
+        'SELECT id, blocked FROM users WHERE id=$1',
         target_uid,
     )
     if user_row is None:
@@ -569,7 +571,7 @@ async def confirm_manual_credit(
     if preview['fingerprint'] != fp or int(preview['expected_revision']) != expected_rev:
         raise ManualCreditError('PREVIEW_STALE', 'Отпечаток или ревизия предпросмотра устарели.', 409)
 
-    actual_rev = int(user_row['wallet_revision'])
+    actual_rev = int(await conn.fetchval('SELECT count(*)::bigint FROM ledger WHERE user_id=$1', target_uid))
     actual_avail = int(wallet_row['available'])
     actual_res = int(wallet_row['reserved'])
     if (
@@ -612,7 +614,7 @@ async def confirm_manual_credit(
     )
     after_avail = int(after_wallet['available'])
     after_res = int(after_wallet['reserved'])
-    new_rev = int(await conn.fetchval('SELECT wallet_revision FROM users WHERE id=$1', target_uid))
+    new_rev = int(await conn.fetchval('SELECT count(*)::bigint FROM ledger WHERE user_id=$1', target_uid))
 
     # Atomic write 2: canonical domain_events row (minimal non-secret payload)
     safe_payload = {

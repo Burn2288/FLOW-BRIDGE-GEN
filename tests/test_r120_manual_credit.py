@@ -19,6 +19,7 @@ Covers R1-20.01..R1-20.05 & AC20:
   and full TestClient HTTP coverage of API86-API88.
 """
 import asyncio
+from dataclasses import replace
 import json
 import os
 from uuid import uuid4
@@ -107,8 +108,9 @@ def _make_r120_app(pool, cfg, *, sender=None, view=None):
 
 
 async def _create_accepted_user(svc, tg_id: int, *, referral_code: str | None = None):
-    uid_val = await svc.identity(tg_id, referral_code=referral_code)
-    await svc.accept(uid_val)
+    live_svc = Service(svc.pool, replace(svc.cfg, mode='clodex'))
+    uid_val = await live_svc.identity(tg_id, referral_code=referral_code)
+    await live_svc.accept(uid_val)
     return uid_val
 
 
@@ -187,8 +189,8 @@ async def test_r120_01_resolve_target_auth_and_ambiguity(env):
 
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute(
-            "UPDATE identities SET current_username='UniqueAlice', username_observed_at=now() "
-            "WHERE platform='telegram' AND user_id=$1",
+            "INSERT INTO r120_observed_usernames(user_id, current_username, username_observed_at) VALUES($1, 'UniqueAlice', now()) "
+            "ON CONFLICT (user_id) DO UPDATE SET current_username=EXCLUDED.current_username, username_observed_at=now()",
             target_a,
         )
         await conn.execute(
@@ -252,13 +254,13 @@ async def test_r120_01_resolve_target_auth_and_ambiguity(env):
     # Ambiguous username (>1 matching accounts) -> 409 TARGET_AMBIGUOUS, must NOT pick first match.
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute(
-            "UPDATE identities SET current_username='SharedHandle', username_observed_at=now() "
-            "WHERE platform='telegram' AND user_id=$1",
+            "INSERT INTO r120_observed_usernames(user_id, current_username, username_observed_at) VALUES($1, 'SharedHandle', now()) "
+            "ON CONFLICT (user_id) DO UPDATE SET current_username=EXCLUDED.current_username, username_observed_at=now()",
             target_a,
         )
         await conn.execute(
-            "UPDATE identities SET current_username='sharedhandle', username_observed_at=now() "
-            "WHERE platform='telegram' AND user_id=$1",
+            "INSERT INTO r120_observed_usernames(user_id, current_username, username_observed_at) VALUES($1, 'sharedhandle', now()) "
+            "ON CONFLICT (user_id) DO UPDATE SET current_username=EXCLUDED.current_username, username_observed_at=now()",
             target_c,
         )
         # Revoke temp_admin authority too.
@@ -292,8 +294,8 @@ async def test_r120_02_preview_validation_fe06_ttl_and_staleness(env, confirmed_
     q_res = uuid4()
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute(
-            "UPDATE identities SET current_username='OldName', username_observed_at=now() "
-            "WHERE platform='telegram' AND user_id=$1",
+            "INSERT INTO r120_observed_usernames(user_id, current_username, username_observed_at) VALUES($1, 'OldName', now()) "
+            "ON CONFLICT (user_id) DO UPDATE SET current_username=EXCLUDED.current_username, username_observed_at=now()",
             target,
         )
         await conn.execute(
@@ -301,10 +303,11 @@ async def test_r120_02_preview_validation_fe06_ttl_and_staleness(env, confirmed_
                VALUES($1, $2, 'clodex', 'fixture-model', 'images.generate', '{}', $3, 'accepted', 101)""",
             q_res, target, json.dumps({'total': '7'}),
         )
+        await conn.execute("INSERT INTO task_dispatch(quote_id, state) VALUES($1, 'pending')", q_res)
         await reserve_task_tokens(conn, target, q_res, 7)
 
     # Confirm baseline: available=30, reserved=7, wallet_revision=2.
-    cur_rev = await pool.fetchval('SELECT wallet_revision FROM users WHERE id=$1', target)
+    cur_rev = await pool.fetchval('SELECT count(*)::bigint FROM ledger WHERE user_id=$1', target)
     assert cur_rev == 2
 
     async with pool.acquire() as conn, conn.transaction():
@@ -407,7 +410,7 @@ async def test_r120_02_preview_validation_fe06_ttl_and_staleness(env, confirmed_
     # Preview NEVER mutated balance, wallet_revision, ledger, or receipts.
     wallet_row = await pool.fetchrow("SELECT available, reserved FROM wallets WHERE user_id=$1 AND mode='live'", target)
     assert (wallet_row['available'], wallet_row['reserved']) == (30, 7)
-    assert await pool.fetchval('SELECT wallet_revision FROM users WHERE id=$1', target) == cur_rev
+    assert await pool.fetchval('SELECT count(*)::bigint FROM ledger WHERE user_id=$1', target) == cur_rev
     assert await pool.fetchval('SELECT count(*) FROM manual_credit_receipts') == 0
 
     # Expired preview (expires_at <= now()) -> 409 PREVIEW_EXPIRED on confirm.
@@ -454,7 +457,8 @@ async def test_r120_02_preview_validation_fe06_ttl_and_staleness(env, confirmed_
     # Username change between preview & confirm -> 409 TARGET_CHANGED.
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute(
-            "UPDATE identities SET current_username='RenamedUser' WHERE platform='telegram' AND user_id=$1",
+            "INSERT INTO r120_observed_usernames(user_id, current_username, username_observed_at) VALUES($1, 'RenamedUser', now()) "
+            "ON CONFLICT (user_id) DO UPDATE SET current_username=EXCLUDED.current_username, username_observed_at=now()",
             target,
         )
         with pytest.raises(r120.ManualCreditError) as exc_tc:
@@ -544,7 +548,7 @@ async def test_r120_03_04_atomic_confirm_provenance_no_referral_notifications_au
 
     # Verify DB invariants & immutability triggers.
     assert await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", invitee) == 500
-    assert await pool.fetchval('SELECT wallet_revision FROM users WHERE id=$1', invitee) == 1
+    assert await pool.fetchval('SELECT count(*)::bigint FROM ledger WHERE user_id=$1', invitee) == 1
     assert await pool.fetchval('SELECT count(*) FROM payments WHERE user_id=$1', invitee) == 0
 
     ledger1 = await pool.fetchrow('SELECT kind, da, dr, event_key, payment_id, job_id, task_quote_id FROM ledger WHERE id=$1', r120._parse_uuid(rec_v1['ledger_id']))
@@ -611,7 +615,7 @@ async def test_r120_03_04_atomic_confirm_provenance_no_referral_notifications_au
             approval_reference='R120-V2-CHECK', initial_cutover_approved=True,
         )
 
-    rev_after_spend = await pool.fetchval('SELECT wallet_revision FROM users WHERE id=$1', invitee)
+    rev_after_spend = await pool.fetchval('SELECT count(*)::bigint FROM ledger WHERE user_id=$1', invitee)
     async with pool.acquire() as conn, conn.transaction():
         prev_v2 = await r120.preview_manual_credit(
             conn, owner, target_user_id=invitee, target_telegram_id=201,
@@ -707,8 +711,8 @@ async def test_r120_05_revoke_concurrency_fault_trigger_and_http(env):
 
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute(
-            "UPDATE identities SET current_username='http_target', username_observed_at=now() "
-            "WHERE platform='telegram' AND user_id=$1",
+            "INSERT INTO r120_observed_usernames(user_id, current_username, username_observed_at) VALUES($1, 'http_target', now()) "
+            "ON CONFLICT (user_id) DO UPDATE SET current_username=EXCLUDED.current_username, username_observed_at=now()",
             target,
         )
         await mutate_admin(

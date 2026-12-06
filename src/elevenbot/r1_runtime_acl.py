@@ -138,6 +138,7 @@ async def apply_runtime_acl(conn, runtime):
             await conn.execute(f'GRANT UPDATE(outcome,error_code,retry_after_seconds,message_ids,evidence_ref,actor_id,finished_at) ON {schema}.notification_delivery_attempts TO {role}')
 
         if await conn.fetchval('SELECT to_regclass($1) IS NOT NULL', f'{schema}.manual_credit_previews'):
-            await conn.execute(f'REVOKE ALL ON {schema}.manual_credit_previews,{schema}.manual_credit_receipts FROM {role}')
+            await conn.execute(f'REVOKE ALL ON {schema}.r120_observed_usernames,{schema}.manual_credit_previews,{schema}.manual_credit_receipts FROM {role}')
+            await conn.execute(f'GRANT SELECT,INSERT,UPDATE ON {schema}.r120_observed_usernames TO {role}')
             await conn.execute(f'GRANT SELECT,INSERT ON {schema}.manual_credit_previews,{schema}.manual_credit_receipts TO {role}')
             await conn.execute(f'GRANT UPDATE(consumed_operation_id) ON {schema}.manual_credit_previews TO {role}')

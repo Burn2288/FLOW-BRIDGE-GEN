@@ -574,8 +574,8 @@ async def test_r123_05_delivery_lifecycle_fencing_backoff_unknown_and_reconcile(
             conn, event_type='payment.failed', aggregate_type='pay', aggregate_id='retry-1',
             source_key='life:retry-1', raw_payload={'error_code': 'GATEWAY_502'},
         )
-        await conn.execute('UPDATE notification_outbox SET next_at=$2, deadline_at=$3 WHERE id=$1',
-                           UUID(ev_retry['outbox_id']), base_now, base_now + timedelta(hours=24))
+        await conn.execute('UPDATE notification_outbox SET next_at=$2 WHERE id=$1',
+                           UUID(ev_retry['outbox_id']), base_now)
 
     class _RetryAfterErr(Exception):
         def __init__(self, secs):
@@ -696,7 +696,7 @@ async def test_r123_06_commit_isolation_and_http_api111_to_114_and_125(env):
             routes=[{'event_family': '__default__', 'kind': None, 'enabled': True, 'group_id': SYNTHETIC_GROUP_1, 'thread_id': None}],
             reason='HTTP & isolation route',
         )
-        await svc.movement(conn, ordinary, 'live', biz_key, 'demo_grant', 250, 0)
+        await svc.movement(conn, ordinary, 'live', biz_key, 'pilot_grant', 250, 0)
         ev = await r123.record_domain_event_and_enqueue(
             conn, event_type='finance.topup.credited', aggregate_type='ledger', aggregate_id=biz_key,
             source_key=f'ev:{biz_key}', user_id=ordinary,
