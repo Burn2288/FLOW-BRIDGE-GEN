@@ -126,6 +126,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         payments_enabled=True,
         public_image_models=('clodex:dw04/img',),
         interaction_limit=100,
+        budget=100000,
         storage=tmp_path,
         voices_file=(cfg.voices_file or 'voices.example.json'),
     )
