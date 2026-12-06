@@ -362,6 +362,8 @@ function startMockServer() {
     await page.goto(baseUrl + '/');
     await page.waitForFunction(() => document.querySelector('#admin-session-status')?.textContent?.includes('Подключено'));
 
+    await page.click('[data-route="finance"]');
+    await page.waitForSelector('[data-route="manual-credit"]');
     await page.click('[data-route="manual-credit"]');
     await page.waitForFunction(() => document.querySelector('#r120-status')?.textContent?.includes('Готово'));
 
