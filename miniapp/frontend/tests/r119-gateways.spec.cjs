@@ -295,7 +295,7 @@ async function runAdminTests(browser) {
     }
 
     const file = p === '/' ? 'admin.html' : p.replace('/assets/', '');
-    if (!['admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r122-support-admin.js', 'style.css', 'shell.js', 'legal-view.js'].includes(file)) {
+    if (!['admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r122-support-admin.js', 'r118-referrals-admin.js', 'style.css', 'shell.js', 'legal-view.js'].includes(file)) {
       return route.abort();
     }
     let body = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
@@ -554,7 +554,7 @@ async function runUserBalanceTests(browser) {
     }
 
     const file = p === '/' ? 'index.html' : p.replace('/assets/', '');
-    if (!['index.html', 'app.js', 'r122-support-user.js', 'style.css', 'shell.js', 'legal-view.js'].includes(file)) {
+    if (!['index.html', 'app.js', 'r122-support-user.js', 'r117-studios-user.js', 'r118-referrals-user.js', 'style.css', 'shell.js', 'legal-view.js'].includes(file)) {
       return route.abort();
     }
     return route.fulfill({

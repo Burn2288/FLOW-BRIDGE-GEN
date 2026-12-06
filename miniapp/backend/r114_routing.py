@@ -135,12 +135,39 @@ def register_r114_routing(app, pool, cfg, account):
         rid = rid_for(request)
         try:
             bearer(request)
-            if request.query:
+            allowed_q = {'operation', 'category'}
+            if set(request.query) - allowed_q:
                 raise core.RoutingError('INVALID_INPUT', 'Параметры строки запроса не поддерживаются.', 422)
+            model_ref = request.match_info['id']
+            from . import r117_studios
+            is_uuid = r117_studios._parse_uuid_or_none(model_ref) is not None
             async with pool.acquire() as conn, conn.transaction():
                 await conn.execute("SET LOCAL statement_timeout='5s'")
                 await account(request, conn)
-                result = await core.get_user_model_capabilities(conn, request.match_info['id'])
+                if is_uuid:
+                    if request.query:
+                        raise core.RoutingError('INVALID_INPUT', 'Параметры строки запроса не поддерживаются.', 422)
+                    result = await core.get_user_model_capabilities(conn, model_ref)
+                    if result.get('input_schema') is None:
+                        fallback = await r117_studios.get_model_capabilities_payload(conn, cfg, model_ref)
+                        result.update({k: v for k, v in fallback.items() if k not in result or result[k] is None})
+                    else:
+                        schema = result['input_schema']
+                        max_uploads, allowed_mimes = r117_studios._capability_upload_limits(schema)
+                        result.setdefault('id', result['binding_id'])
+                        result.setdefault('studio_title', r117_studios.STUDIO_TITLES.get(result['category'], result['category']))
+                        result.setdefault('studio_enabled', True)
+                        result.setdefault('model_enabled', True)
+                        result.setdefault('fields', r117_studios._ui_fields_from_schema(schema, result['operation']))
+                        result.setdefault('max_uploads', max_uploads)
+                        result.setdefault('allowed_mimes', allowed_mimes)
+                        result.setdefault('price_preview_source', r117_studios.PRICE_PREVIEW_SOURCE)
+                else:
+                    result = await r117_studios.get_model_capabilities_payload(
+                        conn, cfg, model_ref,
+                        operation=request.query.get('operation'),
+                        category=request.query.get('category'),
+                    )
             return ok_response(rid, result, status=200)
         except (core.RoutingError, Rejected, web.HTTPException,
                 asyncpg.PostgresError, OSError, TimeoutError,

@@ -120,6 +120,8 @@ function clearAccess(error) {
   worksRevision++; balanceRevision++; cardRevision++; ownerSupportRevision++; adminRequest++;
   referralFinanceRequest++;
   closePreview();
+  window.R117StudiosUser?.reset?.();
+  window.R118ReferralsUser?.reset?.();
   referralLoaded = false;
   referralRequest = null;
   pendingSupport = null;
@@ -959,9 +961,11 @@ async function start(termsVersion) {
     selectPanel('home');
   }
   // The user may select a panel while authentication is still pending.
+  window.R117StudiosUser?.init?.({ request, getToken: () => token, onAuthFailure: clearAccess, navigate: selectPanel });
   if (activePanel === 'support') { if (window.R122SupportUser) window.R122SupportUser.load(); else void showSupport(); }
   if (activePanel === 'profile') void showProfile();
-  if (activePanel === 'referral') void showReferral();
+  if (activePanel === 'referral') { if (window.R118ReferralsUser) window.R118ReferralsUser.load(); else void showReferral(); }
+  if (activePanel === 'studio') window.R117StudiosUser?.renderStudiosHub?.();
   if (activePanel === 'administration') void showAdministration();
   const [wallet, catalogue, settings] = await Promise.all([
     request('/api/v1/wallet').then(response => response.json()),
@@ -2165,7 +2169,8 @@ function navigate(panel) {
   selectPanel(panel);
   if (panel === 'support' && token) { if (window.R122SupportUser) window.R122SupportUser.load(); else void showSupport(); }
   if (panel === 'profile' && token) void showProfile();
-  if (panel === 'referral' && token) void showReferral();
+  if (panel === 'referral' && token) { if (window.R118ReferralsUser) window.R118ReferralsUser.load(); else void showReferral(); }
+  if (panel === 'studio' && token) { window.R117StudiosUser?.init?.({ request, getToken: () => token, onAuthFailure: clearAccess, navigate: selectPanel }); window.R117StudiosUser?.renderStudiosHub?.(); }
   if (panel === 'administration' && token) void showAdministration();
   if (panel === 'balance' && token) showBalance().catch(showError);
   if (panel === 'library' && token) return Promise.all([showJobs(), showWorks(0)]).catch(showError);
@@ -2193,6 +2198,7 @@ consentAccept.onclick = async () => {
   }
 };
 window.__r122UserHost = { getToken: () => token, isAuthenticated: () => Boolean(token && !accessFailure), getActivePanel: () => activePanel, clearAccess, offerConsent };
+window.R117StudiosUser?.init?.({ request, getToken: () => token, onAuthFailure: clearAccess, navigate: selectPanel });
 start().catch(error => {
   showError(error);
   // Reload resumes the signed-in session and fetches the screens again.

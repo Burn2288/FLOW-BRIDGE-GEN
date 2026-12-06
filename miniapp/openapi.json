@@ -1775,83 +1775,364 @@
     "/api/v1/support/{id}": {
       "get": {
         "summary": "Read owned support ticket detail and thread (API101)",
-        "security": [{"bearerAuth": []}],
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
-        "responses": {"200": {"description": "Ticket detail"}, "401": {"description": "Invalid session"}, "403": {"description": "Access denied"}, "404": {"description": "Ticket not found"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ticket detail"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Ticket not found"
+          }
+        }
       }
     },
     "/api/v1/support/{id}/messages": {
       "post": {
         "summary": "Append owner message to open support ticket (API102)",
-        "security": [{"bearerAuth": []}],
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
-        "responses": {"201": {"description": "Message appended"}, "401": {"description": "Invalid session"}, "403": {"description": "Access denied"}, "404": {"description": "Ticket not found"}, "409": {"description": "TICKET_CLOSED or idempotency conflict"}, "422": {"description": "Validation error"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Message appended"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Ticket not found"
+          },
+          "409": {
+            "description": "TICKET_CLOSED or idempotency conflict"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
       }
     },
     "/api/v1/uploads": {
       "post": {
         "summary": "Upload owned support attachment (API117)",
-        "security": [{"bearerAuth": []}],
-        "responses": {"201": {"description": "Upload stored"}, "401": {"description": "Invalid session"}, "403": {"description": "Access denied"}, "413": {"description": "Payload too large"}, "415": {"description": "Unsupported media type"}, "422": {"description": "Validation error"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Upload stored"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "413": {
+            "description": "Payload too large"
+          },
+          "415": {
+            "description": "Unsupported media type"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
       }
     },
     "/api/v1/support/attachments/{id}": {
       "get": {
         "summary": "Download authorized support attachment (API118)",
-        "security": [{"bearerAuth": []}],
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
-        "responses": {"200": {"description": "Raw derived image bytes"}, "401": {"description": "Invalid session"}, "404": {"description": "Not found"}, "410": {"description": "Media expired"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw derived image bytes"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "410": {
+            "description": "Media expired"
+          }
+        }
       }
     },
     "/api/v1/admin/support/{id}": {
       "get": {
         "summary": "Admin read operator ticket detail (API133)",
-        "security": [{"bearerAuth": []}],
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
-        "responses": {"200": {"description": "Operator ticket detail"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "404": {"description": "Ticket not found"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operator ticket detail"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Missing support.operate"
+          },
+          "404": {
+            "description": "Ticket not found"
+          }
+        }
       }
     },
     "/api/v1/admin/support/{id}/status": {
       "post": {
         "summary": "Admin explicit close or reopen support ticket with CAS (API132)",
-        "security": [{"bearerAuth": []}],
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
-        "responses": {"200": {"description": "Ticket status updated"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "404": {"description": "Ticket not found"}, "409": {"description": "Revision conflict"}, "422": {"description": "Validation error"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ticket status updated"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Missing support.operate"
+          },
+          "404": {
+            "description": "Ticket not found"
+          },
+          "409": {
+            "description": "Revision conflict"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
       }
     },
     "/api/v1/admin/report-policy": {
       "get": {
         "summary": "Admin read support cooldown policy (API107)",
-        "security": [{"bearerAuth": []}],
-        "responses": {"200": {"description": "Current policy"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current policy"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Missing support.operate"
+          }
+        }
       },
       "put": {
         "summary": "Admin update support cooldown policy with CAS (API108)",
-        "security": [{"bearerAuth": []}],
-        "responses": {"200": {"description": "Policy updated"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "409": {"description": "Revision conflict"}, "422": {"description": "Validation error"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Policy updated"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Missing support.operate"
+          },
+          "409": {
+            "description": "Revision conflict"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
       }
     },
     "/api/v1/admin/report-bans": {
       "get": {
         "summary": "Admin list report bans or lookup target user (API119)",
-        "security": [{"bearerAuth": []}],
-        "responses": {"200": {"description": "Report bans or lookup profile"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "409": {"description": "TARGET_AMBIGUOUS"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report bans or lookup profile"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Missing support.operate"
+          },
+          "409": {
+            "description": "TARGET_AMBIGUOUS"
+          }
+        }
       }
     },
     "/api/v1/admin/report-bans/{id}/ban": {
       "post": {
         "summary": "Admin apply report_create-only ban (API109)",
-        "security": [{"bearerAuth": []}],
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
-        "responses": {"200": {"description": "Report ban active"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "404": {"description": "User not found"}, "409": {"description": "Revision conflict"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report ban active"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Missing support.operate"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "409": {
+            "description": "Revision conflict"
+          }
+        }
       }
     },
     "/api/v1/admin/report-bans/{id}/unban": {
       "post": {
         "summary": "Admin remove report_create-only ban (API110)",
-        "security": [{"bearerAuth": []}],
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
-        "responses": {"200": {"description": "Report ban removed"}, "401": {"description": "Invalid session"}, "403": {"description": "Missing support.operate"}, "404": {"description": "User not found"}, "409": {"description": "Revision conflict"}}
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report ban removed"
+          },
+          "401": {
+            "description": "Invalid session"
+          },
+          "403": {
+            "description": "Missing support.operate"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "409": {
+            "description": "Revision conflict"
+          }
+        }
       }
     },
     "/api/v1/admin/model-visibility": {
@@ -10949,6 +11230,128 @@
                 "type": "object"
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/referral-policy": {
+      "get": {
+        "x-contract-id": "API91",
+        "x-business-contract": "BC14",
+        "summary": "Read current durable R1-18 referral policy revision and version history summary",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current referral policy"
+          },
+          "401": {
+            "description": "Auth required"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/referral-policy/preview": {
+      "post": {
+        "x-contract-id": "API92",
+        "x-business-contract": "BC14",
+        "summary": "Synthetic preview of proposed referral policy cutoff, rate, exclusions, and rollback consequences",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synthetic policy preview"
+          },
+          "409": {
+            "description": "Revision conflict"
+          },
+          "401": {
+            "description": "Auth required"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/referral-policy/publish": {
+      "post": {
+        "x-contract-id": "API93",
+        "x-business-contract": "BC14",
+        "summary": "Publish prospective referral policy revision or rollback with CAS and initial V2 cutover approval gate",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published policy revision"
+          },
+          "409": {
+            "description": "Revision conflict or approval required"
+          },
+          "401": {
+            "description": "Auth required"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "x-contract-id": "API129",
+        "x-business-contract": "BC18",
+        "summary": "Read allowlisted SafeAuditValue entries by domain (admins, admission, referral, gateways, presets, manual_credit)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paged SafeAuditValue entries"
+          },
+          "401": {
+            "description": "Auth required"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation error"
+          },
+          "503": {
+            "description": "Service unavailable"
           }
         }
       }

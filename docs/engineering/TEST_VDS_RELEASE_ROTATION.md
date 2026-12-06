@@ -77,3 +77,20 @@
   - backup guard при cutover (`2*db_size + 512 MiB`): `29 685 806 + 536 870 912 = 566 556 718` байт (`free` перед cutover ~`4.0 GiB`, запас кратно соблюдён);
   - приватный `pg_dump -Fc` (`/root/flowbridge-qualification/r113-pre-a31b406eb5fd-20261205T125006Z/database.dump`, снят строго до миграции `077`): размер `483 023` байт (`test -s` до миграции), SHA-256 `20e6621b1883cce2bd65a21150a80e00c087d11c9a89f690082abfa23fefc756`, read-only проверка оглавления `pg_restore -l` завершилась с кодом `0` (`1049` записей TOC, в т.ч. `TABLE DATA public provider_registry_heads`, `schema_migrations`, `users`). Ограничение: полное пробное восстановление (`trial_restore_drill`) **не выполнялось** (`NOT_RUN`), чтобы не затрагивать рабочую БД и ограниченный диск VDS;
   - подтверждена сохранность всех `129` прежних таблиц (`128` неизменных rowsets + `schema_migrations`), добавлена таблица `provider_catalog_models` (`0` строк, итого `130` таблиц) и столбец `provider_registry_heads.catalog_revision`; запущены `bot`, `worker`, `miniapp` из `sha256:2fab4bb86a6a0b63928120110eadca3c998ac5b1272bf7de97a63da8123da039` (`RestartCount=0`, `SOURCE_HASHES=PASS`); свободное место после деплоя `3 557 511 168` байт (`3.31 GiB`).
+
+## 7. Фактическая ротация и развёртывание R1-16 + R1-22 (`2026-12-06`, `DUAL-WAVE-03`)
+
+- **Разрешённый точный кандидат**: `da2e104eadcc638d85cc02de2ff01f31a5235203` (`tree 9266e772277af7d70e7fd13dd5c3b3b2d6eb531b`), архив `flowbridge-da2e104eadcc638d85cc02de2ff01f31a5235203.tar.gz` (SHA-256 `40e31f0bb2cc4f7d2396e0b19d5f321dd3b4dbe7b263b933761babcf7c67bef5`). Код `R1-17`/`R1-18` и миграция `084` не включены.
+- **Свободное место до ротации (`2026-12-06T06:21Z`)**: `2 962 792 448` байт (`~2.76 GiB` < `4 294 967 296` байт), БД `16 006 167` байт (`149` таблиц, последняя миграция `081_r119_legacy01_hardening.sql`).
+- **Минимально достаточная standing rotation (без `--force` и без blanket prune)**:
+  - `(a)` `docker builder prune --filter "until=24h" -f` освободил `1.79 GB` → `4 753 014 784` байт;
+  - `(b)` удалены строго более старые исторические образы (`CONTAINERS=0`, SHA подтверждены в GitHub): `flowbridge-vds-test:a31b406eb5fd` (`sha256:2fab4bb86a6a0b63928120110eadca3c998ac5b1272bf7de97a63da8123da039`) и `flowbridge-vds-test:0fb59346cb2e` (`sha256:e47f63a30c3f6b918b2d533bafb265ec9c64a85a514570cb7b641433b886ed19`) → свободно `6 057 521 152` байт (`~5.64 GiB`).
+- **Не тронуты (`KEEP`)**: БД PostgreSQL и Docker volumes, резервные копии, `.env`, действовавший перед cutover `215defa833103872b50c7f172b8480e2dda1d422` (`sha256:70652c7a2a9a2f285e6e41493064c3c68d14c5c6778778573246d5c21e555946`, закреплён как `previous_rollback`) и прежний `1497c2b534bb59f180b79d4aaab0886366b1863b`.
+- **Stage guard (`wave04-stage.sh`) и backup guard**:
+  - после переноса архива `RELEASE_SPACE_FREE_BYTES=6 048 591 872 >= REQUIRED_BYTES=4 294 967 296` (`WAVE04_BUILD=PASS`, `UNPRIVILEGED_IMAGE_IMPORT=PASS`, `CONFIG_BYTES_PRESERVED=PASS`, `SCHEMA_APPLIED=NONE_AT_BUILD`);
+  - перед cutover `CUTOVER_FREE_BYTES=4 476 665 856 >= REQUIRED_BACKUP_BYTES=568 883 246` (`2*db_size + 512 MiB`).
+- **Резервная копия `pg_dump -Fc` и миграции `082`–`083`**:
+  - приватный `pg_dump -Fc`: `/root/flowbridge-qualification/dw03-pre-da2e104eadcc-20261206T062321Z/database.dump` (`590 900` байт, SHA-256 `62f78c6ebf263a44975dc8b8333f60276b3a9875a7cb658ac12154ebe593c87f`);
+  - `pg_restore -l`: код `0`, `1 269` записей TOC (`schema_migrations`, `users`, `wallets`, `support_tickets`); `trial_restore_drill=NOT_RUN`;
+  - применены исключительно `082_r116_telegram_studios.sql` (+6 таблиц) и `083_r122_support_system.sql` (+8 таблиц), итого `163` базовые таблицы; все `148/148` исторических rowsets (кроме `schema_migrations`) сохранены побитово;
+  - `bot`, `worker`, `miniapp` переключены на `flowbridge-vds-test:da2e104eadcc` (`sha256:32b0d38bb29a4bae47c14a41262703b37ff6a3347e9dc89d71b211ef5a08bac8`, `RestartCount=0`, `SOURCE_HASHES=PASS`), `/healthz -> 200`, защищённые API возвращают `401`, свободно после деплоя `4 474 896 384` байт (`~4.17 GiB`). Receipt: Draft PR #119 `issuecomment-7452968940`.

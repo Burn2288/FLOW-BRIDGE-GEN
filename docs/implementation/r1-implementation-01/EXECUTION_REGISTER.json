@@ -2844,11 +2844,11 @@
     "base_tree": "86595f7d0918abeb6229e957aa7bf5e3382b6ecf",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_DUAL_WAVE_02_REAUDIT",
-    "audit_1": "CORRECTION_R1_SUBMITTED",
+    "status": "READY_FOR_R1_16_R1_22_DEPLOY_CLOSURE_AUDIT",
+    "audit_1": "PASS_FOR_REVIEWED_SCOPE",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
-    "deployed": false,
+    "deployed": true,
     "engineering_progress_percent": 100,
     "correction_items": [
       "DW02-A01",
@@ -2867,8 +2867,8 @@
         "roadmap_title": "Четыре category→model Telegram студии без обязательного агрегатора; критерий: каждая из четырёх категорий открывает модели без обязательного aggregator step.",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "REAUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "CORRECTION_R1_SUBMITTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2878,8 +2878,8 @@
         "roadmap_title": "Динамические inputs и upload по общей server schema; критерий: required file/voice/ratio/duration validated сервером; unsupported combination denied.",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "REAUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "CORRECTION_R1_SUBMITTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2889,8 +2889,8 @@
         "roadmap_title": "Server quote, цена/баланс и confirm/cancel до оплаты; критерий: до confirm видны model/unit/price/balance; cancel не резервирует деньги.",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "REAUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "CORRECTION_R1_SUBMITTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2900,8 +2900,8 @@
         "roadmap_title": "Job status/result/download с safe failure/unknown; критерий: provider unknown не показывается success, result download требует ownership.",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "REAUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "CORRECTION_R1_SUBMITTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2911,13 +2911,19 @@
         "roadmap_title": "Четыре полных прохода, duplicate submit и библиотека без лишнего списания; критерий: image/video/speech/music дают одну работу и одно списание при duplicate callback.",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "REAUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "CORRECTION_R1_SUBMITTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
       }
-    ]
+    ],
+    "reaudit_1": "PASS_FOR_REVIEWED_SCOPE",
+    "deployed_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
+    "deployed_tree": "9266e772277af7d70e7fd13dd5c3b3b2d6eb531b",
+    "deployed_image": "sha256:32b0d38bb29a4bae47c14a41262703b37ff6a3347e9dc89d71b211ef5a08bac8",
+    "previous_rollback_head": "215defa833103872b50c7f172b8480e2dda1d422",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7452968940"
   },
   "r1_22": {
     "task_id": "R1-22",
@@ -2929,11 +2935,11 @@
     "base_tree": "86595f7d0918abeb6229e957aa7bf5e3382b6ecf",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_DUAL_WAVE_02_REAUDIT",
-    "audit_1": "CORRECTION_R1_SUBMITTED",
+    "status": "READY_FOR_R1_16_R1_22_DEPLOY_CLOSURE_AUDIT",
+    "audit_1": "PASS_FOR_REVIEWED_SCOPE",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
-    "deployed": false,
+    "deployed": true,
     "engineering_progress_percent": 100,
     "correction_items": [
       "DW02-B01",
@@ -2953,8 +2959,8 @@
         "roadmap_title": "Общий atomic cooldown new report и retry-after двух клиентов; критерий: bot и Mini App create одновременно дают один новый ticket и retry-after.",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "REAUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "CORRECTION_R1_SUBMITTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2964,8 +2970,8 @@
         "roadmap_title": "Report-only ban/unban с actor/reason/audit; критерий: report-ban блокирует лишь new create, unban/audit доступны текущему admin.",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "REAUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "CORRECTION_R1_SUBMITTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2975,8 +2981,8 @@
         "roadmap_title": "Owned text/image storage по утверждённым MIME/size/count; критерий: утверждённые MIME/size/count соблюдены; чужой owned URL denied.",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "REAUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "CORRECTION_R1_SUBMITTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2986,8 +2992,8 @@
         "roadmap_title": "Operator inbox/reply/history в обоих клиентах во время report-ban; критерий: забаненный на reports читает историю и ответ оператора в обоих клиентах.",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "REAUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "CORRECTION_R1_SUBMITTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
@@ -2997,13 +3003,19 @@
         "roadmap_title": "Concurrent create/replay/IDOR и сохранение денег/генераций при бане; критерий: duplicate request не создаёт второй ticket; ban не меняет wallet/jobs.",
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
-        "verification_status": "REAUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
-        "audit_1": "CORRECTION_R1_SUBMITTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
       }
-    ]
+    ],
+    "reaudit_1": "PASS_FOR_REVIEWED_SCOPE",
+    "deployed_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
+    "deployed_tree": "9266e772277af7d70e7fd13dd5c3b3b2d6eb531b",
+    "deployed_image": "sha256:32b0d38bb29a4bae47c14a41262703b37ff6a3347e9dc89d71b211ef5a08bac8",
+    "previous_rollback_head": "215defa833103872b50c7f172b8480e2dda1d422",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7452968940"
   },
   "historical_functional_checkpoint_runtime": {
     "head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",
@@ -3020,5 +3032,206 @@
     ],
     "evidence": "final-qualification/NATIVE_LOGOUT_EVIDENCE.json",
     "note": "Later final publication changes docs/evidence and two Node test fixtures only; deployed production source unchanged."
+  },
+  "r1_17": {
+    "task_id": "R1-17",
+    "wave": "DUAL-WAVE-03 (Group A)",
+    "owner_order": "../r1-17/OWNER_ORDER.md",
+    "contract_delta": "../r1-17/CONTRACT_DELTA.md",
+    "report": "../r1-17/REPORT.md",
+    "base_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
+    "base_tree": "9266e772277af7d70e7fd13dd5c3b3b2d6eb531b",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_DUAL_WAVE_03_AUDIT",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": false,
+    "engineering_progress_percent": 100,
+    "preserved_dependencies": [
+      "R1-02.05",
+      "R1-06.05",
+      "R1-07.05",
+      "R1-14.05",
+      "R1-15.05",
+      "R1-16.05"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-17.01",
+        "dependency_ids": [
+          "R1-02.05",
+          "R1-06.05",
+          "R1-07.05",
+          "R1-14.05",
+          "R1-15.05"
+        ],
+        "roadmap_title": "User Mini App четыре студии и parity capability renderer; критерий: четыре формы используют server schema, а не отдельные frontend price rules.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-17.02",
+        "dependency_ids": [
+          "R1-17.01"
+        ],
+        "roadmap_title": "Owned upload/form/back/retry с сохранением контекста; критерий: Back/retry сохраняет допустимый draft, invalid upload не отправляется.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-17.03",
+        "dependency_ids": [
+          "R1-17.02"
+        ],
+        "roadmap_title": "Общие server quote/confirm и обработка expired session; критерий: expiry не подтверждает старую форму; tampered quote/user ID denied.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-17.04",
+        "dependency_ids": [
+          "R1-17.03"
+        ],
+        "roadmap_title": "Status/result/download и библиотека с pagination 5; критерий: максимум пять, owned result/download; чужой media ID denied.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-17.05",
+        "dependency_ids": [
+          "R1-17.04",
+          "R1-16.05"
+        ],
+        "roadmap_title": "Четыре parity прохода и tampered user/quote/job/media отказ; критерий: те же inputs дают ту же цену и общий job; API outage не рисует fake balance.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
+  },
+  "r1_18": {
+    "task_id": "R1-18",
+    "wave": "DUAL-WAVE-03 (Group B)",
+    "owner_order": "../r1-18/OWNER_ORDER.md",
+    "contract_delta": "../r1-18/CONTRACT_DELTA.md",
+    "report": "../r1-18/REPORT.md",
+    "base_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
+    "base_tree": "9266e772277af7d70e7fd13dd5c3b3b2d6eb531b",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_DUAL_WAVE_03_AUDIT",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": false,
+    "live_topup_v2_activated": false,
+    "engineering_progress_percent": 100,
+    "preserved_dependencies": [
+      "R1-01.05",
+      "R1-03.05",
+      "R1-19.05"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-18.01",
+        "dependency_ids": [
+          "R1-01.05",
+          "R1-03.05",
+          "R1-19.05"
+        ],
+        "roadmap_title": "Policy T0 и lineage CAPTURE_V1/TOPUP_V2/UNKNOWN_LEGACY; критерий: unknown legacy не становится eligible PAID; pre-T0 lineage и debt сохранены.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-18.02",
+        "dependency_ids": [
+          "R1-18.01"
+        ],
+        "roadmap_title": "Атомарный eligible confirmed credit reward с rate/basis snapshot; критерий: repeated webhook даёт одну reward по original basis/rate snapshot.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-18.03",
+        "dependency_ids": [
+          "R1-18.02"
+        ],
+        "roadmap_title": "Запрет capture reward для TOPUP_V2 и mixed-source settlement; критерий: TOPUP_V2 capture не награждается снова; V1 часть сохраняет прежнюю policy.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-18.04",
+        "dependency_ids": [
+          "R1-18.03"
+        ],
+        "roadmap_title": "Full/partial refund reversal, rounding и debt без снятия bought funds; критерий: cumulative partial reversal не превышает original reward; bought funds не снимаются произвольно.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-18.05",
+        "dependency_ids": [
+          "R1-18.04"
+        ],
+        "roadmap_title": "Cutoff/pending invoice/replay/rollback и клиентские условия/история; критерий: pending invoice учитывает durable credit boundary; rollback не делает V2 capture-eligible.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
   }
 }

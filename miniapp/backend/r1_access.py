@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 from aiohttp import web
 
 _INT = re.compile(r'(0|[1-9][0-9]*)\Z', re.ASCII)
-_PATHS = ('/api/v1/legal', '/api/v1/admin/legal', '/api/v1/consents', '/api/v1/admin/segments', '/api/v1/admin/communication-tests', '/api/v1/communication-clicks', '/api/v1/admin/statistics', '/api/v1/admin/roster/', '/api/v1/admin/admins', '/api/v1/admin/testers', '/api/v1/admin/admission-policy')
+_PATHS = ('/api/v1/legal', '/api/v1/admin/legal', '/api/v1/consents', '/api/v1/admin/segments', '/api/v1/admin/communication-tests', '/api/v1/communication-clicks', '/api/v1/admin/statistics', '/api/v1/admin/roster/', '/api/v1/admin/admins', '/api/v1/admin/testers', '/api/v1/admin/admission-policy', '/api/v1/admin/referral-policy', '/api/v1/admin/audit')
 
 
 def revision(value):

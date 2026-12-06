@@ -29,7 +29,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
    if(u.pathname.endsWith('/publish')||u.pathname.endsWith('/rollback')){const b=q.postDataJSON();assert.equal(b.fingerprint,preview.fingerprint);assert.equal(b.expected_revision,String(rev));publishes++;draft=undefined;rev++;return r.fulfill({json:{data:current()}});}
    return r.fulfill({status:503,json:{error:{code:'UNAVAILABLE'}}});
   }
-  const file=u.pathname==='/'?'admin.html':u.pathname.replace('/assets/','');if(!['admin.html','admin.js','r114-routing.js','r115-tariffs.js','r119-gateways.js','r122-support-admin.js','style.css','shell.js','legal-view.js'].includes(file))return r.abort();
+  const file=u.pathname==='/'?'admin.html':u.pathname.replace('/assets/','');if(!['admin.html','admin.js','r114-routing.js','r115-tariffs.js','r119-gateways.js','r122-support-admin.js','r118-referrals-admin.js','style.css','shell.js','legal-view.js'].includes(file))return r.abort();
   return r.fulfill({contentType:file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html',body:fs.readFileSync(path.join(__dirname,'..',file))});
  });
  await page.goto('https://admin.flowgen.jcmir.ru/');await page.waitForFunction(()=>document.querySelector('#admin-session-status').textContent.includes('Подключено'));
@@ -63,7 +63,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
   if(u.pathname==='/api/v1/consents'){assert.deepEqual(q.postDataJSON().documents,userBundle().documents);assert(q.headers()['authorization']);consentPosts++;expiredConsent=false;return r.fulfill({json:{data:{current:true}}});}
   if(u.pathname==='/api/v1/wallet'&&expiredConsent)return r.fulfill({status:428,json:{error:{code:'CONSENT_REQUIRED'}}});
   if(u.pathname.startsWith('/api/')){const values={'/api/v1/wallet':{available:17,reserved:0},'/api/v1/catalogue':{models:[],availability:{}},'/api/v1/settings':{theme:'dark'},'/api/v1/works':{works:[]},'/api/v1/jobs':{jobs:[]}};return r.fulfill({json:values[u.pathname]??{}});}
-  const file=u.pathname==='/'?'index.html':u.pathname.replace('/assets/','');if(!['index.html','app.js','r122-support-user.js','style.css','shell.js','legal-view.js'].includes(file))return r.abort();return r.fulfill({path:path.join(__dirname,'..',file)});
+  const file=u.pathname==='/'?'index.html':u.pathname.replace('/assets/','');if(!['index.html','app.js','r122-support-user.js','r117-studios-user.js','r118-referrals-user.js','style.css','shell.js','legal-view.js'].includes(file))return r.abort();return r.fulfill({path:path.join(__dirname,'..',file)});
  });
  await userPage.goto('https://flowgen.jcmir.ru/');await userPage.locator('#consent:not([hidden])').waitFor();
  assert(await userPage.locator('#accept-consent').isDisabled());await userPage.check('#consent-terms-read');assert(await userPage.locator('#accept-consent').isDisabled());await userPage.check('#consent-privacy-read');await userPage.click('#accept-consent');

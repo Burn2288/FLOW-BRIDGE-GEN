@@ -756,13 +756,14 @@ class TelegramApp:
                     await self.say(ext,'Укажите номер страницы: /referral 1')
                     return
                 await self.svc.referral_info(u)
-                info=await own_finances(self.svc,u,page)
+                info=await own_finances(self.svc,u,page,limit=5)
                 labels={'referral_reward':'Начисление','referral_reversal':'Сторно',
                         'referral_debt_repay':'Погашение долга'}
                 lines=[f"Ваш код приглашения: {info['code']}",
                        f"Команда для приглашения: {info['start_command']}",
                        f"Приглашено: {info['invitee_count']}",
                        f"Доступно: {info['available']} · Начислено всего: {info['total_rewards']} · Долг: {info['debt']}",
+                       f"Режим: {info.get('trigger_mode', 'CAPTURE_V1')} · Ставка: {info.get('rate_bps', 'н/д')} bps",
                        f"Условия: {info['policy_version']}",info['terms']]
                 link=referral_link(self.cfg.bot_username,info['code'])
                 if link:
@@ -775,7 +776,9 @@ class TelegramApp:
                     lines.append(f'Предыдущая страница: /referral {page}')
                 if info['has_more']:
                     lines.append(f'Следующая страница: /referral {page+2}')
-                await self.say(ext,'\n'.join(lines))
+                from .referrals import telegram_referral_menu
+                _, menu_rows = telegram_referral_menu()
+                await self.say(ext,'\n'.join(lines), buttons(menu_rows))
                 return
             if text in ('Приложение', 'Админ панель'):
                 await self.show_home(ext)
@@ -1272,6 +1275,33 @@ class TelegramApp:
             await self.svc.conversation(u)  # current consent/ban/identity, no mutation
             page = self.read_navigation.resolve(data, ext)
             await self.r1_screen(ext, page or Page('home'), user=u)
+            return
+        if route == 'ref':
+            from .referrals import (
+                own_finances, own_referral_info, telegram_referral_history,
+                telegram_referral_link, telegram_referral_menu,
+                telegram_referral_stats, telegram_referral_terms,
+            )
+            action = data.partition(':')[2]
+            if action == 'menu':
+                text, rows = telegram_referral_menu()
+            elif action == 'link':
+                info = await own_referral_info(self.svc, u)
+                text, rows = telegram_referral_link(info, getattr(self.cfg, 'bot_username', None))
+            elif action == 'stats':
+                info = await own_referral_info(self.svc, u)
+                text, rows = telegram_referral_stats(info)
+            elif action == 'terms':
+                info = await own_referral_info(self.svc, u)
+                text, rows = telegram_referral_terms(info)
+            elif action.startswith('history:'):
+                raw_page = action.partition(':')[2]
+                page_num = int(raw_page) if raw_page.isdigit() and int(raw_page) <= 1000 else 0
+                fin = await own_finances(self.svc, u, page_num, limit=5)
+                text, rows = telegram_referral_history(fin, page=page_num, page_size=5)
+            else:
+                text, rows = telegram_referral_menu()
+            await self.catalogue_screen(ext, text, buttons(rows))
             return
         if data.startswith('r1s:'):
             try:

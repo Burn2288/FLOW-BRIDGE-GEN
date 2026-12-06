@@ -981,9 +981,9 @@ async def list_studio_jobs(pool, cfg, view, user, *, job_id: UUID | None = None,
 
     if op_filter in (None, 'audio.generate') and (not job_id or not jobs):
         music_rows = await pool.fetch("""
-            SELECT m.id, m.status, m.provider_id, m.created_at,
+            SELECT m.id, m.provider, m.status, m.provider_id, m.created_at,
                    m.mp3 IS NOT NULL AND m.expires_at>now() AS available,
-                   q.binding_id, q.price, q.retail_units, q.accepted_at, q.request,
+                   q.binding_id, q.model_id AS quote_model_id, q.price, q.retail_units, q.accepted_at, q.request,
                    h.quote_id IS NOT NULL AS http_origin, h.cancelled_at,
                    (c.quote_id IS NOT NULL) AS r116_cancelled,
                    COALESCE((SELECT sum(-l.dr) FROM clodex_music_ledger l WHERE l.user_id=m.user_id AND l.quote_id=m.id AND l.kind='capture'), 0) AS captured_amt,
@@ -1002,6 +1002,8 @@ async def list_studio_jobs(pool, cfg, view, user, *, job_id: UUID | None = None,
             can_cancel = bool(not cancelled and state == 'queued' and mr['status'] == 'queued' and mr['provider_id'] is None)
             price = _decode(mr['price']) or {}
             req_json = _decode(mr['request']) or {}
+            actual_provider = mr['provider'] or 'clodex'
+            actual_model = mr['quote_model_id'] or MUSIC_MODEL
             quoted_cost = str(mr['retail_units']) if mr['retail_units'] is not None else str(price.get('total') or '0')
             jobs.append({
                 'id': str(mr['id']),
@@ -1009,10 +1011,10 @@ async def list_studio_jobs(pool, cfg, view, user, *, job_id: UUID | None = None,
                 'quote_id': str(mr['id']),
                 'binding_id': str(mr['binding_id']) if mr['binding_id'] is not None else None,
                 'category': 'music',
-                'provider': 'clodex',
-                'model': MUSIC_MODEL,
-                'model_id': MUSIC_MODEL,
-                'model_title': req_json.get('title') or MUSIC_MODEL,
+                'provider': actual_provider,
+                'model': actual_model,
+                'model_id': actual_model,
+                'model_title': req_json.get('title') or actual_model,
                 'operation': 'audio.generate',
                 'state': state,
                 'localized_state': LOCALIZED_STATES.get(state, state),
@@ -1099,8 +1101,12 @@ async def create_studio_job(
                     raise web.HTTPNotFound()
 
                 # In strict legacy mode (non-r1 and non-r117 binding), enforce legacy model whitelist.
-                is_music = (qrow['operation'] == 'audio.generate' and qrow['model_id'] == MUSIC_MODEL)
-                if not is_r1 and not is_music and qrow['binding_id'] is None:
+                is_clodex_music = (
+                    qrow['operation'] == 'audio.generate'
+                    and qrow['provider'] == 'clodex'
+                    and qrow['model_id'] == MUSIC_MODEL
+                )
+                if not is_r1 and not is_clodex_music and qrow['binding_id'] is None:
                     legacy_ok = (
                         qrow['provider'] == 'clodex'
                         and (
@@ -1128,40 +1134,33 @@ async def create_studio_job(
                 if upload_uuids:
                     await validate_owned_uploads(conn, user, [str(u) for u in upload_uuids])
 
-                if is_music:
-                    correlation = await conn.fetchval("SELECT -nextval('http_image_correlation_seq')")
+                correlation = await conn.fetchval("SELECT -nextval('http_image_correlation_seq')")
+                if is_clodex_music:
                     quote, accepted = await view.music.confirm(
                         view.pricing, user, external, quote_id, correlation, None, http_key=key,
                     )
-                    if not accepted:
-                        if is_r1:
-                            raise StudioApiError('QUOTE_EXPIRED', EXPIRED_QUOTE_TEXT, 409)
-                        raise web.HTTPConflict(text='Стоимость изменилась. Запросите новую оценку.')
-                    if upload_uuids:
-                        await conn.execute(
-                            "UPDATE owned_uploads SET state='attached' WHERE id=ANY($1::uuid[]) AND owner_id=$2 AND purpose='generation' AND state='staged'",
-                            upload_uuids, user,
-                        )
                 else:
-                    correlation = await conn.fetchval("SELECT -nextval('http_image_correlation_seq')")
                     quote, accepted, _ = await view.launch.confirm(
                         user, external, quote_id, correlation,
                         progress=lambda _: nullcontext(), background=background_started,
                         defer=lambda q, run: deferred.append(run),
+                        allow_audio_generate=(qrow['operation'] == 'audio.generate'),
+                        music_pilot=getattr(view, 'music', None),
                     )
-                    if not accepted:
-                        if is_r1:
-                            raise StudioApiError('QUOTE_EXPIRED', EXPIRED_QUOTE_TEXT, 409)
-                        raise web.HTTPConflict(text='Стоимость изменилась. Запросите новую оценку.')
+                if not accepted:
+                    if is_r1:
+                        raise StudioApiError('QUOTE_EXPIRED', EXPIRED_QUOTE_TEXT, 409)
+                    raise web.HTTPConflict(text='Стоимость изменилась. Запросите новую оценку.')
+                await conn.execute(
+                    """INSERT INTO http_image_commands(user_id,idempotency_key,quote_id,correlation_id)
+                       VALUES($1,$2,$3,$4) ON CONFLICT (user_id, idempotency_key) DO NOTHING""",
+                    user, key, quote_id, correlation,
+                )
+                if upload_uuids:
                     await conn.execute(
-                        'INSERT INTO http_image_commands(user_id,idempotency_key,quote_id,correlation_id) VALUES($1,$2,$3,$4)',
-                        user, key, quote_id, correlation,
+                        "UPDATE owned_uploads SET state='attached' WHERE id=ANY($1::uuid[]) AND owner_id=$2 AND purpose='generation' AND state='staged'",
+                        upload_uuids, user,
                     )
-                    if upload_uuids:
-                        await conn.execute(
-                            "UPDATE owned_uploads SET state='attached' WHERE id=ANY($1::uuid[]) AND owner_id=$2 AND purpose='generation' AND state='staged'",
-                            upload_uuids, user,
-                        )
     except StudioApiError:
         raise
     except web.HTTPException:

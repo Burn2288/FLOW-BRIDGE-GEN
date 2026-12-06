@@ -604,10 +604,19 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             enriched_rows.append(row)
         # fal is restricted in the bot to its owner's active Admin Edition.
         # A regular HTTP session never inherits that privilege.
-        return web.json_response({'models': enriched_rows, 'availability': availability, 'categories': categories})
+        from .r117_studios import enrich_catalogue_payload
+        return web.json_response(enrich_catalogue_payload(enriched_rows, availability, categories))
 
     async def history(request):
         user = await account(request)
+        if request.headers.get('X-Contract-Version', '').strip().lower() == 'r1':
+            from .r117_studios import StudioApiError, _wrap_studio_error, request_id_for, works_list_payload
+            rid = request_id_for(request)
+            try:
+                data = await works_list_payload(pool, service, view, user, request.query, music_access, library_media_access, is_r1=True)
+                return web.json_response({'data': data, 'request_id': rid}, headers={'X-Request-ID': rid})
+            except StudioApiError as exc:
+                return _wrap_studio_error(rid, exc, is_r1=True)
         if 'kind' in request.query:
             from elevenbot.r106_library import LibraryError
             try:
@@ -755,7 +764,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     async def asset(request):
         scope = request_scope(request)
         name = request.match_info.get('asset', 'admin.html' if scope == 'admin' else 'index.html')
-        if name in ('admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r122-support-admin.js') and scope != 'admin':
+        if name in ('admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r122-support-admin.js', 'r118-referrals-admin.js') and scope != 'admin':
             raise web.HTTPNotFound()
         mime = {'index.html': ('index.html', 'text/html'), 'admin.html': ('admin.html', 'text/html'),
                 'admin.js': ('admin.js', 'text/javascript'), 'r114-routing.js': ('r114-routing.js', 'text/javascript'),
@@ -763,6 +772,9 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                 'r119-gateways.js': ('r119-gateways.js', 'text/javascript'),
                 'r122-support-admin.js': ('r122-support-admin.js', 'text/javascript'),
                 'r122-support-user.js': ('r122-support-user.js', 'text/javascript'),
+                'r117-studios-user.js': ('r117-studios-user.js', 'text/javascript'),
+                'r118-referrals-admin.js': ('r118-referrals-admin.js', 'text/javascript'),
+                'r118-referrals-user.js': ('r118-referrals-user.js', 'text/javascript'),
                 'shell.js': ('shell.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
                 'style.css': ('style.css', 'text/css'), 'legal-view.js': ('legal-view.js','text/javascript'),
                 'campaign-click.js': ('campaign-click.js','text/javascript'),
@@ -814,8 +826,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     register_r122_support(app, pool, cfg, account, view=view)
     from .stars import add_stars_routes
     add_stars_routes(app, service, account, cfg, view.bot)
-    app.router.add_get('/api/v1/referral', referral)
-    app.router.add_get('/api/v1/referral/finances', referral_finances)
+    from .r118_referrals import register_r118_referrals
+    register_r118_referrals(app, pool, cfg, account, register_user_routes=True)
     app.router.add_get('/api/v1/settings', settings)
     app.router.add_put('/api/v1/settings', settings)
     app.router.add_get('/api/v1/works', history)
@@ -826,6 +838,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     app.router.add_get('/api/v1/works/{kind}/{id}', result)
     from .image_commands import add_routes
     add_routes(app, pool=pool, cfg=cfg, view=view, account=account, scheduler=job_scheduler)
+    from .r117_studios import register_r117_studios
+    register_r117_studios(app, pool, cfg, account, view=view, scheduler=job_scheduler)
     return app
 
 

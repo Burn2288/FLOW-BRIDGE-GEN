@@ -114,3 +114,11 @@ async def apply_runtime_acl(conn, runtime):
         await conn.execute(f'GRANT UPDATE(last_create_at,last_ticket_id,updated_at) ON {schema}.support_user_report_state TO {role}')
         await conn.execute(f'GRANT UPDATE(banned,revision,actor_id,reason,changed_at) ON {schema}.support_report_bans TO {role}')
         await conn.execute(f'REVOKE UPDATE,DELETE,TRUNCATE ON {schema}.support_tickets FROM {role}')
+
+        r118_immutable=('referral_policy_versions','referral_policy_previews','referral_admin_operations',
+            'referral_topup_rewards','referral_topup_reversals','referral_topup_debt_repayments')
+        r118_all=(*r118_immutable,'referral_policy_heads')
+        await conn.execute('REVOKE ALL ON '+','.join(f'{schema}.{name}' for name in r118_all)+f' FROM {role}')
+        await conn.execute('GRANT SELECT,INSERT ON '+','.join(f'{schema}.{name}' for name in r118_immutable)+f' TO {role}')
+        await conn.execute(f'GRANT SELECT ON {schema}.referral_policy_heads,{schema}.referral_debt_balances TO {role}')
+        await conn.execute(f'GRANT UPDATE(revision,active_version_id,trigger_mode,rate_bps,min_eligible_units,cutoff_activated_at,cutoff_approved_by,updated_at) ON {schema}.referral_policy_heads TO {role}')
