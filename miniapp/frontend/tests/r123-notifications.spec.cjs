@@ -103,9 +103,10 @@ function startMockServer(state) {
       return;
     }
 
-    if (pathname === '/api/v1/session' && req.method === 'POST') {
+    if (pathname === '/api/v1/session') {
       sendJson(200, {
         token: 'adm-session-token-1',
+        scope: 'admin',
         actor: { id: '00000000-0000-4000-8000-0000000000a1', telegram_id: 9001, role: 'ADMIN' },
       });
       return;

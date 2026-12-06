@@ -139,7 +139,7 @@ async function adminRequest(path, options = {}) {
     if(!docs?.documents){const res=await fetch('/api/v1/legal');if(!res.ok)throw Error('Актуальные документы недоступны.');const value=await res.json();docs=value.data??value;}
     offerAdminConsent(docs);throw Object.assign(Error('Подтвердите актуальное согласие.'),{status:428,documents:docs});
   }
-  const accessDenied = response.status === 401 || (response.status === 403 && !['PROTECTED_OWNER','REPORT_BANNED'].includes(body?.error?.code));
+  const accessDenied = response.status === 401 || (response.status === 403 && !['PROTECTED_OWNER','REPORT_BANNED','TEST_TARGET_DENIED','MANUAL_CREDIT_DISABLED','FEATURE_DISABLED'].includes(body?.error?.code));
   if (accessDenied) sessionFailure('Доступ недоступен или отозван. Войдите заново через Telegram.');
   if (!response.ok) {
     const message = response.status === 409 ? 'Данные изменились или запись защищена. Обновите список и проверьте изменение заново.' : response.status === 429 ? 'Слишком много запросов. Повторите чтение позже.' : accessDenied ? sessionStatus.textContent : 'Операция не подтверждена сервером.';
