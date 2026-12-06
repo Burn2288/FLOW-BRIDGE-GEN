@@ -118,10 +118,42 @@ async def read_report(conn, limit):
         WHERE c.state='required'
         ORDER BY c.payment_id,c.capture_id LIMIT $1''', limit)
     review_count = int(review_rows[0]['total']) if review_rows else 0
-    return {'referral_obligation_mismatches': obligation_count,
-            'referral_obligations_truncated': obligation_count > len(obligations),
-            'referral_obligation_details': [dict(status='MISMATCH', check=row['reason'], user_id=str(row['user_id']),
-                capture_id=str(row['capture_id']) if row['capture_id'] else None) for row in obligations],
+
+    v2_rows = []
+    try:
+        if conn.is_in_transaction():
+            async with conn.transaction():
+                v2_rows = await _read_r118_v2_findings(conn, limit)
+        else:
+            v2_rows = await _read_r118_v2_findings(conn, limit)
+    except Exception as exc:
+        if type(exc).__name__ not in ('UndefinedTableError', 'UndefinedColumnError'):
+            raise
+        v2_rows = []
+
+    v2_count = int(v2_rows[0]['total']) if v2_rows else 0
+    v2_details = [
+        dict(
+            status='MISMATCH',
+            check=row['reason'],
+            user_id=str(row['user_id']),
+            ref_id=str(row['ref_id']) if row['ref_id'] else None,
+        )
+        for row in v2_rows
+    ]
+    combined_obligation_count = obligation_count + v2_count
+    combined_obligation_details = [
+        dict(status='MISMATCH', check=row['reason'], user_id=str(row['user_id']),
+             capture_id=str(row['capture_id']) if row['capture_id'] else None)
+        for row in obligations
+    ] + v2_details
+
+    return {'referral_obligation_mismatches': combined_obligation_count,
+            'referral_obligations_truncated': obligation_count > len(obligations) or v2_count > len(v2_rows),
+            'referral_obligation_details': combined_obligation_details,
+            'r118_referral_v2_mismatches': v2_count,
+            'r118_referral_v2_truncated': v2_count > len(v2_rows),
+            'r118_referral_v2_details': v2_details,
             'referral_payment_reviews': review_count,
             'referral_payment_reviews_truncated': review_count > len(review_rows),
             'referral_payment_review_details': [dict(payment_id=str(row['payment_id']),
@@ -135,3 +167,99 @@ async def read_report(conn, limit):
             'details': details, 'funding_mismatches': funding_mismatches,
             'funding_details': funding_details,
             'funding_truncated': funding_mismatches > len(funding_details)}
+
+
+async def _read_r118_v2_findings(conn, limit):
+    return await conn.fetch("""
+        WITH v2_findings AS (
+            SELECT 'v2_reward_floor_and_identity'::text AS reason, r.referrer_id AS user_id, r.id AS ref_id
+            FROM referral_topup_rewards r
+            LEFT JOIN referral_policy_versions pv ON pv.id = r.policy_version_id
+            LEFT JOIN ledger c ON c.id = r.credit_ledger_id
+            LEFT JOIN ledger l ON l.id = r.reward_ledger_id
+            LEFT JOIN referral_attributions a ON a.user_id = r.payer_user_id
+            WHERE r.amount <> floor(r.basis_units::numeric * r.rate_bps / 10000)
+               OR pv.trigger_mode IS DISTINCT FROM 'TOPUP_V2'
+               OR a.referrer_id IS DISTINCT FROM r.referrer_id
+               OR r.referrer_id = r.payer_user_id
+               OR c.kind NOT IN ('payment', 'topup')
+               OR c.user_id IS DISTINCT FROM r.payer_user_id
+               OR c.payment_id IS DISTINCT FROM r.payment_id
+               OR l.user_id IS DISTINCT FROM r.referrer_id
+               OR l.kind IS DISTINCT FROM 'referral_reward'
+               OR l.da IS DISTINCT FROM r.amount
+               OR l.event_key IS DISTINCT FROM 'referral-topup-reward:' || r.credit_ledger_id
+            UNION ALL
+            SELECT 'v2_lot_capture_reward_overlap'::text, r.referrer_id, r.capture_id
+            FROM referral_rewards r
+            LEFT JOIN (
+                SELECT a.debit_ledger_id,
+                       coalesce(sum(a.amount) FILTER (
+                           WHERE f.origin = 'PAID' AND f.referral_policy_marker = 'CAPTURE_V1'
+                       ), 0)::bigint AS eligible_v1_paid
+                FROM wallet_funding_allocations a
+                JOIN wallet_funding_lots f ON f.id = a.lot_id
+                GROUP BY a.debit_ledger_id
+            ) alloc ON alloc.debit_ledger_id = r.reserve_id
+            WHERE r.eligible_paid > coalesce(alloc.eligible_v1_paid, 0)
+            UNION ALL
+            SELECT 'v2_reversal_bounds'::text, r.referrer_id, v.id
+            FROM referral_topup_reversals v
+            JOIN referral_topup_rewards r ON r.id = v.topup_reward_id
+            LEFT JOIN ledger l ON l.id = v.ledger_id
+            WHERE v.cumulative_reversed > r.amount
+               OR v.delta_reversed <> v.debited + v.debt_added
+               OR v.cumulative_returned_minor > v.original_minor
+               OR (v.debited > 0 AND (
+                    l.id IS NULL
+                    OR l.kind IS DISTINCT FROM 'referral_reversal'
+                    OR l.user_id IS DISTINCT FROM r.referrer_id
+                    OR l.da IS DISTINCT FROM -v.debited
+                  ))
+            UNION ALL
+            SELECT 'v2_reversal_sum_exceeds_reward'::text, r.referrer_id, r.id
+            FROM referral_topup_rewards r
+            JOIN (
+                SELECT topup_reward_id, sum(delta_reversed)::bigint AS total_reversed
+                FROM referral_topup_reversals
+                GROUP BY topup_reward_id
+            ) rev ON rev.topup_reward_id = r.id
+            WHERE rev.total_reversed > r.amount
+            UNION ALL
+            SELECT 'referral_debt_balance_consistency'::text, calc.user_id, NULL::uuid
+            FROM (
+                WITH expected AS (
+                    SELECT user_id, sum(delta)::bigint AS expected_outstanding
+                    FROM (
+                        SELECT r.referrer_id AS user_id, v.debt_added::bigint AS delta
+                        FROM referral_reversals v JOIN referral_rewards r USING(capture_id)
+                        UNION ALL
+                        SELECT r.referrer_id, -d.amount::bigint
+                        FROM referral_debt_repayments d JOIN referral_rewards r USING(capture_id)
+                        UNION ALL
+                        SELECT rr.user_id, -rr.amount::bigint
+                        FROM referral_restoration_repayments rr
+                        UNION ALL
+                        SELECT r.referrer_id, v.debt_added::bigint
+                        FROM referral_topup_reversals v JOIN referral_topup_rewards r ON r.id = v.topup_reward_id
+                        UNION ALL
+                        SELECT r.referrer_id, -d.amount::bigint
+                        FROM referral_topup_debt_repayments d JOIN referral_topup_rewards r ON r.id = d.topup_reward_id
+                    ) events
+                    GROUP BY user_id
+                )
+                SELECT coalesce(e.user_id, b.user_id) AS user_id,
+                       coalesce(e.expected_outstanding, 0) AS expected_outstanding,
+                       coalesce(b.outstanding, 0) AS actual_outstanding
+                FROM expected e
+                FULL OUTER JOIN referral_debt_balances b ON b.user_id = e.user_id
+            ) calc
+            WHERE calc.expected_outstanding < 0
+               OR calc.actual_outstanding < 0
+               OR calc.expected_outstanding <> calc.actual_outstanding
+        )
+        SELECT *, count(*) OVER() AS total
+        FROM v2_findings
+        ORDER BY user_id, reason, ref_id
+        LIMIT $1
+    """, limit)

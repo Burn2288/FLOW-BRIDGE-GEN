@@ -36,6 +36,64 @@ def _import_r119():
         return None
 
 
+def _import_r118():
+    try:
+        from . import r118_referrals
+        return r118_referrals
+    except ImportError:
+        return None
+
+
+async def _lock_topup_settlement_order(conn, payer_user_id, mode):
+    """Canonical FINANCE_CONTRACT lock order:
+    1) referral_policy_heads FOR SHARE
+    2) referral_settlement advisory lock (921181, 52)
+    3) wallets in ascending (user_id, mode) order (payer + referrer if attributed)
+    Call BEFORE locking payments/topup_orders to guarantee zero deadlocks.
+    """
+    r118 = _import_r118()
+    if r118 is not None and hasattr(r118, 'lock_credit_settlement_boundary'):
+        try:
+            async with conn.transaction():
+                info = await r118.lock_credit_settlement_boundary(conn, payer_user_id, mode=mode)
+                return r118, info.get('referrer_id') if isinstance(info, dict) else None
+        except Exception as exc:
+            if type(exc).__name__ not in ('UndefinedTableError', 'UndefinedColumnError'):
+                raise
+
+    if r118 is not None and hasattr(r118, 'lock_referral_policy_for_credit'):
+        try:
+            async with conn.transaction():
+                await r118.lock_referral_policy_for_credit(conn)
+        except Exception as exc:
+            if type(exc).__name__ not in ('UndefinedTableError', 'UndefinedColumnError'):
+                raise
+    else:
+        try:
+            async with conn.transaction():
+                await conn.fetchval("SELECT revision FROM referral_policy_heads WHERE id='default' FOR SHARE")
+        except Exception as exc:
+            if type(exc).__name__ not in ('UndefinedTableError', 'UndefinedColumnError'):
+                raise
+
+    from .referral_rewards import lock_referral_settlement
+    await lock_referral_settlement(conn)
+
+    referrer_id = await conn.fetchval(
+        'SELECT referrer_id FROM referral_attributions WHERE user_id=$1',
+        payer_user_id,
+    )
+    wallet_keys = [(payer_user_id, mode)]
+    if mode == 'live' and referrer_id is not None and referrer_id != payer_user_id:
+        wallet_keys.append((referrer_id, 'live'))
+    for w_user, w_mode in sorted(wallet_keys, key=lambda pair: (str(pair[0]), pair[1])):
+        await conn.fetchrow(
+            'SELECT * FROM wallets WHERE user_id=$1 AND mode=$2 FOR UPDATE',
+            w_user, w_mode,
+        )
+    return r118, referrer_id
+
+
 def _row_get(row, key, default=None):
     if row is None:
         return default
@@ -444,13 +502,26 @@ class Topups:
                 elif state=='CHARGEBACKED':
                     returned=minor
                 async with conn.transaction():
-                    await conn.fetchrow('SELECT * FROM wallets WHERE user_id=$1 AND mode=$2 FOR UPDATE',row['user_id'],row['mode'])
+                    r118, _ = await _lock_topup_settlement_order(conn, row['user_id'], row['mode'])
                     row=await self._fetch_order_tx(conn,' WHERE p.id=$1 FOR UPDATE OF p,t',order)
                     await conn.execute("UPDATE payments SET remote_id=$2,remote_status=$3,creation_state='created' WHERE id=$1",order,remote,state)
                     credited=await conn.fetchval("SELECT EXISTS(SELECT 1 FROM ledger WHERE payment_id=$1 AND kind='topup')",order)
                     if state in ('CONFIRMED','PARTIALLY_REFUNDED') and row['returned_minor']<row['amount'] and not credited:
-                        await self.svc.movement(conn,row['user_id'],row['mode'],'topup:'+str(remote),'topup',row['credits'],0,payment=order)
+                        basis_units=int(row['credits'])
+                        await self.svc.movement(conn,row['user_id'],row['mode'],'topup:'+str(remote),'topup',basis_units,0,payment=order)
+                        credit_ledger_id=await conn.fetchval("SELECT id FROM ledger WHERE payment_id=$1 AND kind='topup'",order)
                         await self.repay(conn,row)
+                        if row['mode']=='live' and r118 is not None and credit_ledger_id is not None:
+                            source_kind='stars_topup' if row['currency']=='XTR' else 'paid_topup'
+                            await r118.grant_topup_v2_reward(
+                                conn,
+                                credit_ledger_id=credit_ledger_id,
+                                payment_id=order,
+                                payer_user_id=row['user_id'],
+                                basis_units=basis_units,
+                                source_kind=source_kind,
+                                wallet_mode=row['mode'],
+                            )
                         await conn.execute("UPDATE topup_orders SET notice_state='pending' WHERE payment_id=$1",order)
                         credited=True
                     target={'PENDING':'pending','CANCELED':'cancelled','CONFIRMED':'paid',
@@ -460,14 +531,18 @@ class Topups:
                     if state=='PARTIALLY_REFUNDED' and returned is None:
                         target='review'
                     effective_returned=row['returned_minor']
+                    v2_reconcile_required=False
                     if returned is not None and returned>row['returned_minor']:
-                        await self.reverse(conn,row,returned,credited)
+                        v2_reconcile_required=bool(await self.reverse(conn,row,returned,credited))
                         effective_returned=returned
                     if effective_returned==row['amount']:
                         target='refunded'
+                    if v2_reconcile_required:
+                        target='review'
                     if state in ('PENDING','CANCELED') and credited:
                         target=row['state'] if row['state']!='paid' else 'review'
-                    await conn.execute("""UPDATE topup_orders SET state=$2,last_error=NULL WHERE payment_id=$1""",order,target)
+                    last_err='RECONCILIATION_REQUIRED' if v2_reconcile_required else None
+                    await conn.execute("""UPDATE topup_orders SET state=$2,last_error=$3 WHERE payment_id=$1""",order,target,last_err)
                     await conn.execute("""UPDATE payments SET status=$2,charge_id=$3 WHERE id=$1""",
                                        order,'succeeded' if target=='paid' else 'refunded' if target=='refunded' else
                                        'review' if target=='review' else row['status'],'platega:'+str(remote) if credited else row['charge_id'])
@@ -501,6 +576,66 @@ class Topups:
         await conn.execute('INSERT INTO topup_adjustments(payment_id,returned_minor,tokens,debited,debt) VALUES($1,$2,$3,$4,$5)',
                            row['id'],returned,delta,debit,debt)
         await conn.execute('UPDATE topup_orders SET returned_minor=$2,returned_tokens=$3 WHERE payment_id=$1',row['id'],returned,tokens)
+        if row['mode']=='live':
+            r118=_import_r118()
+            if r118 is not None and hasattr(r118,'reverse_topup_v2_on_refund'):
+                rec_err=getattr(r118,'ReconciliationRequiredError',())
+                try:
+                    await r118.reverse_topup_v2_on_refund(
+                        conn,
+                        payment_id=row['id'],
+                        cumulative_returned_minor=int(returned),
+                        original_minor=int(row['amount']),
+                        refund_event_key=f"topup-refund:{row['id']}:{returned}",
+                        currency=row['currency'],
+                        approved_mapping=False,
+                    )
+                except rec_err:
+                    return True
+        return False
+
+    async def reconcile_generic_payment_refund(
+        self, conn, *, payment_id, cumulative_returned_minor,
+        original_minor=None, currency=None, refund_event_key=None,
+    ):
+        """Hook for Stripe/Stars/generic confirmed payment refunds -> V2 referral reversal.
+
+        Flags RECONCILIATION_REQUIRED without fabricating XTR conversion rates when
+        currency or original_minor mapping is missing or unmapped XTR.
+        """
+        pay_uid=uid(payment_id)
+        pay=await conn.fetchrow('SELECT id,user_id,amount,credits,currency,provider,status FROM payments WHERE id=$1',pay_uid)
+        if not pay:
+            raise Rejected('Платёж не найден.')
+        r118, _ = await _lock_topup_settlement_order(conn, pay['user_id'], 'live')
+        pay=await conn.fetchrow('SELECT id,user_id,amount,credits,currency,provider,status FROM payments WHERE id=$1 FOR UPDATE',pay_uid)
+        eff_currency=currency if currency is not None else pay['currency']
+        eff_original=original_minor if original_minor is not None else pay['amount']
+        if r118 is None or not hasattr(r118,'reverse_topup_v2_on_refund'):
+            return {'status':'OK','reversed':False}
+        rec_err=getattr(r118,'ReconciliationRequiredError',())
+        try:
+            if not eff_currency or eff_original is None or int(eff_original)<=0:
+                raise rec_err('Missing original_minor or currency mapping for payment refund')
+            if eff_currency=='XTR':
+                raise rec_err('Unmapped XTR partial/full refund requires manual reconciliation')
+            res=await r118.reverse_topup_v2_on_refund(
+                conn,
+                payment_id=pay_uid,
+                cumulative_returned_minor=int(cumulative_returned_minor),
+                original_minor=int(eff_original),
+                refund_event_key=refund_event_key or f"payment-refund:{pay_uid}:{cumulative_returned_minor}",
+                currency=eff_currency,
+                approved_mapping=False,
+            )
+            return {'status':'OK','reversed':bool(res),'detail':res}
+        except rec_err as exc:
+            await conn.execute("UPDATE payments SET status='review' WHERE id=$1 AND status<>'refunded'",pay_uid)
+            await conn.execute(
+                "UPDATE topup_orders SET state='review',last_error='RECONCILIATION_REQUIRED' WHERE payment_id=$1",
+                pay_uid,
+            )
+            return {'status':'RECONCILIATION_REQUIRED','reason':str(exc)}
 
     async def callback(self,headers,body):
         if not self.client.authenticated(headers):
