@@ -1080,7 +1080,7 @@ async def test_r123_dw04_b01_api125_authoritative_evidence_authority(env):
             UUID(ev_a['outbox_id']),
         )
         assert len(audit_rows) == 2
-        with pytest.raises(asyncpg.CheckViolationError):
+        with pytest.raises(asyncpg.exceptions.RaiseError, match='immutable ledger'):
             await conn.execute('DELETE FROM notification_delivery_evidence WHERE outbox_id=$1', UUID(ev_a['outbox_id']))
     assert await r123.process_one_delivery(pool, lambda _: pytest.fail('sent delivery must never resend after restart'), now=base_now + timedelta(hours=2)) is None
 
