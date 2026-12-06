@@ -11,7 +11,7 @@ from dataclasses import replace
 from decimal import Decimal
 import json
 import os
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from aiohttp.test_utils import TestClient, TestServer
 import httpx
@@ -109,6 +109,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
     """Execute full 16-step cross-package real-auth DW04 flow with all 6 notification categories."""
     monkeypatch.setenv('RF02_FUNCTIONAL_TEST', 'YES')
     pool, cfg, svc, owner = env
+    merchant_id = str(UUID(int=40004))
     cfg = replace(
         cfg,
         token='fixture',
@@ -117,7 +118,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         payment_backend='platega',
         topup_mode='live',
         platega_enabled=True,
-        platega_merchant='dw04-merchant',
+        platega_merchant=merchant_id,
         platega_secret='dw04-top-secret-key-999',
         platega_return='https://t.me/dw04_test_bot?start=pay_{order_id}',
         platega_failed='https://example.invalid/failed',
@@ -289,9 +290,9 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
         assert audit_data['items'][0]['after']['value']['amount'] == '250'
 
         # Step 10: Category 1 (Top-Up) via Platega Topups.callback -> emits finance.topup.credited
-        platega_tx = _PlategaTransportFixture('dw04-merchant', 'dw04-top-secret-key-999')
+        platega_tx = _PlategaTransportFixture(merchant_id, 'dw04-top-secret-key-999')
         platega_cfg = PlategaConfig(
-            merchant='dw04-merchant',
+            merchant=merchant_id,
             secret='dw04-top-secret-key-999',
             enabled=True,
             return_url=cfg.platega_return,
@@ -303,7 +304,7 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
             order_id = ord1['id']
             await topups.create(user_uid, order_id)
             assert await topups.callback(
-                {'X-MerchantId': 'dw04-merchant', 'X-Secret': 'dw04-top-secret-key-999'},
+                {'X-MerchantId': merchant_id, 'X-Secret': 'dw04-top-secret-key-999'},
                 platega_tx.callback_body(order_id, 'CONFIRMED'),
             ) == 'paid'
         topup_ev = await pool.fetchrow(
