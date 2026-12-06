@@ -97,7 +97,7 @@ async def test_t0_scope_01_fail_closed_production_vs_synthetic_boundary(env, mon
             await r118.record_owner_v2_authorization(
                 conn, ordinary, approval_reference='ORD-DENY-1', reason='Ordinary denied', scope='owner_production_cutover',
             )
-        assert e_ord.value.code == 'OWNER_AUTHORIZATION_REQUIRED' and e_ord.value.status == 403
+        assert e_ord.value.code == 'ADMIN_REQUIRED' and e_ord.value.status == 403
 
         with pytest.raises(r118.ReferralPolicyError) as e_adm:
             await r118.record_owner_v2_authorization(
@@ -218,22 +218,34 @@ async def test_t0_scope_01_fail_closed_production_vs_synthetic_boundary(env, mon
         )
         assert pub['v2_activated'] is True and pub['revision'] == '1'
 
-    # Consumed authorization cannot be reused.
+    # Consumed authorization cannot be revoked, duplicated, or reused at service or DB layer.
+    assert await pool.fetchval(
+        "SELECT consumed_version_id IS NOT NULL FROM referral_v2_owner_authorizations WHERE approval_reference='SYNTHETIC-OK-CONSUME'"
+    ) is True
     async with pool.acquire() as conn, conn.transaction():
-        prev_reuse = await r118.preview_policy(
-            conn, owner, trigger_mode='TOPUP_V2', rate_bps=500, expected_revision=1,
-            reason='Reuse consumed ref attempt', approval_reference='SYNTHETIC-OK-CONSUME',
-        )
-        with pytest.raises(r118.ReferralPolicyError):
-            await r118.publish_policy(
-                conn, owner, trigger_mode='TOPUP_V2', rate_bps=500, expected_revision=1,
-                reason='Reuse consumed ref attempt',
-                preview_id=prev_reuse['preview_id'], fingerprint=prev_reuse['fingerprint'],
-                approval_reference='SYNTHETIC-OK-CONSUME', initial_cutover_approved=True,
+        with pytest.raises(r118.ReferralPolicyError) as e_rev_consumed:
+            await r118.revoke_owner_v2_authorization(conn, owner, approval_reference='SYNTHETIC-OK-CONSUME')
+        assert e_rev_consumed.value.code == 'REVISION_CONFLICT'
+        with pytest.raises(r118.ReferralPolicyError) as e_dup_ref:
+            await r118.record_owner_v2_authorization(
+                conn, owner, approval_reference='SYNTHETIC-OK-CONSUME',
+                reason='Duplicate ref denied', scope='isolated_synthetic_test',
                 deployment_context='isolated_synthetic_test',
             )
+        assert e_dup_ref.value.code == 'IDEMPOTENCY_CONFLICT'
+    with pytest.raises(asyncpg.PostgresError):
+        await pool.execute(
+            """INSERT INTO referral_policy_versions(
+                   id, revision, trigger_mode, rate_bps, min_eligible_units,
+                   approval_reference, reason, actor_user_id,
+                   is_initial_v2_cutover, cutover_scope, is_rollback)
+               VALUES($1, 2, 'TOPUP_V2', 500, 1, 'SYNTHETIC-OK-CONSUME', 'Reuse consumed auth in SQL',
+                      $2, true, 'isolated_synthetic_test', false)""",
+            uuid4(), owner,
+        )
 
-    rep = await read_report(pool, 100)
+    async with pool.acquire() as conn:
+        rep = await read_report(conn, 100)
     assert rep['wallet_mismatches'] == 0
     assert rep['funding_mismatches'] == 0
     assert rep['referral_obligation_mismatches'] == 0
@@ -343,7 +355,8 @@ async def test_referral_lock_order_01_concurrent_deadlock_free_settlement(funded
         ) == 1
 
     # Verify wallet balance and zero reconciliation discrepancies after concurrent settlement.
-    rep = await read_report(pool, 100)
+    async with pool.acquire() as conn:
+        rep = await read_report(conn, 100)
     assert rep['wallet_mismatches'] == 0
     assert rep['funding_mismatches'] == 0
     assert rep['referral_obligation_mismatches'] == 0
