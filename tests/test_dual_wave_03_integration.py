@@ -196,6 +196,7 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
         platega_failed='https://example.org/fail',
         admin_ids=(100,),
         pilot_user_ids=(101, 102),
+        interaction_limit=100,
         anymodel_test_enabled=True,
         anymodel_key='fixture-any',
         anymodel_image_live=True,
@@ -471,5 +472,6 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
 
             # Step 15: Reconciliation passes cleanly!
             rep = await svc.reconciliation_report()
+            assert rep['wallet_mismatches'] == 0
+            assert rep['referral_obligation_mismatches'] == 0
             assert rep.get('r118_referral_v2_mismatch_count', 0) == 0
-            assert rep.get('referral_obligation_mismatch_count', 0) == 0

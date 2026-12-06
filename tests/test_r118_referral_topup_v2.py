@@ -648,6 +648,10 @@ async def test_r118_04_mixed_source_settlement_capture_exclusion_and_restoration
 
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute("""
+            INSERT INTO task_financial_receipts(provider, operation_id, provider_job_id, quote_id, outcome, amount, unit)
+            VALUES('clodex', 'op-r118-q3', 'job-r118-q3', $1, 'full_refund', 250, 'darkflow_token')
+        """, q3)
+        await conn.execute("""
             INSERT INTO ledger(id,user_id,mode,event_key,kind,da,dr,task_quote_id)
             SELECT gen_random_uuid(),user_id,'live','task-refund:'||task_quote_id,'task_refund',-dr,0,task_quote_id
             FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'
