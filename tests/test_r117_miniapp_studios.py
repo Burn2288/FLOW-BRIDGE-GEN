@@ -1074,7 +1074,13 @@ async def test_r117_dw03_a02_atomic_command_receipt_and_replay(funded_env, monke
                 try:
                     qm = await client.post('/api/v1/quotes', json={'binding_id': str(mus_bid), 'prompt': 'music rollback', 'params': {}}, headers=hdrs_100)
                     qm_id = UUID((await qm.json())['data']['quote_id'])
-                    monkeypatch.setattr(r117_studios, '_record_http_command_and_attach', failing_record)
+
+                    async def failing_music_record(conn, user, key, qid, corr, upload_uuids, *, is_r1=False):
+                        assert await conn.fetchval("SELECT count(*) FROM clodex_music_ledger WHERE quote_id=$1 AND kind='reserve'", qid) == 1
+                        assert await conn.fetchval('SELECT count(*) FROM clodex_music_jobs WHERE id=$1', qid) == 1
+                        raise asyncpg.PostgresError('simulated music receipt DB failure')
+
+                    monkeypatch.setattr(r117_studios, '_record_http_command_and_attach', failing_music_record)
                     rm_fail = await client.post('/api/v1/jobs', json={'quote_id': str(qm_id)}, headers={**hdrs_100, 'Idempotency-Key': str(uuid4())})
                     assert rm_fail.status == 503
                     assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', qm_id) == 'pending'
