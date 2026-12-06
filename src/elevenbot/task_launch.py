@@ -64,6 +64,7 @@ class TaskLaunch:
         allow_audio_generate=False,
         music_session=None,
         music_pilot=None,
+        on_prepare=None,
     ):
         pool = self.pricing.pool
 
@@ -82,6 +83,7 @@ class TaskLaunch:
                 if isinstance(pilot, MusicPilot) and pilot.owner(external):
                     quote, accepted = await pilot.confirm(
                         self.pricing, user, external, quote_id, update_id, music_session,
+                        on_prepare=on_prepare,
                     )
                     return quote, accepted, None
 
@@ -105,6 +107,8 @@ class TaskLaunch:
             prepared = await adapter.prepare(conn,user,external,quote,update_id)
             await conn.execute("INSERT INTO task_dispatch VALUES($1,'pending',false)",quote.id)
             await reserve_task_tokens(conn,user,quote.id,int(quote.price['total']))
+            if on_prepare is not None:
+                await on_prepare(conn, quote)
 
         quote,accepted = await self.pricing.confirm(user,quote_id,update_id,prepare,live_wallet=True,validate=validate)
         if not accepted:

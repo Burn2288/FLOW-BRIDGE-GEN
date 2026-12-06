@@ -323,13 +323,21 @@ async def test_r117_api117_generation_uploads_over_owned_uploads(env, confirmed_
     await _seed_fx_tariff(pool, owner, bid, source_cost='10')
     await _publish_route(pool, owner, 'image', [bid], enabled=True)
 
-    test_cfg = replace(cfg, token='fixture', access_mode='private', admin_ids=(100,), pilot_user_ids=(101, 102))
+    test_cfg = replace(
+        cfg,
+        token='fixture',
+        access_mode='private',
+        generation_enabled=True,
+        public_image_models=('fixture:fixture/up-img',),
+        admin_ids=(100,),
+        pilot_user_ids=(101, 102),
+    )
 
     async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))) as http:
         from test_provider_extensibility import app_with_fixture
         view = app_with_fixture(pool, test_cfg, StudioBot(), http)
         view.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
-        view.launch.authorize = lambda conn, u, ext: svc.authorize(conn, u)
+        assert view.launch.authorize is None
 
         async def _run_up_prepare(conn, user, external, quote, update_id):
             return None
@@ -489,6 +497,8 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
         cfg,
         token='fixture',
         access_mode='private',
+        generation_enabled=True,
+        public_image_models=(f'anymodel:{image_model}',),
         payments_enabled=False,
         admin_ids=(100,),
         admin_password='fixture-password',
@@ -517,7 +527,7 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
         tg.providers.adapters['fal'] = tg.providers.prices['fal'] = fal_api
         fal_pilot = tg.providers.launches['fal'] = FalMusicPilot(pool, real_cfg, api=fal_api)
         tg.r116_studios = TelegramStudiosUI(tg)
-        tg.launch.authorize = lambda conn, u, ext: svc.authorize(conn, u)
+        assert tg.launch.authorize is None
 
         assert type(tg.providers.launches['anymodel']) is AnyModelExecution
         assert type(tg.providers.launches['fal']) is FalMusicPilot
@@ -529,7 +539,14 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
             schema={'properties': {'n': {'type': 'integer', 'label': 'Шт', 'minimum': 1, 'maximum': 1, 'default': 1}}, 'required': ['n']},
         )
         await _seed_fx_tariff(pool, owner, img_bid, source_unit='anymodel_balance_token', source_currency='anymodel_balance_token', conv_num=1, conv_den=10, basis='image', fx_source='fx', fx_expires_at=now_iso)
-        await _publish_route(pool, owner, 'image', [img_bid], enabled=True)
+
+        nonpub_img_bid = await _seed_model(
+            pool, owner, provider='anymodel', model_id='fixture/non-public-img', operation='images.generate',
+            category='image', title='Non-Public Image',
+            schema={'properties': {'n': {'type': 'integer', 'label': 'Шт', 'minimum': 1, 'maximum': 1, 'default': 1}}, 'required': ['n']},
+        )
+        await _seed_fx_tariff(pool, owner, nonpub_img_bid, source_unit='anymodel_balance_token', source_currency='anymodel_balance_token', conv_num=1, conv_den=10, basis='image', fx_source='fx', fx_expires_at=now_iso)
+        await _publish_route(pool, owner, 'image', [img_bid, nonpub_img_bid], enabled=True)
 
         vid_bid = await _seed_model(
             pool, owner, provider='anymodel', model_id=video_model, operation='video',
@@ -570,7 +587,12 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
             TestClient(TestServer(main_app)) as client,
             TestClient(TestServer(ext_app)) as ext_client,
         ):
+            from elevenbot.admin_authority import current_capabilities
+            async with pool.acquire() as conn:
+                assert await current_capabilities(conn, user_101) is None
+
             hdrs_101 = await _login_user_session(client, 'fixture', 101)
+            hdrs_100 = await _login_user_session(client, 'fixture', 100)
 
             # Verify R1-17 API12 catalogue & API13 model capabilities as ordinary non-admin user 101.
             cat_resp = await ext_client.get('/api/v1/catalogue', headers=hdrs_101)
@@ -584,18 +606,63 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
             cap_data = (await cap_resp.json())['data']
             assert cap_data['binding_id'] == str(img_bid) and cap_data['studio_enabled'] is True
 
-            # Parity check for image, video, speech (Telegram user 101 vs Mini App user 101):
-            for category, screen, bid, prompt_text, params, expected_bytes in [
-                ('image', 'photo', img_bid, 'parity image prompt', {'n': 1}, png),
-                ('video', 'video', vid_bid, 'parity video prompt', {'duration': 4, 'resolution': '480p', 'aspect_ratio': '16:9'}, video),
-                ('audio', 'speech', tts_bid, 'Привет', {}, mp3),
+            # Negative authorization checks for non-ADMIN user 101 (with real TaskLaunch.authorize_request):
+            # 1) Non-public image model -> DENIED (0 reserve, 0 dispatch).
+            q_nonpub = await client.post('/api/v1/quotes', json={
+                'binding_id': str(nonpub_img_bid), 'prompt': 'non-public img', 'params': {'n': 1},
+            }, headers=hdrs_101)
+            if q_nonpub.status == 201:
+                np_qid = UUID((await q_nonpub.json())['data']['quote_id'])
+                j_nonpub = await client.post('/api/v1/jobs', json={'quote_id': str(np_qid)}, headers={**hdrs_101, 'Idempotency-Key': str(uuid4())})
+                assert j_nonpub.status == 409
+                assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", np_qid) == 0
+                assert await pool.fetchval("SELECT count(*) FROM task_dispatch WHERE quote_id=$1", np_qid) == 0
+
+            # 2) settings.halted=True blocks even the public image model (0 reserve, 0 dispatch).
+            await pool.execute('UPDATE settings SET halted=true WHERE id=1')
+            try:
+                q_halt = await client.post('/api/v1/quotes', json={
+                    'binding_id': str(img_bid), 'prompt': 'halted img', 'params': {'n': 1},
+                }, headers=hdrs_101)
+                assert q_halt.status == 201
+                halt_qid = UUID((await q_halt.json())['data']['quote_id'])
+                j_halt = await client.post('/api/v1/jobs', json={'quote_id': str(halt_qid)}, headers={**hdrs_101, 'Idempotency-Key': str(uuid4())})
+                assert j_halt.status == 409
+                assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", halt_qid) == 0
+                assert await pool.fetchval("SELECT count(*) FROM task_dispatch WHERE quote_id=$1", halt_qid) == 0
+            finally:
+                await pool.execute('UPDATE settings SET halted=false WHERE id=1')
+
+            # 3) Admin-scoped pilots (video, audio.speech, music) deny ordinary non-ADMIN user 101 (0 reserve, 0 dispatch).
+            for denied_bid, denied_params in (
+                (vid_bid, {'duration': 4, 'resolution': '480p', 'aspect_ratio': '16:9'}),
+                (tts_bid, {}),
+                (mus_bid, {}),
+            ):
+                q_den = await client.post('/api/v1/quotes', json={
+                    'binding_id': str(denied_bid), 'prompt': 'denied pilot', 'params': denied_params,
+                }, headers=hdrs_101)
+                if q_den.status == 201:
+                    den_qid = UUID((await q_den.json())['data']['quote_id'])
+                    j_den = await client.post('/api/v1/jobs', json={'quote_id': str(den_qid)}, headers={**hdrs_101, 'Idempotency-Key': str(uuid4())})
+                    assert j_den.status == 409
+                    assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", den_qid) == 0
+                    assert await pool.fetchval("SELECT count(*) FROM task_dispatch WHERE quote_id=$1", den_qid) == 0
+
+            # Parity check:
+            # - image runs as ordinary non-ADMIN user 101 (public_image_models)
+            # - video & audio.speech run under ADMIN pilot owner 100 (access_mode='private', payments_enabled=False)
+            for actor_user, actor_chat, actor_hdrs, category, screen, bid, prompt_text, params, expected_bytes in [
+                (user_101, 101, hdrs_101, 'image', 'photo', img_bid, 'parity image prompt', {'n': 1}, png),
+                (owner, 100, hdrs_100, 'video', 'video', vid_bid, 'parity video prompt', {'duration': 4, 'resolution': '480p', 'aspect_ratio': '16:9'}, video),
+                (owner, 100, hdrs_100, 'audio', 'speech', tts_bid, 'Привет', {}, mp3),
             ]:
                 # Telegram quote price
-                await tg.r116_studios.open_category(user_101, 101, screen)
-                await tg.r116_studios.select_model(user_101, 101, category, str(bid))
-                await tg.r116_studios.handle_message(user_101, 101, _msg(prompt_text, chat_id=101))
-                await tg.r116_studios.handle_callback(user_101, 101, _find_cb(bot, 'Рассчитать стоимость'))
-                tg_qid = await pool.fetchval('SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category=$2', user_101, category)
+                await tg.r116_studios.open_category(actor_user, actor_chat, screen)
+                await tg.r116_studios.select_model(actor_user, actor_chat, category, str(bid))
+                await tg.r116_studios.handle_message(actor_user, actor_chat, _msg(prompt_text, chat_id=actor_chat))
+                await tg.r116_studios.handle_callback(actor_user, actor_chat, _find_cb(bot, 'Рассчитать стоимость'))
+                tg_qid = await pool.fetchval('SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category=$2', actor_user, category)
                 tg_price = await pool.fetchval('SELECT retail_units FROM task_price_quotes WHERE id=$1', tg_qid)
 
                 # Mini App HTTP quote -> identical retail_units!
@@ -603,7 +670,7 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
                     'binding_id': str(bid),
                     'prompt': prompt_text,
                     'params': params,
-                }, headers=hdrs_101)
+                }, headers=actor_hdrs)
                 assert q_resp.status == 201, await q_resp.text()
                 q_data = (await q_resp.json())['data']
                 assert q_data['retail_units'] == tg_price
@@ -611,16 +678,16 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
 
                 # Confirm via POST /api/v1/jobs (and verify duplicate confirm idempotency!).
                 ikey = str(uuid4())
-                j1 = await client.post('/api/v1/jobs', json={'quote_id': str(http_qid)}, headers={**hdrs_101, 'Idempotency-Key': ikey})
+                j1 = await client.post('/api/v1/jobs', json={'quote_id': str(http_qid)}, headers={**actor_hdrs, 'Idempotency-Key': ikey})
                 assert j1.status == 201, await j1.text()
-                j2 = await client.post('/api/v1/jobs', json={'quote_id': str(http_qid)}, headers={**hdrs_101, 'Idempotency-Key': ikey})
+                j2 = await client.post('/api/v1/jobs', json={'quote_id': str(http_qid)}, headers={**actor_hdrs, 'Idempotency-Key': ikey})
                 assert j2.status == 200
                 if deferred_tasks:
                     await asyncio.gather(*deferred_tasks)
                     deferred_tasks.clear()
 
                 if category == 'image':
-                    await pool.execute("UPDATE anymodel_image_jobs SET next_at=now() WHERE user_id=$1", user_101)
+                    await pool.execute("UPDATE anymodel_image_jobs SET next_at=now() WHERE user_id=$1", actor_user)
                     assert await tg.anymodel_images.poll_one(bot) is True
                     await settle_task_tokens(pool, http_qid)
                 elif category == 'video':
@@ -631,29 +698,35 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
                 assert http_posts[category] == 1
                 assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", http_qid) == 1
 
-                j_get = await client.get(f'/api/v1/jobs/{http_qid}', headers=hdrs_101)
+                j_get = await client.get(f'/api/v1/jobs/{http_qid}', headers=actor_hdrs)
                 assert j_get.status == 200
                 j_dto = (await j_get.json())['data']
                 assert j_dto['state'] == 'succeeded' and j_dto['work_id'] is not None
                 assert j_dto['charged_cost'] == str(tg_price)
 
                 # Visible in BOTH R1-06 Telegram library AND R1-17 Mini App library!
-                tg_work = await svc.library_work(user_101, category, j_dto['work_id'])
+                tg_work = await svc.library_work(actor_user, category, j_dto['work_id'])
                 assert tg_work['price']['amount'] == str(tg_price)
 
-                works_resp = await ext_client.get(f'/api/v1/works?kind={category}&limit=5', headers=hdrs_101)
+                works_resp = await ext_client.get(f'/api/v1/works?kind={category}&limit=5', headers=actor_hdrs)
                 assert works_resp.status == 200
                 works_json = await works_resp.json()
                 assert [c['title'] for c in works_json['categories']] == ['Фото', 'Видео', 'Озвучка текста', 'Музыка']
                 assert any(item['id'] == j_dto['work_id'] for item in works_json['items'])
 
-                dl = await client.get(f"/api/v1/works/{category}/{j_dto['work_id']}", headers=hdrs_101)
+                dl = await client.get(f"/api/v1/works/{category}/{j_dto['work_id']}", headers=actor_hdrs)
                 assert dl.status == 200 and await dl.read() == expected_bytes
 
             # Music parity check via FalMusicPilot (admin-scoped pilot owner 100 with active admin music session).
             grant_q = await tg.pricing.quote(owner, Request('fal', music_model, 'audio.generate', 'Real Fal Music', 'grant seed', {}))
             assert await fal_pilot.grant(owner, 100, grant_q.id) == 100
-            hdrs_100 = await _login_user_session(client, 'fixture', 100)
+            await tg.r116_studios.open_category(owner, 100, 'music')
+            await tg.r116_studios.select_model(owner, 100, 'music', str(mus_bid))
+            await tg.r116_studios.handle_message(owner, 100, _msg('parity fal music', chat_id=100))
+            await tg.r116_studios.handle_callback(owner, 100, _find_cb(bot, 'Рассчитать стоимость'))
+            tg_mus_qid = await pool.fetchval("SELECT active_quote_id FROM r116_studio_drafts WHERE user_id=$1 AND category='music'", owner)
+            tg_mus_price = await pool.fetchval('SELECT retail_units FROM task_price_quotes WHERE id=$1', tg_mus_qid)
+
             async with pool.acquire() as mconn:
                 row_pid = await mconn.fetchrow('SELECT pid, backend_start FROM pg_stat_activity WHERE pid=pg_backend_pid()')
                 await pool.execute(
@@ -669,7 +742,9 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
                         'params': {},
                     }, headers=hdrs_100)
                     assert q_mus.status == 201, await q_mus.text()
-                    mus_qid = UUID((await q_mus.json())['data']['quote_id'])
+                    q_mus_data = (await q_mus.json())['data']
+                    assert q_mus_data['retail_units'] == tg_mus_price
+                    mus_qid = UUID(q_mus_data['quote_id'])
                     j_mus = await client.post('/api/v1/jobs', json={'quote_id': str(mus_qid)}, headers={**hdrs_100, 'Idempotency-Key': str(uuid4())})
                     assert j_mus.status == 201, await j_mus.text()
                     for _ in range(3):
@@ -703,14 +778,22 @@ async def test_r117_negative_idor_expiry_unknown_cancel_and_revoked_session(env,
     await _seed_fx_tariff(pool, owner, bid, source_cost='25')
     await _publish_route(pool, owner, 'image', [bid], enabled=True)
 
-    test_cfg = replace(cfg, token='fixture', access_mode='private', admin_ids=(100,), pilot_user_ids=(101, 102))
+    test_cfg = replace(
+        cfg,
+        token='fixture',
+        access_mode='private',
+        generation_enabled=True,
+        public_image_models=('fixture:fixture/sec-img',),
+        admin_ids=(100,),
+        pilot_user_ids=(101, 102),
+    )
     posts = {'count': 0}
 
     async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))) as http:
         from test_provider_extensibility import app_with_fixture
         view = app_with_fixture(pool, test_cfg, StudioBot(), http)
         view.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
-        view.launch.authorize = lambda conn, u, ext: svc.authorize(conn, u)
+        assert view.launch.authorize is None
 
         async def _prep(conn, user, external, quote, update_id):
             return None
@@ -803,3 +886,279 @@ async def test_r117_negative_idor_expiry_unknown_cancel_and_revoked_session(env,
             await pool.execute('UPDATE miniapp_sessions SET revoked=true WHERE user_id=$1', user_a)
             assert (await client.post('/api/v1/jobs', json={'quote_id': q_rev_id}, headers={**hdrs_a, 'Idempotency-Key': str(uuid4())})).status == 401
             assert (await ext_client.get(f'/api/v1/models/{bid}/capabilities', headers=hdrs_a)).status == 401
+
+
+# ---------------------------------------------------------------------------
+# DW03-A02: Atomic Single-Transaction Command Receipt, Rollback & Recovery
+# ---------------------------------------------------------------------------
+
+@_SKIP_NO_PG
+async def test_r117_dw03_a02_atomic_command_receipt_and_replay(funded_env, monkeypatch, tmp_path):
+    import asyncpg
+
+    pool, cfg, svc, owner = funded_env
+    user_a = await svc.identity(101)
+    await svc.accept(user_a)
+    user_b = await svc.identity(102)
+    await svc.accept(user_b)
+    await pool.execute(
+        """INSERT INTO ledger(id, user_id, mode, event_key, kind, da, dr)
+           VALUES($1, $2, 'live', $3, 'payment', 5000, 0)""",
+        uuid4(), user_a, f'seed-a02-{uuid4()}',
+    )
+
+    schema = {
+        'properties': {
+            'ref_img': {
+                'type': 'files', 'label': 'Референс',
+                'allowed_mime': ['image/png'], 'max_size_bytes': 1024 * 1024,
+                'min_count': 0, 'max_count': 1,
+            },
+        },
+        'required': [],
+    }
+    bid = await _seed_model(
+        pool, owner, provider='fixture', model_id='fixture/a02-img',
+        operation='images.generate', category='image', title='Atomic Model', schema=schema,
+    )
+    await _seed_fx_tariff(pool, owner, bid, source_cost='20')
+    await _publish_route(pool, owner, 'image', [bid], enabled=True)
+
+    mus_bid = await _seed_model(
+        pool, owner, provider='fal', model_id=LYRIA,
+        operation='audio.generate', category='music', title='Atomic Music',
+        schema={'properties': {}, 'required': []},
+    )
+    now_iso = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    await _seed_fx_tariff(pool, owner, mus_bid, source_unit='USD', source_currency='USD', conv_num=1000, conv_den=1, fx_source='fx', fx_expires_at=now_iso)
+    await _publish_route(pool, owner, 'music', [mus_bid], enabled=True)
+
+    def fal_ok(req):
+        if req.url.path == '/v1/models/pricing':
+            return httpx.Response(200, json={'prices': [{'endpoint_id': LYRIA, 'currency': 'USD', 'unit': 'generation', 'unit_price': 0.10}]})
+        if req.url.path == '/v1/models/pricing/estimate':
+            return httpx.Response(200, json={'estimate_type': 'unit_price', 'currency': 'USD', 'total_cost': 0.10})
+        return httpx.Response(200, json={})
+
+    test_cfg = replace(
+        cfg,
+        token='fixture',
+        access_mode='private',
+        generation_enabled=True,
+        public_image_models=('fixture:fixture/a02-img',),
+        payments_enabled=False,
+        admin_ids=(100,),
+        admin_password='fixture-password',
+        pilot_user_ids=(101, 102),
+        fal_key='fixture-fal',
+        fal_music_owner=100,
+        fal_music_live=True,
+        catalogue_path=str(tmp_path / 'models.json'),
+    )
+    enqueue_calls = []
+    fail_enqueue = {'flag': False}
+
+    def scheduler(run):
+        if fail_enqueue['flag']:
+            raise asyncpg.PostgresError('simulated post-commit enqueue failure')
+        enqueue_calls.append(run)
+
+    async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))) as http:
+        from test_provider_extensibility import app_with_fixture
+        view = app_with_fixture(pool, test_cfg, StudioBot(), http)
+        view.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
+        fal_api = FalProvider(test_cfg.fal_key, transport=httpx.MockTransport(fal_ok))
+        view.providers.adapters['fal'] = view.providers.prices['fal'] = fal_api
+        fal_pilot = view.providers.launches['fal'] = FalMusicPilot(pool, test_cfg, api=fal_api)
+        assert view.launch.authorize is None
+
+        async def _prep(conn, user, external, quote, update_id):
+            return None
+
+        async def _run_noop(user, quote, update_id, prepared, on_accepted):
+            return uuid4()
+
+        view.providers.launches['fixture'].prepare = _prep
+        view.providers.launches['fixture'].run = _run_noop
+
+        main_app = create_app(pool, test_cfg, view=view, job_scheduler=scheduler)
+        async with TestClient(TestServer(main_app)) as client:
+            hdrs_a = await _login_user_session(client, 'fixture', 101)
+            hdrs_b = await _login_user_session(client, 'fixture', 102)
+
+            form = aiohttp.FormData()
+            form.add_field('purpose', 'generation')
+            form.add_field('file', PNG_BYTES, filename='a02.png', content_type='image/png')
+            up_resp = await client.post('/api/v1/uploads', data=form, headers=hdrs_a)
+            assert up_resp.status == 201
+            up_id = UUID((await up_resp.json())['data']['upload_id'])
+
+            q1_resp = await client.post('/api/v1/quotes', json={
+                'binding_id': str(bid), 'prompt': 'atomic 1', 'params': {}, 'upload_ids': [str(up_id)],
+            }, headers=hdrs_a)
+            assert q1_resp.status == 201
+            q1_id = UUID((await q1_resp.json())['data']['quote_id'])
+            bal_before = await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", user_a)
+
+            # 1) Fault inside on_prepare AFTER reserve_task_tokens -> rolls back quote, dispatch, reserve, upload state!
+            orig_record = r117_studios._record_http_command_and_attach
+
+            async def failing_record(conn, user, key, qid, corr, upload_uuids, *, is_r1=False):
+                assert await conn.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", qid) == 1
+                raise asyncpg.PostgresError('simulated receipt DB failure')
+
+            monkeypatch.setattr(r117_studios, '_record_http_command_and_attach', failing_record)
+            r_fail = await client.post('/api/v1/jobs', json={'quote_id': str(q1_id)}, headers={**hdrs_a, 'Idempotency-Key': str(uuid4())})
+            assert r_fail.status == 503
+            assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', q1_id) == 'pending'
+            assert await pool.fetchval('SELECT count(*) FROM task_dispatch WHERE quote_id=$1', q1_id) == 0
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q1_id) == 0
+            assert await pool.fetchval('SELECT count(*) FROM http_image_commands WHERE quote_id=$1', q1_id) == 0
+            assert await pool.fetchval('SELECT state FROM owned_uploads WHERE id=$1', up_id) == 'staged'
+            assert await pool.fetchval("SELECT available FROM wallets WHERE user_id=$1 AND mode='live'", user_a) == bal_before
+
+            # 2) Normal atomic confirm -> all rows committed together; same-key replay -> 200; different-quote -> 409.
+            monkeypatch.setattr(r117_studios, '_record_http_command_and_attach', orig_record)
+            ikey_1 = str(uuid4())
+            r_ok = await client.post('/api/v1/jobs', json={'quote_id': str(q1_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_1})
+            assert r_ok.status == 201
+            assert len(enqueue_calls) == 1
+            assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', q1_id) == 'accepted'
+            assert await pool.fetchval('SELECT count(*) FROM task_dispatch WHERE quote_id=$1', q1_id) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q1_id) == 1
+            assert await pool.fetchval('SELECT count(*) FROM http_image_commands WHERE quote_id=$1', q1_id) == 1
+            assert await pool.fetchval('SELECT state FROM owned_uploads WHERE id=$1', up_id) == 'attached'
+
+            r_rep = await client.post('/api/v1/jobs', json={'quote_id': str(q1_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_1})
+            assert r_rep.status == 200
+            assert len(enqueue_calls) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q1_id) == 1
+
+            q2_resp = await client.post('/api/v1/quotes', json={'binding_id': str(bid), 'prompt': 'atomic 2', 'params': {}}, headers=hdrs_a)
+            assert q2_resp.status == 201
+            q2_id = UUID((await q2_resp.json())['data']['quote_id'])
+            r_conf = await client.post('/api/v1/jobs', json={'quote_id': str(q2_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_1})
+            assert r_conf.status == 409 and (await r_conf.json())['error']['code'] == 'IDEMPOTENCY_CONFLICT'
+            assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', q2_id) == 'pending'
+
+            # 3) Post-commit enqueue failure + same-key recovery -> durable job recovered without 2nd reserve/dispatch!
+            ikey_2 = str(uuid4())
+            fail_enqueue['flag'] = True
+            r_post_fail = await client.post('/api/v1/jobs', json={'quote_id': str(q2_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_2})
+            assert r_post_fail.status == 503
+            assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', q2_id) == 'accepted'
+            assert await pool.fetchval('SELECT count(*) FROM http_image_commands WHERE quote_id=$1', q2_id) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q2_id) == 1
+
+            fail_enqueue['flag'] = False
+            r_recover = await client.post('/api/v1/jobs', json={'quote_id': str(q2_id)}, headers={**hdrs_a, 'Idempotency-Key': ikey_2})
+            assert r_recover.status == 200
+            assert (await r_recover.json())['data']['id'] == str(q2_id)
+            assert len(enqueue_calls) == 1  # zero second dispatch!
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", q2_id) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_capture'", q2_id) == 0
+            assert (await client.get(f'/api/v1/jobs/{q2_id}', headers=hdrs_b)).status == 404
+
+            # 4) MusicPilot atomic receipt rollback on on_prepare error.
+            grant_q = await view.pricing.quote(owner, Request('fal', LYRIA, 'audio.generate', 'Atomic Music', 'grant', {}))
+            assert await fal_pilot.grant(owner, 100, grant_q.id) == 100
+            hdrs_100 = await _login_user_session(client, 'fixture', 100)
+            async with pool.acquire() as mconn:
+                row_pid = await mconn.fetchrow('SELECT pid, backend_start FROM pg_stat_activity WHERE pid=pg_backend_pid()')
+                await pool.execute(
+                    """INSERT INTO miniapp_music_sessions VALUES($1,$2,$3,clock_timestamp()+interval '10 minutes',$4)
+                       ON CONFLICT(chat_id) DO UPDATE SET backend_pid=excluded.backend_pid,
+                       backend_started_at=excluded.backend_started_at,expires_at=excluded.expires_at,password_tag=excluded.password_tag""",
+                    100, row_pid['pid'], row_pid['backend_start'], fal_pilot.password_tag(),
+                )
+                try:
+                    qm = await client.post('/api/v1/quotes', json={'binding_id': str(mus_bid), 'prompt': 'music rollback', 'params': {}}, headers=hdrs_100)
+                    qm_id = UUID((await qm.json())['data']['quote_id'])
+                    monkeypatch.setattr(r117_studios, '_record_http_command_and_attach', failing_record)
+                    rm_fail = await client.post('/api/v1/jobs', json={'quote_id': str(qm_id)}, headers={**hdrs_100, 'Idempotency-Key': str(uuid4())})
+                    assert rm_fail.status == 503
+                    assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', qm_id) == 'pending'
+                    assert await pool.fetchval('SELECT count(*) FROM clodex_music_jobs WHERE id=$1', qm_id) == 0
+                    assert await pool.fetchval("SELECT count(*) FROM clodex_music_ledger WHERE quote_id=$1 AND kind='reserve'", qm_id) == 0
+                    assert await pool.fetchval('SELECT count(*) FROM http_image_commands WHERE quote_id=$1', qm_id) == 0
+                finally:
+                    await pool.execute('DELETE FROM miniapp_music_sessions WHERE chat_id=$1', 100)
+
+
+# ---------------------------------------------------------------------------
+# DW03-A03: Truthful Job Projection Unavailable (503 JOB_PROJECTION_UNAVAILABLE)
+# ---------------------------------------------------------------------------
+
+@_SKIP_NO_PG
+async def test_r117_dw03_a03_truthful_job_projection_unavailable(funded_env, monkeypatch):
+    import asyncpg
+
+    pool, cfg, svc, owner = funded_env
+    user_a = await svc.identity(101)
+    await svc.accept(user_a)
+    await pool.execute(
+        """INSERT INTO ledger(id, user_id, mode, event_key, kind, da, dr)
+           VALUES($1, $2, 'live', $3, 'payment', 2000, 0)""",
+        uuid4(), user_a, f'seed-a03-{uuid4()}',
+    )
+
+    bid = await _seed_model(
+        pool, owner, provider='fixture', model_id='fixture/a03-img',
+        operation='images.generate', category='image', title='Truthful Projection',
+        schema={'properties': {}, 'required': []},
+    )
+    await _seed_fx_tariff(pool, owner, bid, source_cost='15')
+    await _publish_route(pool, owner, 'image', [bid], enabled=True)
+
+    test_cfg = replace(
+        cfg, token='fixture', access_mode='private',
+        generation_enabled=True, public_image_models=('fixture:fixture/a03-img',),
+        admin_ids=(100,), pilot_user_ids=(101,),
+    )
+    deferred = []
+
+    async with httpx.AsyncClient(base_url='https://fixture.invalid', transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))) as http:
+        from test_provider_extensibility import app_with_fixture
+        view = app_with_fixture(pool, test_cfg, StudioBot(), http)
+        view.pricing.adapters['fixture'].cost = AsyncMock(side_effect=NoProviderPrice)
+        view.providers.launches['fixture'].prepare = lambda *a, **kw: asyncio.sleep(0)
+        view.providers.launches['fixture'].run = lambda *a, **kw: asyncio.sleep(0, result=uuid4())
+        assert view.launch.authorize is None
+
+        main_app = create_app(pool, test_cfg, view=view, job_scheduler=lambda run: deferred.append(run))
+        async with TestClient(TestServer(main_app)) as client:
+            hdrs_a = await _login_user_session(client, 'fixture', 101)
+            q_resp = await client.post('/api/v1/quotes', json={'binding_id': str(bid), 'prompt': 'proj test', 'params': {}}, headers=hdrs_a)
+            assert q_resp.status == 201
+            qid = UUID((await q_resp.json())['data']['quote_id'])
+            ikey = str(uuid4())
+
+            orig_list = r117_studios.list_studio_jobs
+            monkeypatch.setattr(r117_studios, 'list_studio_jobs', AsyncMock(return_value=[]))
+            r_unavail = await client.post('/api/v1/jobs', json={'quote_id': str(qid)}, headers={**hdrs_a, 'Idempotency-Key': ikey})
+            assert r_unavail.status == 503
+            err_body = await r_unavail.json()
+            assert err_body['error']['code'] == 'JOB_PROJECTION_UNAVAILABLE'
+            assert await pool.fetchval('SELECT state FROM task_price_quotes WHERE id=$1', qid) == 'accepted'
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", qid) == 1
+            assert await pool.fetchval('SELECT count(*) FROM http_image_commands WHERE quote_id=$1', qid) == 1
+
+            # Also verify PostgresError projection failure returns 503 JOB_PROJECTION_UNAVAILABLE.
+            monkeypatch.setattr(r117_studios, 'list_studio_jobs', AsyncMock(side_effect=asyncpg.PostgresError('read down')))
+            r_err = await client.post('/api/v1/jobs', json={'quote_id': str(qid)}, headers={**hdrs_a, 'Idempotency-Key': ikey})
+            assert r_err.status == 503 and (await r_err.json())['error']['code'] == 'JOB_PROJECTION_UNAVAILABLE'
+
+            # Once projection recovers, same-key replay returns the real durable job (no 2nd reserve/dispatch).
+            monkeypatch.setattr(r117_studios, 'list_studio_jobs', orig_list)
+            r_ok = await client.post('/api/v1/jobs', json={'quote_id': str(qid)}, headers={**hdrs_a, 'Idempotency-Key': ikey})
+            assert r_ok.status == 200
+            dto = (await r_ok.json())['data']
+            assert dto['id'] == str(qid) and dto['state'] == 'queued' and dto['can_cancel'] is True
+            assert len(deferred) == 1
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_reserve'", qid) == 1
+
+            # Cancel projection unavailability also returns 503 JOB_PROJECTION_UNAVAILABLE (never fake success).
+            monkeypatch.setattr(r117_studios, 'list_studio_jobs', AsyncMock(return_value=[]))
+            r_can_unavail = await client.post(f'/api/v1/jobs/{qid}/cancel', headers=hdrs_a)
+            assert r_can_unavail.status == 503 and (await r_can_unavail.json())['error']['code'] == 'JOB_PROJECTION_UNAVAILABLE'
+            assert await pool.fetchval("SELECT count(*) FROM ledger WHERE task_quote_id=$1 AND kind='task_release'", qid) == 1

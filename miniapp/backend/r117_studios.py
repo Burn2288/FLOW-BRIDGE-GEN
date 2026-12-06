@@ -1033,6 +1033,46 @@ async def list_studio_jobs(pool, cfg, view, user, *, job_id: UUID | None = None,
     return jobs
 
 
+class _IdempotentReplay(Exception):
+    """Internal signal when concurrent confirm hits an already-recorded same-quote command."""
+
+
+async def _record_http_command_and_attach(
+    conn,
+    user: UUID,
+    key: str,
+    quote_id: UUID,
+    correlation: int,
+    upload_uuids: list[UUID],
+    *,
+    is_r1: bool = False,
+) -> None:
+    """Atomically record http_image_commands and attach staged uploads inside the confirm transaction."""
+    await conn.execute('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', f'{user}:{key}')
+    existing = await conn.fetchrow(
+        'SELECT quote_id FROM http_image_commands WHERE user_id=$1 AND idempotency_key=$2',
+        user, key,
+    )
+    if existing is not None:
+        if existing['quote_id'] != quote_id:
+            if is_r1:
+                raise StudioApiError('IDEMPOTENCY_CONFLICT', 'Ключ идемпотентности уже использован для другой оценки.', 409)
+            raise web.HTTPConflict(text='Ключ уже использован для другой команды.')
+        raise _IdempotentReplay()
+    if upload_uuids:
+        await validate_owned_uploads(conn, user, [str(u) for u in upload_uuids])
+    await conn.execute(
+        """INSERT INTO http_image_commands(user_id, idempotency_key, quote_id, correlation_id)
+           VALUES($1, $2, $3, $4)""",
+        user, key, quote_id, correlation,
+    )
+    if upload_uuids:
+        await conn.execute(
+            "UPDATE owned_uploads SET state='attached' WHERE id=ANY($1::uuid[]) AND owner_id=$2 AND purpose='generation' AND state='staged'",
+            upload_uuids, user,
+        )
+
+
 async def create_studio_job(
     pool, cfg, view, user, data: dict, header_key: str, enqueue, background_started, *, is_r1: bool = False,
 ) -> tuple[dict, int]:
@@ -1069,117 +1109,141 @@ async def create_studio_job(
             raise StudioApiError('VALIDATION_ERROR', 'Некорректный quote_id.', 422)
         raise web.HTTPBadRequest()
 
-    external = await pool.fetchval("SELECT external_id FROM identities WHERE user_id=$1 AND platform='telegram'", user)
     deferred = []
     replayed = False
+    external = None
+    qrow = None
+    upload_uuids: list[UUID] = []
+    correlation = None
+    is_clodex_music = False
 
-    try:
-        async with pool.acquire() as conn, conn.transaction():
-            await conn.execute('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', str(user) + ':' + key)
-            old = await conn.fetchrow(
+    async with pool.acquire() as conn:
+        external = await conn.fetchval("SELECT external_id FROM identities WHERE user_id=$1 AND platform='telegram'", user)
+        old = await conn.fetchrow(
+            'SELECT quote_id FROM http_image_commands WHERE user_id=$1 AND idempotency_key=$2',
+            user, key,
+        )
+        if old is not None:
+            if old['quote_id'] != quote_id:
+                if is_r1:
+                    raise StudioApiError('IDEMPOTENCY_CONFLICT', 'Ключ идемпотентности уже использован для другой оценки.', 409)
+                raise web.HTTPConflict(text='Ключ уже использован для другой команды.')
+            replayed = True
+        else:
+            qrow = await conn.fetchrow(
+                """SELECT id, provider, model_id, operation, request::text AS req_text,
+                          state, binding_id, (expires_at <= clock_timestamp()) AS expired
+                   FROM task_price_quotes
+                   WHERE id=$1 AND user_id=$2""",
+                quote_id, user,
+            )
+            if qrow is None:
+                if is_r1:
+                    raise StudioApiError('NOT_FOUND', 'Оценка не найдена.', 404)
+                raise web.HTTPNotFound()
+
+            is_clodex_music = (
+                qrow['operation'] == 'audio.generate'
+                and qrow['provider'] == 'clodex'
+                and qrow['model_id'] == MUSIC_MODEL
+            )
+            if not is_r1 and not is_clodex_music and qrow['binding_id'] is None:
+                legacy_ok = (
+                    qrow['provider'] == 'clodex'
+                    and (
+                        (qrow['model_id'] == FLUX_MODEL and qrow['operation'] == 'images.generate')
+                        or (qrow['model_id'] in DEFAULT_VIDEO_MODELS and qrow['operation'] == 'video')
+                        or (cfg.speech_pilot and qrow['model_id'] == cfg.clodex_model and qrow['operation'] == 'audio.speech')
+                    )
+                )
+                if not legacy_ok:
+                    raise web.HTTPNotFound()
+
+            if is_r1:
+                if qrow['state'] == 'cancelled':
+                    raise StudioApiError('QUOTE_CANCELLED', 'Оценка была отменена. Создайте новый расчёт.', 409)
+                if qrow['state'] == 'superseded' or (qrow['state'] == 'pending' and qrow['expired']):
+                    raise StudioApiError('QUOTE_EXPIRED', EXPIRED_QUOTE_TEXT, 409)
+
+            req_obj = Request(**json.loads(qrow['req_text']))
+            upload_uuids = _extract_upload_ids_from_params(req_obj.params)
+            if upload_uuids:
+                await validate_owned_uploads(conn, user, [str(u) for u in upload_uuids])
+            correlation = await conn.fetchval("SELECT -nextval('http_image_correlation_seq')")
+
+    if not replayed:
+        async def on_prepare(conn, quote):
+            await _record_http_command_and_attach(
+                conn, user, key, quote.id, correlation, upload_uuids, is_r1=is_r1,
+            )
+
+        try:
+            if is_clodex_music:
+                quote, accepted = await view.music.confirm(
+                    view.pricing, user, external, quote_id, correlation, None,
+                    http_key=key, on_prepare=on_prepare,
+                )
+            else:
+                quote, accepted, _ = await view.launch.confirm(
+                    user, external, quote_id, correlation,
+                    progress=lambda _: nullcontext(), background=background_started,
+                    defer=lambda q, run: deferred.append(run),
+                    allow_audio_generate=(qrow['operation'] == 'audio.generate'),
+                    music_pilot=getattr(view, 'music', None),
+                    on_prepare=on_prepare,
+                )
+            if not accepted:
+                if is_r1:
+                    raise StudioApiError('QUOTE_EXPIRED', EXPIRED_QUOTE_TEXT, 409)
+                raise web.HTTPConflict(text='Стоимость изменилась. Запросите новую оценку.')
+        except _IdempotentReplay:
+            replayed = True
+            deferred.clear()
+        except StudioApiError:
+            raise
+        except web.HTTPException:
+            raise
+        except (PricingError, RoutingError) as err:
+            if is_r1:
+                raise StudioApiError(err.code, err.message, err.status) from None
+            raise web.HTTPConflict(text='Задание недоступно для подтверждения.') from None
+        except Rejected as err:
+            old_after = await pool.fetchrow(
                 'SELECT quote_id FROM http_image_commands WHERE user_id=$1 AND idempotency_key=$2',
                 user, key,
             )
-            if old:
-                if old['quote_id'] != quote_id:
+            if old_after is not None:
+                if old_after['quote_id'] != quote_id:
                     if is_r1:
-                        raise StudioApiError('IDEMPOTENCY_CONFLICT', 'Ключ идемпотентности уже использован для другой оценки.', 409)
-                    raise web.HTTPConflict(text='Ключ уже использован для другой команды.')
+                        raise StudioApiError('IDEMPOTENCY_CONFLICT', 'Ключ идемпотентности уже использован для другой оценки.', 409) from None
+                    raise web.HTTPConflict(text='Ключ уже использован для другой команды.') from None
                 replayed = True
+                deferred.clear()
             else:
-                qrow = await conn.fetchrow(
-                    """SELECT id, provider, model_id, operation, request::text AS req_text,
-                              state, binding_id, (expires_at <= clock_timestamp()) AS expired
-                       FROM task_price_quotes
-                       WHERE id=$1 AND user_id=$2""",
-                    quote_id, user,
-                )
-                if qrow is None:
-                    if is_r1:
-                        raise StudioApiError('NOT_FOUND', 'Оценка не найдена.', 404)
-                    raise web.HTTPNotFound()
-
-                # In strict legacy mode (non-r1 and non-r117 binding), enforce legacy model whitelist.
-                is_clodex_music = (
-                    qrow['operation'] == 'audio.generate'
-                    and qrow['provider'] == 'clodex'
-                    and qrow['model_id'] == MUSIC_MODEL
-                )
-                if not is_r1 and not is_clodex_music and qrow['binding_id'] is None:
-                    legacy_ok = (
-                        qrow['provider'] == 'clodex'
-                        and (
-                            (qrow['model_id'] == FLUX_MODEL and qrow['operation'] == 'images.generate')
-                            or (qrow['model_id'] in DEFAULT_VIDEO_MODELS and qrow['operation'] == 'video')
-                            or (cfg.speech_pilot and qrow['model_id'] == cfg.clodex_model and qrow['operation'] == 'audio.speech')
-                        )
-                    )
-                    if not legacy_ok:
-                        raise web.HTTPNotFound()
-
                 if is_r1:
-                    if qrow['state'] == 'cancelled':
-                        raise StudioApiError('QUOTE_CANCELLED', 'Оценка была отменена. Создайте новый расчёт.', 409)
-                    if qrow['state'] == 'superseded' or (qrow['state'] == 'pending' and qrow['expired']):
-                        raise StudioApiError('QUOTE_EXPIRED', EXPIRED_QUOTE_TEXT, 409)
-
-                req_obj = Request(**json.loads(qrow['req_text']))
-                await enforce_launch_allowed(conn, req_obj)
-
-                # Verify owned_uploads referenced in params are still owned and unexpired before confirming.
-                upload_uuids = _extract_upload_ids_from_params(req_obj.params)
-                if upload_uuids:
-                    await validate_owned_uploads(conn, user, [str(u) for u in upload_uuids])
-
-                correlation = await conn.fetchval("SELECT -nextval('http_image_correlation_seq')")
-                if is_clodex_music:
-                    quote, accepted = await view.music.confirm(
-                        view.pricing, user, external, quote_id, correlation, None, http_key=key,
-                    )
-                else:
-                    quote, accepted, _ = await view.launch.confirm(
-                        user, external, quote_id, correlation,
-                        progress=lambda _: nullcontext(), background=background_started,
-                        defer=lambda q, run: deferred.append(run),
-                        allow_audio_generate=(qrow['operation'] == 'audio.generate'),
-                        music_pilot=getattr(view, 'music', None),
-                    )
-                if not accepted:
-                    if is_r1:
-                        raise StudioApiError('QUOTE_EXPIRED', EXPIRED_QUOTE_TEXT, 409)
-                    raise web.HTTPConflict(text='Стоимость изменилась. Запросите новую оценку.')
-                await conn.execute(
-                    """INSERT INTO http_image_commands(user_id,idempotency_key,quote_id,correlation_id)
-                       VALUES($1,$2,$3,$4) ON CONFLICT (user_id, idempotency_key) DO NOTHING""",
-                    user, key, quote_id, correlation,
-                )
-                if upload_uuids:
-                    await conn.execute(
-                        "UPDATE owned_uploads SET state='attached' WHERE id=ANY($1::uuid[]) AND owner_id=$2 AND purpose='generation' AND state='staged'",
-                        upload_uuids, user,
-                    )
-    except StudioApiError:
-        raise
-    except web.HTTPException:
-        raise
-    except (PricingError, RoutingError) as err:
-        if is_r1:
-            raise StudioApiError(err.code, err.message, err.status) from None
-        raise web.HTTPConflict(text='Задание недоступно для подтверждения.') from None
-    except Rejected as err:
-        if is_r1:
-            raise StudioApiError('CONFIRM_CONFLICT', str(err), 409) from None
-        raise web.HTTPConflict(text='Задание недоступно для подтверждения.') from None
+                    raise StudioApiError('CONFIRM_CONFLICT', str(err), 409) from None
+                raise web.HTTPConflict(text='Задание недоступно для подтверждения.') from None
 
     if deferred:
         enqueue(deferred[0])
 
     status = 200 if replayed else 201
     if is_r1:
-        found = await list_studio_jobs(pool, cfg, view, user, job_id=quote_id, is_r1=True)
-        if found:
-            return found[0], status
-        return {'id': str(quote_id), 'job_id': str(quote_id), 'quote_id': str(quote_id), 'state': 'queued', 'can_cancel': True}, status
+        try:
+            found = await list_studio_jobs(pool, cfg, view, user, job_id=quote_id, is_r1=True)
+        except (asyncpg.PostgresError, OSError, TimeoutError):
+            raise StudioApiError(
+                'JOB_PROJECTION_UNAVAILABLE',
+                'Задание принято, но его актуальный статус временно недоступен. Обновите список заданий без повторного запуска.',
+                503,
+            ) from None
+        if not found:
+            raise StudioApiError(
+                'JOB_PROJECTION_UNAVAILABLE',
+                'Задание принято, но его актуальный статус временно недоступен. Обновите список заданий без повторного запуска.',
+                503,
+            )
+        return found[0], status
     return {'id': str(quote_id)}, status
 
 
@@ -1227,10 +1291,21 @@ async def cancel_studio_job(pool, cfg, view, user, job_id: UUID, *, is_r1: bool 
             status = 409 if err.code == 'CANCEL_NOT_ALLOWED' else 422
             raise StudioApiError(err.code, str(err), status) from None
 
-    found = await list_studio_jobs(pool, cfg, view, user, job_id=job_id, is_r1=True)
-    if found:
-        return {**found[0], 'cancelled': True}
-    return {'id': str(job_id), 'job_id': str(job_id), 'cancelled': True, 'state': 'cancelled', 'can_cancel': False}
+    try:
+        found = await list_studio_jobs(pool, cfg, view, user, job_id=job_id, is_r1=True)
+    except (asyncpg.PostgresError, OSError, TimeoutError):
+        raise StudioApiError(
+            'JOB_PROJECTION_UNAVAILABLE',
+            'Отмена зафиксирована, но актуальный статус временно недоступен. Обновите список заданий без повторного запуска.',
+            503,
+        ) from None
+    if not found:
+        raise StudioApiError(
+            'JOB_PROJECTION_UNAVAILABLE',
+            'Отмена зафиксирована, но актуальный статус временно недоступен. Обновите список заданий без повторного запуска.',
+            503,
+        )
+    return {**found[0], 'cancelled': True}
 
 
 async def works_list_payload(pool, service, view, user, query, music_access, library_media_access, *, is_r1: bool = False) -> dict:

@@ -198,7 +198,7 @@ class MusicPilot:
                 ON CONFLICT DO NOTHING RETURNING da
                 """, user,quote_id,amount,self.provider)
 
-    async def confirm(self, pricing, user, chat, quote_id, update_id, session, *, http_key=None):
+    async def confirm(self, pricing, user, chat, quote_id, update_id, session, *, http_key=None, on_prepare=None):
         async def validate(conn, req):
             from .model_capabilities import validate_pinned
             from .r114_routing import enforce_launch_allowed
@@ -223,14 +223,16 @@ class MusicPilot:
             await conn.execute("""
                 INSERT INTO clodex_music_jobs(id,user_id,chat_id,status,provider) VALUES($1,$2,$3,'queued',$4)
                 """, quote.id,user,chat,self.provider)
-            if http_key is not None:
+            if http_key is not None and on_prepare is None:
                 await conn.execute('''INSERT INTO http_image_commands(user_id,idempotency_key,quote_id,correlation_id)
-                                      VALUES($1,$2,$3,$4)''', user,http_key,quote.id,update_id)
+                                      VALUES($1,$2,$3,$4) ON CONFLICT (user_id, idempotency_key) DO NOTHING''', user,http_key,quote.id,update_id)
             if amount:
                 await conn.execute("""
                     INSERT INTO clodex_music_ledger(user_id,quote_id,kind,da,dr,provider)
                     VALUES($1,$2,'reserve',-$3::bigint,$3,$4)
                     """, user,quote.id,amount,self.provider)
+            if on_prepare is not None:
+                await on_prepare(conn, quote)
 
         return await pricing.confirm(user,quote_id,update_id,prepare,validate=validate,track_interaction=False)
 
