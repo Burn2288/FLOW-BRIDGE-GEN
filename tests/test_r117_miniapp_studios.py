@@ -491,6 +491,7 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
         access_mode='private',
         payments_enabled=False,
         admin_ids=(100,),
+        admin_password='fixture-password',
         pilot_user_ids=(101,),
         interaction_limit=100,
         anymodel_test_enabled=True,
@@ -649,24 +650,35 @@ async def test_r117_4_flow_telegram_and_miniapp_parity(funded_env, tmp_path, vid
                 dl = await client.get(f"/api/v1/works/{category}/{j_dto['work_id']}", headers=hdrs_101)
                 assert dl.status == 200 and await dl.read() == expected_bytes
 
-            # Music parity check via FalMusicPilot (admin-scoped pilot owner 100 in user session).
+            # Music parity check via FalMusicPilot (admin-scoped pilot owner 100 with active admin music session).
             grant_q = await tg.pricing.quote(owner, Request('fal', music_model, 'audio.generate', 'Real Fal Music', 'grant seed', {}))
             assert await fal_pilot.grant(owner, 100, grant_q.id) == 100
             hdrs_100 = await _login_user_session(client, 'fixture', 100)
-            q_mus = await client.post('/api/v1/quotes', json={
-                'binding_id': str(mus_bid),
-                'prompt': 'parity fal music',
-                'params': {},
-            }, headers=hdrs_100)
-            assert q_mus.status == 201, await q_mus.text()
-            mus_qid = UUID((await q_mus.json())['data']['quote_id'])
-            j_mus = await client.post('/api/v1/jobs', json={'quote_id': str(mus_qid)}, headers={**hdrs_100, 'Idempotency-Key': str(uuid4())})
-            assert j_mus.status == 201, await j_mus.text()
-            for _ in range(3):
-                await pool.execute('UPDATE clodex_music_jobs SET next_at=now() WHERE id=$1', mus_qid)
-                assert await fal_pilot.tick(bot) is True
-            assert http_posts['music'] == 1
-            assert (await svc.library_media(owner, 'music', str(mus_qid)))['data'] == mp3
+            async with pool.acquire() as mconn:
+                row_pid = await mconn.fetchrow('SELECT pid, backend_start FROM pg_stat_activity WHERE pid=pg_backend_pid()')
+                await pool.execute(
+                    """INSERT INTO miniapp_music_sessions VALUES($1,$2,$3,clock_timestamp()+interval '10 minutes',$4)
+                       ON CONFLICT(chat_id) DO UPDATE SET backend_pid=excluded.backend_pid,
+                       backend_started_at=excluded.backend_started_at,expires_at=excluded.expires_at,password_tag=excluded.password_tag""",
+                    100, row_pid['pid'], row_pid['backend_start'], fal_pilot.password_tag(),
+                )
+                try:
+                    q_mus = await client.post('/api/v1/quotes', json={
+                        'binding_id': str(mus_bid),
+                        'prompt': 'parity fal music',
+                        'params': {},
+                    }, headers=hdrs_100)
+                    assert q_mus.status == 201, await q_mus.text()
+                    mus_qid = UUID((await q_mus.json())['data']['quote_id'])
+                    j_mus = await client.post('/api/v1/jobs', json={'quote_id': str(mus_qid)}, headers={**hdrs_100, 'Idempotency-Key': str(uuid4())})
+                    assert j_mus.status == 201, await j_mus.text()
+                    for _ in range(3):
+                        await pool.execute('UPDATE clodex_music_jobs SET next_at=now() WHERE id=$1', mus_qid)
+                        assert await fal_pilot.tick(bot) is True
+                    assert http_posts['music'] == 1
+                    assert (await svc.library_media(owner, 'music', str(mus_qid)))['data'] == mp3
+                finally:
+                    await pool.execute('DELETE FROM miniapp_music_sessions WHERE chat_id=$1', 100)
 
 
 # ---------------------------------------------------------------------------

@@ -401,7 +401,7 @@ def _ui_fields_from_schema(schema: dict, operation: str) -> list[dict]:
     return fields
 
 
-def enrich_catalogue_payload(models: list[dict], availability: dict, categories: dict) -> dict:
+def enrich_catalogue_payload(models: list[dict], availability: dict, categories: dict, *, sort_models: bool = True) -> dict:
     """Build API12 response covering all 4 studios in canonical Studio -> Category -> Model order by binding_id."""
     cat_index = {cat: idx for idx, cat in enumerate(STUDIO_ORDER)}
     normalized_models = []
@@ -418,7 +418,7 @@ def enrich_catalogue_payload(models: list[dict], availability: dict, categories:
         item['price_preview_source'] = PRICE_PREVIEW_SOURCE
         normalized_models.append(item)
 
-    normalized_models.sort(key=lambda m: (
+    sorted_models = sorted(normalized_models, key=lambda m: (
         cat_index.get(m.get('category', ''), 99),
         str(m.get('binding_id') or m.get('id') or ''),
         str(m.get('operation') or ''),
@@ -428,7 +428,7 @@ def enrich_catalogue_payload(models: list[dict], availability: dict, categories:
     for cat in STUDIO_ORDER:
         cat_meta = categories.get(cat, {'enabled': True, 'revision': '0', 'published_id': None})
         enabled = bool(cat_meta.get('enabled', True))
-        cat_models = [m for m in normalized_models if m.get('category') == cat] if enabled else []
+        cat_models = [m for m in sorted_models if m.get('category') == cat] if enabled else []
         if not enabled:
             empty_reason = STUDIO_DISABLED_TEXT
         elif not cat_models:
@@ -445,7 +445,7 @@ def enrich_catalogue_payload(models: list[dict], availability: dict, categories:
         })
 
     return {
-        'models': normalized_models,
+        'models': sorted_models if sort_models else normalized_models,
         'availability': availability,
         'categories': categories,
         'studios': studios,

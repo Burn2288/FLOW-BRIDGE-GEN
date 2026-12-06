@@ -605,7 +605,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         # fal is restricted in the bot to its owner's active Admin Edition.
         # A regular HTTP session never inherits that privilege.
         from .r117_studios import enrich_catalogue_payload
-        return web.json_response(enrich_catalogue_payload(enriched_rows, availability, categories))
+        return web.json_response(enrich_catalogue_payload(enriched_rows, availability, categories, sort_models=False))
 
     async def history(request):
         user = await account(request)

@@ -399,7 +399,7 @@ async def test_r118_02_migration_084_seed_lineage_and_immutability(env, confirme
     await confirmed_credit(pool, cfg, u101, 500, charge='charge-084')
 
     lots = await pool.fetch(
-        'SELECT origin, referral_policy_marker, referral_policy_revision, referral_basis_units FROM wallet_funding_lots WHERE user_id=$1 ORDER BY id',
+        "SELECT origin, referral_policy_marker, referral_policy_revision, referral_basis_units FROM wallet_funding_lots WHERE user_id=$1 AND mode='live' ORDER BY id",
         u101,
     )
     assert [(r['origin'], r['referral_policy_marker'], r['referral_policy_revision'], r['referral_basis_units']) for r in lots] == [
@@ -451,6 +451,7 @@ async def test_r118_03_v2_reward_rates_basis_before_debt_exclusions_and_idempote
         assert exc_no_ref.value.code == 'CUTOFF_NOT_APPROVED'
 
     await _activate_v2(pool, owner, rate_bps=500)
+    await pool.execute('UPDATE topup_settings SET minimum=1000 WHERE id=1')
     payments, gw = _make_topups(pool, cfg)
 
     # Payer has 300 payment debt (wallet_debts) BEFORE confirmed top-up of 1000 credits.
@@ -548,6 +549,7 @@ async def test_r118_04_mixed_source_settlement_capture_exclusion_and_restoration
     sub_invitee = await svc.identity(203, referral_code=payer_code)
     await svc.accept(sub_invitee)
 
+    await pool.execute('UPDATE topup_settings SET minimum=1000 WHERE id=1')
     payments, gw = _make_topups(pool, cfg)
 
     # Lot 1: PROMOTIONAL (100)
@@ -681,6 +683,7 @@ async def test_r118_05_fc12_refund_reversal_debt_repayment_and_unmapped_xtr(env,
     await svc.accept(payer)
 
     await _activate_v2(pool, owner, rate_bps=500)
+    await pool.execute('UPDATE topup_settings SET minimum=1000 WHERE id=1')
     payments, gw = _make_topups(pool, cfg)
 
     # Inviter holds 500 own PAID tokens (MUST NEVER be debited by referral reversal!).
@@ -809,6 +812,7 @@ async def test_r118_06_cutoff_pending_invoice_concurrency_and_prospective_rollba
     payer = await svc.identity(201, referral_code=inv_code)
     await svc.accept(payer)
 
+    await pool.execute('UPDATE topup_settings SET minimum=1000 WHERE id=1')
     payments, gw = _make_topups(pool, cfg)
     headers = {'X-MerchantId': gw.merchant, 'X-Secret': gw.secret}
 

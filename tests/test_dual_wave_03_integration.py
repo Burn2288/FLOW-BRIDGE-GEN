@@ -23,6 +23,7 @@ from elevenbot.anymodel_pricing import AnyModelPricing
 from elevenbot.anymodel_video import AnyModelVideoPilot, AnyModelVideoProvider
 from elevenbot.core import Service
 from elevenbot.platega import PlategaConfig
+from elevenbot.pricing import Pricing
 from elevenbot.r115_pricing import preview_tariff, publish_tariff, save_tariff_draft
 from elevenbot.referrals import attribute_new_user, own_referral_info
 from elevenbot.task_wallet import reserve_task_tokens, settle_task_tokens
@@ -211,6 +212,8 @@ async def test_dual_wave_03_pg_15_step_cross_package_flow(env):
         assert await current_capabilities(conn, inviter) is None
         assert await current_capabilities(conn, invitee) is None
     await pool.execute('UPDATE settings SET halted=false WHERE id=1')
+    await Pricing(pool, real_cfg, {}).set_ruble_rate(owner, 100, '100', '10')
+    await pool.execute('UPDATE topup_settings SET minimum=1000 WHERE id=1')
 
     # Step 1: Immutable referral attribution invitee (102) -> inviter (101).
     inv_info = await own_referral_info(svc, inviter)
