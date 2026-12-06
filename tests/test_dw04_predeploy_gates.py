@@ -39,7 +39,7 @@ requires_pg = pytest.mark.skipif(not _HAS_DISPOSABLE_PG, reason='Disposable Post
 @requires_pg
 async def test_t0_scope_01_fail_closed_production_vs_synthetic_boundary(env, monkeypatch):
     pool, cfg, svc, owner = env
-    cfg = replace(cfg, mode='clodex', wallet_mode='live', payment_backend='platega')
+    cfg = replace(cfg, mode='clodex', payment_backend='platega')
 
     # Historical V1 rewards, debts, attribution, and policy head baseline check.
     payer = await svc.identity(101)
@@ -266,7 +266,7 @@ async def test_referral_lock_order_01_concurrent_deadlock_free_settlement(funded
                 """INSERT INTO task_price_quotes(
                        id, user_id, provider, model_id, operation, request, price,
                        state, expires_at, accepted_at, update_id)
-                   VALUES($1, $2, 'fixture', 'fixture/lock', 'images.generate',
+                   VALUES($1, $2, 'clodex', 'fixture/lock', 'images.generate',
                           '{}'::jsonb, '{"total":"25"}'::jsonb, 'accepted',
                           now()+interval '1 hour', now(), $3)""",
                 qid, user_a, update_base,
@@ -276,8 +276,8 @@ async def test_referral_lock_order_01_concurrent_deadlock_free_settlement(funded
             if completed:
                 await conn.execute(
                     """INSERT INTO image_works(id, update_id, user_id, model_id, prompt, image, filename)
-                       VALUES($1, $2, $3, 'fixture/lock', 'lock test', E'\\\\x89504e47', 'lock.png')""",
-                    uuid4(), update_base, user_a,
+                       VALUES($1, $2, $3, 'fixture/lock', 'lock test', $4, 'test.png')""",
+                    uuid4(), update_base, user_a, b'\x89PNG\r\n\x1a\n',
                 )
             await reserve_task_tokens(conn, user_a, qid, 25)
             if completed:
