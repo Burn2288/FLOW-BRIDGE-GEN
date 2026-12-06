@@ -111,6 +111,8 @@ async def test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories(
     pool, cfg, svc, owner = env
     cfg = replace(
         cfg,
+        token='fixture',
+        bot_username='dw04_test_bot',
         mode='clodex',
         payment_backend='platega',
         topup_mode='live',
