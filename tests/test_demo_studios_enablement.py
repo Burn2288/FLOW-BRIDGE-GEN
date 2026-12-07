@@ -394,9 +394,12 @@ async def test_demo_four_studios_full_e2e_miniapp_and_telegram(uninitialized_env
         assert pol['trigger_mode'] == 'CAPTURE_V1' and pol['revision'] == 0
         assert await conn.fetchval("SELECT count(*) FROM referral_v2_owner_authorizations") == 0
         rep = await read_report(conn, 100)
-        assert rep['wallet_mismatches'] == 0
-        assert rep['funding_mismatches'] == 0
-        assert rep['obligation_mismatches'] == 0
-        assert rep['payment_reviews'] == 0
-        assert rep['v2_obligation_mismatches'] == 0
-        assert rep['v2_pending_reviews'] == 0
+        for metric in (
+            'wallet_mismatches',
+            'funding_mismatches',
+            'referral_obligation_mismatches',
+            'r118_referral_v2_mismatches',
+            'r120_manual_credit_mismatches',
+            'referral_payment_reviews',
+        ):
+            assert rep[metric] == 0, f'{metric}={rep[metric]}'
