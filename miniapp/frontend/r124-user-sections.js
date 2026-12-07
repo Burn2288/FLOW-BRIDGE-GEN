@@ -929,7 +929,9 @@
     helpCard.append(helpBtn);
 
     grid.append(termsCard, privacyCard, helpCard);
-    sec.replaceChildren(heading, grid);
+    if (heading.parentNode !== sec) sec.prepend(heading);
+    Array.from(sec.childNodes).forEach(ch => { if (ch !== heading) ch.remove(); });
+    sec.append(grid);
   }
 
   async function openLegal(kind, sourcePanel = 'information') {
