@@ -22,7 +22,7 @@ base=['docker','compose','-p',project,'-f','compose.test.yaml']
 try:
     if run(['docker','info','--format','{{.ServerVersion}}'],30)!=0:
         state['reason']='Docker daemon not reachable';save();sys.exit(78)
-    code=run(base+['up','--build','--abort-on-container-exit','--exit-code-from','tests'])
+    code=run(base+['up','--build','--abort-on-container-exit','--exit-code-from','tests'],1800)
     copied=run(base+['cp','tests:/tmp/test-results.xml',str(folder/'test-results.xml')],30)
     if copied==0:
         tree=ET.parse(folder/'test-results.xml')
