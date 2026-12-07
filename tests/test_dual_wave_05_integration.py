@@ -8,6 +8,7 @@ from dataclasses import replace
 import hashlib
 import json
 import os
+from pathlib import Path
 import shutil
 from uuid import uuid4
 
@@ -122,8 +123,7 @@ async def test_dual_wave_05_cross_package_r124_and_r125_prep(env, tmp_path):
 
         await tg.callback(c_uid, USER_C_TG, 'walletlog:0')
         tg_hist_text, _ = bot.chat_messages[USER_C_TG]
-        assert '+150' in tg_hist_text
-        assert 'Ручное промо-начисление' in tg_hist_text
+        assert 'Ручное промо-начисление: 150' in tg_hist_text
 
         # 3) R1-18 CAPTURE_V1 referral parity + R1-19 zero active gateways parity
         r_ref = await client.get('/api/v1/referral', headers=c_h)
@@ -249,7 +249,7 @@ async def test_dual_wave_05_cross_package_r124_and_r125_prep(env, tmp_path):
     manifest = verify_backup_manifest(drill['backup_dir'])
     assert manifest['dump_sha256'] == drill['dump_sha256']
     assert compute_dir_manifest(os.path.join(drill['restore_dir'], 'media')) == pre_media
-    assert hashlib.sha256((tmp_path / 'dw05_drill' / 'restore' / 'catalogue' / 'models.json').read_bytes()).hexdigest() == pre_cat_sha
+    assert hashlib.sha256((Path(drill['restore_dir']) / 'catalogue' / 'models.json').read_bytes()).hexdigest() == pre_cat_sha
 
     # 7) Reconciliation invariant across all domains
     async with pool.acquire() as conn:

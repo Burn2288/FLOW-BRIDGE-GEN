@@ -296,11 +296,11 @@ async def test_r124_01_cabinet_wallet_history_profile_settings_and_idor(env):
     # 1) C payment (+500 live)
     pay_c = uuid4()
     await pool.execute(
-        "INSERT INTO payments(id, user_id, amount, credits, currency, tariff, status, provider) VALUES($1, $2, 10000, 500, 'RUB', 'r124', 'pending', 'platega')",
+        "INSERT INTO payments(id, user_id, amount, credits, currency, tariff, status, provider) VALUES($1, $2, 10000, 500, 'XTR', 'r124', 'pending', 'telegram')",
         pay_c,
         c_uid,
     )
-    assert await svc_live.payment(c_uid, pay_c, 10000, 'RUB', f'charge-{pay_c}') is True
+    assert await svc_live.payment(c_uid, pay_c, 10000, 'XTR', f'charge-{pay_c}') is True
 
     # 2) C manual_credit (+250 live) via R1-20
     async with pool.acquire() as conn, conn.transaction():
@@ -330,11 +330,11 @@ async def test_r124_01_cabinet_wallet_history_profile_settings_and_idor(env):
     # 3) E payment (+1000) + spend 200 -> C gets referral_reward (+10 live)
     pay_e = uuid4()
     await pool.execute(
-        "INSERT INTO payments(id, user_id, amount, credits, currency, tariff, status, provider) VALUES($1, $2, 20000, 1000, 'RUB', 'r124', 'pending', 'platega')",
+        "INSERT INTO payments(id, user_id, amount, credits, currency, tariff, status, provider) VALUES($1, $2, 20000, 1000, 'XTR', 'r124', 'pending', 'telegram')",
         pay_e,
         e_uid,
     )
-    assert await svc_live.payment(e_uid, pay_e, 20000, 'RUB', f'charge-{pay_e}') is True
+    assert await svc_live.payment(e_uid, pay_e, 20000, 'XTR', f'charge-{pay_e}') is True
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv('RF02_FUNCTIONAL_TEST', 'YES')
         await _record_completed_task_capture(pool, cfg_live, e_uid, amount=200, update_id=92401)
