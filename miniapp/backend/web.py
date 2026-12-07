@@ -197,7 +197,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                     raise web.HTTPConflict(text='LEGAL_VERSION_CHANGED') from None
                 except Rejected:
                     raise web.HTTPForbidden() from None
-            if cfg.demo_studios_enabled:
+            if getattr(cfg, 'demo_studios_enabled', False):
                 from elevenbot.demo_studios import ensure_demo_wallet_grant
                 await ensure_demo_wallet_grant(conn, cfg, user)
             from elevenbot.r108_activity import record_event

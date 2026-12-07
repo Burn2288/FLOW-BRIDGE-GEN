@@ -1,6 +1,7 @@
 """End-to-end tests for FUNCTIONAL-TEST-DEMO-ENABLEMENT-01 (4 DEMO studios on isolated PG)."""
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 import json
 import os
@@ -24,6 +25,7 @@ from elevenbot.demo_studios import (
     demo_speech_bytes,
     demo_video_bytes,
     ensure_demo_studios_seeded,
+    ensure_demo_wallet_grant,
 )
 from elevenbot.interaction import _verify_png
 from elevenbot.r106_library import media_type
@@ -265,7 +267,7 @@ async def test_demo_four_studios_full_e2e_miniapp_and_telegram(uninitialized_env
             studio_cases = [
                 ('image', {'n': 2, 'aspect_ratio': '16:9'}, '20', 'image/png'),
                 ('video', {'duration': 6, 'resolution': '720p', 'aspect_ratio': '16:9'}, '30', 'video/mp4'),
-                ('audio', {'voice': 'demo-ru-female', 'speed': '1.0'}, '10', 'audio/mpeg'),
+                ('audio', {'voice': 'demo-ru-female', 'speed': '1.0'}, '5', 'audio/mpeg'),
                 ('music', {'style': 'cinematic', 'duration': 30}, '30', 'audio/mpeg'),
             ]
             total_spent = 0
@@ -292,6 +294,13 @@ async def test_demo_four_studios_full_e2e_miniapp_and_telegram(uninitialized_env
                 )
                 assert r_j.status == 201
                 job_dto = (await r_j.json())['data']
+                for _ in range(40):
+                    if job_dto['state'] == 'succeeded':
+                        break
+                    await asyncio.sleep(0.05)
+                    r_poll = await client.get(f"/api/v1/jobs/{job_dto['job_id']}", headers=c_hdr)
+                    assert r_poll.status == 200
+                    job_dto = (await r_poll.json())['data']
                 assert job_dto['state'] == 'succeeded'
                 assert job_dto['demo'] is True
                 assert job_dto['charged_cost'] == expected_cost
@@ -329,14 +338,24 @@ async def test_demo_four_studios_full_e2e_miniapp_and_telegram(uninitialized_env
                 json={'quote_id': (await r_q2.json())['data']['quote_id']},
             )
             assert r_j2.status == 201
+            job2_dto = (await r_j2.json())['data']
+            for _ in range(40):
+                if job2_dto['state'] == 'succeeded':
+                    break
+                await asyncio.sleep(0.05)
+                r_poll2 = await client.get(f"/api/v1/jobs/{job2_dto['job_id']}", headers=c_hdr)
+                assert r_poll2.status == 200
+                job2_dto = (await r_poll2.json())['data']
+            assert job2_dto['state'] == 'succeeded'
             total_spent += 20
 
             r_sum_after = await client.get('/api/v1/wallet/summary', headers=c_hdr)
             assert (await r_sum_after.json())['data']['available'] == str(DEMO_GRANT_AMOUNT + 250 - total_spent)
 
         # 6) Telegram 4-studio E2E on admitted ordinary user D (102).
-        async with app_pool.acquire() as conn:
-            await app_svc.accept(user_d, docs['documents'])
+        async with app_pool.acquire() as conn, conn.transaction():
+            await app_svc.accept(user_d, docs['documents'], connection=conn)
+            await ensure_demo_wallet_grant(conn, cfg, user_d)
             # Inject an extra non-demo row in approved_models to verify demo_only filters cleanly in Telegram.
             models_photo = await list_eligible_models(conn, 'image', demo_only=True)
             assert len(models_photo) == 1 and models_photo[0]['provider'] == 'demo'

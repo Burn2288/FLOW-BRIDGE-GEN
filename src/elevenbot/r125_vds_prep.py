@@ -197,8 +197,8 @@ def _validate_migrations_order(migrations_dir: Path | str) -> list[str]:
             errors.append(f'INVALID_MIGRATION_FILENAME: {name}')
             continue
         num = int(match.group(1))
-        if not 1 <= num <= 86:
-            errors.append(f'MIGRATION_ORDER_OUT_OF_RANGE: {name} (expected 001..086)')
+        if not 1 <= num <= 87:
+            errors.append(f'MIGRATION_ORDER_OUT_OF_RANGE: {name} (expected 001..087)')
         parsed.append((num, name))
     nums = [num for num, _ in parsed]
     if 85 not in nums or 86 not in nums:

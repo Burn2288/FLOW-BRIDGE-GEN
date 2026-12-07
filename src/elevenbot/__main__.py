@@ -85,7 +85,7 @@ async def main(config_override=None):
         from .worker import Worker
         from .telegram import poll,reconcile_stars,make_bot,buttons
         if a.command=='miniapp':
-            if cfg.demo_studios_enabled:
+            if getattr(cfg, 'demo_studios_enabled', False):
                 from .demo_studios import ensure_demo_studios_seeded
                 await ensure_demo_studios_seeded(pool, cfg)
             from miniapp.backend.web import serve
@@ -99,7 +99,7 @@ async def main(config_override=None):
             return
         if a.command=='bot':
             if not cfg.token:raise ValueError('TELEGRAM_BOT_TOKEN required')
-            if cfg.demo_studios_enabled:
+            if getattr(cfg, 'demo_studios_enabled', False):
                 from .demo_studios import ensure_demo_studios_seeded
                 await ensure_demo_studios_seeded(pool, cfg)
             async with make_bot(cfg) as bot:
