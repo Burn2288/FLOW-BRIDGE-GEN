@@ -271,7 +271,7 @@ async def test_r125_at_recovery_synthetic_restore_drill(env, tmp_path):
     target_user = await svc.identity(101)
     await svc.accept(target_user)
 
-    async with pool.acquire() as conn:
+    async with pool.acquire() as conn, conn.transaction():
         schema = await conn.fetchval('SELECT current_schema()')
         await r121.bootstrap(conn)
         prev = await r120.preview_manual_credit(

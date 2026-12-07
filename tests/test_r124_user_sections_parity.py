@@ -296,7 +296,7 @@ async def test_r124_01_cabinet_wallet_history_profile_settings_and_idor(env):
     # 1) C payment (+500 live)
     pay_c = uuid4()
     await pool.execute(
-        "INSERT INTO payments(id, user_id, amount, credits, currency, tariff, status) VALUES($1, $2, 10000, 500, 'RUB', 'r124', 'pending')",
+        "INSERT INTO payments(id, user_id, amount, credits, currency, tariff, status, provider) VALUES($1, $2, 10000, 500, 'RUB', 'r124', 'pending', 'platega')",
         pay_c,
         c_uid,
     )
@@ -330,7 +330,7 @@ async def test_r124_01_cabinet_wallet_history_profile_settings_and_idor(env):
     # 3) E payment (+1000) + spend 200 -> C gets referral_reward (+10 live)
     pay_e = uuid4()
     await pool.execute(
-        "INSERT INTO payments(id, user_id, amount, credits, currency, tariff, status) VALUES($1, $2, 20000, 1000, 'RUB', 'r124', 'pending')",
+        "INSERT INTO payments(id, user_id, amount, credits, currency, tariff, status, provider) VALUES($1, $2, 20000, 1000, 'RUB', 'r124', 'pending', 'platega')",
         pay_e,
         e_uid,
     )
@@ -509,8 +509,8 @@ async def test_r124_02_zero_gateways_and_referral_terms_parity(env):
         )
         assert r_dis0.status == 200, await r_dis0.text()
 
-        # Mini App GET /api/v1/topup/gateways reports exact ZERO_GATEWAYS_MESSAGE
-        r_gw = await client.get('/api/v1/topup/gateways', headers=user_h)
+        # Mini App GET /api/v1/payment-gateways reports exact ZERO_GATEWAYS_MESSAGE
+        r_gw = await client.get('/api/v1/payment-gateways', headers=user_h)
         assert r_gw.status == 200, await r_gw.text()
         gw_data = _unwrap(await r_gw.json())
         assert gw_data['gateways'] == []
@@ -755,7 +755,11 @@ async def test_r124_03_support_ban_reply_and_legal_reconsent_parity(env, monkeyp
         assert any(d['hash'] == published_terms['hash'] for d in consent_bundle['documents'])
 
         # Accepting updated documents succeeds
-        user_h_fresh = await _login_scope(client, cfg_live, USER_C_TG, 'user', documents=consent_bundle['documents'])
+        accepted_docs = [
+            {'kind': d['kind'], 'version_id': d['version_id'], 'hash': d['hash']}
+            for d in consent_bundle['documents']
+        ]
+        user_h_fresh = await _login_scope(client, cfg_live, USER_C_TG, 'user', documents=accepted_docs)
         r_prof = await client.get('/api/v1/profile', headers=user_h_fresh)
         assert r_prof.status == 200
 

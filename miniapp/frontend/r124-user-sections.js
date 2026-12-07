@@ -383,10 +383,6 @@
     } else {
       lastWallet = null;
       walletFailed = true;
-      const av = el('available');
-      const rs = el('reserved');
-      if (av) av.textContent = 'Не удалось загрузить';
-      if (rs) rs.textContent = 'Не удалось загрузить';
     }
 
     if (profileRes.status === 'fulfilled' && profileRes.value) {

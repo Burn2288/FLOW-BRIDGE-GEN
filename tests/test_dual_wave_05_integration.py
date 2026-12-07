@@ -102,7 +102,7 @@ async def test_dual_wave_05_cross_package_r124_and_r125_prep(env, tmp_path):
         r_sum = await client.get('/api/v1/wallet/summary', headers=c_h)
         assert r_sum.status == 200, await r_sum.text()
         sum_data = _unwrap(await r_sum.json())
-        assert sum_data['total_available'] == '150'
+        assert sum_data['available'] == '150'
 
         r_hist = await client.get('/api/v1/wallet/history?kind=manual_credit', headers=c_h)
         assert r_hist.status == 200, await r_hist.text()
@@ -110,16 +110,17 @@ async def test_dual_wave_05_cross_package_r124_and_r125_prep(env, tmp_path):
         assert len(hist_items) == 1
         mc_item = hist_items[0]
         assert mc_item['kind'] == 'manual_credit'
-        assert mc_item['delta_available'] == '150'
+        assert mc_item['da'] == '150'
 
-        r_det = await client.get(f"/api/v1/wallet/history/{mc_item['id']}", headers=c_h)
+        r_det = await client.get(f"/api/v1/wallet/history/{mc_item['ledger_id']}", headers=c_h)
         assert r_det.status == 200, await r_det.text()
         det_data = _unwrap(await r_det.json())
-        assert det_data['manual_credit_operation_id'] == mc_receipt['operation_id']
+        assert det_data['linked_type'] == 'manual_credit'
+        assert det_data['linked_id'] == mc_receipt['operation_id']
 
-        assert (await client.get(f"/api/v1/wallet/history/{mc_item['id']}", headers=d_h)).status == 404
+        assert (await client.get(f"/api/v1/wallet/history/{mc_item['ledger_id']}", headers=d_h)).status == 404
 
-        await tg.callback(c_uid, USER_C_TG, 'hist:open')
+        await tg.callback(c_uid, USER_C_TG, 'walletlog:0')
         tg_hist_text, _ = bot.chat_messages[USER_C_TG]
         assert '+150' in tg_hist_text
         assert 'Ручное промо-начисление' in tg_hist_text
@@ -131,10 +132,10 @@ async def test_dual_wave_05_cross_package_r124_and_r125_prep(env, tmp_path):
         assert ref_data['trigger_mode'] == 'CAPTURE_V1'
         assert ref_data['link'] == f"https://t.me/dw05_cross_bot?start=ref_{ref_data['code']}"
 
-        r_gw = await client.get('/api/v1/topup/gateways', headers=c_h)
+        r_gw = await client.get('/api/v1/payment-gateways', headers=c_h)
         assert r_gw.status == 200
         assert _unwrap(await r_gw.json())['gateways'] == []
-        await tg.callback(c_uid, USER_C_TG, 'menu:topup')
+        await tg.topup_ui.panel(c_uid, USER_C_TG, fresh=True)
         topup_text, _ = bot.chat_messages[USER_C_TG]
         assert ZERO_GATEWAYS_MESSAGE in topup_text or 'не принимаются' in topup_text.lower()
 
