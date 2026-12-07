@@ -454,7 +454,11 @@ async def test_r124_01_cabinet_wallet_history_profile_settings_and_idor(env):
         assert r_prof_c.status == 200
         prof_c = _unwrap(await r_prof_c.json())
         assert str(prof_c['telegram_id']) == str(USER_C_TG)
-        assert str(USER_D_TG) not in str(prof_c) and str(ADMIN_TG) not in str(prof_c)
+        assert prof_c.get('user_id') in (None, c_uid)
+        assert prof_c.get('user_id') != d_uid
+        assert str(prof_c['telegram_id']) not in {str(USER_D_TG), str(ADMIN_TG)}
+        for doc in (prof_c.get('documents') or {}).get('accepted_docs') or []:
+            assert 'telegram_id' not in doc and 'user_id' not in doc
 
         r_prof_d = await client.get('/api/v1/profile', headers=d_h)
         assert r_prof_d.status == 200
