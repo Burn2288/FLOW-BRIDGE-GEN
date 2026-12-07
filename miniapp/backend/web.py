@@ -777,6 +777,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                 'r117-studios-user.js': ('r117-studios-user.js', 'text/javascript'),
                 'r118-referrals-admin.js': ('r118-referrals-admin.js', 'text/javascript'),
                 'r118-referrals-user.js': ('r118-referrals-user.js', 'text/javascript'),
+                'r124-user-sections.js': ('r124-user-sections.js', 'text/javascript'),
                 'shell.js': ('shell.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
                 'style.css': ('style.css', 'text/css'), 'legal-view.js': ('legal-view.js','text/javascript'),
                 'campaign-click.js': ('campaign-click.js','text/javascript'),
@@ -830,6 +831,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     add_stars_routes(app, service, account, cfg, view.bot)
     from .r118_referrals import register_r118_referrals
     register_r118_referrals(app, pool, cfg, account, register_user_routes=True)
+    from .r124_user_sections import register_r124_user_sections
+    register_r124_user_sections(app, pool, cfg, account, service=service)
     async def _r120_sender(chat_id, text):
         bot = getattr(view, 'bot', None)
         if bot is None:

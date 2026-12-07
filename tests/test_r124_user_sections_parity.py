@@ -304,7 +304,7 @@ async def test_r124_01_cabinet_wallet_history_profile_settings_and_idor(env):
 
     # 2) C manual_credit (+250 live) via R1-20
     async with pool.acquire() as conn, conn.transaction():
-        rev = await conn.fetchval('SELECT wallet_revision FROM users WHERE id=$1', c_uid)
+        rev = await conn.fetchval('SELECT count(*)::bigint FROM ledger WHERE user_id=$1', c_uid)
         prev = await r120.preview_manual_credit(
             conn,
             owner,
@@ -862,7 +862,7 @@ async def test_r124_04_05_menu_isolation_revoke_no_miniapp_bypass_and_reconcile(
         assert (await client.get('/assets/shell.js', headers=_host_headers('user'))).status == 200
 
         # Revoke C's pilot admission -> stale callback denied, existing HTTP session -> 403, new login -> 403
-        rev_pol = await pool.fetchval("SELECT revision FROM r1_pilot_policy WHERE id=1")
+        rev_pol = await pool.fetchval("SELECT revision FROM r1_pilot_state WHERE id=1")
         r_rev = await client.post(
             f'/api/v1/admin/testers/{USER_C_TG}/revoke',
             json={'expected_revision': str(rev_pol), 'reason': 'R1-24.04 revoke admission'},

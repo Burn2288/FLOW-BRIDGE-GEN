@@ -116,3 +116,26 @@
   - применена исключительно `084_r118_referral_topup_v2.sql` (`86 -> 87` миграций, `163 -> 171` базовых таблиц, `ROWSET_PREEXISTING_COUNT=167`, `ROWSET_DIFF_LINES=0`, `ledger: 0 -> 0`);
   - подтверждено неактивное состояние `TOPUP_V2`: `referral_policy_heads` (`revision=0`, `trigger_mode='CAPTURE_V1'`, `cutoff_activated_at=null`, `cutoff_approved_by=null`), `referral_v2_owner_authorizations=0`, `r118_is_isolated_synthetic_db()=false`;
   - `bot`, `worker`, `miniapp` переключены на `flowbridge-vds-test:9da2663b1293` (`sha256:c3ab7ece860003bd79f99d42332348247c92633c02c671cb191f1f5ccb7cee9c`, `RestartCount=0`, `SOURCE_HASHES=PASS` `263` файлов), `/healthz -> 200`, защищённые API возвращают `403 ORIGIN_DENIED`, свободно после деплоя `5 292 544 000` байт (`74%`). Receipt: Draft PR #119 `issuecomment-7459767329`.
+
+## 9. Фактическая ротация и развёртывание R1-20 + R1-23 (`2026-12-07`, `DUAL-WAVE-05`)
+
+- **Разрешённый точный кандидат (strictly accepted `DUAL-WAVE-04`, без `R1-24`/`R1-25`)**: `905e5f21bda880e73e11f9e61fb098eedb6a6eac` (`tree 8caaf9b694df1c6251307dd9d6dcf001346f5d26`), архив `flowbridge-905e5f21bda880e73e11f9e61fb098eedb6a6eac.tar.gz` (`archive_size = 9 177 041` байт, `archive_sha256=08ab762dfa57a4b1bf98ad6801d4bdaaa47f468d6c9accef579da6ad0bb163d9`). Pre-deploy gates `DW05-LOCK-ORDER-01` и `085 -> 086` fail-closed/ACL (`tests/test_dw05_predeploy_gates.py`) подтверждены на `b0afc17e2dc90960629237424c3294d82efe2c4d` в CI `R1 first implementation package` (`47730932291` push и `47730935605` PR, `597 passed, 51 subtests passed`).
+- **Базовый снимок и свободное место до ротации (`2026-12-07T01:45Z`)**: `df -B1 /` = `5 258 022 912` байт (`74%` used), БД `db_size = 17 341 463` байт (`171` базовая таблица, `87` миграций, последняя `084_r118_referral_topup_v2.sql`).
+- **Минимально достаточная standing rotation (без `--force` и без blanket prune)**:
+  - `(a)` `docker builder prune --filter "until=24h" -f` освободил `900.5MB`;
+  - `(b)` удалён строго более старый неиспользуемый образ `flowbridge-vds-test:215defa83310` (`sha256:70652c7a2a9a2f285e6e41493064c3c68d14c5c6778778573246d5c21e555946`, `CONTAINERS=0`) → свободно `6 811 656 192` байт.
+- **Не тронуты (`KEEP`)**: БД PostgreSQL и Docker volumes, резервные копии, `.env`, действовавший `9da2663b1293a3620e9b8f7dd781f1ed482d1790` (закреплён как новый `previous_rollback`) и `da2e104eadcc638d85cc02de2ff01f31a5235203`.
+- **Полный расчёт build/backup budget guard (`2026-12-07T01:58Z`–`02:01Z`)**:
+  - измеренные компоненты перед `wave04-stage.sh`:
+    - `image_size = 1 072 529 841` байт (активный образ `flowbridge-vds-test:9da2663b1293`);
+    - `db_size = 17 341 463` байт (`SELECT pg_database_size(current_database())`);
+    - `archive_size = 9 177 041` байт (`flowbridge-905e5f21bda880e73e11f9e61fb098eedb6a6eac.tar.gz`);
+  - рассчитанный бюджет `3*image_size + 2*db_size + 2*archive_size + 512 MiB = 3 217 589 523 + 34 682 926 + 18 354 082 + 536 870 912 = 3 807 497 443` байт;
+  - эффективный порог `REQUIRED_BYTES = max(4 294 967 296, 3 807 497 443) = 4 294 967 296` байт; фактические свободные байты `RELEASE_SPACE_FREE_BYTES = 6 802 460 672 >= 4 294 967 296`, итог `WAVE04_BUILD=PASS`, `UNPRIVILEGED_IMAGE_IMPORT=PASS`, `CONFIG_BYTES_PRESERVED=PASS`, `SCHEMA_APPLIED=NONE_AT_BUILD`;
+  - backup guard перед cutover: `REQ_BACKUP_BYTES = 2*17 341 463 + 536 870 912 = 571 553 838` байт; `FREE_BYTES = 5 225 619 456 >= 571 553 838`.
+- **Резервная копия `pg_dump -Fc`, миграции `085`–`086` и `DW05-PRE04` fail-closed / ACL**:
+  - приватный `pg_dump -Fc`: `/root/flowbridge-backups/20261207T020017Z-905e5f21bda8/database.dump` (`728 040` байт, `sha256:f35cfcedb264eeb8121abee72c96b4406e719a52e3ee75a3caf0ca50912da21b`), `pg_restore -l` код `0`, `1 533` записей TOC (`trial_restore_drill=NOT_RUN`);
+  - применены исключительно `085_r123_domain_events_notifications.sql` и `086_r120_manual_credit.sql` (`87 -> 89` миграций, `171 -> 183` базовых таблиц, `ROWSET_PREEXISTING_COUNT=170`, `ROWSET_DIFF_LINES=0`), сохранён финансовый/row baseline (`users=3`, `ledger=0,da=0,dr=0`, `topup_orders=0`, `image_works=6`, `video_jobs=1`, `clodex_music_jobs=1`, `task_speech_works=1`, `support_tickets=1`, `owned_uploads=0`);
+  - `TOPUP_V2` НЕАКТИВЕН: `referral_policy_heads` (`revision=0`, `trigger_mode='CAPTURE_V1'`, `cutoff_activated_at=null`), `referral_v2_owner_authorizations=0`;
+  - `DW05-PRE04`: `notification_route_heads` (`rows=1`, `revision=0`, `reason='Initial baseline (no routes configured)'`), в остальных `11` новых таблицах `085`/`086` по `0` строк (ноль маршрутов, ноль approved test targets, ноль событий/outbox/ручных начислений), привилегий `DELETE` у `elevenbot_app` по всем `12` таблицам = `0`;
+  - `bot`, `worker`, `miniapp` переключены на `flowbridge-vds-test:905e5f21bda8` (`sha256:6304a79424e6d8da61c54f43521efcc8c4154aaff9c8ddf9f89ce619bfd55718`, `RestartCount=0`, `bot`/`worker` `(healthy)`, `SOURCE_HASHES=PASS files=273`), `/healthz -> 200`, `4` новых admin-маршрута `R1-20`/`R1-23` возвращают `403 ORIGIN_DENIED` без approved Origin, свободно после деплоя `5 223 768 064` байт. Квитанция: Draft PR #119 [`issuecomment-7469434497`](https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7469434497).

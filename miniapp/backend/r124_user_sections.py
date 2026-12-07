@@ -427,12 +427,13 @@ def register_r124_user_sections(app, pool, cfg, account, service=None):
     async def help_info(request):
         rid = rid_for(request)
         try:
-            bearer(request)
             if request.query:
                 raise _AdapterError('VALIDATION_ERROR', 'Параметры строки запроса не поддерживаются.', 422)
-            async with pool.acquire() as conn, conn.transaction(isolation='repeatable_read'):
-                await conn.execute("SET LOCAL statement_timeout='5s'")
-                await account(request, conn)
+            if request.headers.get('Authorization') is not None:
+                bearer(request)
+                async with pool.acquire() as conn, conn.transaction(isolation='repeatable_read'):
+                    await conn.execute("SET LOCAL statement_timeout='5s'")
+                    await account(request, conn)
             return ok_response(rid, _HELP_DOCUMENT)
         except Exception as exc:
             return wrap_error(rid, exc)

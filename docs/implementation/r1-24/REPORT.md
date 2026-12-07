@@ -3,8 +3,9 @@
 [Owner order](OWNER_ORDER.md); [contract delta](CONTRACT_DELTA.md); [Antigravity Swarm Contract V3.0](../../engineering/ANTIGRAVITY_SWARM_CONTRACT.md); [Functional Level Behavior Contract](../../engineering/FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT.md).
 
 **STATUS: READY_FOR_DUAL_WAVE_05_AUDIT** (`DUAL-WAVE-05` Group A):
-- **Базовая точка (`BASE_HEAD`):** `905e5f21bda880e73e11f9e61fb098eedb6a6eac` (`BASE_TREE=8caaf9b694df1c6251307dd9d6dcf001346f5d26`)
-- **Pre-deploy кандидат (`PREDEPLOY_HEAD`):** `bb4ce4d2fa751728ddcfbd2aacdc8ed89c292c2c` (`PREDEPLOY_TREE=4887a03e64ff90f1b63db1ce7b492485e353e4a4`)
+- **Базовая точка (`BASE_HEAD`):** `905e5f21bda880e73e11f9e61fb098eedb6a6eac` (`BASE_TREE=8caaf9b694df1c6251307dd9d6dcf001346f5d26`, развёрнутый на Test VDS строго по Track 0 `R1-20`/`R1-23`, квитанция `#issuecomment-7469434497`)
+- **Pre-deploy gates кандидат (`PREDEPLOY_GATES_HEAD`):** `b0afc17e2dc90960629237424c3294d82efe2c4d` (`tests/test_dw05_predeploy_gates.py`, `R1 first implementation package`: `597 passed, 51 subtests passed`)
+- **Интегрированные модули R1-24:** [`src/elevenbot/r124_user_sections.py`](../../../src/elevenbot/r124_user_sections.py), [`src/elevenbot/wallet_history.py`](../../../src/elevenbot/wallet_history.py), [`src/elevenbot/telegram.py`](../../../src/elevenbot/telegram.py), [`miniapp/backend/r124_user_sections.py`](../../../miniapp/backend/r124_user_sections.py), [`miniapp/backend/web.py`](../../../miniapp/backend/web.py), [`miniapp/frontend/r124-user-sections.js`](../../../miniapp/frontend/r124-user-sections.js), [`miniapp/frontend/tests/r124-user-sections.spec.cjs`](../../../miniapp/frontend/tests/r124-user-sections.spec.cjs), [`tests/test_r124_user_sections_parity.py`](../../../tests/test_r124_user_sections_parity.py), [`tests/test_dual_wave_05_integration.py`](../../../tests/test_dual_wave_05_integration.py).
 - **Правовой и эксплуатационный статус:** `audit_1=NOT_RUN`; `audit_2=NOT_RUN`; `achieved_level=null`; `merge_status=NOT_MERGED`; `deployed=false` (**на Test VDS `R1-24` НЕ развёрнут**).
 
 ## Пять критериев строго по frozen `ROADMAP.md` (`R1-24.01`–`R1-24.05`, `AC24`)

@@ -3305,10 +3305,12 @@
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
     "status": "READY_FOR_DUAL_WAVE_04_AUDIT_CONTINUATION",
-    "audit_1": "NOT_RUN",
+    "audit_1": "PASS_FOR_R1_20_REVIEWED_FUNCTIONAL_SCOPE",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
-    "deployed": false,
+    "deployed": true,
+    "deploy_head": "905e5f21bda880e73e11f9e61fb098eedb6a6eac",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7469434497",
     "engineering_progress_percent": 100,
     "preserved_dependencies": [
       "R1-03.05",
@@ -3428,10 +3430,12 @@
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
     "status": "READY_FOR_DUAL_WAVE_04_REAUDIT",
-    "audit_1": "NOT_RUN",
+    "audit_1": "PASS_FOR_R1_23_CORRECTED_FUNCTIONAL_SCOPE",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
-    "deployed": false,
+    "deployed": true,
+    "deploy_head": "905e5f21bda880e73e11f9e61fb098eedb6a6eac",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7469434497",
     "external_notification_qualification": "NOT_RUN",
     "correction_items": [
       "DW04-B01",
@@ -3544,12 +3548,151 @@
           "tests/test_dual_wave_04_integration.py::test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories",
           "miniapp/frontend/tests/r123-notifications.spec.cjs"
         ],
-        "open_formal_limitations": "Synthetic/disposable PG & Playwright verification only; preserves R1-16.05/R1-17.05 and external_notification_qualification=NOT_RUN; audit_1=NOT_RUN, audit_2=NOT_RUN; not deployed to Test VDS.",
+        "open_formal_limitations": "Synthetic/disposable PG & Playwright verification only; preserves R1-16.05/R1-17.05 and external_notification_qualification=NOT_RUN; audit_1=NOT_RUN, audit_2=NOT_RUN; deployed on Test VDS at 905e5f21 (pending deploy closure audit).",
         "audit_1": "NOT_RUN",
         "audit_2": "NOT_RUN",
         "achieved_level": null,
         "merge_status": "NOT_MERGED"
       }
+    ]
+  },
+  "dual_wave_05_r120_r123_deploy": {
+    "wave": "DUAL-WAVE-05 Track 0",
+    "status": "READY_FOR_R1_20_R1_23_DEPLOY_CLOSURE_AUDIT",
+    "deployed_head": "905e5f21bda880e73e11f9e61fb098eedb6a6eac",
+    "deployed_tree": "8caaf9b694df1c6251307dd9d6dcf001346f5d26",
+    "predeploy_gates_head": "b0afc17e2dc90960629237424c3294d82efe2c4d",
+    "previous_rollback": "9da2663b1293a3620e9b8f7dd781f1ed482d1790",
+    "migrations_applied": [
+      "085_r123_domain_events_notifications.sql",
+      "086_r120_manual_credit.sql"
+    ],
+    "table_count_before": 171,
+    "table_count_after": 183,
+    "topup_v2_active": false,
+    "referral_policy": "CAPTURE_V1 (revision=0)",
+    "dw05_pre04_route_heads_revision": 0,
+    "dw05_pre04_app_delete_grants": 0,
+    "receipt_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7469434497",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "achieved_level": null
+  },
+  "r1_24": {
+    "task_id": "R1-24",
+    "wave": "DUAL-WAVE-05 (Group A)",
+    "owner_order": "../r1-24/OWNER_ORDER.md",
+    "contract_delta": "../r1-24/CONTRACT_DELTA.md",
+    "report": "../r1-24/REPORT.md",
+    "base_head": "905e5f21bda880e73e11f9e61fb098eedb6a6eac",
+    "base_tree": "8caaf9b694df1c6251307dd9d6dcf001346f5d26",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_DUAL_WAVE_05_AUDIT",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": false,
+    "engineering_progress_percent": 100,
+    "software_progress_summary": "105/125 (84.0000%) implemented; Engineering 110/130 (84.6154%)",
+    "tasks": [
+      {
+        "task_id": "R1-24.01",
+        "dependency_ids": ["R1-05.05", "R1-06.05", "R1-07.05", "R1-18.05", "R1-19.05", "R1-20.05", "R1-21.05", "R1-22.05"],
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "test_refs": [
+          "tests/test_r124_user_sections_parity.py::test_r124_00_wallet_history_labels_coverage_and_safe_derivation",
+          "tests/test_r124_user_sections_parity.py::test_r124_01_cabinet_wallet_history_profile_settings_and_idor",
+          "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep",
+          "miniapp/frontend/tests/r124-user-sections.spec.cjs"
+        ],
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-24.02",
+        "dependency_ids": ["R1-24.01", "R1-06.05"],
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "test_refs": [
+          "tests/test_r124_user_sections_parity.py::test_r124_02_zero_gateways_and_referral_terms_parity",
+          "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep",
+          "miniapp/frontend/tests/r124-user-sections.spec.cjs"
+        ],
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-24.03",
+        "dependency_ids": ["R1-24.02"],
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "test_refs": [
+          "tests/test_r124_user_sections_parity.py::test_r124_03_support_ban_reply_and_legal_reconsent_parity",
+          "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep",
+          "miniapp/frontend/tests/r124-user-sections.spec.cjs"
+        ],
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-24.04",
+        "dependency_ids": ["R1-24.03"],
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "test_refs": [
+          "tests/test_r124_user_sections_parity.py::test_r124_00_navigation_exact_five_sections_and_library_nesting",
+          "tests/test_r124_user_sections_parity.py::test_r124_04_05_menu_isolation_revoke_no_miniapp_bypass_and_reconcile",
+          "tests/test_r1_telegram_navigation.py"
+        ],
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-24.05",
+        "dependency_ids": ["R1-24.04"],
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "test_refs": [
+          "tests/test_r124_user_sections_parity.py::test_r124_04_05_menu_isolation_revoke_no_miniapp_bypass_and_reconcile",
+          "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep",
+          "miniapp/frontend/tests/r124-user-sections.spec.cjs"
+        ],
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
+  },
+  "r1_25": {
+    "task_id": "R1-25",
+    "wave": "DUAL-WAVE-05 (Group B, PREP ONLY)",
+    "prep_report": "../r1-25/PREP_REPORT.md",
+    "deployment_runbook": "../../operations/DEPLOYMENT.md#подготовка-выравнивания-r1-25-functional_test-prep-only",
+    "status": "INDEPENDENT_PREP_READY_PENDING_R1_24_CLOSURE",
+    "formal_criteria_accepted": 0,
+    "counted_toward_130": false,
+    "synthetic_restore_drill": "PASS_IN_CI_PENDING_AUDIT",
+    "actual_vds_backup_restore_drill": "NOT_RUN",
+    "formal_r125_acceptance": "PREP_ONLY_0_OF_5",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "achieved_level": null,
+    "merge_status": "NOT_MERGED",
+    "deployed": false,
+    "test_refs": [
+      "tests/test_r125_vds_prep.py",
+      "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep"
     ]
   }
 }
