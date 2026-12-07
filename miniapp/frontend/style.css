@@ -141,3 +141,32 @@ nav{padding-left:max(16px,var(--safe-left));padding-right:max(16px,var(--safe-ri
 #admin-studios input[type=checkbox],#admin-models input[type=checkbox],#admin-routes input[type=checkbox]{width:auto}
 #cap-schema-json{box-sizing:border-box;width:100%;font:inherit}
 @media(max-width:600px){.r114-binding-row{flex-direction:column;align-items:stretch}}
+
+/* R1-24 user sections responsive layout (320-1280px, 0 horizontal overflow). */
+.r124-home-wallet{margin-bottom:16px}
+.r124-home-wallet p{margin:0}
+.r124-home-wallet-debt{margin-top:4px;font-size:14px}
+.r124-account-card h2,.r124-profile-meta h2,.r124-detail-card h2,.r124-legal-card h2,.r124-help-card h2{margin-top:0}
+.r124-wallet-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin-bottom:16px}
+.r124-wallet-grid dd{font-size:1.15rem;overflow-wrap:anywhere}
+.r124-account-meta{display:grid;gap:6px;margin-bottom:12px}
+.r124-account-meta p{margin:0}
+.r124-filter-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;align-items:end;margin-bottom:16px}
+.r124-filter-bar .form-field{margin-bottom:0}
+.r124-history-row{padding:0;overflow:hidden}
+.r124-history-item{display:grid;gap:6px;width:100%;margin-top:0;text-align:left;background:transparent;border:0;border-radius:0;padding:16px;color:var(--text)}
+.r124-history-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.r124-kind-badge{font-size:15px;overflow-wrap:anywhere}
+.r124-history-amount{font-weight:700;color:var(--accent);overflow-wrap:anywhere}
+.r124-paging{margin-top:12px;flex-wrap:wrap}
+.r124-kv-list{display:grid;gap:10px;margin:16px 0}
+.r124-kv-list dt{font-size:13px;color:var(--muted)}
+.r124-kv-list dd{margin:2px 0 8px;font-size:1rem;font-weight:500;overflow-wrap:anywhere;word-break:break-word}
+.r124-profile-theme{margin:12px 0}
+.r124-info-grid{display:grid;gap:16px}
+.r124-hash-line,.r124-legal-body{overflow-wrap:anywhere;word-break:break-word;max-width:100%}
+.r124-legal-body pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.r124-help-list{padding-inline-start:1.25rem;display:grid;gap:8px}
+.r124-help-list li{overflow-wrap:anywhere}
+@media(min-width:900px){.r124-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.r124-paging button{flex:1 1 100%}}

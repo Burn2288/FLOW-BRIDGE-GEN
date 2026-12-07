@@ -115,6 +115,7 @@ function clearAccess(error) {
   token = undefined;
   clearR106Library();
   window.R122SupportUser?.reset?.();
+  window.R124UserSections?.reset?.();
   logoutButton.hidden = true;
   sessionStorage.removeItem('miniapp.user.session');
   worksRevision++; balanceRevision++; cardRevision++; ownerSupportRevision++; adminRequest++;
@@ -589,14 +590,26 @@ async function refreshR119Order(orderId) {
 
 async function showBalance(target = 0) {
   const revision = ++balanceRevision;
+  const walletPromise = request('/api/v1/wallet').then(r => r.json()).catch(error => {
+    if (!accessFailure) {
+      const av = document.querySelector('#available');
+      const rs = document.querySelector('#reserved');
+      if (av) av.textContent = 'Не удалось загрузить';
+      if (rs) rs.textContent = 'Не удалось загрузить';
+      window.R124UserSections?.updateWalletError?.(error);
+    }
+    throw error;
+  });
   const [wallet, history, gatewaysPayload] = await Promise.all([
-    request('/api/v1/wallet').then(r => r.json()),
+    walletPromise,
     request('/api/v1/stars/payments?page=' + target).then(r => r.json()),
     fetchR119PaymentGateways(),
   ]);
   if (revision !== balanceRevision) return;
-  document.querySelector('#available').textContent = wallet.available;
-  document.querySelector('#reserved').textContent = wallet.reserved;
+  const w = wallet?.data ?? wallet;
+  document.querySelector('#available').textContent = w?.available ?? 'Не удалось загрузить';
+  document.querySelector('#reserved').textContent = w?.reserved ?? 'Не удалось загрузить';
+  window.R124UserSections?.updateWallet?.(w);
   r119GatewaysData = gatewaysPayload;
   renderR119TopupBox();
   buyStars.hidden = !history.checkout_enabled || !telegram?.openInvoice || !telegram.isVersionAtLeast('6.1');
@@ -901,12 +914,18 @@ async function showProfile() {
   notice.textContent = 'Загружаем профиль…';
   docs.replaceChildren();
   try {
-    const profile = await (await request('/api/v1/profile')).json();
+    const raw = await (await request('/api/v1/profile')).json();
     if (token !== session || accessFailure) return;
-    notice.textContent = 'Telegram ID: ' + profile.telegram_id + ' · Условия приняты';
-    showDocuments(docs, profile.documents);
+    const profile = raw?.data ?? raw;
+    notice.textContent = 'Telegram ID: ' + profile.telegram_id +
+      (profile.terms_accepted === false ? ' · Требуется согласие' : ' · Условия приняты');
+    window.R124UserSections?.renderProfileMeta?.(profile);
+    if (profile.documents) showDocuments(docs, profile.documents);
   } catch (error) {
     notice.textContent = error.message;
+    if (token === session && !accessFailure) {
+      window.R124UserSections?.renderProfileError?.(error);
+    }
   }
 }
 
@@ -962,21 +981,49 @@ async function start(termsVersion) {
   }
   // The user may select a panel while authentication is still pending.
   window.R117StudiosUser?.init?.({ request, getToken: () => token, onAuthFailure: clearAccess, navigate: selectPanel });
+  window.R124UserSections?.init?.({
+    request,
+    getToken: () => token,
+    isAuthenticated: () => Boolean(token && !accessFailure),
+    navigate,
+    selectPanel,
+    offerConsent,
+    clearAccess,
+    applyTheme: t => { wantedTheme = t; applyTheme(t); return saveTheme(); },
+    getTheme: () => document?.documentElement?.dataset?.theme || 'dark',
+    showError,
+  });
   if (activePanel === 'support') { if (window.R122SupportUser) window.R122SupportUser.load(); else void showSupport(); }
   if (activePanel === 'profile') void showProfile();
+  if (activePanel === 'account') window.R124UserSections?.loadAccount?.();
+  if (activePanel === 'history') window.R124UserSections?.loadHistory?.({ preserveState: false });
+  if (activePanel === 'information') window.R124UserSections?.renderInformation?.();
+  if (activePanel === 'help') window.R124UserSections?.loadHelp?.();
   if (activePanel === 'referral') { if (window.R118ReferralsUser) window.R118ReferralsUser.load(); else void showReferral(); }
   if (activePanel === 'studio') window.R117StudiosUser?.renderStudiosHub?.();
   if (activePanel === 'administration') void showAdministration();
   const [wallet, catalogue, settings] = await Promise.all([
-    request('/api/v1/wallet').then(response => response.json()),
+    request('/api/v1/wallet').then(response => response.json()).catch(error => {
+      if (!accessFailure) {
+        const av = document.querySelector('#available');
+        const rs = document.querySelector('#reserved');
+        if (av) av.textContent = 'Не удалось загрузить';
+        if (rs) rs.textContent = 'Не удалось загрузить';
+        window.R124UserSections?.updateWalletError?.(error);
+      }
+      throw error;
+    }),
     request('/api/v1/catalogue').then(response => response.json()),
     request('/api/v1/settings').then(response => response.json()),
     showWorks(0),
   ]);
   if (accessFailure) throw accessFailure;
-  document.querySelector('#available').textContent = wallet.available;
-  document.querySelector('#reserved').textContent = wallet.reserved;
+  const w = wallet?.data ?? wallet;
+  document.querySelector('#available').textContent = w?.available ?? 'Не удалось загрузить';
+  document.querySelector('#reserved').textContent = w?.reserved ?? 'Не удалось загрузить';
+  window.R124UserSections?.updateWallet?.(w);
   applyTheme(settings.theme);
+  window.R124UserSections?.updateThemeState?.(settings.theme);
   themeInputs.forEach(input => input.disabled = !!accessFailure);
   renderCatalogue(catalogue);
   status.dataset.error = 'false';
@@ -1082,6 +1129,7 @@ async function saveTheme() {
       body: JSON.stringify({ theme: wantedTheme }),
     });
     themeStatus.textContent = 'Тема сохранена.';
+    window.R124UserSections?.updateThemeState?.(wantedTheme);
   } catch (error) {
     themeStatus.dataset.error = 'true';
     themeStatus.textContent = 'Не удалось сохранить тему. ' + error.message;
@@ -1351,8 +1399,14 @@ const states = {
 };
 let cardRevision = 0;
 
-const shellParents = {studio:'home', catalogue:'studio',library:'studio','work-library':'studio','work-list':'work-library','work-detail':'work-list','work-draft':'work-detail',account:'home',balance:'account',profile:'account',settings:'account',referral:'home',support:'home',information:'home',consent:'home'};
-function shellBack() { if (!r106Back()) navigate(shellParents[activePanel] ?? 'home'); }
+const shellParents = {studio:'home', catalogue:'studio',library:'studio','work-library':'studio','work-list':'work-library','work-detail':'work-list','work-draft':'work-detail',account:'home',balance:'account',history:'account','history-detail':'history',profile:'account',settings:'account',referral:'home',support:'home',information:'home','legal-doc':'information',help:'information',unavailable:'home',consent:'home'};
+function shellBack() {
+  if (!r106Back()) {
+    const r124Back = window.R124UserSections?.handleBack?.(activePanel);
+    if (r124Back === true) return;
+    navigate(typeof r124Back === 'string' ? r124Back : (shellParents[activePanel] ?? 'home'));
+  }
+}
 function selectPanel(panel) {
   if (!Object.hasOwn(shellParents, panel) && panel !== 'home') return;
   activePanel = panel;
@@ -2169,6 +2223,10 @@ function navigate(panel) {
   selectPanel(panel);
   if (panel === 'support' && token) { if (window.R122SupportUser) window.R122SupportUser.load(); else void showSupport(); }
   if (panel === 'profile' && token) void showProfile();
+  if (panel === 'account' && token) window.R124UserSections?.loadAccount?.();
+  if (panel === 'history' && token) window.R124UserSections?.loadHistory?.({ preserveState: false });
+  if (panel === 'information') window.R124UserSections?.renderInformation?.();
+  if (panel === 'help') window.R124UserSections?.loadHelp?.();
   if (panel === 'referral' && token) { if (window.R118ReferralsUser) window.R118ReferralsUser.load(); else void showReferral(); }
   if (panel === 'studio' && token) { window.R117StudiosUser?.init?.({ request, getToken: () => token, onAuthFailure: clearAccess, navigate: selectPanel }); window.R117StudiosUser?.renderStudiosHub?.(); }
   if (panel === 'administration' && token) void showAdministration();
@@ -2199,6 +2257,18 @@ consentAccept.onclick = async () => {
 };
 window.__r122UserHost = { getToken: () => token, isAuthenticated: () => Boolean(token && !accessFailure), getActivePanel: () => activePanel, clearAccess, offerConsent };
 window.R117StudiosUser?.init?.({ request, getToken: () => token, onAuthFailure: clearAccess, navigate: selectPanel });
+window.R124UserSections?.init?.({
+  request,
+  getToken: () => token,
+  isAuthenticated: () => Boolean(token && !accessFailure),
+  navigate,
+  selectPanel,
+  offerConsent,
+  clearAccess,
+  applyTheme: t => { wantedTheme = t; applyTheme(t); return saveTheme(); },
+  getTheme: () => document?.documentElement?.dataset?.theme || 'dark',
+  showError,
+});
 start().catch(error => {
   showError(error);
   // Reload resumes the signed-in session and fetches the screens again.

@@ -54,7 +54,8 @@ ANYMODEL_ROUTES={'am','amcat','ammdl','amrun','amwork','amworkrun','amsection','
 REGISTERED_ROUTES={'pentry','pall','pview','pcat','pcard','prun','prefresh'}
 REGISTERED_PILOT_ROUTES={'pilotconfirm','pilotcancel','pilotwork'}
 AGGREGATOR_ROUTES={'agroot','agmanage','agfunctions','agfunction'}
-CATALOGUE_CALLBACKS=TOPUP_ROUTES|MODEL_POLICY_ROUTES|ANYMODEL_ROUTES|TARIFF_ROUTES|REGISTERED_ROUTES|REGISTERED_PILOT_ROUTES|AGGREGATOR_ROUTES|BROADCAST_ROUTES|SUPPORT_UI_ROUTES|{'amconfirm','amcancel','provider','cat','mdl','pf','funcs','fn','choosefn','store','slist','smodel','mwork','veo','veoprompt','veoconfirm'}
+USER_SECTION_ROUTES={'walletlog','wdetail','uprofile','ulaw','uhelp'}
+CATALOGUE_CALLBACKS=TOPUP_ROUTES|MODEL_POLICY_ROUTES|ANYMODEL_ROUTES|TARIFF_ROUTES|REGISTERED_ROUTES|REGISTERED_PILOT_ROUTES|AGGREGATOR_ROUTES|BROADCAST_ROUTES|SUPPORT_UI_ROUTES|USER_SECTION_ROUTES|{'amconfirm','amcancel','provider','cat','mdl','pf','funcs','fn','choosefn','store','slist','smodel','mwork','veo','veoprompt','veoconfirm'}
 STORE_SECTIONS={
     'video':('🎬 Генерировать видео','video'),
     'image':('🖼 Генерировать изображение','images.generate'),
@@ -1057,17 +1058,140 @@ class TelegramApp:
             text=f"{'Демо-кредиты' if self.cfg.balance_wallet_mode=='demo' else 'Кредиты'}: {w['available']}\nЗарезервировано: {w['reserved']}"
             text=f"Личный кабинет · Telegram ID {ext}\n"+text
             if self.pool is not None:
-                rows.extend([[('История операций','walletlog:0')],[('Мои платежи','tuhistory:0')]])
+                from .r124_user_sections import get_user_wallet_summary
+                async with self.pool.acquire() as conn:
+                    summary = await get_user_wallet_summary(conn, self.cfg, u)
+                if summary['debt'] > 0:
+                    text += f"\nДолг по корректировкам: {summary['debt']}"
+                rows.extend([
+                    [('История операций','walletlog:0')],
+                    [('Профиль и согласие','uprofile')],
+                    [('Мои платежи','tuhistory:0')],
+                ])
             if self.music_access(ext):
                 pilot=await self.music.balance(u)
                 text+=f"\n\nLeonardo Music · тестовый баланс: {display(pilot['available'])}\nРезерв пилота: {display(pilot['reserved'])}"
             if self.cfg.payments_enabled and self.cfg.payment_backend=='stars':
                 rows.append([('Пополнить','buy')])
         else:
-            text=self.cfg.brand+'\nОткройте каталог и выберите нужное действие.\n/terms /privacy /support /paysupport'
-            rows.append([('Поддержка','support')])
+            text=self.cfg.brand+'\nИнформация · выберите раздел.\n/terms /privacy /support /paysupport'
+            rows.extend([
+                [('Пользовательское соглашение','ulaw:terms')],
+                [('Политика конфиденциальности','ulaw:privacy')],
+                [('Помощь / правила теста','uhelp')],
+                [('Тех. поддержка','support')],
+            ])
+            rows.append([('← Главное меню','home')])
+            await self.catalogue_screen(ext,text,buttons(rows),panel='help')
+            return
         rows.append([('Главное меню','home')])
         await self.catalogue_screen(ext,text,buttons(rows),panel='balance' if section==2 else 'help')
+
+    async def _profile_section_screen(self, u, ext):
+        if self.pool is not None:
+            from .r124_user_sections import get_user_profile_bundle
+            async with self.pool.acquire() as conn:
+                await self.svc.authorize(conn, u)
+                bundle = await get_user_profile_bundle(conn, self.cfg, u, include_docs=True)
+            if bundle is None:
+                raise Rejected('Профиль недоступен.')
+        else:
+            await self.svc.conversation(u)
+            bundle = {
+                'telegram_id': str(ext),
+                'username': None,
+                'display_name': f'Telegram {ext}',
+                'terms_accepted': True,
+                'documents': self.svc.get_consent_documents(),
+                'theme': 'dark',
+            }
+        username_line = f"@{bundle['username']}" if bundle.get('username') else 'не указан'
+        consent_line = 'актуально' if bundle['terms_accepted'] else 'требуется обновление'
+        docs = bundle.get('documents') or {}
+        ver = str(docs.get('version') or '—')[:12]
+        lines = [
+            'Профиль и согласие',
+            f"Telegram ID: {bundle.get('telegram_id') or ext}.",
+            f"Имя: {bundle['display_name']}.",
+            f"Username: {username_line}.",
+            f"Согласие: {consent_line} (версия {ver}).",
+            f"Тема Mini App: {bundle['theme']}.",
+            'Часовой пояс: UTC.',
+        ]
+        rows = [
+            [('Пользовательское соглашение', 'ulaw:terms'), ('Политика конфиденциальности', 'ulaw:privacy')],
+            [('← К балансу', 'section:2')],
+        ]
+        await self.catalogue_screen(ext, '\n'.join(lines), buttons(rows), panel='balance')
+
+    async def _legal_section_screen(self, ext, payload):
+        kind, _, page_raw = payload.partition(':')
+        if kind not in ('terms', 'privacy'):
+            raise Rejected('Документ не найден.')
+        if page_raw:
+            if not page_raw.isascii() or not page_raw.isdigit() or len(page_raw) > 4:
+                raise Rejected('Документ не найден.')
+            page_num = int(page_raw)
+        else:
+            page_num = 0
+        title = 'Пользовательское соглашение' if kind == 'terms' else 'Политика конфиденциальности'
+        if self.pool is not None:
+            from . import r121_legal
+            try:
+                async with self.pool.acquire() as conn:
+                    doc = await r121_legal.current(conn, kind)
+            except r121_legal.LegalError:
+                await self.catalogue_screen(
+                    ext,
+                    f'{title}\nДокумент временно недоступен.',
+                    buttons([[('← К информации', 'section:3')]]),
+                    panel='help',
+                )
+                return
+            version_label = str(doc['version_id'])[:8]
+            eff = doc.get('effective_at') or '—'
+            body_text = doc['markdown']
+        else:
+            docs = self.svc.get_consent_documents()
+            version_label = str(docs.get('version', '1'))
+            eff = 'тестовая версия'
+            body_text = docs[kind]
+
+        limit = 2800
+        chunks = []
+        remaining = body_text.strip() or '—'
+        while remaining:
+            if len(remaining) <= limit:
+                chunks.append(remaining)
+                break
+            cut = remaining.rfind('\n', 0, limit)
+            if cut < limit // 2:
+                cut = limit
+            chunks.append(remaining[:cut].rstrip())
+            remaining = remaining[cut:].lstrip()
+        page_num = max(0, min(page_num, len(chunks) - 1))
+        text = f"{title}\nВерсия: {version_label}. Действует с: {eff}.\n\n{chunks[page_num]}"
+        nav = []
+        if page_num > 0:
+            nav.append(('← Предыдущая', f'ulaw:{kind}:{page_num - 1}'))
+        if page_num + 1 < len(chunks):
+            nav.append(('Следующая →', f'ulaw:{kind}:{page_num + 1}'))
+        rows = [nav] if nav else []
+        rows.append([('← К информации', 'section:3')])
+        await self.catalogue_screen(ext, text, buttons(rows), panel='help')
+
+    async def _help_section_screen(self, ext):
+        from .r124_user_sections import get_test_help_bundle
+        bundle = get_test_help_bundle()
+        lines = [
+            bundle['title'],
+            f"Уровень: {bundle['level']} · Версия: {bundle['version']}",
+            '',
+        ]
+        for card in bundle['cards']:
+            lines.append(f"• {card['title']}: {card['body']}")
+        rows = [[('Тех. поддержка', 'support')], [('← К информации', 'section:3')]]
+        await self.catalogue_screen(ext, '\n'.join(lines), buttons(rows), panel='help')
 
     def support_tickets(self):
         if self.pool is None:
@@ -1348,9 +1472,52 @@ class TelegramApp:
             page=data.partition(':')[2]
             if self.pool is None or not page.isascii() or not page.isdigit() or len(page)>8:
                 raise Rejected('Откройте историю из раздела «Баланс».')
+            page_num = int(page)
+            async with self.pool.acquire() as conn:
+                await self.svc.authorize(conn, u)
+                operations = await conn.fetch(
+                    """SELECT id, created_at, kind, da, dr,
+                              coalesce(task_quote_id, job_id) AS task,
+                              payment_id, task_quote_id, job_id
+                       FROM ledger
+                       WHERE user_id=$1 AND mode=$2
+                       ORDER BY created_at DESC, id DESC
+                       LIMIT 11 OFFSET $3""",
+                    u, self.cfg.balance_wallet_mode, page_num * 10,
+                )
             from .wallet_history import history_screen
-            text, rows = history_screen(await self.svc.wallet_operations(u,int(page)), int(page))
+            text, rows = history_screen(operations, page_num)
             await self.catalogue_screen(ext,text,buttons(rows),panel='balance')
+            return
+        if route=='wdetail':
+            parts = data.split(':')
+            if self.pool is None or len(parts) != 3:
+                raise Rejected('Операция не найдена.')
+            _, raw_ledger_id, raw_page = parts
+            if not raw_page.isascii() or not raw_page.isdigit() or len(raw_page) > 8:
+                raise Rejected('Операция не найдена.')
+            from .r124_user_sections import get_wallet_history_detail, parse_uuid
+            from .wallet_history import operation_detail_screen
+            try:
+                ledger_uid = parse_uuid(raw_ledger_id)
+            except ValueError:
+                raise Rejected('Операция не найдена.') from None
+            async with self.pool.acquire() as conn:
+                await self.svc.authorize(conn, u)
+                detail = await get_wallet_history_detail(conn, u, ledger_uid)
+            if detail is None:
+                raise Rejected('Операция не найдена.')
+            text, rows = operation_detail_screen(detail, back_route=f'walletlog:{int(raw_page)}')
+            await self.catalogue_screen(ext, text, buttons(rows), panel='balance')
+            return
+        if route=='uprofile':
+            await self._profile_section_screen(u, ext)
+            return
+        if route=='ulaw':
+            await self._legal_section_screen(ext, data.partition(':')[2])
+            return
+        if route=='uhelp':
+            await self._help_section_screen(ext)
             return
         if route in MUSIC_ROUTES:
             await self.music_callback(u,ext,route,data.partition(':')[2],request_id);return
