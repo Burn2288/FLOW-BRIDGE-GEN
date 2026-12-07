@@ -30,6 +30,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument('--work-dir', type=Path, default=None, help='Isolated working directory for backup/restore')
     parser.add_argument('--media-dir', type=Path, default=None, help='Optional media directory to include in drill')
     parser.add_argument('--catalogue-path', type=Path, default=None, help='Optional catalogue JSON file')
+    parser.add_argument('--schema', default=None, help='Target PostgreSQL schema name (defaults to public)')
     parser.add_argument('--verify-manifest', type=Path, default=None, help='Verify an existing backup_dir manifest only')
     parser.add_argument('--json', action='store_true', dest='as_json', help='Emit JSON output')
     return parser.parse_args(argv)
@@ -59,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
                     work_dir=args.work_dir,
                     media_dir=args.media_dir,
                     catalogue_path=args.catalogue_path,
+                    schema=args.schema,
                 )
             )
         if args.as_json:

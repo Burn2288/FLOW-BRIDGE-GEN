@@ -26,6 +26,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 _SHA40_RE = re.compile(r'^[0-9a-f]{40}$')
 _MIGRATION_FILE_RE = re.compile(r'^(\d{3})_[A-Za-z0-9_.-]+\.sql$')
+_SCHEMA_NAME_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 
 _REQUIRED_ENV_KEYS = (
     'TELEGRAM_BOT_TOKEN',
@@ -328,22 +329,34 @@ def compute_dir_manifest(root_dir: Path | str) -> dict[str, str]:
     return manifest
 
 
-async def _collect_table_hashes(conn: asyncpg.Connection) -> dict[str, dict[str, object]]:
+def _validate_schema_name(schema_name: str) -> str:
+    if not isinstance(schema_name, str) or not _SCHEMA_NAME_RE.fullmatch(schema_name):
+        raise ValueError(f'INVALID_SCHEMA_NAME: {schema_name!r}')
+    return schema_name
+
+
+async def _collect_table_hashes(
+    conn: asyncpg.Connection,
+    schema_name: str = 'public',
+) -> dict[str, dict[str, object]]:
+    validated_schema = _validate_schema_name(schema_name)
+    quoted_schema = '"' + validated_schema.replace('"', '""') + '"'
     await conn.execute("SET LOCAL TIME ZONE 'UTC'")
     table_rows = await conn.fetch(
         """
         SELECT c.relname
         FROM pg_catalog.pg_class c
         JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = 'public' AND c.relkind = 'r'
+        WHERE n.nspname = $1 AND c.relkind = 'r'
         ORDER BY c.relname
-        """
+        """,
+        validated_schema,
     )
     result: dict[str, dict[str, object]] = {}
     for rec in table_rows:
         table_name = rec['relname']
-        quoted = '"' + table_name.replace('"', '""') + '"'
-        rows = await conn.fetch(f'SELECT to_jsonb(t)::text AS row_json FROM public.{quoted} t')
+        quoted_table = '"' + table_name.replace('"', '""') + '"'
+        rows = await conn.fetch(f'SELECT to_jsonb(t)::text AS row_json FROM {quoted_schema}.{quoted_table} t')
         row_hashes = sorted(
             hashlib.sha256(row['row_json'].encode('utf-8')).hexdigest()
             for row in rows
@@ -356,12 +369,16 @@ async def _collect_table_hashes(conn: asyncpg.Connection) -> dict[str, dict[str,
     return result
 
 
-async def snapshot_db_table_hashes(conn: asyncpg.Connection) -> dict[str, dict[str, object]]:
-    """Compute repeatable-read read-only row counts and deterministic SHA-256 hashes for all public tables."""
+async def snapshot_db_table_hashes(
+    conn: asyncpg.Connection,
+    schema_name: str = 'public',
+) -> dict[str, dict[str, object]]:
+    """Compute repeatable-read read-only row counts and deterministic SHA-256 hashes for all schema tables."""
+    validated_schema = _validate_schema_name(schema_name)
     if not getattr(conn, 'is_in_transaction', lambda: False)():
         async with conn.transaction(isolation='repeatable_read', readonly=True):
-            return await _collect_table_hashes(conn)
-    return await _collect_table_hashes(conn)
+            return await _collect_table_hashes(conn, validated_schema)
+    return await _collect_table_hashes(conn, validated_schema)
 
 
 def verify_backup_manifest(backup_dir: Path | str) -> dict[str, object]:
@@ -476,9 +493,11 @@ async def run_synthetic_restore_drill(
     work_dir: Path | str,
     media_dir: Path | str | None = None,
     catalogue_path: Path | str | None = None,
+    schema: str | None = None,
 ) -> dict[str, object]:
     """Run an isolated disposable pg_dump/pg_restore + table-hash/media/catalogue verification drill."""
     host, port, user, password, source_db = _validate_disposable_source_dsn(source_dsn)
+    target_schema = _validate_schema_name(schema or 'public')
 
     work_root = Path(work_dir).resolve()
     backup_dir = work_root / 'backup'
@@ -488,14 +507,14 @@ async def run_synthetic_restore_drill(
 
     src_conn = await asyncpg.connect(source_dsn, timeout=10)
     try:
-        before_hashes = await snapshot_db_table_hashes(src_conn)
+        before_hashes = await snapshot_db_table_hashes(src_conn, schema_name=target_schema)
     finally:
         await src_conn.close()
 
     dump_path = backup_dir / 'database.dump'
     pg_env = _pg_subprocess_env(host, port, user, password, source_db)
     dump_proc = subprocess.run(
-        ['pg_dump', '-Fc', '--no-password', '-f', str(dump_path)],
+        ['pg_dump', '-Fc', '--no-password', f'--schema={target_schema}', '-f', str(dump_path)],
         env=pg_env,
         capture_output=True,
         timeout=300,
@@ -550,6 +569,7 @@ async def run_synthetic_restore_drill(
     manifest = {
         'schema': 1,
         'classification': 'synthetic_restore_drill',
+        'target_schema': target_schema,
         'dump_file': 'database.dump',
         'dump_sha256': dump_sha256,
         'toc_entries': toc_entries,
@@ -592,10 +612,12 @@ async def run_synthetic_restore_drill(
 
         restored_conn = await asyncpg.connect(temp_dsn, timeout=10)
         try:
-            after_hashes = await snapshot_db_table_hashes(restored_conn)
+            after_hashes = await snapshot_db_table_hashes(restored_conn, schema_name=target_schema)
         finally:
             await restored_conn.close()
 
+        if not after_hashes:
+            raise RuntimeError(f'RESTORE_EMPTY_SCHEMA: no base tables restored in schema {target_schema}')
         if set(before_hashes) != set(after_hashes):
             raise RuntimeError('RESTORE_TABLE_HASH_MISMATCH: restored table set differs from source')
         mismatched = [
@@ -637,6 +659,7 @@ async def run_synthetic_restore_drill(
         'actual_vds_backup_restore_drill': 'NOT_RUN',
         'formal_r125_acceptance': 'PREP_ONLY_0_OF_5',
         'temp_database_dropped': True,
+        'schema': target_schema,
         'dump_sha256': dump_sha256,
         'toc_entries': toc_entries,
         'tables_verified': len(after_hashes),
