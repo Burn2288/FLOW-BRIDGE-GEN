@@ -1615,26 +1615,33 @@
     "additional_private_auth_material_extracted": false,
     "ci_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7393385254"
   },
-  "active_engineering_task": "DUAL-WAVE-02",
+  "active_engineering_task": "DUAL-WAVE-06",
   "roadmap_summary_130": {
     "source": "../../planning/ftl1-manual-acceptance-r1/ROADMAP.md",
     "total_child_tasks": 130,
     "documentation_freeze_r1_01": 5,
-    "initial_batch_tasks": 25,
-    "initial_batch_implemented_code": 20,
-    "initial_batch_isolated_pass": 10,
-    "initial_batch_blocked": 15,
-    "independent_packages_fully_implemented": 60,
-    "independent_packages_audited_pass": 50,
-    "independent_packages_awaiting_audit_1": 10,
-    "independent_packages_implemented_independent_scope": 3,
-    "independent_packages_partial_dependency_blocked": 2,
-    "not_started": 35,
-    "engineering_implemented_total": 85,
-    "engineering_progress_percent": 65.3846,
-    "software_implemented_total": 85,
-    "software_denominator": 125,
-    "software_progress_percent": 68.0,
+    "dw05_baseline": {
+      "engineering": "110/130 (84.6154%)",
+      "software": "105/125 (84.0000%)",
+      "reconciled_breakdown": "5 docs (R1-01, in 130 only and excluded from 125) + 105 software criteria (R1-03..R1-08, R1-10..R1-24); identical 20 remaining criteria in both denominators: R1-02 (5) + R1-09 (5) + R1-25 (5) + R1-26 (5)."
+    },
+    "dw06_pending_audit": {
+      "added_criteria": 15,
+      "added_packages": [
+        "R1-09 (5, closed via R1-09+R1-10+R1-21 stand integration)",
+        "R1-02 (5, owner-authorized limited FUNCTIONAL_TEST stand disposition; Android excluded, iOS/LX07 DEFERRED_TO_STANDARD)",
+        "R1-25 (5, minimum sufficient FUNCTIONAL_TEST stand completion; destructive live VDS wipe/HA DEFERRED_TO_STANDARD/HIGH_PRODUCTION)"
+      ],
+      "engineering_implemented_total": 125,
+      "engineering_progress_percent": 96.1538,
+      "software_implemented_total": 120,
+      "software_denominator": 125,
+      "software_progress_percent": 96.0,
+      "remaining_not_started": 5,
+      "remaining_packages": [
+        "R1-26 (5, final regression matrix, owner manual acceptance, Audit 1, Audit 2, merge gate)"
+      ]
+    },
     "formal_achieved_level_count": 0,
     "merge_status": "NOT_MERGED",
     "separate_historical_synthetic_baseline": {
@@ -1642,7 +1649,7 @@
       "tasks": 81,
       "included_in_130": false
     },
-    "note": "5 + 25 + 60 + 3 + 2 + 35 = 130. Engineering count: 20 (R1-03/04/05/07) + 50 (R1-06/08/21/10/11/12/13/14/15/19 audited PASS for implemented/corrected scope) + 3 (R1-09 independent) + 2 (R1-09 partial dependency-blocked) + 10 (R1-16 + R1-22 awaiting audit_1 under DUAL-WAVE-02) = 85/130 (65.3846%) and 85/125 (68.0% excluding R1-01 documentation tasks); formal audit_2, merge, and prior dependencies/blockers remain open with achieved_level=null."
+    "note": "Reconciled without double-counting R1-01 or phantom inflation: R1-01 (5) is counted inside 130 and excluded from 125. DW05 verified baseline: 110/130 (84.6154%) Engineering / 105/125 (84%) Software; DW06 closes R1-09 (5), limited R1-02 (5), and stand-level R1-25 (5) -> 125/130 (96.1538%) Engineering / 120/125 (96.0%) Software pending Audit 1 & Audit 2, with R1-26 (5) remaining at 0/5."
   },
   "r1_06": {
     "task_id": "R1-06-FUNCTIONAL-IMPLEMENTATION",
@@ -3588,11 +3595,13 @@
     "base_tree": "8caaf9b694df1c6251307dd9d6dcf001346f5d26",
     "target_level": "FUNCTIONAL_TEST",
     "achieved_level": null,
-    "status": "READY_FOR_DUAL_WAVE_05_AUDIT",
-    "audit_1": "NOT_RUN",
+    "status": "PASS_FOR_REVIEWED_FUNCTIONAL_SCOPE",
+    "audit_1": "PASS_FOR_REVIEWED_FUNCTIONAL_SCOPE",
     "audit_2": "NOT_RUN",
     "merge_status": "NOT_MERGED",
-    "deployed": false,
+    "deployed": true,
+    "deployed_head": "bfacd321accfff891435a2f39f5c387596cc800b",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7477504122",
     "engineering_progress_percent": 100,
     "software_progress_summary": "105/125 (84.0000%) implemented; Engineering 110/130 (84.6154%)",
     "tasks": [
@@ -3648,7 +3657,7 @@
         "weight_percent": 20,
         "implementation_status": "IMPLEMENTED",
         "test_refs": [
-          "tests/test_r124_user_sections_parity.py::test_r124_00_navigation_exact_five_sections_and_library_nesting",
+          "tests/test_r124_user_sections_parity.py::test_r124_00_navigation_exact_five_sections_and_nested_library",
           "tests/test_r124_user_sections_parity.py::test_r124_04_05_menu_isolation_revoke_no_miniapp_bypass_and_reconcile",
           "tests/test_r1_telegram_navigation.py"
         ],
@@ -3676,23 +3685,73 @@
   },
   "r1_25": {
     "task_id": "R1-25",
-    "wave": "DUAL-WAVE-05 (Group B, PREP ONLY)",
+    "wave": "DUAL-WAVE-06 (Group B, FUNCTIONAL_TEST stand completion)",
     "prep_report": "../r1-25/PREP_REPORT.md",
-    "deployment_runbook": "../../operations/DEPLOYMENT.md#подготовка-выравнивания-r1-25-functional_test-prep-only",
-    "status": "INDEPENDENT_PREP_READY_PENDING_R1_24_CLOSURE",
-    "formal_criteria_accepted": 0,
-    "counted_toward_130": false,
-    "synthetic_restore_drill": "PASS_IN_CI_PENDING_AUDIT",
-    "actual_vds_backup_restore_drill": "NOT_RUN",
-    "formal_r125_acceptance": "PREP_ONLY_0_OF_5",
+    "report": "../r1-25/REPORT.md",
+    "owner_guide": "../../operations/TEST_STAND_OWNER_GUIDE.md",
+    "deployment_runbook": "../../operations/DEPLOYMENT.md#завершение-готовности-стенда-r1-25-и-руководство-владельца-dual-wave-06",
+    "status": "READY_FOR_DUAL_WAVE_06_AUDIT",
+    "prep_audit": "PASS_FOR_PREP_SCOPE",
+    "synthetic_restore_drill": "PASS",
+    "destructive_live_vds_wipe_restore_drill": "DEFERRED_TO_STANDARD",
+    "live_vds_nondestructive_checks": [
+      "pg_dump -Fc + pg_restore -l before cutover",
+      "r125-preflight.py validation",
+      "routine docker compose restart bot worker miniapp with data preservation"
+    ],
     "audit_1": "NOT_RUN",
     "audit_2": "NOT_RUN",
     "achieved_level": null,
     "merge_status": "NOT_MERGED",
-    "deployed": false,
     "test_refs": [
       "tests/test_r125_vds_prep.py",
-      "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep"
+      "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep",
+      "tests/test_dual_wave_06_stand_completion.py::test_r125_disposable_guard_rejects_live_vds_dsn"
     ]
+  },
+  "dual_wave_06": {
+    "wave": "DUAL-WAVE-06 (FUNCTIONAL_TEST_STAND_COMPLETION)",
+    "owner_authorization": "2026-12-07 (WORKING FUNCTIONAL TEST STAND, SWARM V3.0)",
+    "base_head": "bfacd321accfff891435a2f39f5c387596cc800b",
+    "base_tree": "9be5819ffeaa0966074c638b19a389680660f075",
+    "report": "../dual-wave-06/REPORT.md",
+    "owner_guide": "../../operations/TEST_STAND_OWNER_GUIDE.md",
+    "track_0_r124_deploy": {
+      "deployed_head": "bfacd321accfff891435a2f39f5c387596cc800b",
+      "previous_rollback": "905e5f21bda880e73e11f9e61fb098eedb6a6eac",
+      "migrations_added": 0,
+      "preserved_tables": 183,
+      "topup_v2_active": false,
+      "receipt_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7477504122"
+    },
+    "group_a": {
+      "packages": ["R1-02 (limited FUNCTIONAL_TEST stand disposition)", "R1-04 (pilot stand verification)", "R1-09 (R1-09+R1-10+R1-21 closure)"],
+      "test_file": "tests/test_dual_wave_06_stand_completion.py",
+      "r124_doc_typos_fixed": true
+    },
+    "group_b": {
+      "package": "R1-25 (FUNCTIONAL_TEST stand completion)",
+      "artifacts": ["docs/operations/TEST_STAND_OWNER_GUIDE.md", "docs/implementation/r1-25/REPORT.md", "docs/implementation/dual-wave-06/REPORT.md", "docs/operations/DEPLOYMENT.md"]
+    },
+    "deferred_boundaries": {
+      "DEFERRED_TO_STANDARD": [
+        "Live PSP payments, TOPUP_V2 activation, paid external AI API calls",
+        "Cross-device mobile Telegram qualification (Android excluded by owner, iOS, LX07 cross-actor first-presenter)",
+        "Destructive full wipe/restore drill directly on live Test VDS DB"
+      ],
+      "DEFERRED_TO_HIGH_PRODUCTION": [
+        "HA clustering, multi-node Postgres replication, 100+ RPS load qualification, deep security hardening"
+      ]
+    },
+    "reconciled_progress_pending_audit": {
+      "engineering": "125/130 (96.1538%)",
+      "software": "120/125 (96.0000%)",
+      "remaining": ["R1-26.01..05 (0/5)"]
+    },
+    "status": "READY_FOR_DUAL_WAVE_06_AUDIT",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "achieved_level": null,
+    "merge_status": "NOT_MERGED"
   }
 }
