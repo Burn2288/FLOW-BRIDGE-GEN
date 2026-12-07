@@ -645,9 +645,10 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             from .r117_studios import StudioApiError, _wrap_studio_error, request_id_for, works_list_payload
             rid = request_id_for(request)
             try:
+                m_provs = await music_providers_for(user) if getattr(cfg, 'demo_studios_enabled', False) else None
                 data = await works_list_payload(
                     pool, service, view, user, request.query, music_access, library_media_access,
-                    is_r1=True, music_providers=await music_providers_for(user),
+                    is_r1=True, music_providers=m_provs,
                 )
                 return web.json_response(data, headers={'X-Request-ID': rid})
             except StudioApiError as exc:
@@ -670,9 +671,10 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                 raise ValueError()
         except ValueError:
             raise web.HTTPBadRequest() from None
+        extra_music = {'music_providers': await music_providers_for(user)} if getattr(cfg, 'demo_studios_enabled', False) else {}
         rows = await service.history(user, page * 10, include_pending_tasks=True,
                                      include_music=await music_access(user),
-                                     music_providers=await music_providers_for(user))
+                                     **extra_music)
         return web.json_response({'works': [LibraryItem.from_history(row).as_dict() for row in rows]})
 
     async def library_metadata(request):

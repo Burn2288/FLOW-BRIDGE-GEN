@@ -1409,10 +1409,11 @@ async def works_list_payload(pool, service, view, user, query, music_access, lib
             raise ValueError()
     except ValueError:
         raise web.HTTPBadRequest() from None
+    extra_music = {'music_providers': music_providers} if music_providers is not None else {}
     rows = await service.history(
         user, page * 10, include_pending_tasks=True,
         include_music=await music_access(user),
-        music_providers=music_providers,
+        **extra_music,
     )
     return {'works': [LibraryItem.from_history(row).as_dict() for row in rows]}
 
