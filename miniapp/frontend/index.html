@@ -6,7 +6,7 @@
   <title>FLOW BRIDGE — Студия</title>
   <link rel="stylesheet" href="/assets/style.css">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="/assets/legal-view.js" defer></script><script src="/assets/app.js" defer></script><script src="/assets/r122-support-user.js" defer></script><script src="/assets/r117-studios-user.js" defer></script><script src="/assets/r118-referrals-user.js" defer></script>
+  <script src="/assets/legal-view.js" defer></script><script src="/assets/r124-user-sections.js" defer></script><script src="/assets/app.js" defer></script><script src="/assets/r122-support-user.js" defer></script><script src="/assets/r117-studios-user.js" defer></script><script src="/assets/r118-referrals-user.js" defer></script>
   <script src="/assets/shell.js" defer></script>
 </head>
 <body>
@@ -16,15 +16,20 @@
   <p id="status" class="notice" role="status">Подключение…</p>
   <button id="user-logout" type="button" hidden>Выйти</button>
   <button id="retry-startup" hidden>Повторить загрузку</button>
-<section id="home" aria-labelledby="home-title"><p class="eyebrow">Создавайте. Храните. Возвращайтесь.</p><h1 id="home-title" tabindex="-1">Ваше пространство идей</h1><p class="lead">Генерация и ваши работы — в одном месте.</p><div class="section-grid">
+<section id="home" aria-labelledby="home-title"><p class="eyebrow">Создавайте. Храните. Возвращайтесь.</p><h1 id="home-title" tabindex="-1">Ваше пространство идей</h1><p class="lead">Генерация и ваши работы — в одном месте.</p><div id="r124-home-wallet" class="card r124-home-wallet" aria-live="polite" hidden></div><div class="section-grid">
 <button class="section-card" data-panel="studio"><span class="section-icon" aria-hidden="true">✧</span><span><strong>Открыть студию</strong><small>Фото, видео, озвучка и музыка</small></span><span aria-hidden="true">›</span></button>
 <button class="section-card" data-panel="account"><span class="section-icon" aria-hidden="true">◉</span><span><strong>Личный кабинет</strong><small>Баланс, профиль и настройки</small></span><span aria-hidden="true">›</span></button>
 <button class="section-card" data-panel="referral"><span class="section-icon" aria-hidden="true">↗</span><span><strong>Реферальная система</strong><small>Приглашения и начисления</small></span><span aria-hidden="true">›</span></button>
 <button class="section-card" data-panel="support"><span class="section-icon" aria-hidden="true">?</span><span><strong>Тех. поддержка</strong><small>Ваши обращения и ответы</small></span><span aria-hidden="true">›</span></button>
 <button class="section-card" data-panel="information"><span class="section-icon" aria-hidden="true">i</span><span><strong>Информация</strong><small>Документы и помощь</small></span><span aria-hidden="true">›</span></button></div></section>
 <section id="studio" hidden><h1 tabindex="-1">Студия</h1><p class="lead">Выберите действие</p><div class="section-grid"><button class="section-card" data-panel="catalogue">Каталог моделей <span aria-hidden="true">›</span></button><button class="section-card" data-panel="work-library">Мои работы <span aria-hidden="true">›</span></button><button class="section-card" data-panel="library">Задания и история <span aria-hidden="true">›</span></button></div></section>
-<section id="account" hidden><h1 tabindex="-1">Личный кабинет</h1><div class="section-grid"><button class="section-card" data-panel="balance">Баланс и платежи <span aria-hidden="true">›</span></button><button class="section-card" data-panel="profile">Профиль и документы <span aria-hidden="true">›</span></button><button class="section-card" data-panel="settings">Тема оформления <span aria-hidden="true">›</span></button></div></section>
+<section id="account" hidden><h1 tabindex="-1">Личный кабинет</h1><div id="r124-account-card" class="card r124-account-card" aria-live="polite"></div><div class="section-grid"><button class="section-card" data-panel="balance">Баланс и платежи <span aria-hidden="true">›</span></button><button class="section-card" data-panel="history">История операций <span aria-hidden="true">›</span></button><button class="section-card" data-panel="profile">Профиль и документы <span aria-hidden="true">›</span></button><button class="section-card" data-panel="settings">Тема оформления <span aria-hidden="true">›</span></button></div></section>
+<section id="history" hidden aria-labelledby="history-title"><h1 id="history-title" tabindex="-1">История операций</h1><div id="r124-history-section"></div></section>
+<section id="history-detail" hidden aria-labelledby="history-detail-title"><h1 id="history-detail-title" tabindex="-1">Деталь операции</h1><div id="r124-history-detail"></div></section>
 <section id="information" hidden><h1 tabindex="-1">Информация</h1><div class="card"><h2>Документы</h2><p>Актуальные версии документов загружаются из профиля.</p><button data-panel="profile">Открыть документы</button></div><div class="card"><h2>Помощь</h2><p>Войдите через личный чат с ботом. Доступность моделей, цены и результат операции определяет сервер. При неизвестном результате проверьте статус перед повтором.</p><p>Новые предметные разделы вне текущего этапа ещё недоступны.</p><button data-panel="support">Связаться с поддержкой</button></div></section>
+<section id="legal-doc" hidden aria-labelledby="legal-doc-title"><h1 id="legal-doc-title" tabindex="-1">Документ</h1><div id="r124-legal-doc"></div></section>
+<section id="help" hidden aria-labelledby="help-title"><h1 id="help-title" tabindex="-1">Помощь / правила теста</h1><div id="r124-help-section"></div></section>
+<section id="unavailable" hidden aria-labelledby="unavailable-title"><h1 id="unavailable-title" tabindex="-1">Операция недоступна</h1><div id="r124-unavailable-card" class="card"></div></section>
   <section id="consent" aria-labelledby="consent-title" hidden>
     <h1 id="consent-title">Условия доступа</h1>
     <div id="consent-documents"></div>
@@ -124,7 +129,7 @@
   </section>
   <section id="settings" aria-labelledby="settings-title" hidden>
     <h1 id="settings-title">Настройки</h1>
-    <fieldset class="card"><legend>Тема оформления</legend>
+    <fieldset id="settings-theme" class="card"><legend>Тема оформления</legend>
       <label><input type="radio" name="theme" value="dark" checked disabled> Тёмная</label>
       <label><input type="radio" name="theme" value="light" disabled> Светлая</label>
       <p id="theme-status" role="status"></p>
@@ -134,6 +139,7 @@
   <section id="profile" aria-labelledby="profile-title" hidden>
     <h1 id="profile-title">Профиль</h1>
     <p id="profile-status" role="status"></p>
+    <div id="r124-profile-meta" class="card r124-profile-meta"></div>
     <div id="profile-documents"></div>
     <button id="reload-profile" type="button">Обновить профиль</button>
   </section>
