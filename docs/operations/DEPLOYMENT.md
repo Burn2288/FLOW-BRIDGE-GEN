@@ -195,3 +195,9 @@ python -m verification.commercial_demo --miniapp-port 8091 --actor 104 --operato
    - `synthetic_restore_drill`: изолированный прогон в одноразовом PostgreSQL с проверкой хэшей таблиц БД, синтетических медиафайлов, `catalogue.json` и непустого TOC (`pg_restore -l`);
    - `actual_vds_backup_restore_drill`: **`NOT_RUN`** до закрытия `R1-24` и отдельного разрешения владельца на VDS smoke/cutover;
    - `formal_r125_acceptance`: **`PREP_ONLY_0_OF_5`** (`0/5` критериев `R1-25.01`–`R1-25.05`).
+
+## Завершение готовности стенда R1-25 и руководство владельца (`DUAL-WAVE-06`)
+
+В рамках `DUAL-WAVE-06` после развёртывания `R1-24` на Test VDS зафиксировано завершение готовности тестового стенда (`R1-25` на уровне `FUNCTIONAL_TEST`, при сохранении явных границ `DEFERRED_TO_STANDARD` / `DEFERRED_TO_HIGH_PRODUCTION` — см. [отчёт R1-25](../implementation/r1-25/REPORT.md) и [отчёт DUAL-WAVE-06](../implementation/dual-wave-06/REPORT.md)):
+- подробная инструкция для самостоятельной проверки стенда владельцем вынесена в [Руководство владельца по ручной проверке тестового стенда](TEST_STAND_OWNER_GUIDE.md).
+
