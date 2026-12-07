@@ -11481,6 +11481,307 @@
           "503": { "description": "Service unavailable" }
         }
       }
+    },
+    "/api/v1/wallet/summary": {
+      "get": {
+        "summary": "Сводка доступного баланса, резерва и задолженности",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["live", "demo"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сводка кошелька",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "request_id"],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["mode", "available", "reserved", "debt", "unit", "consent_current"],
+                      "properties": {
+                        "mode": { "type": "string", "enum": ["live", "demo"] },
+                        "available": { "type": "string" },
+                        "reserved": { "type": "string" },
+                        "debt": { "type": "string" },
+                        "unit": { "const": "darkflow_token" },
+                        "consent_current": { "type": "boolean" }
+                      }
+                    },
+                    "request_id": { "type": "string", "format": "uuid" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "422": { "description": "Validation error" },
+          "428": { "description": "Consent required" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
+    },
+    "/api/v1/wallet/history": {
+      "get": {
+        "x-contract-id": "API121",
+        "x-business-contract": "BC07/BC12/BC13/BC14",
+        "summary": "История собственных неизменяемых движений по кошельку",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,6})$" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["live", "demo"] }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "payment",
+                "topup",
+                "manual_credit",
+                "demo_grant",
+                "pilot_grant",
+                "referral_reward",
+                "referral_reversal",
+                "referral_debt_repay",
+                "reserve",
+                "task_reserve",
+                "capture",
+                "task_capture",
+                "release",
+                "task_release",
+                "task_refund",
+                "refund_hold",
+                "refund_release",
+                "refund",
+                "topup_reversal",
+                "topup_debt_repay"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Страница движений по кошельку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "request_id"],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["items", "has_more", "next_cursor"],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "ledger_id",
+                              "kind",
+                              "label",
+                              "mode",
+                              "da",
+                              "dr",
+                              "signed_amount",
+                              "unit",
+                              "source_ref",
+                              "created_at"
+                            ],
+                            "properties": {
+                              "ledger_id": { "type": "string", "format": "uuid" },
+                              "kind": { "type": "string" },
+                              "label": { "type": "string" },
+                              "mode": { "type": "string", "enum": ["live", "demo"] },
+                              "da": { "type": "string" },
+                              "dr": { "type": "string" },
+                              "signed_amount": { "type": "string" },
+                              "unit": { "const": "darkflow_token" },
+                              "source_ref": { "type": "string" },
+                              "created_at": { "type": "string", "format": "date-time" }
+                            }
+                          }
+                        },
+                        "has_more": { "type": "boolean" },
+                        "next_cursor": { "type": ["string", "null"] }
+                      }
+                    },
+                    "request_id": { "type": "string", "format": "uuid" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "422": { "description": "Validation error" },
+          "428": { "description": "Consent required" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
+    },
+    "/api/v1/wallet/history/{id}": {
+      "get": {
+        "summary": "Детали собственной операции кошелька (U25)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Безопасные поля собственной операции кошелька",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "request_id"],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "ledger_id",
+                        "kind",
+                        "label",
+                        "mode",
+                        "da",
+                        "dr",
+                        "signed_amount",
+                        "unit",
+                        "source_ref",
+                        "linked_type",
+                        "linked_id",
+                        "created_at"
+                      ],
+                      "properties": {
+                        "ledger_id": { "type": "string", "format": "uuid" },
+                        "kind": { "type": "string" },
+                        "label": { "type": "string" },
+                        "mode": { "type": "string", "enum": ["live", "demo"] },
+                        "da": { "type": "string" },
+                        "dr": { "type": "string" },
+                        "signed_amount": { "type": "string" },
+                        "unit": { "const": "darkflow_token" },
+                        "source_ref": { "type": "string" },
+                        "linked_type": { "type": ["string", "null"], "enum": ["payment", "task_quote", "job", "manual_credit", null] },
+                        "linked_id": { "type": ["string", "null"] },
+                        "created_at": { "type": "string", "format": "date-time" }
+                      }
+                    },
+                    "request_id": { "type": "string", "format": "uuid" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Ledger movement not found" },
+          "422": { "description": "Validation error" },
+          "428": { "description": "Consent required" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
+    },
+    "/api/v1/help": {
+      "get": {
+        "summary": "Пользовательская памятка и правила режима FUNCTIONAL_TEST (U38)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Версионированная памятка пользователя",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "request_id"],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["version", "completion_level", "title", "sections"],
+                      "properties": {
+                        "version": { "type": "string" },
+                        "completion_level": { "const": "FUNCTIONAL_TEST" },
+                        "title": { "type": "string" },
+                        "sections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["id", "title", "body", "items"],
+                            "properties": {
+                              "id": { "type": "string" },
+                              "title": { "type": "string" },
+                              "body": { "type": "string" },
+                              "items": {
+                                "type": "array",
+                                "items": { "type": "string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "request_id": { "type": "string", "format": "uuid" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Auth required" },
+          "403": { "description": "Forbidden" },
+          "422": { "description": "Validation error" },
+          "428": { "description": "Consent required" },
+          "503": { "description": "Service unavailable" }
+        }
+      }
     }
   },
   "components": {
