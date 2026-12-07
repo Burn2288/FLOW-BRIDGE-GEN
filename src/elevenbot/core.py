@@ -425,8 +425,10 @@ class Service:
             await self.authorize(c,u)
             row=await c.fetchrow("""
                 SELECT v.prompt,v.video,
-                       CASE WHEN v.provider='anymodel' THEN 'video.mp4' ELSE 'veo.mp4' END AS filename,
-                       COALESCE(q.request->>'title',CASE WHEN v.provider='anymodel' THEN 'Grok Imagine Video 1.5'
+                       CASE WHEN v.provider='demo' THEN 'demo-video.mp4'
+                            WHEN v.provider='anymodel' THEN 'video.mp4' ELSE 'veo.mp4' END AS filename,
+                       COALESCE(q.request->>'title',CASE WHEN v.provider='demo' THEN 'DEMO · Видео-студия (тест)'
+                            WHEN v.provider='anymodel' THEN 'Grok Imagine Video 1.5'
                             ELSE 'Veo 3.1' END) AS caption
                 FROM video_jobs v LEFT JOIN task_price_quotes q ON q.id=v.id
                 WHERE v.id=$1 AND v.user_id=$2 AND v.status='succeeded' AND v.video IS NOT NULL AND v.expires_at>now()
@@ -438,7 +440,10 @@ class Service:
         async with self.pool.acquire() as c:
             await self.authorize(c,u)
             speech=await c.fetchrow("""
-                SELECT input AS prompt,audio,provider || '.mp3' AS filename,title || ' · ИИ-озвучка' AS caption
+                SELECT input AS prompt,audio,
+                       CASE WHEN provider='demo' THEN 'demo-speech.mp3' ELSE provider || '.mp3' END AS filename,
+                       CASE WHEN provider='demo' THEN title || ' · DEMO (синтетический тестовый звук)'
+                            ELSE title || ' · ИИ-озвучка' END AS caption
                 FROM task_speech_works WHERE id=$1 AND user_id=$2 AND audio IS NOT NULL AND expires_at>now()
                 """,uid(j),u)
         if speech:

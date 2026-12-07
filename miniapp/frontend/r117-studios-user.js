@@ -1069,6 +1069,13 @@
     const state = job.state || 'queued';
     card.append(node('h2', `Задание ${job.id}`));
     card.append(node('p', `Статус: ${JOB_STATE_LABELS[state] ?? state} (${state})`));
+    if (job.demo || job.provider === 'demo') {
+      card.append(node(
+        'p',
+        'DEMO-режим: синтетический тестовый результат (не ответ реального AI-провайдера).',
+        'notice',
+      ));
+    }
 
     if (state === 'uncertain' || job.reconciliation_required) {
       card.append(node(
@@ -1231,6 +1238,13 @@
       const card = node('article', undefined, 'card');
       card.id = 'r117-work-detail';
       card.append(node('h2', work.model?.title || work.id));
+      if (work.demo || work.model?.provider === 'demo') {
+        card.append(node(
+          'p',
+          'DEMO-режим: синтетический тестовый результат (не ответ реального AI-провайдера).',
+          'notice',
+        ));
+      }
       card.append(node('p', `Историческая цена: ${formatHistoricalPrice(work.price)}`));
       card.append(node('p', work.prompt || '(без текста)'));
       if (work.inputs) card.append(node('p', `Параметры: ${JSON.stringify(work.inputs)}`, 'muted'));

@@ -52,6 +52,16 @@ class TaskLaunch:
             await self.authorize(conn, user, external)
             return
         cfg = self.pricing.config
+        if request.provider == 'demo' and getattr(cfg, 'demo_studios_enabled', False):
+            from .core import Service
+            await Service(self.pricing.pool, cfg).authorize(conn, user)
+            linked = await conn.fetchval(
+                "SELECT user_id FROM identities WHERE platform='telegram' AND external_id=$1", external
+            )
+            halted = await conn.fetchval("SELECT halted FROM settings WHERE id=1 FOR SHARE")
+            if linked != user or not cfg.generation_enabled or cfg.payments_enabled or halted is not False:
+                raise Rejected('Демо-запуск временно недоступен.')
+            return
         if cfg.allows_public_image(request.provider, request.model, request.operation):
             from .core import Service
             await Service(self.pricing.pool, cfg).authorize(conn, user)
@@ -119,7 +129,8 @@ class TaskLaunch:
                 raise Rejected('Агрегатор недоступен.')
             prepared = await adapter.prepare(conn,user,external,quote,update_id)
             await conn.execute("INSERT INTO task_dispatch VALUES($1,'pending',false)",quote.id)
-            await reserve_task_tokens(conn,user,quote.id,int(quote.price['total']))
+            wallet_mode = 'demo' if (quote.request.provider == 'demo' and getattr(self.pricing.config, 'demo_studios_enabled', False)) else 'live'
+            await reserve_task_tokens(conn,user,quote.id,int(quote.price['total']),mode=wallet_mode)
             if on_prepare is not None:
                 await on_prepare(conn, quote)
 
@@ -129,6 +140,7 @@ class TaskLaunch:
         request = quote.request
         dispatch_quote = quote
         kind = adapter.background(request.operation)
+        wallet_mode = 'demo' if (request.provider == 'demo' and getattr(self.pricing.config, 'demo_studios_enabled', False)) else 'live'
 
         async def dispatch(on_accepted=None):
             nonlocal dispatch_quote
@@ -180,7 +192,7 @@ class TaskLaunch:
                 state = 'rejected' if is_refusal else 'uncertain'
                 outcome_tag = 'failed' if state == 'rejected' else 'uncertain'
                 async with pool.acquire() as conn, conn.transaction():
-                    await lock_task_settlement_fence(conn, user_id=user)
+                    await lock_task_settlement_fence(conn, user_id=user, mode=wallet_mode)
                     await conn.execute('UPDATE task_dispatch SET state=$2 WHERE quote_id=$1',quote.id,state)
                     await settle_task_tokens(conn,quote.id)
                     g_kind = _r123_kind(getattr(dispatch_quote.request, 'operation', None))
@@ -198,7 +210,7 @@ class TaskLaunch:
                         )
                 raise
             async with pool.acquire() as conn, conn.transaction():
-                await lock_task_settlement_fence(conn, user_id=user)
+                await lock_task_settlement_fence(conn, user_id=user, mode=wallet_mode)
                 await conn.execute('UPDATE task_dispatch SET state=$2 WHERE quote_id=$1',
                                    quote.id,'delegated' if kind else 'completed')
                 await settle_task_tokens(conn,quote.id)

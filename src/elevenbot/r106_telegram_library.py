@@ -56,7 +56,9 @@ async def requote_library_draft(app, user, external, draft):
             raise Rejected('AnyModel: раздел недоступен. Черновик сохранён.')
     app.check_registered_launch(external, request.provider)
     if request.operation == 'audio.generate':
-        if request.provider == 'clodex':
+        if request.provider == 'demo' and getattr(app.cfg, 'demo_studios_enabled', False):
+            pass
+        elif request.provider == 'clodex':
             if not app.music_access(external) or not app.cfg.clodex_music_live:
                 raise Rejected('Живой запуск музыкального пилота закрыт. Черновик сохранён.')
         elif app.registered_pilot(external, request.provider) is None:
@@ -90,6 +92,8 @@ class TelegramLibrary:
         if page.kind != 'music':
             return True
         provider=work.get('model',{}).get('provider')
+        if provider == 'demo' and getattr(self.app.cfg, 'demo_studios_enabled', False):
+            return True
         return (self.app.music_access(ext) if provider==self.app.music.provider
                 else self.app.registered_pilot(ext,provider) is not None)
 

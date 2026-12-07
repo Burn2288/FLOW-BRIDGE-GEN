@@ -368,7 +368,7 @@ async def _pricing_description(conn, binding_id: UUID) -> tuple[str, str]:
     return 'точный расчёт выполняется перед запуском', '1 запрос'
 
 
-async def list_eligible_models(conn, category: str) -> list[dict]:
+async def list_eligible_models(conn, category: str, *, demo_only: bool = False) -> list[dict]:
     """Deterministically list eligible visible models for a category without aggregator selector."""
     cat = _normalize_category(category)
     head = await conn.fetchrow(
@@ -400,9 +400,11 @@ async def list_eligible_models(conn, category: str) -> list[dict]:
                   ON ph.provider_key = m.provider
            WHERE m.category = $1
              AND m.visibility = 'VISIBLE'
+             AND (NOT $2::boolean OR m.provider = 'demo')
              AND (ph.provider_key IS NULL OR (ph.enabled AND NOT ph.archived))
            ORDER BY m.binding_id ASC""",
         cat,
+        bool(demo_only),
     )
     by_bid = {str(r['binding_id']): r for r in rows}
     ordered: list[tuple[int, str, object]] = []
@@ -635,6 +637,8 @@ async def read_job_status(conn, user_id: UUID, quote_id: UUID | str) -> dict:
         'quote_id': str(qid),
         'public_ref': str(qid)[:8],
         'category': category,
+        'provider': qrow['provider'],
+        'demo': (qrow['provider'] == 'demo'),
         'model_name': model_name,
         'state': state,
         'localized_state': LOCALIZED_STATES[state],
@@ -653,7 +657,12 @@ async def cancel_job(conn, user_id: UUID, quote_id: UUID | str) -> dict:
     if qid is None:
         raise StudioNotFoundError(NOT_FOUND_TEXT)
 
-    await lock_task_settlement_fence(conn, user_id=user_id)
+    q_prov = await conn.fetchval(
+        'SELECT provider FROM task_price_quotes WHERE id=$1 AND user_id=$2',
+        qid, user_id,
+    )
+    fence_mode = 'demo' if q_prov == 'demo' else 'live'
+    await lock_task_settlement_fence(conn, user_id=user_id, mode=fence_mode)
 
     qrow = await conn.fetchrow(
         'SELECT id, operation, state FROM task_price_quotes WHERE id=$1 AND user_id=$2 FOR UPDATE',
@@ -917,7 +926,11 @@ class TelegramStudiosUI:
                 raise StudioError(STUDIO_DISABLED_TEXT, code='STUDIO_DISABLED') from None
             raise StudioError(_scrub(err.message) or 'Модель недоступна.', code=err.code) from None
         # Compute disambiguated display label consistent with list_eligible_models.
-        models = await list_eligible_models(conn, cap['category'])
+        models = await list_eligible_models(
+            conn,
+            cap['category'],
+            demo_only=bool(getattr(self.app.cfg, 'demo_studios_enabled', False)),
+        )
         match = next((m for m in models if m['binding_id'] == cap['binding_id']), None)
         display_label = match['display_label'] if match is not None else cap['title']
         return {**cap, 'display_label': display_label}
@@ -941,7 +954,11 @@ class TelegramStudiosUI:
                 await self._send_screen(chat_id, text, markup)
                 return {'screen': 'TG04', 'category': category, 'disabled': True, 'text': text}
 
-            models = await list_eligible_models(conn, category)
+            models = await list_eligible_models(
+                conn,
+                category,
+                demo_only=bool(getattr(self.app.cfg, 'demo_studios_enabled', False)),
+            )
             screen_id = {'image': 'TG10', 'video': 'TG20', 'audio': 'TG30', 'music': 'TG40'}[category]
             title = STUDIO_TITLES[category]
             if not models:
@@ -1687,9 +1704,10 @@ class TelegramStudiosUI:
                 bal_row = await pilot.balance(user_id, conn)
                 available = int(bal_row['available']) if bal_row else 0
             else:
+                w_mode = 'demo' if (model['provider'] == 'demo' and getattr(self.app.cfg, 'demo_studios_enabled', False)) else 'live'
                 available = int(await conn.fetchval(
-                    "SELECT COALESCE(available, 0) FROM wallets WHERE user_id=$1 AND mode='live'",
-                    user_id,
+                    "SELECT COALESCE(available, 0) FROM wallets WHERE user_id=$1 AND mode=$2",
+                    user_id, w_mode,
                 ) or 0)
 
             total = int(quote.price['total'])
@@ -1841,8 +1859,9 @@ class TelegramStudiosUI:
                 if total > int(bal['available'] if bal else 0):
                     return await self._render_insufficient_on_conn(conn, user_id, chat_id, cat, qid, page=page)
             else:
+                w_mode = 'demo' if (qrow['provider'] == 'demo' and getattr(self.app.cfg, 'demo_studios_enabled', False)) else 'live'
                 try:
-                    await check_task_balance(conn, user_id, total)
+                    await check_task_balance(conn, user_id, total, mode=w_mode)
                 except Rejected as err:
                     if 'Недостаточно' in str(err):
                         return await self._render_insufficient_on_conn(conn, user_id, chat_id, cat, qid, page=page)
@@ -2129,8 +2148,11 @@ class TelegramStudiosUI:
             'audio/mpeg': 'mp3',
         }
         safe_ext = ext_map.get(detected_mime, 'bin')
-        safe_filename = f"work-{status['public_ref']}.{safe_ext}"
+        is_demo = bool(status.get('demo'))
+        safe_filename = f"demo-{cat}-{status['public_ref']}.{safe_ext}" if is_demo else f"work-{status['public_ref']}.{safe_ext}"
         caption = f"Результат {status['public_ref']}\nМодель: {_scrub(status['model_name'])}."
+        if is_demo:
+            caption += "\n[DEMO] Синтетический тестовый результат (не ответ реального AI-провайдера)."
         file_obj = BufferedInputFile(data, filename=safe_filename)
 
         if as_document:

@@ -150,7 +150,7 @@ async def _dto(conn, user, kind, row):
     media = row['media_state']
     if row['status'] != 'succeeded':
         media = 'missing'
-    return {'id':row['id'], 'kind':kind, 'prompt':row['prompt'] or '', 'excerpt':grapheme_excerpt(row['prompt']),
+    return {'id':row['id'], 'kind':kind, 'demo':(provider=='demo'), 'prompt':row['prompt'] or '', 'excerpt':grapheme_excerpt(row['prompt']),
       'created_at':row['created_at'].isoformat(), 'model':{'binding_id':binding,'provider':provider,'model_id':model,
       'operation':row['operation'],'title':req.get('title') or model}, 'status':row['status'], 'inputs':inputs,
       'price':await _price(conn,user,row), 'media':{'state':media,'download_path':f"/api/v1/works/{kind}/{quote(row['id'],safe='')}" if media=='available' else None}}
@@ -248,10 +248,10 @@ async def library_media(service,user,kind,ident):
                 await service.authorize(conn,user)
                 data=await conn.fetchval("""SELECT mp3 FROM clodex_music_jobs WHERE id=$1 AND user_id=$2
                   AND provider=$3 AND expires_at>now() AND status IN ('ready','delivering','delivered','delivery_unknown')""",UUID(ident),user,row['provider'])
-            filename='music.mp3'
+            filename='demo-music.mp3' if row['provider']=='demo' else 'music.mp3'
         if not isinstance(data,bytes):
             raise LibraryError('Файл недоступен.',410)
-        return {'data':data,'filename':filename}
+        return {'data':data,'filename':filename,'demo':(row['provider']=='demo')}
     except Rejected as error:
         # A missing/corrupt legacy file keeps the established non-disclosing404.
         # Known expiry is distinguished above, before resolving stored bytes.

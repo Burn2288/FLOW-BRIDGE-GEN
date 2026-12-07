@@ -961,6 +961,7 @@ async def list_studio_jobs(pool, cfg, view, user, *, job_id: UUID | None = None,
             'binding_id': str(r['binding_id']) if r['binding_id'] is not None else None,
             'category': cat,
             'provider': r['provider'],
+            'demo': (r['provider'] == 'demo'),
             'model': r['model_id'],
             'model_id': r['model_id'],
             'model_title': req_json.get('title') or r['model_id'],
@@ -987,8 +988,14 @@ async def list_studio_jobs(pool, cfg, view, user, *, job_id: UUID | None = None,
                    q.binding_id, q.model_id AS quote_model_id, q.price, q.retail_units, q.accepted_at, q.request,
                    h.quote_id IS NOT NULL AS http_origin, h.cancelled_at,
                    (c.quote_id IS NOT NULL) AS r116_cancelled,
-                   COALESCE((SELECT sum(-l.dr) FROM clodex_music_ledger l WHERE l.user_id=m.user_id AND l.quote_id=m.id AND l.kind='capture'), 0) AS captured_amt,
-                   COALESCE((SELECT sum(l.da) FROM clodex_music_ledger l WHERE l.user_id=m.user_id AND l.quote_id=m.id AND l.kind='release'), 0) AS refunded_amt
+                   CASE WHEN m.provider='demo'
+                        THEN COALESCE((SELECT sum(-l.dr) FROM ledger l WHERE l.user_id=m.user_id AND l.task_quote_id=m.id AND l.kind='task_capture'), 0)
+                        ELSE COALESCE((SELECT sum(-l.dr) FROM clodex_music_ledger l WHERE l.user_id=m.user_id AND l.quote_id=m.id AND l.kind='capture'), 0)
+                   END AS captured_amt,
+                   CASE WHEN m.provider='demo'
+                        THEN COALESCE((SELECT sum(l.da) FROM ledger l WHERE l.user_id=m.user_id AND l.task_quote_id=m.id AND l.kind IN ('task_release','task_refund')), 0)
+                        ELSE COALESCE((SELECT sum(l.da) FROM clodex_music_ledger l WHERE l.user_id=m.user_id AND l.quote_id=m.id AND l.kind='release'), 0)
+                   END AS refunded_amt
             FROM clodex_music_jobs m
             LEFT JOIN task_price_quotes q ON q.id=m.id AND q.user_id=m.user_id
             LEFT JOIN http_image_commands h ON h.quote_id=m.id AND h.user_id=m.user_id
@@ -1013,6 +1020,7 @@ async def list_studio_jobs(pool, cfg, view, user, *, job_id: UUID | None = None,
                 'binding_id': str(mr['binding_id']) if mr['binding_id'] is not None else None,
                 'category': 'music',
                 'provider': actual_provider,
+                'demo': (actual_provider == 'demo'),
                 'model': actual_model,
                 'model_id': actual_model,
                 'model_title': req_json.get('title') or actual_model,
@@ -1370,7 +1378,7 @@ async def cancel_studio_job(pool, cfg, view, user, job_id: UUID, *, is_r1: bool 
     return {**found[0], 'cancelled': True}
 
 
-async def works_list_payload(pool, service, view, user, query, music_access, library_media_access, *, is_r1: bool = False) -> dict:
+async def works_list_payload(pool, service, view, user, query, music_access, library_media_access, *, is_r1: bool = False, music_providers=None) -> dict:
     """API56: Works listing preserving legacy page mode and enforcing max 5/page + exact category order on kind/r1."""
     if 'kind' in query or is_r1:
         allowed_params = {'kind', 'cursor', 'limit'}
@@ -1401,7 +1409,11 @@ async def works_list_payload(pool, service, view, user, query, music_access, lib
             raise ValueError()
     except ValueError:
         raise web.HTTPBadRequest() from None
-    rows = await service.history(user, page * 10, include_pending_tasks=True, include_music=await music_access(user))
+    rows = await service.history(
+        user, page * 10, include_pending_tasks=True,
+        include_music=await music_access(user),
+        music_providers=music_providers,
+    )
     return {'works': [LibraryItem.from_history(row).as_dict() for row in rows]}
 
 

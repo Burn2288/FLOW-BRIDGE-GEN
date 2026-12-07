@@ -155,6 +155,9 @@ class TelegramApp:
         from .fal import FalMusicPilot, FalProvider
         fal = FalProvider(cfg.fal_key,catalogue_path=Path(cfg.catalogue_path).with_name('fal.json'))
         self.providers.register('fal',fal,price=fal,launch=FalMusicPilot(pool,cfg,api=fal),title='fal')
+        if cfg.demo_studios_enabled:
+            from .demo_studios import DEMO_PROVIDER, DemoExecution, DemoPricing
+            self.providers.register(DEMO_PROVIDER, price=DemoPricing(), launch=DemoExecution(self), title='DEMO (тест)')
         self.pricing = Pricing(pool,cfg,self.providers.prices)
         self.launch = TaskLaunch(self.pricing,self.providers.launches)
         self.tariffs = TariffAdmin(self,buttons)
@@ -638,6 +641,9 @@ class TelegramApp:
                 from .r108_activity import record_event, bot_event_type
                 async with self.pool.acquire() as conn, conn.transaction():
                     u=await self.svc.identity(ext,referral_code=referral,connection=conn)
+                    if self.cfg.demo_studios_enabled and await self.svc.has_current_consent(conn, u):
+                        from .demo_studios import ensure_demo_wallet_grant
+                        await ensure_demo_wallet_grant(conn, self.cfg, u)
                     event_type=bot_event_type(update)
                     if allowed and event_type:
                         await record_event(conn,u,'bot',event_type,'bot:'+str(update.update_id))

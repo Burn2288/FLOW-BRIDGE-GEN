@@ -8,8 +8,8 @@ WITH wallet_values AS MATERIALIZED (
                      WHERE j.user_id=w.user_id AND j.mode=w.mode AND j.settlement IS NULL),0) AS jobs_reserved,
            CASE WHEN w.mode='live' THEN coalesce((SELECT sum(p.credits) FROM payments p
                      WHERE p.user_id=w.user_id AND p.status='refunding'),0) ELSE 0 END AS refunds_reserved,
-           CASE WHEN w.mode='live' THEN coalesce((SELECT sum(r.dr) FROM ledger r
-                     WHERE r.user_id=w.user_id AND r.task_quote_id IS NOT NULL),0) ELSE 0 END AS task_reserved
+           coalesce((SELECT sum(r.dr) FROM ledger r
+                     WHERE r.user_id=w.user_id AND r.mode=w.mode AND r.task_quote_id IS NOT NULL),0) AS task_reserved
     FROM wallets w LEFT JOIN
          (SELECT user_id,mode,sum(da) a,sum(dr) r FROM ledger GROUP BY user_id,mode) l USING(user_id,mode)
 ), violations AS (

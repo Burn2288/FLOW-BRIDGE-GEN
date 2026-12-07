@@ -53,6 +53,7 @@ class Config:
     voices_file: str = ''
     speech_pilot: bool = False
     economy_verified: bool = False
+    demo_studios_enabled: bool = False
 
     fal_key: str = ''
     fal_music_owner: int = 0
@@ -80,6 +81,8 @@ class Config:
 
     @property
     def balance_wallet_mode(self):
+        if self.demo_studios_enabled:
+            return 'demo'
         return 'live' if self.access_mode=='private' else self.wallet_mode
 
     @property
@@ -139,7 +142,8 @@ class Config:
               platega_return=os.getenv('PLATEGA_RETURN_URL',''),
               platega_failed=os.getenv('PLATEGA_FAILED_URL',''),
               platega_method=int(os.getenv('PLATEGA_PAYMENT_METHOD','2')),
-              voices_file=local(os.getenv('VOICES_FILE','')),speech_pilot=flag('CLODEX_SPEECH_PILOT'),economy_verified=flag('ECONOMY_VERIFIED'))
+              voices_file=local(os.getenv('VOICES_FILE','')),speech_pilot=flag('CLODEX_SPEECH_PILOT'),economy_verified=flag('ECONOMY_VERIFIED'),
+              demo_studios_enabled=flag('DEMO_STUDIOS_ENABLED'))
         if c.bot_username:
             from .referrals import valid_bot_username
             if not valid_bot_username(c.bot_username):
@@ -200,6 +204,10 @@ class Config:
                 raise ValueError('Local Telegram stub allowed only in explicit unpaid mock mode')
         if c.mode not in ('mock','clodex','catalogue') or c.concurrency<1 or c.queue_max_pending<1 or c.retail_per_char<1: raise ValueError('Invalid configuration')
         if c.mode=='mock' and c.payments_enabled: raise ValueError('Real payments forbidden in mock')
+        if c.demo_studios_enabled and not (
+            c.mode == 'mock' and c.generation_enabled and not c.payments_enabled and c.topup_mode != 'live'
+        ):
+            raise ValueError('DEMO_STUDIOS_ENABLED requires PROVIDER_MODE=mock, GENERATION_ENABLED=true, PAYMENTS_ENABLED=false, and non-live TOPUP_MODE')
         if c.mode=='clodex' and (c.generation_enabled or c.payments_enabled):
             if not(c.economy_verified and c.clodex_key and c.clodex_model and c.voice_catalogue_path and c.cost_per_char>0 and (c.budget is None or c.budget>0)):
                 raise ValueError('Verified contract/economy/key/catalog required')

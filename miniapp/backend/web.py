@@ -197,6 +197,9 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                     raise web.HTTPConflict(text='LEGAL_VERSION_CHANGED') from None
                 except Rejected:
                     raise web.HTTPForbidden() from None
+            if cfg.demo_studios_enabled:
+                from elevenbot.demo_studios import ensure_demo_wallet_grant
+                await ensure_demo_wallet_grant(conn, cfg, user)
             from elevenbot.r108_activity import record_event
             await record_event(conn,user,'app','app.launch','app:'+str(uuid4()))
         observe_owner_session(external, scope, authority)
@@ -510,10 +513,21 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
 
     async def library_media_access(user, work):
         # A USER library never inherits a legacy Admin Edition music capability.
+        prov = work['model']['provider']
+        if prov == 'demo' and getattr(cfg, 'demo_studios_enabled', False):
+            return work
         if (work['kind']=='music' and work['media']['state']=='available'
-                and (work['model']['provider']!=view.music.provider or not await music_access(user))):
+                and (prov!=view.music.provider or not await music_access(user))):
             work['media']={'state':'restricted','download_path':None}
         return work
+
+    async def music_providers_for(user):
+        provs = []
+        if await music_access(user):
+            provs.append(view.music.provider)
+        if getattr(cfg, 'demo_studios_enabled', False):
+            provs.append('demo')
+        return provs
 
     async def catalogue(request):
         from elevenbot.r114_routing import OP_TO_CATEGORY, catalogue_enrichment
@@ -583,6 +597,24 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             rows.append(dict(aggregator='CLODEX', id=view.music.model, title=view.music.title, operation='audio.generate',
                              music_card={'used': await view.music.used(user)}))
             row_providers.append('clodex')
+        if getattr(cfg, 'demo_studios_enabled', False):
+            availability['DEMO (тест)'] = True
+            async with pool.acquire() as conn:
+                demo_rows = await conn.fetch(
+                    """SELECT provider, model_id, operation, title
+                       FROM approved_models
+                       WHERE provider='demo' AND visibility='VISIBLE'
+                       ORDER BY binding_id ASC"""
+                )
+            for dr in demo_rows:
+                rows.append(dict(
+                    aggregator='DEMO (тест)',
+                    id=dr['model_id'],
+                    title=dr['title'],
+                    operation=dr['operation'],
+                    demo=True,
+                ))
+                row_providers.append('demo')
 
         enriched_rows = []
         for row, prov in zip(rows, row_providers):
@@ -613,7 +645,10 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             from .r117_studios import StudioApiError, _wrap_studio_error, request_id_for, works_list_payload
             rid = request_id_for(request)
             try:
-                data = await works_list_payload(pool, service, view, user, request.query, music_access, library_media_access, is_r1=True)
+                data = await works_list_payload(
+                    pool, service, view, user, request.query, music_access, library_media_access,
+                    is_r1=True, music_providers=await music_providers_for(user),
+                )
                 return web.json_response(data, headers={'X-Request-ID': rid})
             except StudioApiError as exc:
                 return _wrap_studio_error(rid, exc, is_r1=True)
@@ -636,7 +671,8 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         except ValueError:
             raise web.HTTPBadRequest() from None
         rows = await service.history(user, page * 10, include_pending_tasks=True,
-                                     include_music=await music_access(user))
+                                     include_music=await music_access(user),
+                                     music_providers=await music_providers_for(user))
         return web.json_response({'works': [LibraryItem.from_history(row).as_dict() for row in rows]})
 
     async def library_metadata(request):
@@ -692,7 +728,9 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             try:
                 if kind=='music':
                     work=await service.library_work(user,kind,request.match_info['id'])
-                    if work['model']['provider']!=view.music.provider or not await music_access(user):
+                    prov = work['model']['provider']
+                    demo_music_ok = (prov == 'demo' and getattr(cfg, 'demo_studios_enabled', False))
+                    if not demo_music_ok and (prov!=view.music.provider or not await music_access(user)):
                         raise web.HTTPNotFound()
                 media = await service.library_media(user,kind,request.match_info['id'])
             except LibraryError as error:
@@ -702,8 +740,12 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             # Keep the existing download filename contract for old callers.
             suffix = ({'result.jpg':'jpg','result.bin':'bin'}.get(media['filename'],'png')
                       if kind=='image' else 'mp4' if kind=='video' else 'mp3')
-            return web.Response(body=media['data'],content_type=media_type(media['data']),
-                headers={'Content-Disposition':f'attachment; filename="darkflow.{suffix}"'})
+            is_demo_media = bool(media.get('demo') or str(media.get('filename', '')).startswith('demo'))
+            dl_name = f'demo-{kind}.{suffix}' if is_demo_media else f'darkflow.{suffix}'
+            resp_headers = {'Content-Disposition': f'attachment; filename="{dl_name}"'}
+            if is_demo_media:
+                resp_headers['X-Demo-Result'] = 'true'
+            return web.Response(body=media['data'],content_type=media_type(media['data']),headers=resp_headers)
         try:
             work_id = UUID(request.match_info['id'])
             if kind == 'music':
@@ -860,6 +902,9 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
 async def serve(pool, cfg):
     if not cfg.token:
         raise ValueError('TELEGRAM_BOT_TOKEN required')
+    if getattr(cfg, 'demo_studios_enabled', False):
+        from elevenbot.demo_studios import ensure_demo_studios_seeded
+        await ensure_demo_studios_seeded(pool, cfg)
     runner = web.AppRunner(create_app(pool, cfg), access_log=None)
     await runner.setup()
     try:

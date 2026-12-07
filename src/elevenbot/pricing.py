@@ -418,6 +418,18 @@ class Pricing:
         binding_id, tariff = await self._resolve_r115_tariff(conn, request)
         if tariff is not None:
             return await self._calculate_r115(conn, request, cost, binding_id, tariff)
+        if (request.provider == 'demo' and getattr(self.config, 'demo_studios_enabled', False)
+                and cost is not None and cost.unit == BOT_TOKEN):
+            total = int(cost.amount)
+            return {
+                'provider_amount': str(cost.amount), 'provider_unit': BOT_TOKEN, 'source': cost.source,
+                'estimate': cost.estimate, 'details': cost.details, 'bot_unit': BOT_UNIT,
+                'unit': BOT_TOKEN, 'demo': True,
+                'rate': '1', 'rate_revision': 0, 'rounding': 'ceiling',
+                'rate_source_amount': '1', 'rate_target_amount': '1',
+                'base': str(cost.amount), 'markup': '0', 'total': str(total), 'retail_units': total, 'rubles': None,
+                'rule_revision': None, 'rule_kind': 'fixed', 'rule_amount': '0', 'rule_scope': ['demo', request.model],
+            }
         if cost is None:
             cost = await self.manual_cost(conn, request)
         rate = await self.rate(conn,request.provider,cost.unit)
@@ -595,6 +607,8 @@ class Pricing:
                     await validate(conn,request)
                 previous = json.loads(row['price'])
                 snap_ver = row['snapshot_schema_version']
+                is_demo_task = (request.provider == 'demo' and getattr(self.config, 'demo_studios_enabled', False))
+                wallet_mode = 'demo' if is_demo_task else 'live'
                 if snap_ver == 1:
                     if row['expired']:
                         if not need_cost and attempt == 0:
@@ -607,8 +621,8 @@ class Pricing:
                         # Unexpired R1-15 quote is strictly immutable; never reprice on confirm.
                         quote = Quote(quote_id, request, previous)
                         if live_wallet:
-                            await check_task_balance(conn, user, int(previous['total']))
-                        if track_interaction and not await self.service.reserve_interaction_on(conn, user, update_id, unlimited=False):
+                            await check_task_balance(conn, user, int(previous['total']), mode=wallet_mode)
+                        if track_interaction and not await self.service.reserve_interaction_on(conn, user, update_id, unlimited=is_demo_task):
                             raise Rejected('Запрос уже принят.')
                         await prepare(conn, quote)
                         await conn.execute("""
@@ -632,8 +646,8 @@ class Pricing:
                         return await self.insert(conn, user, request, price), False
                     quote = Quote(quote_id, request, previous)
                     if live_wallet:
-                        await check_task_balance(conn,user,int(previous['total']))
-                    if track_interaction and not await self.service.reserve_interaction_on(conn, user, update_id, unlimited=False):
+                        await check_task_balance(conn,user,int(previous['total']),mode=wallet_mode)
+                    if track_interaction and not await self.service.reserve_interaction_on(conn, user, update_id, unlimited=is_demo_task):
                         raise Rejected('Запрос уже принят.')
                     await prepare(conn, quote)
                     await conn.execute("""
