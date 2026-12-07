@@ -555,7 +555,7 @@ async function runUserTests(browser) {
     }
 
     const file = p === '/' ? 'index.html' : p.replace('/assets/', '');
-    if (!['index.html', 'app.js', 'r122-support-user.js', 'r117-studios-user.js', 'r118-referrals-user.js', 'style.css', 'shell.js', 'legal-view.js'].includes(file)) {
+    if (!['index.html', 'app.js', 'r122-support-user.js', 'r117-studios-user.js', 'r118-referrals-user.js', 'r124-user-sections.js', 'style.css', 'shell.js', 'legal-view.js'].includes(file)) {
       return route.abort();
     }
     let body = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
