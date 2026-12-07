@@ -245,7 +245,7 @@ async def test_demo_four_studios_full_e2e_miniapp_and_telegram(uninitialized_env
                     'expected_revision': target_info['wallet_revision'],
                 },
             )
-            assert r_conf_mc.status == 200
+            assert r_conf_mc.status == 200, await r_conf_mc.text()
 
             # 4) Topup UI honestly reports unavailable when PAYMENTS_ENABLED=false / 0 gateways.
             r_gw = await client.get('/api/v1/payment-gateways', headers=c_hdr)

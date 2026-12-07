@@ -706,7 +706,7 @@ async def deliver_manual_credit_user_notification(pool, sender, outbox_id) -> di
                FROM notification_outbox o
                JOIN domain_events e ON e.id = o.event_id
                WHERE o.id = $1 AND o.delivery_purpose = 'user_direct'
-               FOR UPDATE""",
+               FOR UPDATE OF o""",
             oid,
         )
         if row is None:
