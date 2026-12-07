@@ -171,3 +171,27 @@ python -m verification.commercial_demo --miniapp-port 8091 --actor 104 --operato
 показывает реферальную историю, создаёт обращение и проводит ответ через панель
 оператора. Снимки четырёх студий создаёт `python -m verification.studio_matrix`
 на том же профиле. В браузере используются тестовые Telegram init data.
+
+## Подготовка выравнивания R1-25 (FUNCTIONAL_TEST, PREP ONLY)
+
+Данный раздел фиксирует подготовительное выравнивание (`PREP ONLY`) требований будущего пакета `R1-25` и **не означает** его формального закрытия или выполнения живого VDS smoke/cutover: до закрытия `R1-24` и отдельного разрешения владельца статус `R1-25` остаётся `INDEPENDENT_PREP_READY_PENDING_R1_24_CLOSURE` (`0/5` формальных критериев, `DW05-PRE03`).
+
+1. **Exact SHA workflow и запрет implicit-latest**:
+   - релизный кандидат однозначно идентифицируется точным 40-символьным hex SHA в нижнем регистре; сокращённые, грязные или верхнерегистровые SHA отклоняются до этапа stage/build;
+   - на этапе сборки (`SCHEMA_APPLIED=NONE_AT_BUILD`) база данных и действующий `current` runtime не модифицируются.
+2. **Secret-free preflight и fail-closed границы**:
+   - preflight проверяет наличие обязательных переменных окружения и секретов, валидность HTTPS-адресов (`MINIAPP_URL`, `ADMIN_MINIAPP_URL`), раздельность origins пользовательского и административного Mini App, состояние схемы БД и дисковый бюджет (`>= 4 GiB`, `3*image + 2*db + 2*archive + 512 MiB` для stage и `2*db + 512 MiB` для backup);
+   - при любой ошибке preflight запуск останавливается fail-closed; секреты (`TELEGRAM_BOT_TOKEN`, пароли БД, `SESSION_SECRET`, значения `Bearer ...`) очищаются и **никогда** не попадают в сообщения об ошибках, логи и JSON-вывод.
+3. **Env-change recreate и сетевая изоляция**:
+   - при изменении digest конфигурации `.env` выполняется обязательный `recreate` контейнеров (`recreate_required=True`), а не простой `restart`;
+   - PostgreSQL и внутренние порты не публикуются на внешние интерфейсы (запрещён публичный биндинг вида `0.0.0.0:5432`); `miniapp` публикуется только на loopback (`127.0.0.1:8091`) за TLS reverse proxy.
+4. **Операционные запреты на VDS**:
+   - браузерный Playwright / Chromium на VDS не устанавливается и не запускается;
+   - запрещены `docker compose down -v`, `docker system prune -a` и `docker volume prune` ([политика ротации](../engineering/TEST_VDS_RELEASE_ROTATION.md)).
+5. **Последовательность миграций `085 -> 086` и совместимость rollback**:
+   - целевой manifest миграций включает `084`, `085` и `086` строго в порядке `085_r123_domain_events_notifications.sql` до `086_r120_manual_credit.sql`;
+   - при наличии изменений схемы и новых записей после апгрейда откат кода запрещён (`STOP_AND_RESTORE_FROM_BACKUP`): требуется остановка пишущих сервисов и восстановление из проверенного backup.
+6. **Разделение статусов проверки восстановления (`DW05-PRE03`)**:
+   - `synthetic_restore_drill`: изолированный прогон в одноразовом PostgreSQL с проверкой хэшей таблиц БД, синтетических медиафайлов, `catalogue.json` и непустого TOC (`pg_restore -l`);
+   - `actual_vds_backup_restore_drill`: **`NOT_RUN`** до закрытия `R1-24` и отдельного разрешения владельца на VDS smoke/cutover;
+   - `formal_r125_acceptance`: **`PREP_ONLY_0_OF_5`** (`0/5` критериев `R1-25.01`–`R1-25.05`).
