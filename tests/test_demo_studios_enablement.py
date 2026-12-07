@@ -295,7 +295,7 @@ async def test_demo_four_studios_full_e2e_miniapp_and_telegram(uninitialized_env
                 assert r_j.status == 201
                 job_dto = (await r_j.json())['data']
                 for _ in range(40):
-                    if job_dto['state'] == 'succeeded':
+                    if job_dto['state'] == 'succeeded' and job_dto['charged_cost'] == expected_cost:
                         break
                     await asyncio.sleep(0.05)
                     r_poll = await client.get(f"/api/v1/jobs/{job_dto['job_id']}", headers=c_hdr)
@@ -340,13 +340,13 @@ async def test_demo_four_studios_full_e2e_miniapp_and_telegram(uninitialized_env
             assert r_j2.status == 201
             job2_dto = (await r_j2.json())['data']
             for _ in range(40):
-                if job2_dto['state'] == 'succeeded':
+                if job2_dto['state'] == 'succeeded' and job2_dto['charged_cost'] == '20':
                     break
                 await asyncio.sleep(0.05)
                 r_poll2 = await client.get(f"/api/v1/jobs/{job2_dto['job_id']}", headers=c_hdr)
                 assert r_poll2.status == 200
                 job2_dto = (await r_poll2.json())['data']
-            assert job2_dto['state'] == 'succeeded'
+            assert job2_dto['state'] == 'succeeded' and job2_dto['charged_cost'] == '20'
             total_spent += 20
 
             r_sum_after = await client.get('/api/v1/wallet/summary', headers=c_hdr)
