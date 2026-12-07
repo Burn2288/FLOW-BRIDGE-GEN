@@ -320,10 +320,12 @@
 
     // Profile & Consent status inside U20
     const metaBox = node('div', undefined, 'r124-account-meta');
-    if (profileFailed || !lastProfile) {
+    if (profileFailed) {
       const errP = node('p', 'Профиль и согласие: Не удалось загрузить', 'notice');
       errP.dataset.error = 'true';
       metaBox.append(errP);
+    } else if (!lastProfile) {
+      metaBox.append(node('p', 'Профиль и согласие: ожидают загрузки', 'muted'));
     } else {
       const observedName = extractObservedName(lastProfile);
       const tgId = lastProfile.telegram_id !== undefined && lastProfile.telegram_id !== null
@@ -358,7 +360,7 @@
     if (!isAuthed()) return;
     const seq = ++accountSeq;
     const card = el('r124-account-card');
-    if (card && !lastWallet && !walletFailed) {
+    if (card) {
       card.replaceChildren(node('h2', 'Сводка кабинета'), node('p', 'Загружаем данные кабинета…', 'notice'));
     }
     const [walletRes, profileRes] = await Promise.allSettled([
