@@ -391,19 +391,19 @@ async def test_dw06_r109_r110_r121_r104_r102_stand_integration(env):
         assert r_rev_d.status == 200, await r_rev_d.text()
 
         pol_0 = _unwrap(await (await client.get('/api/v1/admin/admission-policy', headers=admin_h)).json())
-        assert pol_0['mode'] == 'public' and pol_0['revision'] == '0'
+        assert pol_0['mode'] == 'public' and pol_0['revision'] == '2'
 
         r_priv = await client.put(
             '/api/v1/admin/admission-policy',
-            json={'mode': 'private', 'expected_revision': '0', 'reason': 'DW06 switch private'},
+            json={'mode': 'private', 'expected_revision': '2', 'reason': 'DW06 switch private'},
             headers=_mutation_headers(admin_h),
         )
         assert r_priv.status == 200, await r_priv.text()
-        assert _unwrap(await r_priv.json()) == {'mode': 'private', 'revision': '1'}
+        assert _unwrap(await r_priv.json()) == {'mode': 'private', 'revision': '3'}
 
         r_rev_c = await client.post(
             f'/api/v1/admin/testers/{USER_C_TG}/revoke',
-            json={'expected_revision': '0', 'reason': 'DW06 revoke C'},
+            json={'expected_revision': '3', 'reason': 'DW06 revoke C'},
             headers=_mutation_headers(admin_h),
         )
         assert r_rev_c.status == 200, await r_rev_c.text()
@@ -411,7 +411,7 @@ async def test_dw06_r109_r110_r121_r104_r102_stand_integration(env):
 
         r_grant_c = await client.post(
             '/api/v1/admin/testers',
-            json={'telegram_id': str(USER_C_TG), 'expected_revision': '1', 'reason': 'DW06 re-grant C'},
+            json={'telegram_id': str(USER_C_TG), 'expected_revision': '4', 'reason': 'DW06 re-grant C'},
             headers=_mutation_headers(admin_h),
         )
         assert r_grant_c.status == 201, await r_grant_c.text()
@@ -424,11 +424,11 @@ async def test_dw06_r109_r110_r121_r104_r102_stand_integration(env):
 
         r_pub_pol = await client.put(
             '/api/v1/admin/admission-policy',
-            json={'mode': 'public', 'expected_revision': '1', 'reason': 'DW06 restore public'},
+            json={'mode': 'public', 'expected_revision': '5', 'reason': 'DW06 restore public'},
             headers=_mutation_headers(admin_h),
         )
         assert r_pub_pol.status == 200, await r_pub_pol.text()
-        assert _unwrap(await r_pub_pol.json()) == {'mode': 'public', 'revision': '2'}
+        assert _unwrap(await r_pub_pol.json()) == {'mode': 'public', 'revision': '6'}
 
         # 4) R1-02 session lifecycle
         assert (await client.get('/api/v1/admin/segments', headers=c_h)).status == 403
