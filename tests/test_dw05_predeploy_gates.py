@@ -224,14 +224,15 @@ async def test_dw05_085_086_migration_compatibility_fail_closed_and_acl(env):
         resolved = await r123.resolve_route(conn, 'finance.topup.credited')
         assert resolved['resolved'] is False and resolved['suppressed_reason'] == 'no_route'
 
+        user_rev = int(await conn.fetchval('SELECT count(*)::bigint FROM ledger WHERE user_id=$1', user))
         prev = await r120.preview_manual_credit(
             conn, owner, target_user_id=user, target_telegram_id=601,
             selector_kind='telegram_id', selector_value='601',
             mode='live', amount=50, unit='darkflow_token',
-            reason='DW05-PRE04 suppress-all vs user_direct check', expected_revision=0,
+            reason='DW05-PRE04 suppress-all vs user_direct check', expected_revision=user_rev,
         )
         rec = await r120.confirm_manual_credit(
-            conn, owner, expected_revision=0,
+            conn, owner, expected_revision=user_rev,
             preview_id=prev['preview_id'], fingerprint=prev['fingerprint'], request_id=uuid4(),
         )
         ob = await conn.fetchrow('SELECT delivery_purpose, target_chat_id, state FROM notification_outbox WHERE id=$1', r120._parse_uuid(rec['outbox_id']))
