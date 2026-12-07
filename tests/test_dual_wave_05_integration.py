@@ -132,6 +132,21 @@ async def test_dual_wave_05_cross_package_r124_and_r125_prep(env, tmp_path):
         assert ref_data['trigger_mode'] == 'CAPTURE_V1'
         assert ref_data['link'] == f"https://t.me/dw05_cross_bot?start=ref_{ref_data['code']}"
 
+        r_dis0 = await client.put(
+            '/api/v1/admin/payment-gateways/platega',
+            json={
+                'enabled': False,
+                'minimum_minor': 5000,
+                'maximum_minor': 500000,
+                'custom_enabled': True,
+                'display_order': 10,
+                'expected_revision': '0',
+                'reason': 'DW05 0-gateway parity',
+            },
+            headers=_mutation_headers(admin_h),
+        )
+        assert r_dis0.status == 200, await r_dis0.text()
+
         r_gw = await client.get('/api/v1/payment-gateways', headers=c_h)
         assert r_gw.status == 200
         assert _unwrap(await r_gw.json())['gateways'] == []
