@@ -1448,7 +1448,7 @@ const states = {
 };
 let cardRevision = 0;
 
-const shellParents = {studio:'home', catalogue:'studio',library:'studio','work-library':'studio','work-list':'work-library','work-detail':'work-list','work-draft':'work-detail',account:'home',balance:'account',history:'account','history-detail':'history',profile:'account',settings:'account',referral:'account',support:'home',information:'home','legal-doc':'information',help:'information',unavailable:'home',consent:'home'};
+const shellParents = {studio:'home', catalogue:'studio',library:'studio','work-library':'studio','work-list':'work-library','work-detail':'work-list','work-draft':'work-detail',account:'home',balance:'account',history:'account','history-detail':'history',profile:'account',settings:'account',referral:'home',support:'home',information:'home','legal-doc':'information',help:'information',unavailable:'home',consent:'home'};
 const navGroupForPanel = {
   studio: 'studio',
   catalogue: 'studio',

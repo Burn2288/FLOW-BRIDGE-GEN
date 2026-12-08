@@ -362,7 +362,7 @@ async def check_consent_journey(browser, telegram, base, client):
             await page.get_by_role('button', name='Принять условия и продолжить').click()
         assert (await accepted.value).status == 200
         assert (await accepted.value).request.post_data_json['documents']==docs['documents']
-        await expect(page.get_by_role('heading', name='Ваше пространство идей')).to_be_visible()
+        await expect(page.get_by_role('heading', name='Флоу Брич — личная карманная студия')).to_be_visible()
         await open_panel(page, 'profile')
         await expect(page.locator('#profile-status')).to_have_text('Telegram ID: 103 · Условия приняты')
         await expect(page.locator('#profile-documents')).to_contain_text('Версия документов ' + docs['version'])

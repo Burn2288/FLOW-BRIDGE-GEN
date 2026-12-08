@@ -30,7 +30,7 @@
 - `miniapp/frontend/r122-support-user.js` (`32,796` байт)
 - `miniapp/frontend/r118-referrals-user.js` (`19,540` байт)
 - `miniapp/frontend/tests/r124-user-sections.spec.cjs` (единственная точечная правка локатора `[data-panel="home"]`)
-- `verification/op01/miniapp_journey.py` (единственная точечная правка локатора `[data-panel="home"]` без изменения проверок)
+- `verification/op01/miniapp_journey.py` (два точечных обновления локаторов UI: `[data-panel="home"]` и заголовок главной страницы без изменения проверок)
 - `docs/implementation/user-ui-redesign-01/REPORT.md`
 
 ### Что гарантированно НЕ изменялось
