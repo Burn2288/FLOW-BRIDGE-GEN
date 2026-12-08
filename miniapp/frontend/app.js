@@ -321,17 +321,17 @@ async function ensureR119TopupForAccount() {
 
 function ensureR119TopupBox() {
   let box = document.getElementById('r119-topup-box');
-  if (!box) {
-    const host = r119TopupTargetHost(activePanel);
-    if (!host || typeof host.append !== 'function') return null;
-    box = document.createElement('div');
-    box.id = 'r119-topup-box';
-    box.className = 'card fb-card';
-    box.hidden = true;
-    host.append(box);
+  if (box && typeof box.append === 'function') {
+    mountR119TopupBox(activePanel);
     return box;
   }
-  mountR119TopupBox(activePanel);
+  const host = r119TopupTargetHost(activePanel);
+  if (!host || typeof host.append !== 'function') return null;
+  box = document.createElement('div');
+  box.id = 'r119-topup-box';
+  box.className = 'card fb-card';
+  box.hidden = true;
+  host.append(box);
   return box;
 }
 
