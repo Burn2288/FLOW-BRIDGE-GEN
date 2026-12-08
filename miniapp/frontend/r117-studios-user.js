@@ -1499,7 +1499,7 @@
         for (const work of rawItems) {
           const li = document.createElement('li');
           li.className = 'fb-library-card';
-          li.dataset.workId = work.id;
+          li.dataset.r117WorkId = work.id;
           const head = node('div', undefined, 'fb-row-between');
           const title = work.model?.title || work.model?.display_name || work.id;
           head.append(node('strong', title), node('span', formatDateBucket(work.created_at), 'fb-date-chip'));

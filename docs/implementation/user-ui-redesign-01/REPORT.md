@@ -20,7 +20,7 @@
 
 ## 2. Строгие границы изменений и сохранность контуров
 
-Изменены **исключительно** файлы пользовательского фронтенда USER Mini App, один селектор в тесте `r124-user-sections.spec.cjs` и настоящий отчёт:
+Изменены **исключительно** файлы пользовательского фронтенда USER Mini App, два однострочных локатора кнопки `[data-panel="home"]` в UI-тестах и настоящий отчёт:
 
 - `miniapp/frontend/index.html` (`28,116` байт)
 - `miniapp/frontend/style.css` (`57,688` байт — оригинальные базовые правила `1–171` не затронуты, весь редизайн изолирован под `html[data-surface="user"]`)
@@ -30,6 +30,7 @@
 - `miniapp/frontend/r122-support-user.js` (`32,796` байт)
 - `miniapp/frontend/r118-referrals-user.js` (`19,540` байт)
 - `miniapp/frontend/tests/r124-user-sections.spec.cjs` (единственная точечная правка локатора `[data-panel="home"]`)
+- `verification/op01/miniapp_journey.py` (единственная точечная правка локатора `[data-panel="home"]` без изменения проверок)
 - `docs/implementation/user-ui-redesign-01/REPORT.md`
 
 ### Что гарантированно НЕ изменялось

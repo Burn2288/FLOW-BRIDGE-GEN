@@ -27,7 +27,7 @@ from elevenbot.telegram import TelegramApp
 
 async def open_panel(page, panel):
     """Use only actual R1 shell controls; no injected product controls."""
-    await page.locator('nav [data-panel="home"]').click()
+    await page.locator('[data-panel="home"]').click()
     if panel in ('catalogue', 'library'):
         await page.locator('#home [data-panel="studio"]').click()
     elif panel in ('balance', 'settings', 'profile'):
