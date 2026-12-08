@@ -139,11 +139,15 @@ function clearAccess(error) {
   document.querySelector('#profile-status').textContent = '';
   document.querySelector('#admin-status').textContent = '';
   document.querySelector('#available').textContent = document.querySelector('#reserved').textContent = '—';
+  const headerBalance = document.getElementById('fb-header-balance');
+  if (headerBalance) headerBalance.textContent = '—';
+  const supportBadge = document.getElementById('fb-support-badge');
+  if (supportBadge) { supportBadge.hidden = true; supportBadge.textContent = ''; }
   document.querySelector('#job-card').hidden = true;
   document.querySelector('#library-overview').hidden = false;
   for (const id of ['buy-stars', 'stars-pack', 'job-result', 'cancel-job', 'retry-startup']) document.getElementById(id).hidden = true;
   document.querySelector('#job-result').onclick = null;
-  document.querySelectorAll('main button:not([data-panel]), main input, main select, main textarea')
+  document.querySelectorAll('main button:not([data-panel]):not([data-nav-panel]):not(.fb-back-btn), main input, main select, main textarea')
     .forEach(control => { control.disabled = true; });
   showError(error);
 }
@@ -286,18 +290,48 @@ async function fetchR119PaymentGateways() {
   }
 }
 
+function r119TopupTargetHost(panel = activePanel) {
+  if (panel === 'account') {
+    const accountSlot = document.getElementById('fb-account-topup-slot');
+    if (accountSlot) return accountSlot;
+  }
+  const balanceHost = document.getElementById('fb-balance-topup-host');
+  if (balanceHost) return balanceHost;
+  return document.querySelector('#balance');
+}
+
+function mountR119TopupBox(panel = activePanel) {
+  const box = document.getElementById('r119-topup-box');
+  if (!box) return;
+  const target = r119TopupTargetHost(panel);
+  if (target && box.parentNode !== target && typeof target.append === 'function') {
+    target.append(box);
+  }
+}
+
+async function ensureR119TopupForAccount() {
+  if (!token || accessFailure) return;
+  if (!r119GatewaysData) {
+    r119GatewaysData = await fetchR119PaymentGateways();
+    if (accessFailure) return;
+  }
+  renderR119TopupBox();
+  mountR119TopupBox('account');
+}
+
 function ensureR119TopupBox() {
   let box = document.getElementById('r119-topup-box');
-  if (box && typeof box.append === 'function') return box;
-  const balanceSection = document.querySelector('#balance');
-  if (!balanceSection || typeof balanceSection.append !== 'function') return null;
-  box = document.createElement('div');
-  box.id = 'r119-topup-box';
-  box.className = 'card';
-  box.hidden = true;
-  const anchor = typeof balanceSection.querySelector === 'function' ? balanceSection.querySelector('h2') : null;
-  if (anchor && typeof balanceSection.insertBefore === 'function') balanceSection.insertBefore(box, anchor);
-  else balanceSection.append(box);
+  if (!box) {
+    const host = r119TopupTargetHost(activePanel);
+    if (!host || typeof host.append !== 'function') return null;
+    box = document.createElement('div');
+    box.id = 'r119-topup-box';
+    box.className = 'card fb-card';
+    box.hidden = true;
+    host.append(box);
+    return box;
+  }
+  mountR119TopupBox(activePanel);
   return box;
 }
 
@@ -308,13 +342,15 @@ function renderR119OrderNode() {
   wrap.id = 'r119-topup-order';
   wrap.className = 'r114-preview-box';
   const orderId = order.payment_id ?? order.id ?? '';
-  const stateLabel = r119TopupStates[order.state] ?? order.state ?? 'неизвестно';
+  const rawState = order.state ?? order.status;
+  const stateLabel = r119TopupStates[rawState] ?? rawState ?? 'неизвестно';
   const title = document.createElement('h3');
   title.textContent = `Заявка на пополнение (${stateLabel})`;
   wrap.append(title);
   const amtLine = document.createElement('p');
-  const creditsPart = order.credit_units !== undefined && order.credit_units !== null
-    ? ` → ${order.credit_units} ${order.unit || 'токенов'}`
+  const orderCredits = order.credit_units ?? order.credits;
+  const creditsPart = orderCredits !== undefined && orderCredits !== null
+    ? ` → ${orderCredits} ${order.unit || 'токенов'}`
     : '';
   amtLine.textContent = `Сумма: ${r119FormatMinor(order.amount_minor ?? order.amount, order.currency)}${creditsPart}`;
   wrap.append(amtLine);
@@ -552,7 +588,8 @@ async function submitR119Topup({ gateway, preset = null, amountMinor = null }) {
     if (accessFailure) return;
     r119TopupOp = null;
     r119TopupOrder = order;
-    r119TopupStatusText = `Счёт сформирован: ${r119TopupStates[order.state] ?? order.state ?? 'принят'}.`;
+    const rawState = order.state ?? order.status;
+    r119TopupStatusText = `Счёт сформирован: ${r119TopupStates[rawState] ?? rawState ?? 'принят'}.`;
     r119TopupStatusError = false;
   } catch (error) {
     if (accessFailure) return;
@@ -575,7 +612,8 @@ async function refreshR119Order(orderId) {
     const order = await r119TopupRequest('/api/v1/topups/' + encodeURIComponent(orderId));
     if (accessFailure) return;
     r119TopupOrder = order;
-    r119TopupStatusText = `Статус платежа: ${r119TopupStates[order.state] ?? order.state ?? 'неизвестно'}.`;
+    const rawState = order.state ?? order.status;
+    r119TopupStatusText = `Статус платежа: ${r119TopupStates[rawState] ?? rawState ?? 'неизвестно'}.`;
     r119TopupStatusError = false;
   } catch (error) {
     if (accessFailure) return;
@@ -980,7 +1018,14 @@ async function start(termsVersion) {
     selectPanel('home');
   }
   // The user may select a panel while authentication is still pending.
-  window.R117StudiosUser?.init?.({ request, getToken: () => token, onAuthFailure: clearAccess, navigate: selectPanel });
+  window.R117StudiosUser?.init?.({
+    request,
+    getToken: () => token,
+    onAuthFailure: clearAccess,
+    navigate,
+    selectPanel,
+    refreshWallet: () => showBalance().catch(() => {}),
+  });
   window.R124UserSections?.init?.({
     request,
     getToken: () => token,
@@ -992,15 +1037,17 @@ async function start(termsVersion) {
     applyTheme: t => { wantedTheme = t; applyTheme(t); return saveTheme(); },
     getTheme: () => document?.documentElement?.dataset?.theme || 'dark',
     showError,
+    refreshTopup: ensureR119TopupForAccount,
   });
   if (activePanel === 'support') { if (window.R122SupportUser) window.R122SupportUser.load(); else void showSupport(); }
   if (activePanel === 'profile') void showProfile();
-  if (activePanel === 'account') window.R124UserSections?.loadAccount?.();
+  if (activePanel === 'account') { window.R124UserSections?.loadAccount?.(); void ensureR119TopupForAccount(); }
   if (activePanel === 'history') window.R124UserSections?.loadHistory?.({ preserveState: false });
   if (activePanel === 'information') window.R124UserSections?.renderInformation?.();
   if (activePanel === 'help') window.R124UserSections?.loadHelp?.();
   if (activePanel === 'referral') { if (window.R118ReferralsUser) window.R118ReferralsUser.load(); else void showReferral(); }
   if (activePanel === 'studio') window.R117StudiosUser?.renderStudiosHub?.();
+  if (activePanel === 'work-library') window.R117StudiosUser?.openLibrary?.({ preserveState: true });
   if (activePanel === 'administration') void showAdministration();
   const [wallet, catalogue, settings] = await Promise.all([
     request('/api/v1/wallet').then(response => response.json()).catch(error => {
@@ -1022,6 +1069,8 @@ async function start(termsVersion) {
   document.querySelector('#available').textContent = w?.available ?? 'Не удалось загрузить';
   document.querySelector('#reserved').textContent = w?.reserved ?? 'Не удалось загрузить';
   window.R124UserSections?.updateWallet?.(w);
+  window.R124UserSections?.loadHomeRecent?.();
+  window.R122SupportUser?.refreshBadge?.();
   applyTheme(settings.theme);
   window.R124UserSections?.updateThemeState?.(settings.theme);
   themeInputs.forEach(input => input.disabled = !!accessFailure);
@@ -1399,8 +1448,29 @@ const states = {
 };
 let cardRevision = 0;
 
-const shellParents = {studio:'home', catalogue:'studio',library:'studio','work-library':'studio','work-list':'work-library','work-detail':'work-list','work-draft':'work-detail',account:'home',balance:'account',history:'account','history-detail':'history',profile:'account',settings:'account',referral:'home',support:'home',information:'home','legal-doc':'information',help:'information',unavailable:'home',consent:'home'};
+const shellParents = {studio:'home', catalogue:'studio',library:'studio','work-library':'studio','work-list':'work-library','work-detail':'work-list','work-draft':'work-detail',account:'home',balance:'account',history:'account','history-detail':'history',profile:'account',settings:'account',referral:'account',support:'home',information:'home','legal-doc':'information',help:'information',unavailable:'home',consent:'home'};
+const navGroupForPanel = {
+  studio: 'studio',
+  catalogue: 'studio',
+  'work-library': 'work-library',
+  library: 'work-library',
+  'work-list': 'work-library',
+  'work-detail': 'work-library',
+  'work-draft': 'work-library',
+  support: 'support',
+  information: 'information',
+  'legal-doc': 'information',
+  help: 'information',
+};
+const accountGroupPanels = new Set(['account', 'balance', 'history', 'history-detail', 'profile', 'settings', 'referral']);
+
 function shellBack() {
+  const r117Back = window.R117StudiosUser?.handleBack?.(activePanel);
+  if (r117Back === true) return;
+  if (typeof r117Back === 'string') { navigate(r117Back); return; }
+  const r122Back = window.R122SupportUser?.handleBack?.(activePanel);
+  if (r122Back === true) return;
+  if (typeof r122Back === 'string') { navigate(r122Back); return; }
   if (!r106Back()) {
     const r124Back = window.R124UserSections?.handleBack?.(activePanel);
     if (r124Back === true) return;
@@ -1411,13 +1481,37 @@ function selectPanel(panel) {
   if (!Object.hasOwn(shellParents, panel) && panel !== 'home') return;
   activePanel = panel;
   for (const section of document.querySelectorAll('main > section')) section.hidden = section.id !== panel;
-  for (const button of tabs) {
-    if (button.dataset.panel === panel) button.setAttribute('aria-current', 'page');
-    else button.removeAttribute('aria-current');
+  const allNavButtons = document.querySelectorAll('[data-panel], [data-nav-panel]');
+  for (const button of allNavButtons) {
+    const targetPanel = button.dataset.panel || button.dataset.navPanel;
+    if (button.classList.contains('fb-nav-tab')) {
+      const isActiveTab = navGroupForPanel[panel] === targetPanel;
+      if (isActiveTab) {
+        button.setAttribute('aria-current', 'page');
+        button.dataset.navActive = 'true';
+      } else {
+        button.removeAttribute('aria-current');
+        delete button.dataset.navActive;
+      }
+    } else if (button.classList.contains('fb-account-pill')) {
+      const isAccount = accountGroupPanels.has(panel);
+      if (isAccount) {
+        button.setAttribute('aria-current', 'page');
+        button.dataset.active = 'true';
+      } else {
+        button.removeAttribute('aria-current');
+        delete button.dataset.active;
+      }
+    } else if (targetPanel === panel) {
+      button.setAttribute('aria-current', 'page');
+    } else {
+      button.removeAttribute('aria-current');
+    }
   }
   document.querySelector('#shell-back').hidden = panel === 'home' || panel === 'consent';
   if (panel === 'home' || panel === 'consent') telegram?.BackButton?.hide();
   else telegram?.BackButton?.show();
+  mountR119TopupBox(panel);
   const heading = document.querySelector('#' + panel + ' h1');
   if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
   window.scrollTo(0,0);
@@ -2221,20 +2315,50 @@ function navigate(panel) {
   overview.hidden = false;
   card.hidden = true;
   selectPanel(panel);
+  if (panel === 'home' && token) window.R124UserSections?.loadHomeRecent?.();
   if (panel === 'support' && token) { if (window.R122SupportUser) window.R122SupportUser.load(); else void showSupport(); }
   if (panel === 'profile' && token) void showProfile();
-  if (panel === 'account' && token) window.R124UserSections?.loadAccount?.();
+  if (panel === 'account' && token) {
+    window.R124UserSections?.loadAccount?.();
+    void ensureR119TopupForAccount();
+  }
   if (panel === 'history' && token) window.R124UserSections?.loadHistory?.({ preserveState: false });
   if (panel === 'information') window.R124UserSections?.renderInformation?.();
   if (panel === 'help') window.R124UserSections?.loadHelp?.();
   if (panel === 'referral' && token) { if (window.R118ReferralsUser) window.R118ReferralsUser.load(); else void showReferral(); }
-  if (panel === 'studio' && token) { window.R117StudiosUser?.init?.({ request, getToken: () => token, onAuthFailure: clearAccess, navigate: selectPanel }); window.R117StudiosUser?.renderStudiosHub?.(); }
+  if (panel === 'studio' && token) {
+    window.R117StudiosUser?.init?.({
+      request,
+      getToken: () => token,
+      onAuthFailure: clearAccess,
+      navigate,
+      selectPanel,
+      refreshWallet: () => showBalance().catch(() => {}),
+    });
+    window.R117StudiosUser?.renderStudiosHub?.();
+  }
+  if (panel === 'work-library' && token) {
+    window.R117StudiosUser?.openLibrary?.({ preserveState: true });
+  }
   if (panel === 'administration' && token) void showAdministration();
   if (panel === 'balance' && token) showBalance().catch(showError);
   if (panel === 'library' && token) return Promise.all([showJobs(), showWorks(0)]).catch(showError);
 }
 
-for (const tab of tabs) tab.onclick = () => navigate(tab.dataset.panel);
+document.addEventListener('click', event => {
+  const target = event.target;
+  if (!target || typeof target.closest !== 'function') return;
+  const backBtn = target.closest('.fb-back-btn');
+  if (backBtn && !backBtn.disabled) {
+    shellBack();
+    return;
+  }
+  const navBtn = target.closest('[data-panel], [data-nav-panel]');
+  const navTarget = navBtn?.dataset?.panel || navBtn?.dataset?.navPanel;
+  if (navBtn && !navBtn.disabled && navTarget) {
+    navigate(navTarget);
+  }
+});
 cancelJob.onclick = () => openJob(history.state.jobId, true);
 reloadJob.onclick = () => openJob(history.state.jobId);
 document.querySelector('#back-to-works').onclick = () => navigate('library');
@@ -2256,7 +2380,14 @@ consentAccept.onclick = async () => {
   }
 };
 window.__r122UserHost = { getToken: () => token, isAuthenticated: () => Boolean(token && !accessFailure), getActivePanel: () => activePanel, clearAccess, offerConsent };
-window.R117StudiosUser?.init?.({ request, getToken: () => token, onAuthFailure: clearAccess, navigate: selectPanel });
+window.R117StudiosUser?.init?.({
+  request,
+  getToken: () => token,
+  onAuthFailure: clearAccess,
+  navigate,
+  selectPanel,
+  refreshWallet: () => showBalance().catch(() => {}),
+});
 window.R124UserSections?.init?.({
   request,
   getToken: () => token,
@@ -2268,6 +2399,7 @@ window.R124UserSections?.init?.({
   applyTheme: t => { wantedTheme = t; applyTheme(t); return saveTheme(); },
   getTheme: () => document?.documentElement?.dataset?.theme || 'dark',
   showError,
+  refreshTopup: ensureR119TopupForAccount,
 });
 start().catch(error => {
   showError(error);

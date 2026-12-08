@@ -1,16 +1,23 @@
-/* R1-17: User Mini App Studios (U04-U19).
+/* R1-17: User Mini App Studios (U04-U19) — USER-UI-REDESIGN-01.
  * Single dynamic capability-schema renderer, owned multipart uploads, draft/quote invalidation,
- * canonical job status, and 4-category works library with safe repeat-to-draft.
- * Zero client-side price math and zero credential persistence.
+ * canonical job status with safe auto-polling, 4-category works library, and unified media viewers.
+ * Zero client-side price math, zero fake percentages, and zero credential persistence.
  */
 'use strict';
 (() => {
   const STUDIOS = [
-    { category: 'image', label: 'Фото', legacyOps: ['images.generate'] },
-    { category: 'video', label: 'Видео', legacyOps: ['video'] },
-    { category: 'audio', label: 'Озвучка текста', legacyOps: ['audio.speech'] },
-    { category: 'music', label: 'Музыка', legacyOps: ['audio.generate'] },
+    { category: 'image', label: 'Фото', art: 'photo3d', desc: 'Изображения и арты', legacyOps: ['images.generate'] },
+    { category: 'video', label: 'Видео', art: 'video3d', desc: 'Динамичные ролики', legacyOps: ['video'] },
+    { category: 'audio', label: 'Озвучка текста', art: 'speech3d', desc: 'Голос и дикторы', legacyOps: ['audio.speech'] },
+    { category: 'music', label: 'Музыка', art: 'music3d', desc: 'Песни и саундтреки', legacyOps: ['audio.generate'] },
   ];
+
+  const SAMPLE_PROMPTS = {
+    image: ['Киберпанк-закат над мегаполисом', 'Студийный портрет в неоновом свете', 'Минималистичная 3D-иконка кристалла'],
+    video: ['Медленный пролёт камеры сквозь туманный лес', 'Оживший стеклянный логотип в неоновой студии'],
+    audio: ['Привет! Добро пожаловать в Flow Bridge Gen.', 'Краткий анонс нового релиза спокойным голосом'],
+    music: ['Энергичный синтвейв для ночной поездки, 120 BPM', 'Лёгкий лоу-фай бит для фокуса и работы'],
+  };
 
   const OP_TO_CATEGORY = {
     'images.generate': 'image',
@@ -30,6 +37,8 @@
     cancelled: 'Отменено',
   };
 
+  const ACTIVE_JOB_STATES = new Set(['queued', 'pending', 'dispatching']);
+
   const ACCOUNT_DENIED_CODES = new Set([
     'AUTH_REQUIRED',
     'SESSION_EXPIRED',
@@ -43,16 +52,20 @@
     getToken: null,
     onAuthFailure: null,
     navigate: null,
+    selectPanel: null,
+    refreshWallet: null,
   };
 
   let stateSeq = 0;
+  let studioScreen = 'hub'; // 'hub' | 'models' | 'editor'
+  let libraryScreen = 'list'; // 'list' | 'detail'
   let activeCategory = null;
   let activeModels = [];
   let activeModel = null;
   let activeCapability = null;
   let activeSchemaFields = [];
   let draftParams = {};
-  let draftUploads = {}; // fieldName -> [{ upload_id, media_ref, filename, mime_type, byte_size }]
+  let draftUploads = {};
   let activeQuote = null;
   let quotePending = false;
   let confirmPending = false;
@@ -60,10 +73,15 @@
   let quoteOp = null;
   let activeJobId = null;
   let activeJob = null;
+  let jobPollTimer = null;
+  let jobPollCount = 0;
   let libraryKind = 'image';
   let libraryCursor = null;
   let libraryCursorHistory = [];
+  let librarySort = 'newest';
+  let libraryScrollY = 0;
   let libraryWork = null;
+  let sessionDialog = []; // discrete local session entries [{ role, text, jobId, state, createdAt }]
   const mediaBlobUrls = new Set();
 
   function node(tag, text, className) {
@@ -73,9 +91,26 @@
     return el;
   }
 
+  function appendArt(container, name, size) {
+    const art = window.FlowBridgeArt?.svg?.(name, size);
+    if (art) container.append(art);
+  }
+
+  function clearJobPoll() {
+    if (jobPollTimer !== null) {
+      clearTimeout(jobPollTimer);
+      jobPollTimer = null;
+    }
+  }
+
   function clearBlobUrls() {
     for (const url of mediaBlobUrls) URL.revokeObjectURL(url);
     mediaBlobUrls.clear();
+  }
+
+  function switchPanelOnly(panel) {
+    if (typeof cfg.selectPanel === 'function') cfg.selectPanel(panel);
+    else if (typeof cfg.navigate === 'function') cfg.navigate(panel);
   }
 
   function currentToken() {
@@ -97,7 +132,6 @@
     const key = draftStorageKey(bindingId);
     if (!key) return;
     try {
-      // Store only non-secret user form draft values; never tokens, initData, or quotes.
       const safe = {
         binding_id: bindingId,
         category: activeCategory,
@@ -156,6 +190,19 @@
     return `${(n / (1024 * 1024)).toFixed(2)} МиБ`;
   }
 
+  function formatDateBucket(iso) {
+    if (!iso) return 'Без даты';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    const now = new Date();
+    const todayKey = now.toISOString().slice(0, 10);
+    const yest = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
+    const key = d.toISOString().slice(0, 10);
+    if (key === todayKey) return 'Сегодня';
+    if (key === yest) return 'Вчера';
+    return d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
   function formatHistoricalPrice(price) {
     if (!price || typeof price !== 'object') return 'Цена неизвестна';
     if (price.funding === 'free') return 'Бесплатно';
@@ -178,6 +225,11 @@
     hostEl.hidden = true;
     parent.append(hostEl);
     return hostEl;
+  }
+
+  function toggleLegacyStudioNav(show) {
+    const legacy = document.getElementById('fb-studio-legacy-nav');
+    if (legacy) legacy.hidden = !show;
   }
 
   function handleAuthDenial(error) {
@@ -228,7 +280,7 @@
     if (binary && response.ok) {
       const blob = await response.blob();
       const mime = (response.headers?.get('Content-Type') || blob.type || '').split(';')[0].trim().toLowerCase();
-      return { blob, mime };
+      return { blob, mime, disposition: response.headers?.get('Content-Disposition') || '' };
     }
 
     let body = null;
@@ -284,6 +336,10 @@
 
   function studioLabel(category) {
     return STUDIOS.find(s => s.category === category)?.label ?? category;
+  }
+
+  function studioSpec(category) {
+    return STUDIOS.find(s => s.category === category) ?? STUDIOS[0];
   }
 
   function inferModelCategory(model) {
@@ -385,12 +441,14 @@
 
   function renderLoading(hostEl, text) {
     hostEl.hidden = false;
-    hostEl.replaceChildren(node('p', text, 'notice'));
+    const box = node('div', undefined, 'fb-card');
+    box.append(node('p', text, 'notice'), node('div', undefined, 'fb-shimmer-card'));
+    hostEl.replaceChildren(box);
   }
 
   function renderErrorWithRetry(hostEl, errorMessage, retryFn, backFn) {
     hostEl.hidden = false;
-    const wrap = node('article', undefined, 'card');
+    const wrap = node('article', undefined, 'card fb-card');
     const errP = node('p', errorMessage, 'notice');
     errP.dataset.error = 'true';
     wrap.append(errP);
@@ -411,11 +469,14 @@
     hostEl.replaceChildren(wrap);
   }
 
-  /* ==================== STUDIOS HUB & CATEGORY LIST (U04-U09) ==================== */
+  /* ==================== STUDIOS HUB & CATEGORY LIST (Screen 02, U04-U09) ==================== */
 
   async function renderStudiosHub() {
-    if (typeof cfg.navigate === 'function') cfg.navigate('studio');
+    clearJobPoll();
+    studioScreen = 'hub';
+    switchPanelOnly('studio');
     const hostEl = ensureHost('r117-studios-host', '#studio');
+    toggleLegacyStudioNav(true);
     renderLoading(hostEl, 'Загрузка студий…');
     const seq = ++stateSeq;
 
@@ -437,40 +498,63 @@
 
       hostEl.replaceChildren();
       hostEl.hidden = false;
+
+      const headerCard = node('div', undefined, 'fb-card');
       const heading = node('h2', 'Студии генерации');
       const statusP = node('p', 'Выберите студию. Стоимость рассчитывается сервером перед запуском.', 'notice');
       statusP.id = 'r117-studio-status';
-      const grid = node('div', undefined, 'section-grid');
+      headerCard.append(heading, statusP);
+
+      const grid = node('div', undefined, 'fb-studio-grid');
       grid.id = 'r117-studio-grid';
 
       for (const st of STUDIOS) {
         const meta = studiosMeta.get(st.category);
         const count = meta?.model_count ?? models.filter(m => inferModelCategory(m) === st.category).length;
         const enabled = meta ? meta.enabled !== false : true;
-        const btn = node('button', undefined, 'section-card');
+
+        const btn = node('button', undefined, 'section-card fb-studio-card');
         btn.type = 'button';
         btn.dataset.r117Studio = st.category;
-        const txt = document.createElement('span');
-        txt.append(node('strong', st.label));
+        if (!enabled) btn.dataset.studioDisabled = 'true';
+
+        const artWrap = node('span', undefined, 'fb-studio-art');
+        appendArt(artWrap, st.art, 58);
+
+        const body = node('span', undefined, 'fb-studio-meta');
+        body.append(node('strong', st.label));
         const sub = !enabled
           ? (meta?.empty_reason || 'Студия временно отключена')
           : count > 0
-            ? `Доступно моделей: ${count}`
+            ? `Моделей: ${count} · ${st.desc}`
             : (meta?.empty_reason || 'Модели пока не подключены');
-        txt.append(node('small', sub));
-        btn.append(txt, node('span', '›'));
+        body.append(node('small', sub));
+
+        btn.append(artWrap, body);
         btn.onclick = () => void openStudio(st.category);
         grid.append(btn);
       }
 
-      const libActions = node('div', undefined, 'actions');
-      const libBtn = node('button', 'Библиотека моих работ →');
+      // Honest stub card for "Мастерская монтажа" (backend endpoint unavailable)
+      const workshop = node('div', undefined, 'fb-card fb-workshop-card is-unavailable');
+      const wsLeft = node('div', undefined, 'fb-workshop-left');
+      appendArt(wsLeft, 'workshop3d', 52);
+      const wsText = node('div', undefined, 'fb-workshop-text');
+      const wsTitleRow = node('div', undefined, 'fb-row-between');
+      wsTitleRow.append(node('strong', 'Мастерская монтажа'), node('span', 'Скоро · недоступно', 'fb-demo-badge'));
+      wsText.append(wsTitleRow, node('small', 'Склейка и монтаж медиа находятся в разработке и пока недоступны.', 'muted'));
+      workshop.append(wsLeft, wsText);
+
+      const libCard = node('div', undefined, 'fb-card fb-row-between');
+      const libInfo = node('div');
+      libInfo.append(node('strong', 'Последние проекты'), node('small', 'Сохранённые фото, видео, озвучка и треки', 'muted'));
+      const libBtn = node('button', 'Библиотека моих работ →', 'fb-pill-btn');
       libBtn.type = 'button';
       libBtn.id = 'r117-open-library';
       libBtn.onclick = () => void openLibrary();
-      libActions.append(libBtn);
+      libCard.append(libInfo, libBtn);
 
-      hostEl.append(heading, statusP, grid, libActions);
+      hostEl.append(headerCard, grid, workshop, libCard);
     } catch (error) {
       if (seq === stateSeq && isAuthenticated()) {
         renderErrorWithRetry(hostEl, error.message, () => void renderStudiosHub());
@@ -479,8 +563,11 @@
   }
 
   async function openStudio(category, { prefillDraft = null } = {}) {
-    if (typeof cfg.navigate === 'function') cfg.navigate('studio');
+    clearJobPoll();
+    studioScreen = 'models';
+    switchPanelOnly('studio');
     const hostEl = ensureHost('r117-studios-host', '#studio');
+    toggleLegacyStudioNav(false);
     activeCategory = category;
     activeModel = null;
     activeCapability = null;
@@ -506,23 +593,30 @@
 
       hostEl.replaceChildren();
       hostEl.hidden = false;
-      const topBar = node('div', undefined, 'actions');
-      const backBtn = node('button', '← К студиям');
+      const topBar = node('div', undefined, 'actions fb-subactions');
+      const backBtn = node('button', '← К студиям', 'fb-pill-btn');
       backBtn.type = 'button';
       backBtn.onclick = () => void renderStudiosHub();
       topBar.append(backBtn);
 
-      const title = node('h2', `Студия: ${studioLabel(category)}`);
+      const headCard = node('div', undefined, 'fb-card');
+      const headRow = node('div', undefined, 'fb-row-gap');
+      appendArt(headRow, studioSpec(category).art, 42);
+      const headTxt = node('div');
+      headTxt.append(node('h2', `Студия: ${studioLabel(category)}`));
       const statusP = node('p', '', 'notice');
       statusP.id = 'r117-studio-status';
-      hostEl.append(topBar, title, statusP);
+      headTxt.append(statusP);
+      headRow.append(headTxt);
+      headCard.append(headRow);
+      hostEl.append(topBar, headCard);
 
       if (!studioEnabled || !matching.length) {
         const msg = !studioEnabled
           ? (studioMeta?.empty_reason || 'Студия временно отключена. Ранее созданные работы доступны в библиотеке.')
           : (studioMeta?.empty_reason || 'В этой студии пока нет доступных моделей.');
         setHubStatus(msg, false);
-        const retryBtn = node('button', 'Обновить список');
+        const retryBtn = node('button', 'Обновить список', 'fb-pill-btn');
         retryBtn.type = 'button';
         retryBtn.onclick = () => void openStudio(category);
         hostEl.append(retryBtn);
@@ -530,7 +624,7 @@
       }
 
       setHubStatus('Выберите модель. Расчёт стоимости выполняет сервер после ввода параметров.');
-      const list = node('ul', undefined, 'cards');
+      const list = node('ul', undefined, 'cards fb-model-list');
       list.id = 'r117-model-list';
       const titleCounts = new Map();
       for (const m of matching) {
@@ -540,18 +634,20 @@
 
       for (const m of matching) {
         const li = document.createElement('li');
+        li.className = 'fb-model-card';
         const displayTitle = m.display_name || m.title || m.id;
         const bindingId = m.binding_id || m.id;
         li.dataset.bindingId = bindingId;
-        li.append(node('strong', displayTitle));
+        const info = node('div', undefined, 'fb-model-info');
+        info.append(node('strong', displayTitle));
         if ((titleCounts.get(displayTitle) || 0) > 1 || m.binding_id) {
-          li.append(node('small', `ID привязки: ${bindingId}`));
+          info.append(node('small', `ID привязки: ${bindingId}`, 'muted'));
         }
-        if (m.description) li.append(node('small', m.description));
+        if (m.description) info.append(node('small', m.description, 'muted'));
         const chooseBtn = node('button', 'Выбрать модель', 'primary');
         chooseBtn.type = 'button';
         chooseBtn.onclick = () => void openModelCapabilityForm(m);
-        li.append(chooseBtn);
+        li.append(info, chooseBtn);
         list.append(li);
       }
       hostEl.append(list);
@@ -572,10 +668,14 @@
     }
   }
 
-  /* ==================== DYNAMIC CAPABILITY FORM & UPLOADS (U10-U12) ==================== */
+  /* ==================== DYNAMIC CAPABILITY FORM & UPLOADS (Screens 07, 08, 09; U10-U12) ==================== */
 
   async function openModelCapabilityForm(model, { prefillDraft = null } = {}) {
+    clearJobPoll();
+    studioScreen = 'editor';
+    switchPanelOnly('studio');
     const hostEl = ensureHost('r117-studios-host', '#studio');
+    toggleLegacyStudioNav(false);
     const bindingKey = model.binding_id || model.id;
     activeModel = model;
     invalidateQuote();
@@ -602,7 +702,6 @@
       activeCapability = cap;
       activeSchemaFields = normalizeCapabilityFields(cap);
 
-      // Restore either explicit repeat-draft or safe non-secret sessionStorage draft (never auto-confirm).
       const stored = prefillDraft ? null : loadDraftStorage(bindingKey);
       const sourceInputs = prefillDraft?.inputs ?? stored?.params ?? {};
       const nextParams = {};
@@ -647,6 +746,79 @@
     }
   }
 
+  function openAttachmentSheet(fileInput, field) {
+    const prev = document.getElementById('fb-attach-sheet-backdrop');
+    if (prev) prev.remove();
+
+    const backdrop = node('div', undefined, 'fb-attach-backdrop fb-sheet-backdrop');
+    backdrop.id = 'fb-attach-sheet-backdrop';
+    const sheet = node('div', undefined, 'fb-attach-sheet fb-sheet');
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'Выбор вложения');
+
+    const head = node('div', undefined, 'fb-row-between');
+    head.append(node('h3', 'Добавить вложение'));
+    const closeBtn = node('button', '✕', 'fb-icon-btn');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Закрыть');
+    closeBtn.onclick = () => backdrop.remove();
+    head.append(closeBtn);
+
+    const tabs = node('div', undefined, 'fb-chip-tabs');
+    const body = node('div', undefined, 'fb-sheet-body');
+    const tabDefs = [
+      { id: 'device', label: 'С устройства' },
+      { id: 'studio', label: 'Из студии' },
+      { id: 'recent', label: 'Недавние' },
+    ];
+    let currentTab = 'device';
+
+    function renderTabContent() {
+      body.replaceChildren();
+      for (const btn of tabs.querySelectorAll('button')) {
+        btn.dataset.active = btn.dataset.tab === currentTab ? 'true' : 'false';
+      }
+      if (currentTab === 'device') {
+        body.append(node('p', `Поле «${field.title}». Допустимо до ${field.max_count || 1} файл(ов).`, 'muted'));
+        if (field.allowed_mime?.length) {
+          body.append(node('p', `Форматы: ${field.allowed_mime.join(', ')}`, 'muted'));
+        }
+        const pickBtn = node('button', 'Выбрать файл с устройства', 'primary');
+        pickBtn.type = 'button';
+        pickBtn.onclick = () => {
+          backdrop.remove();
+          fileInput.click();
+        };
+        body.append(pickBtn);
+      } else {
+        const msg = currentTab === 'studio'
+          ? 'Импорт прошлых результатов как вложений в новый запуск пока недоступен в серверном API (принимаются только файлы через /api/v1/uploads).'
+          : 'Быстрый выбор из недавних вложений пока недоступен. Загрузите файл с устройства.';
+        body.append(node('p', msg, 'notice'));
+      }
+    }
+
+    for (const def of tabDefs) {
+      const tBtn = node('button', def.label, 'fb-chip-btn');
+      tBtn.type = 'button';
+      tBtn.dataset.tab = def.id;
+      tBtn.onclick = () => {
+        currentTab = def.id;
+        renderTabContent();
+      };
+      tabs.append(tBtn);
+    }
+
+    backdrop.onclick = event => {
+      if (event.target === backdrop) backdrop.remove();
+    };
+    sheet.append(head, tabs, body);
+    backdrop.append(sheet);
+    document.body.append(backdrop);
+    renderTabContent();
+  }
+
   function renderCapabilityEditor(hostEl, prefillDraft = null) {
     const model = activeModel;
     const bindingKey = model.binding_id || model.id;
@@ -655,13 +827,56 @@
     hostEl.replaceChildren();
     hostEl.hidden = false;
 
-    const navRow = node('div', undefined, 'actions');
-    const backModelsBtn = node('button', '← К моделям');
+    const navRow = node('div', undefined, 'actions fb-subactions fb-row-between');
+    const backModelsBtn = node('button', '← К моделям', 'fb-pill-btn');
     backModelsBtn.type = 'button';
     backModelsBtn.onclick = () => void openStudio(activeCategory);
-    navRow.append(backModelsBtn);
+    const badge = node('span', `${studioLabel(activeCategory)} · ${displayTitle}`, 'fb-demo-badge');
+    navRow.append(backModelsBtn, badge);
 
-    const card = node('section', undefined, 'card');
+    // Screen 07 Empty Stage + Author Sample Prompts (and Session Dialog bubbles for 08)
+    const stageCard = node('div', undefined, 'fb-card fb-stage-card');
+    if (sessionDialog.length) {
+      stageCard.append(node('h3', 'Лента запусков сессии'));
+      const feed = node('div', undefined, 'fb-dialog-feed');
+      for (const entry of sessionDialog.slice(-4)) {
+        const bubble = node('div', undefined, 'fb-dialog-bubble');
+        bubble.dataset.role = entry.role;
+        bubble.append(node('strong', entry.role === 'user' ? 'Запрос' : 'Задание'));
+        bubble.append(node('p', entry.text));
+        if (entry.jobId) {
+          const openJobBtn = node('button', 'Статус задания →', 'fb-pill-btn');
+          openJobBtn.type = 'button';
+          openJobBtn.onclick = () => void openJob(entry.jobId);
+          bubble.append(openJobBtn);
+        }
+        feed.append(bubble);
+      }
+      stageCard.append(feed);
+    } else {
+      const stageEmpty = node('div', undefined, 'fb-stage-empty');
+      appendArt(stageEmpty, studioSpec(activeCategory).art, 56);
+      stageEmpty.append(node('strong', `${displayTitle}`), node('small', 'Заполните параметры ниже и нажмите «Рассчитать стоимость». Стоимость подтверждается сервером до списания.', 'muted'));
+      const prompts = SAMPLE_PROMPTS[activeCategory] || SAMPLE_PROMPTS.image;
+      const chipRow = node('div', undefined, 'fb-prompt-chips');
+      for (const sample of prompts) {
+        const chip = node('button', sample, 'fb-chip-btn');
+        chip.type = 'button';
+        chip.onclick = () => {
+          const promptField = document.getElementById('r117-field-prompt');
+          if (promptField) {
+            promptField.value = sample;
+            promptField.dispatchEvent(new Event('input', { bubbles: true }));
+            promptField.focus();
+          }
+        };
+        chipRow.append(chip);
+      }
+      stageEmpty.append(chipRow);
+      stageCard.append(stageEmpty);
+    }
+
+    const card = node('section', undefined, 'card fb-card fb-composer-card');
     card.id = 'r117-capability-card';
     card.append(node('h2', displayTitle));
     card.append(node('p', `Студия: ${studioLabel(activeCategory)} · binding_id: ${bindingKey}`, 'muted'));
@@ -795,16 +1010,25 @@
 
     form.append(statusP, actions);
     card.append(form, quoteBox);
-    hostEl.append(navRow, card);
+    hostEl.append(navRow, stageCard, card);
   }
 
   function renderUploadField(wrap, field, bindingKey) {
     const maxCount = field.max_count || 1;
+    const headRow = node('div', undefined, 'fb-row-between');
     const label = node('label', `${field.title}${field.required_file ? ' *' : ''} (до ${maxCount})`);
+    label.htmlFor = 'r117-upload-' + field.name;
+
     const input = document.createElement('input');
     input.id = 'r117-upload-' + field.name;
     input.type = 'file';
     if (field.allowed_mime?.length) input.accept = field.allowed_mime.join(',');
+
+    const sheetBtn = node('button', '+ Вложение', 'fb-pill-btn');
+    sheetBtn.type = 'button';
+    sheetBtn.onclick = () => openAttachmentSheet(input, field);
+    headRow.append(label, sheetBtn);
+
     const uploadStatus = node('p', '', 'muted');
     uploadStatus.id = 'r117-upload-status-' + field.name;
     const listBox = node('div', undefined, 'r114-list');
@@ -888,7 +1112,7 @@
     };
 
     refreshList();
-    wrap.append(label, input, uploadStatus, listBox);
+    wrap.append(headRow, input, uploadStatus, listBox);
   }
 
   function collectUploadIds() {
@@ -903,7 +1127,6 @@
 
   async function requestQuote() {
     if (quotePending || confirmPending || !activeModel || !isAuthenticated()) return;
-    const bindingKey = activeModel.binding_id || activeModel.id;
     const uploadIds = collectUploadIds();
     const paramsPayload = {};
     for (const field of activeSchemaFields) {
@@ -1015,6 +1238,7 @@
     setFormStatus('Подтверждение задания…');
 
     try {
+      const promptSnap = String(draftParams?.prompt || '').trim();
       const job = await apiRequest('/api/v1/jobs', {
         method: 'POST',
         headers: { 'Idempotency-Key': confirmOp.key },
@@ -1022,9 +1246,20 @@
       });
       if (!isAuthenticated()) return;
       const bindingKey = activeModel?.binding_id || activeModel?.id;
+      const jId = job.id || job.job_id;
+      if (promptSnap) {
+        sessionDialog.push({ role: 'user', text: promptSnap });
+      }
+      sessionDialog.push({
+        role: 'assistant',
+        text: `Задание ${jId} (${JOB_STATE_LABELS[job.state] ?? job.state ?? 'queued'})`,
+        jobId: jId,
+        state: job.state,
+      });
       clearDraftStorage(bindingKey);
       invalidateQuote('Задание принято в обработку.');
-      await openJob(job.id || job.job_id);
+      jobPollCount = 0;
+      await openJob(jId);
     } catch (error) {
       if (isAuthenticated()) {
         if (error.code === 'QUOTE_EXPIRED' || error.status === 409) {
@@ -1038,11 +1273,31 @@
     }
   }
 
-  /* ==================== JOB STATUS (U13) ==================== */
+  /* ==================== JOB STATUS & SAFE AUTO-POLLING (Screen 08, U13) ==================== */
+
+  function scheduleJobPoll(jobId, seq) {
+    clearJobPoll();
+    if (jobPollCount >= 20 || !isAuthenticated()) return;
+    jobPollTimer = setTimeout(async () => {
+      jobPollTimer = null;
+      if (seq !== stateSeq || activeJobId !== jobId || !isAuthenticated()) return;
+      jobPollCount++;
+      try {
+        const refreshed = await apiRequest('/api/v1/jobs/' + encodeURIComponent(jobId));
+        if (seq !== stateSeq || activeJobId !== jobId || !isAuthenticated()) return;
+        activeJob = refreshed;
+        const hostEl = ensureHost('r117-job-host', '#library');
+        renderJobCard(hostEl, refreshed, seq);
+      } catch {
+        // Keep manual refresh available on transient errors.
+      }
+    }, 1800);
+  }
 
   async function openJob(jobId) {
     if (!jobId) return;
-    if (typeof cfg.navigate === 'function') cfg.navigate('library');
+    clearJobPoll();
+    switchPanelOnly('library');
     activeJobId = jobId;
     const hostEl = ensureHost('r117-job-host', '#library');
     renderLoading(hostEl, 'Загрузка статуса задания…');
@@ -1052,7 +1307,7 @@
       const job = await apiRequest('/api/v1/jobs/' + encodeURIComponent(jobId));
       if (seq !== stateSeq || !isAuthenticated()) return;
       activeJob = job;
-      renderJobCard(hostEl, job);
+      renderJobCard(hostEl, job, seq);
     } catch (error) {
       if (seq === stateSeq && isAuthenticated()) {
         renderErrorWithRetry(hostEl, error.message, () => void openJob(jobId));
@@ -1060,15 +1315,29 @@
     }
   }
 
-  function renderJobCard(hostEl, job) {
+  function renderJobCard(hostEl, job, seq = stateSeq) {
     hostEl.replaceChildren();
     hostEl.hidden = false;
 
-    const card = node('article', undefined, 'card');
+    const card = node('article', undefined, 'card fb-card');
     card.id = 'r117-job-card';
     const state = job.state || 'queued';
     card.append(node('h2', `Задание ${job.id}`));
     card.append(node('p', `Статус: ${JOB_STATE_LABELS[state] ?? state} (${state})`));
+
+    if (ACTIVE_JOB_STATES.has(state)) {
+      const shimmer = node('div', undefined, 'fb-shimmer-card');
+      shimmer.setAttribute('aria-hidden', 'true');
+      card.append(shimmer);
+      card.append(node('p', 'Генерация выполняется сервером… Обновление статуса автоматически без подмены % готовности.', 'muted'));
+      scheduleJobPoll(job.id, seq);
+    } else {
+      clearJobPoll();
+      if (state === 'succeeded' || state === 'completed') {
+        cfg.refreshWallet?.();
+      }
+    }
+
     if (job.demo || job.provider === 'demo') {
       card.append(node(
         'p',
@@ -1122,7 +1391,13 @@
       const libBtn = node('button', 'Открыть в библиотеке →');
       libBtn.id = 'r117-job-to-library';
       libBtn.type = 'button';
-      libBtn.onclick = () => void openLibrary(job.category || activeCategory || 'image');
+      libBtn.onclick = () => {
+        if (job.work_id) {
+          void openWorkDirect(job.category || activeCategory || 'image', job.work_id);
+        } else {
+          void openLibrary(job.category || activeCategory || 'image');
+        }
+      };
       actions.append(libBtn);
     }
 
@@ -1135,17 +1410,38 @@
     hostEl.append(card);
   }
 
-  /* ==================== WORKS LIBRARY (U14-U19) ==================== */
+  /* ==================== WORKS LIBRARY & VIEWERS (Screens 03, 10, 11; U14-U19) ==================== */
 
-  async function openLibrary(kind = libraryKind) {
-    if (typeof cfg.navigate === 'function') cfg.navigate('work-library');
+  async function openLibrary(kind = libraryKind, opts = {}) {
+    clearJobPoll();
+    libraryScreen = 'list';
+    switchPanelOnly('work-library');
+    if (typeof kind === 'object' && kind !== null) {
+      opts = kind;
+      kind = libraryKind;
+    }
     libraryKind = kind || 'image';
-    libraryCursor = null;
-    libraryCursorHistory = [];
-    await loadLibraryPage(null);
+    if (!opts?.preserveState) {
+      libraryCursor = null;
+      libraryCursorHistory = [];
+    }
+    await loadLibraryPage(libraryCursor);
+  }
+
+  async function openWorkDirect(kind, workId) {
+    if (!workId) {
+      await openLibrary(kind || libraryKind);
+      return;
+    }
+    clearJobPoll();
+    libraryKind = kind || 'image';
+    libraryScreen = 'detail';
+    switchPanelOnly('work-library');
+    await openLibraryWork({ id: workId, kind: libraryKind });
   }
 
   async function loadLibraryPage(cursor = null) {
+    libraryScreen = 'list';
     const hostEl = ensureHost('r117-library-host', '#work-library');
     renderLoading(hostEl, 'Загрузка библиотеки работ…');
     const seq = ++stateSeq;
@@ -1156,36 +1452,66 @@
       const data = await apiRequest('/api/v1/works?' + qs);
       if (seq !== stateSeq || !isAuthenticated()) return;
 
-      const items = data?.items ?? [];
+      const rawItems = Array.isArray(data?.items) ? [...data.items] : [];
+      if (librarySort === 'oldest') {
+        rawItems.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+      } else {
+        rawItems.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+      }
+
       hostEl.replaceChildren();
       hostEl.hidden = false;
 
-      const tabs = node('div', undefined, 'actions');
+      const tabs = node('div', undefined, 'actions fb-chip-tabs');
       tabs.id = 'r117-library-tabs';
       for (const st of STUDIOS) {
-        const tBtn = node('button', st.label, st.category === libraryKind ? 'primary' : undefined);
+        const tBtn = node('button', st.label, st.category === libraryKind ? 'primary fb-chip-btn' : 'fb-chip-btn');
         tBtn.type = 'button';
         tBtn.dataset.r117LibraryTab = st.category;
+        tBtn.dataset.active = st.category === libraryKind ? 'true' : 'false';
         tBtn.onclick = () => void openLibrary(st.category);
         tabs.append(tBtn);
       }
-      hostEl.append(tabs);
 
-      if (!items.length) {
-        hostEl.append(node('p', 'В этом разделе пока нет сохранённых работ.', 'muted'));
+      const controlsBar = node('div', undefined, 'fb-library-controls fb-row-between');
+      const sortBtn = node('button', librarySort === 'oldest' ? 'Сортировка: сначала старые' : 'Сортировка: сначала новые', 'fb-pill-btn');
+      sortBtn.type = 'button';
+      sortBtn.onclick = () => {
+        librarySort = librarySort === 'newest' ? 'oldest' : 'newest';
+        void loadLibraryPage(cursor);
+      };
+      controlsBar.append(node('span', 'До 5 работ на странице', 'muted'), sortBtn);
+
+      hostEl.append(tabs, controlsBar);
+
+      if (!rawItems.length) {
+        const emptyBox = node('div', undefined, 'fb-card fb-stage-empty');
+        appendArt(emptyBox, studioSpec(libraryKind).art, 48);
+        emptyBox.append(node('strong', 'Работ пока нет'), node('p', 'В этом разделе ещё нет сохранённых генераций.', 'muted'));
+        const createBtn = node('button', 'Создать в студии →', 'primary');
+        createBtn.type = 'button';
+        createBtn.onclick = () => void openStudio(libraryKind);
+        emptyBox.append(createBtn);
+        hostEl.append(emptyBox);
       } else {
-        const list = node('ul', undefined, 'cards');
+        const list = node('ul', undefined, 'cards fb-library-list');
         list.id = 'r117-library-list';
-        for (const work of items) {
+        for (const work of rawItems) {
           const li = document.createElement('li');
+          li.className = 'fb-library-card';
           li.dataset.workId = work.id;
+          const head = node('div', undefined, 'fb-row-between');
           const title = work.model?.title || work.model?.display_name || work.id;
-          li.append(node('strong', title));
-          li.append(node('p', work.excerpt || work.prompt || '(без описания)'));
-          li.append(node('small', `${formatHistoricalPrice(work.price)} · ${work.created_at || ''}`));
-          const openBtn = node('button', 'Открыть карточку');
+          head.append(node('strong', title), node('span', formatDateBucket(work.created_at), 'fb-date-chip'));
+          li.append(head);
+          li.append(node('p', work.excerpt || work.prompt || '(без описания)', 'fb-library-excerpt'));
+          li.append(node('small', `${formatHistoricalPrice(work.price)} · ${work.created_at || ''}`, 'muted'));
+          const openBtn = node('button', 'Открыть карточку', 'fb-pill-btn');
           openBtn.type = 'button';
-          openBtn.onclick = () => void openLibraryWork(work);
+          openBtn.onclick = () => {
+            libraryScrollY = window.scrollY;
+            void openLibraryWork(work);
+          };
           li.append(openBtn);
           list.append(li);
         }
@@ -1214,6 +1540,9 @@
         paging.append(nextBtn);
       }
       if (paging.childNodes.length) hostEl.append(paging);
+      if (libraryScrollY > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, libraryScrollY));
+      }
     } catch (error) {
       if (seq === stateSeq && isAuthenticated()) {
         renderErrorWithRetry(hostEl, error.message, () => void loadLibraryPage(cursor));
@@ -1221,7 +1550,82 @@
     }
   }
 
+  function renderViewerMedia(mediaBox, statusP, work, blob, mime, disposition) {
+    clearBlobUrls();
+    const url = URL.createObjectURL(blob);
+    mediaBlobUrls.add(url);
+
+    const frame = node('div', undefined, 'fb-viewer-canvas fb-viewer-stage');
+    let zoomLevel = 0; // 0: 100%, 1: zoom-150, 2: zoom-200
+
+    if (mime.startsWith('video/')) {
+      const video = document.createElement('video');
+      video.controls = true;
+      video.playsInline = true;
+      video.className = 'fb-viewer-media';
+      video.src = url;
+      frame.append(video);
+    } else if (mime.startsWith('audio/') || work.kind === 'audio' || work.kind === 'music') {
+      const playerCard = node('div', undefined, 'fb-audio-player');
+      appendArt(playerCard, work.kind === 'music' ? 'music3d' : 'speech3d', 44);
+      const waveWrap = node('div', undefined, 'fb-audio-wave');
+      appendArt(waveWrap, 'waveform', 220);
+      const audio = document.createElement('audio');
+      audio.controls = true;
+      audio.className = 'fb-viewer-audio';
+      audio.src = url;
+      audio.addEventListener('play', () => playerCard.classList.add('is-playing'));
+      audio.addEventListener('pause', () => playerCard.classList.remove('is-playing'));
+      audio.addEventListener('ended', () => playerCard.classList.remove('is-playing'));
+      playerCard.append(waveWrap, audio);
+      frame.append(playerCard);
+    } else {
+      const img = document.createElement('img');
+      img.alt = 'Результат работы';
+      img.className = 'fb-viewer-img';
+      img.src = url;
+      const zoomRow = node('div', undefined, 'actions fb-zoom-controls');
+      const zoomOut = node('button', '−', 'fb-pill-btn');
+      zoomOut.type = 'button';
+      zoomOut.setAttribute('aria-label', 'Уменьшить масштаб');
+      const zoomLabel = node('span', '100%', 'muted');
+      const zoomIn = node('button', '+', 'fb-pill-btn');
+      zoomIn.type = 'button';
+      zoomIn.setAttribute('aria-label', 'Увеличить масштаб');
+      function syncZoom() {
+        img.classList.remove('zoom-150', 'zoom-200', 'is-zoom-150', 'is-zoom-200');
+        if (zoomLevel === 1) {
+          img.classList.add('zoom-150', 'is-zoom-150');
+          zoomLabel.textContent = '150%';
+        } else if (zoomLevel === 2) {
+          img.classList.add('zoom-200', 'is-zoom-200');
+          zoomLabel.textContent = '200%';
+        } else {
+          zoomLabel.textContent = '100%';
+        }
+      }
+      zoomIn.onclick = () => { zoomLevel = Math.min(2, zoomLevel + 1); syncZoom(); };
+      zoomOut.onclick = () => { zoomLevel = Math.max(0, zoomLevel - 1); syncZoom(); };
+      zoomRow.append(zoomOut, zoomLabel, zoomIn);
+      frame.append(img, zoomRow);
+    }
+
+    const dlBtn = node('button', 'Скачать файл', 'fb-pill-btn');
+    dlBtn.type = 'button';
+    dlBtn.onclick = () => {
+      const link = document.createElement('a');
+      link.href = url;
+      const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+      link.download = encodedName ? decodeURIComponent(encodedName) : (disposition.match(/filename="([^"]+)"/)?.[1] || `flowbridge-${work.id}`);
+      link.click();
+      statusP.textContent = 'Файл отправлен на скачивание.';
+    };
+
+    mediaBox.replaceChildren(frame, dlBtn);
+  }
+
   async function openLibraryWork(workSummary) {
+    libraryScreen = 'detail';
     const hostEl = ensureHost('r117-library-host', '#work-library');
     renderLoading(hostEl, 'Загрузка карточки работы…');
     const seq = ++stateSeq;
@@ -1235,9 +1639,16 @@
 
       hostEl.replaceChildren();
       hostEl.hidden = false;
-      const card = node('article', undefined, 'card');
+      const card = node('article', undefined, 'card fb-card fb-viewer-card');
       card.id = 'r117-work-detail';
-      card.append(node('h2', work.model?.title || work.id));
+
+      const head = node('div', undefined, 'fb-row-between');
+      head.append(node('h2', work.model?.title || work.id));
+      if (work.demo || work.model?.provider === 'demo') {
+        head.append(node('span', 'DEMO', 'fb-demo-badge'));
+      }
+      card.append(head);
+
       if (work.demo || work.model?.provider === 'demo') {
         card.append(node(
           'p',
@@ -1247,48 +1658,39 @@
       }
       card.append(node('p', `Историческая цена: ${formatHistoricalPrice(work.price)}`));
       card.append(node('p', work.prompt || '(без текста)'));
-      if (work.inputs) card.append(node('p', `Параметры: ${JSON.stringify(work.inputs)}`, 'muted'));
 
-      const mediaBox = node('div');
+      if (work.inputs) {
+        const details = document.createElement('details');
+        details.className = 'fb-params-details';
+        details.append(node('summary', 'Параметры генерации'));
+        details.append(node('p', `Параметры: ${JSON.stringify(work.inputs)}`, 'muted'));
+        card.append(details);
+      }
+
+      const mediaBox = node('div', undefined, 'fb-viewer-media-box');
       const timelineBox = node('div');
       const statusP = node('p', '', 'notice');
 
       const actions = node('div', undefined, 'actions');
-      const viewBtn = node('button', 'Открыть результат');
+      const viewBtn = node('button', 'Открыть результат', 'fb-pill-btn');
       viewBtn.type = 'button';
       viewBtn.onclick = async () => {
         statusP.textContent = 'Загрузка результата…';
         try {
-          const { blob, mime } = await apiRequest(
+          const { blob, mime, disposition } = await apiRequest(
             '/api/v1/works/' + encodeURIComponent(work.kind || libraryKind) + '/' + encodeURIComponent(work.id),
             {},
             { binary: true },
           );
           if (!isAuthenticated()) return;
-          clearBlobUrls();
-          const url = URL.createObjectURL(blob);
-          mediaBlobUrls.add(url);
-          let mediaEl;
-          if (mime.startsWith('video/')) {
-            mediaEl = document.createElement('video');
-            mediaEl.controls = true;
-            mediaEl.playsInline = true;
-          } else if (mime.startsWith('audio/')) {
-            mediaEl = document.createElement('audio');
-            mediaEl.controls = true;
-          } else {
-            mediaEl = document.createElement('img');
-            mediaEl.alt = 'Результат работы';
-          }
-          mediaEl.src = url;
-          mediaBox.replaceChildren(mediaEl);
+          renderViewerMedia(mediaBox, statusP, work, blob, mime, disposition);
           statusP.textContent = '';
         } catch (err) {
           if (isAuthenticated()) statusP.textContent = err.message;
         }
       };
 
-      const timelineBtn = node('button', 'Таймлайн');
+      const timelineBtn = node('button', 'Таймлайн', 'fb-pill-btn');
       timelineBtn.type = 'button';
       timelineBtn.onclick = async () => {
         try {
@@ -1333,7 +1735,7 @@
         }
       };
 
-      const backBtn = node('button', '← К списку');
+      const backBtn = node('button', '← К списку', 'fb-pill-btn');
       backBtn.type = 'button';
       backBtn.onclick = () => void loadLibraryPage(libraryCursor);
 
@@ -1347,8 +1749,33 @@
     }
   }
 
+  function handleBack(panel) {
+    clearJobPoll();
+    if (panel === 'studio') {
+      if (studioScreen === 'editor') {
+        void openStudio(activeCategory);
+        return true;
+      }
+      if (studioScreen === 'models') {
+        void renderStudiosHub();
+        return true;
+      }
+      return 'home';
+    }
+    if (panel === 'work-library' && libraryScreen === 'detail') {
+      void loadLibraryPage(libraryCursor);
+      return true;
+    }
+    return false;
+  }
+
   function reset() {
     stateSeq++;
+    clearJobPoll();
+    const sheet = document.getElementById('fb-attach-sheet-backdrop');
+    if (sheet) sheet.remove();
+    studioScreen = 'hub';
+    libraryScreen = 'list';
     activeCategory = null;
     activeModels = [];
     activeModel = null;
@@ -1366,8 +1793,11 @@
     libraryWork = null;
     libraryCursor = null;
     libraryCursorHistory = [];
+    libraryScrollY = 0;
+    sessionDialog = [];
     clearAllDraftStorage();
     clearBlobUrls();
+    toggleLegacyStudioNav(true);
     for (const id of ['r117-studios-host', 'r117-job-host', 'r117-library-host']) {
       const hostEl = document.getElementById(id);
       if (hostEl) {
@@ -1383,6 +1813,8 @@
       getToken: options.getToken ?? null,
       onAuthFailure: options.onAuthFailure ?? null,
       navigate: options.navigate ?? null,
+      selectPanel: options.selectPanel ?? null,
+      refreshWallet: options.refreshWallet ?? null,
     };
   }
 
@@ -1391,7 +1823,9 @@
     openStudio,
     renderStudiosHub,
     openLibrary,
+    openWorkDirect,
     openJob,
+    handleBack,
     reset,
   };
 })();

@@ -1,5 +1,6 @@
 /* R1-24: User Account Summary (U20), Wallet History (U24), Operation Detail (U25),
- * Profile Metadata (U26), Unavailable Screen (U35), Information / Legal / Help (U36-U38).
+ * Profile Metadata (U26), Unavailable Screen (U35), Information / Legal / Help (U36-U38),
+ * plus FlowBridgeArt & USER-UI-REDESIGN-01 Home (01), Info (05), Account (06) presentation.
  */
 'use strict';
 (() => {
@@ -13,6 +14,8 @@
 
   const KIND_LABELS = {
     paid: 'Пополнение',
+    payment: 'Пополнение',
+    topup: 'Пополнение',
     manual_credit: 'Ручное промо-начисление',
     referral_reward: 'Реферальное вознаграждение',
     referral_topup_reward: 'Реферальное вознаграждение (V2)',
@@ -44,11 +47,276 @@
     DISPATCH_UNAVAILABLE: 'Отправка задания сейчас недоступна. Повторное подтверждение не выполнялось.',
     DISPATCH_UNCERTAIN: 'Исход запуска уточняется сервером. Не повторяйте операцию автоматически.',
     REPORT_BANNED: 'Создание новых обращений временно ограничено.',
+    WORKSHOP_UNAVAILABLE: 'Мастерская монтажа ещё не реализована на текущем этапе (FUNCTIONAL_TEST).',
+    LINKS_UNAVAILABLE: 'Внешние ссылки раздела «Полезные ссылки» пока не настроены на сервере.',
   };
+
+  const HERO_SLIDES = [
+    {
+      title: 'Флоу Брич — личная карманная студия',
+      subtitle: 'Ваш помощник в творчестве на каждый день!',
+    },
+    {
+      title: 'Четыре AI-студии в одном окне',
+      subtitle: 'Фото, видео, озвучка текста и музыка с прозрачным расчётом.',
+    },
+    {
+      title: 'Единая библиотека и история работ',
+      subtitle: 'Просматривайте, скачивайте и повторяйте удачные запуски.',
+    },
+  ];
 
   const DEFAULT_UNIT = 'darkflow_token';
   const HISTORY_PAGE_SIZE = 10;
 
+  /* ---------------- Shared Vector Art Kit (MASTER 00) ---------------- */
+  let artUid = 0;
+
+  function makeSvgNode(viewBox, innerXml, className) {
+    const uid = 'fb' + (++artUid);
+    const normalized = innerXml.replace(/__ID__/g, uid);
+    const wrapped = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none">${normalized}</svg>`;
+    let svg = null;
+    if (typeof DOMParser === 'function') {
+      const doc = new DOMParser().parseFromString(wrapped, 'image/svg+xml');
+      if (doc && doc.documentElement && doc.documentElement.nodeName === 'svg') {
+        svg = document.importNode(doc.documentElement, true);
+      }
+    }
+    if (!svg) {
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', viewBox);
+    }
+    svg.setAttribute('aria-hidden', 'true');
+    if (className) svg.setAttribute('class', className);
+    return svg;
+  }
+
+  const ART_TEMPLATES = {
+    photo3d: {
+      vb: '0 0 180 140',
+      body: `
+        <defs>
+          <radialGradient id="__ID__bg" cx="50%" cy="50%" r="52%">
+            <stop offset="0%" stop-color="#8A63FF" stop-opacity="0.48"/>
+            <stop offset="100%" stop-color="#6946D3" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="__ID__card1" x1="20" y1="26" x2="150" y2="120" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#7B55EA" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#29245A" stop-opacity="0.9"/>
+          </linearGradient>
+          <linearGradient id="__ID__card2" x1="40" y1="20" x2="145" y2="115" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#B093FF" stop-opacity="0.86"/>
+            <stop offset="100%" stop-color="#483096" stop-opacity="0.92"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="92" cy="74" rx="74" ry="52" fill="url(#__ID__bg)"/>
+        <rect x="46" y="18" width="96" height="78" rx="14" transform="rotate(8 94 57)" fill="url(#__ID__card1)" stroke="#9B7CFF" stroke-opacity="0.55" stroke-width="1.5"/>
+        <rect x="28" y="34" width="98" height="80" rx="15" transform="rotate(-7 77 74)" fill="url(#__ID__card2)" stroke="#E3D7FF" stroke-opacity="0.75" stroke-width="1.6"/>
+        <circle cx="96" cy="56" r="9" fill="#F5F3FC" fill-opacity="0.88"/>
+        <path d="M40 96L64 67L82 84L96 71L116 96Z" fill="#21184B" fill-opacity="0.68" stroke="#E3D7FF" stroke-opacity="0.65" stroke-width="1.2"/>
+        <path d="M35 20L39 30L49 34L39 38L35 48L31 38L21 34L31 30Z" fill="#EFE9FF" stroke="#B093FF" stroke-width="1.2"/>
+      `,
+    },
+    video3d: {
+      vb: '0 0 180 140',
+      body: `
+        <defs>
+          <radialGradient id="__ID__bg" cx="50%" cy="50%" r="52%">
+            <stop offset="0%" stop-color="#8A63FF" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#6946D3" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="__ID__slate" x1="36" y1="40" x2="144" y2="124" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#9A78FF" stop-opacity="0.86"/>
+            <stop offset="100%" stop-color="#38257A" stop-opacity="0.95"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="90" cy="74" rx="76" ry="52" fill="url(#__ID__bg)"/>
+        <path d="M20 78C36 62 56 64 72 78C90 94 128 94 160 68" stroke="#A486FF" stroke-opacity="0.5" stroke-width="10" stroke-linecap="round"/>
+        <rect x="42" y="46" width="96" height="72" rx="14" fill="url(#__ID__slate)" stroke="#E3D7FF" stroke-opacity="0.72" stroke-width="1.6"/>
+        <path d="M42 46L138 46L132 24L38 30Z" transform="rotate(-8 88 38)" fill="#5837B8" stroke="#E3D7FF" stroke-opacity="0.75" stroke-width="1.5"/>
+        <path d="M56 30L67 44M78 28L89 42M100 26L111 40" stroke="#F5F3FC" stroke-opacity="0.82" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="81,68 81,98 108,83" fill="#F5F3FC" fill-opacity="0.92"/>
+      `,
+    },
+    speech3d: {
+      vb: '0 0 180 140',
+      body: `
+        <defs>
+          <radialGradient id="__ID__bg" cx="50%" cy="50%" r="52%">
+            <stop offset="0%" stop-color="#8A63FF" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#6946D3" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="__ID__mic" x1="70" y1="22" x2="112" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#C9B6FF"/>
+            <stop offset="100%" stop-color="#5836B6"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="90" cy="72" rx="76" ry="52" fill="url(#__ID__bg)"/>
+        <g stroke="#B79BFF" stroke-width="5" stroke-linecap="round">
+          <line x1="26" y1="62" x2="26" y2="78"/><line x1="38" y1="50" x2="38" y2="90"/><line x1="50" y1="42" x2="50" y2="98"/>
+          <line x1="130" y1="42" x2="130" y2="98"/><line x1="142" y1="50" x2="142" y2="90"/><line x1="154" y1="62" x2="154" y2="78"/>
+        </g>
+        <rect x="68" y="22" width="44" height="68" rx="22" fill="url(#__ID__mic)" stroke="#F5F3FC" stroke-opacity="0.78" stroke-width="1.6"/>
+        <line x1="78" y1="42" x2="102" y2="42" stroke="#2D1A69" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round"/>
+        <line x1="78" y1="54" x2="102" y2="54" stroke="#2D1A69" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round"/>
+        <path d="M56 66C56 88 71 102 90 102C109 102 124 88 124 66" stroke="#E3D7FF" stroke-width="4" stroke-linecap="round"/>
+        <line x1="90" y1="102" x2="90" y2="120" stroke="#E3D7FF" stroke-width="4" stroke-linecap="round"/>
+        <line x1="68" y1="120" x2="112" y2="120" stroke="#E3D7FF" stroke-width="4" stroke-linecap="round"/>
+      `,
+    },
+    music3d: {
+      vb: '0 0 180 140',
+      body: `
+        <defs>
+          <radialGradient id="__ID__bg" cx="50%" cy="50%" r="52%">
+            <stop offset="0%" stop-color="#8A63FF" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#6946D3" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="__ID__hp" x1="40" y1="22" x2="140" y2="118" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#C4B0FF"/>
+            <stop offset="100%" stop-color="#4A2CA6"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="90" cy="72" rx="76" ry="52" fill="url(#__ID__bg)"/>
+        <path d="M24 82C46 58 64 102 84 68C104 34 118 104 156 76" stroke="#DDD6FE" stroke-opacity="0.82" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M44 74V66C44 40 64 22 90 22C116 22 136 40 136 66V74" stroke="url(#__ID__hp)" stroke-width="11" stroke-linecap="round"/>
+        <rect x="30" y="64" width="26" height="48" rx="13" fill="url(#__ID__hp)" stroke="#F5F3FC" stroke-opacity="0.72" stroke-width="1.5"/>
+        <rect x="124" y="64" width="26" height="48" rx="13" fill="url(#__ID__hp)" stroke="#F5F3FC" stroke-opacity="0.72" stroke-width="1.5"/>
+      `,
+    },
+    coins3d: {
+      vb: '0 0 160 124',
+      body: `
+        <defs>
+          <radialGradient id="__ID__bg" cx="50%" cy="50%" r="52%">
+            <stop offset="0%" stop-color="#8E6AFF" stop-opacity="0.52"/>
+            <stop offset="100%" stop-color="#6946D3" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="__ID__c" x1="25" y1="18" x2="130" y2="108" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#C9B5FF"/>
+            <stop offset="55%" stop-color="#7A52EB"/>
+            <stop offset="100%" stop-color="#352078"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="82" cy="68" rx="68" ry="44" fill="url(#__ID__bg)"/>
+        <ellipse cx="102" cy="90" rx="34" ry="15" fill="#422896" stroke="#C4B5FD" stroke-width="1.4"/>
+        <ellipse cx="102" cy="76" rx="34" ry="15" fill="#5938BC" stroke="#DDD6FE" stroke-width="1.4"/>
+        <ellipse cx="102" cy="62" rx="34" ry="15" fill="#704BE0" stroke="#EDE9FE" stroke-width="1.4"/>
+        <ellipse cx="102" cy="48" rx="34" ry="15" fill="#8D69FF" stroke="#F5F3FC" stroke-width="1.5"/>
+        <circle cx="58" cy="72" r="34" fill="url(#__ID__c)" stroke="#F5F3FC" stroke-opacity="0.85" stroke-width="2"/>
+        <circle cx="58" cy="72" r="25" stroke="#EDE9FE" stroke-opacity="0.45" stroke-width="1.4"/>
+        <path d="M40 66C46 58 56 58 63 64C70 70 76 68 80 62" stroke="#F5F3FC" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M38 79C44 71 54 71 61 77C68 83 74 81 78 75" stroke="#EDE9FE" stroke-opacity="0.88" stroke-width="4.5" stroke-linecap="round"/>
+      `,
+    },
+    workshop3d: {
+      vb: '0 0 180 120',
+      body: `
+        <defs>
+          <linearGradient id="__ID__w" x1="20" y1="20" x2="155" y2="105" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#9A78FF" stop-opacity="0.82"/>
+            <stop offset="100%" stop-color="#352473" stop-opacity="0.95"/>
+          </linearGradient>
+        </defs>
+        <rect x="24" y="28" width="110" height="72" rx="14" fill="url(#__ID__w)" stroke="#E3D7FF" stroke-opacity="0.7" stroke-width="1.5"/>
+        <rect x="34" y="72" width="22" height="14" rx="4" fill="#B79BFF" fill-opacity="0.55"/>
+        <rect x="60" y="72" width="28" height="14" rx="4" fill="#DDD6FE" fill-opacity="0.72"/>
+        <rect x="92" y="72" width="28" height="14" rx="4" fill="#B79BFF" fill-opacity="0.55"/>
+        <line x1="78" y1="62" x2="78" y2="96" stroke="#F5F3FC" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="78" cy="62" r="4" fill="#F5F3FC"/>
+        <polygon points="62,42 62,60 80,51" fill="#F5F3FC"/>
+        <rect x="114" y="42" width="42" height="42" rx="11" fill="#6946D3" stroke="#F5F3FC" stroke-opacity="0.8" stroke-width="1.5"/>
+        <circle cx="127" cy="70" r="4.5" stroke="#F5F3FC" stroke-width="2"/>
+        <circle cx="143" cy="70" r="4.5" stroke="#F5F3FC" stroke-width="2"/>
+        <path d="M129 66L144 50M141 66L126 50" stroke="#F5F3FC" stroke-width="2" stroke-linecap="round"/>
+      `,
+    },
+    infoBanner: {
+      vb: '0 0 240 130',
+      body: `
+        <defs>
+          <linearGradient id="__ID__sky" x1="0" y1="0" x2="240" y2="130" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3C1E78"/>
+            <stop offset="100%" stop-color="#171934"/>
+          </linearGradient>
+          <radialGradient id="__ID__sun" cx="55%" cy="48%" r="44%">
+            <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.9"/>
+            <stop offset="48%" stop-color="#A855F7" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#6946D3" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="240" height="130" rx="14" fill="url(#__ID__sky)"/>
+        <circle cx="136" cy="64" r="56" fill="url(#__ID__sun)"/>
+        <path d="M136 96V24H152V96M156 96V42H172V96M178 96V30H194V96M198 96V54H212V96" fill="#1F1949" stroke="#C4B5FD" stroke-opacity="0.45" stroke-width="1.2"/>
+        <path d="M0 96H240V130H0Z" fill="#12142B"/>
+        <ellipse cx="64" cy="72" rx="22" ry="6" fill="#C4B5FD" stroke="#F5F3FC" stroke-width="1.2"/>
+        <ellipse cx="64" cy="69" rx="10" ry="4" fill="#8A63FF"/>
+      `,
+    },
+    waveAccent: {
+      vb: '0 0 120 34',
+      body: `
+        <defs>
+          <linearGradient id="__ID__g" x1="0" y1="17" x2="120" y2="17" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6946D3" stop-opacity="0"/>
+            <stop offset="55%" stop-color="#A486FF" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#EDE9FE" stop-opacity="0.9"/>
+          </linearGradient>
+        </defs>
+        <path d="M4 26C32 26 48 10 78 14C96 16 106 8 117 6" stroke="url(#__ID__g)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M22 30C46 28 62 18 92 20C106 21 112 16 118 14" stroke="#8267CE" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round"/>
+      `,
+    },
+    waveform: {
+      vb: '0 0 220 48',
+      body: `
+        <g stroke="#A486FF" stroke-width="4" stroke-linecap="round">
+          <line x1="14" y1="20" x2="14" y2="28"/><line x1="26" y1="14" x2="26" y2="34"/>
+          <line x1="38" y1="10" x2="38" y2="38"/><line x1="50" y1="16" x2="50" y2="32"/>
+          <line x1="62" y1="6" x2="62" y2="42"/><line x1="74" y1="14" x2="74" y2="34"/>
+          <line x1="86" y1="18" x2="86" y2="30"/><line x1="98" y1="10" x2="98" y2="38"/>
+          <line x1="122" y1="12" x2="122" y2="36"/><line x1="134" y1="6" x2="134" y2="42"/>
+          <line x1="146" y1="15" x2="146" y2="33"/><line x1="158" y1="9" x2="158" y2="39"/>
+          <line x1="170" y1="16" x2="170" y2="32"/><line x1="182" y1="12" x2="182" y2="36"/>
+          <line x1="194" y1="18" x2="194" y2="30"/><line x1="206" y1="21" x2="206" y2="27"/>
+        </g>
+      `,
+    },
+  };
+
+  function artSvg(name, className) {
+    const spec = ART_TEMPLATES[name] || ART_TEMPLATES.photo3d;
+    const isNum = typeof className === 'number' && Number.isFinite(className);
+    const svg = makeSvgNode(spec.vb, spec.body, isNum ? undefined : className);
+    if (isNum) {
+      const parts = String(spec.vb).trim().split(/\s+/).map(Number);
+      const vbW = parts[2] || 100;
+      const vbH = parts[3] || 100;
+      const h = Math.max(16, Math.round((className * vbH) / vbW));
+      svg.setAttribute('width', String(className));
+      svg.setAttribute('height', String(h));
+    }
+    return svg;
+  }
+
+  function decorateStaticShell() {
+    for (const host of document.querySelectorAll('.fb-wave-accent')) {
+      if (!host.childElementCount) host.replaceChildren(artSvg('waveAccent'));
+    }
+    const heroArt = el('fb-home-hero-art');
+    if (heroArt && !heroArt.childElementCount) {
+      heroArt.replaceChildren(artSvg('photo3d'));
+    }
+  }
+
+  window.FlowBridgeArt = {
+    svg: artSvg,
+    makeSvgNode,
+    decorateStaticShell,
+  };
+
+  /* ---------------- Core State ---------------- */
   let cfg = {
     request: null,
     getToken: null,
@@ -60,10 +328,14 @@
     applyTheme: null,
     getTheme: null,
     showError: null,
+    syncHeaderBalance: null,
+    refreshTopup: null,
   };
 
   let accessSeq = 0;
   let accountSeq = 0;
+  let recentSeq = 0;
+  let accountHistSeq = 0;
   let historySeq = 0;
   let detailSeq = 0;
   let legalSeq = 0;
@@ -74,6 +346,9 @@
   let lastProfile = null;
   let profileFailed = false;
   let currentTheme = 'dark';
+  let localThemeMode = 'dark'; // supports explicit 'system' indicator locally while persisting 'dark'|'light' to server
+  let heroSlideIndex = 0;
+  let recentProjects = [];
 
   let historyState = createInitialHistoryState();
   let currentDetailId = null;
@@ -159,6 +434,20 @@
     return d.toLocaleString('ru-RU');
   }
 
+  function formatRelativeStamp(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return String(ts);
+    const now = new Date();
+    const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const hhmm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    if (sameDay(d, now)) return `Сегодня, ${hhmm}`;
+    if (sameDay(d, yesterday)) return `Вчера, ${hhmm}`;
+    return d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short' }) + `, ${hhmm}`;
+  }
+
   async function apiFetchJson(path, { allowPublic = false } = {}) {
     if (!allowPublic && !isAuthed()) {
       throw Object.assign(Error('Откройте приложение заново из Telegram.'), { status: 401, code: 'AUTH_REQUIRED' });
@@ -218,36 +507,19 @@
     return body?.data ?? body;
   }
 
-  function renderHomeWallet() {
-    const box = el('r124-home-wallet');
-    if (!box) return;
-    if (!isAuthed() && !walletFailed) {
-      box.replaceChildren();
-      box.hidden = true;
+  function syncHeaderWalletDisplay() {
+    const span = el('fb-header-balance');
+    if (!span) return;
+    if (!isAuthed()) {
+      span.textContent = '—';
       return;
     }
-    box.replaceChildren();
     if (walletFailed || !lastWallet || lastWallet.available === undefined || lastWallet.available === null) {
-      if (!walletFailed && !lastWallet) {
-        box.hidden = true;
-        return;
-      }
-      box.hidden = false;
-      const p = node('p', 'Баланс: Не удалось загрузить', 'notice');
-      p.dataset.error = 'true';
-      box.append(p);
+      span.textContent = 'н/д';
       return;
     }
-    const unit = lastWallet.unit || DEFAULT_UNIT;
-    const avail = String(lastWallet.available);
-    const res = lastWallet.reserved !== undefined && lastWallet.reserved !== null ? String(lastWallet.reserved) : 'Не удалось загрузить';
-    box.hidden = false;
-    const summary = node('p', `Баланс: ${avail} ${unit} · В резерве: ${res} ${unit}`, 'r124-home-wallet-line');
-    box.append(summary);
-    const debtStr = formatDebtText(lastWallet, unit);
-    if (debtStr) {
-      box.append(node('p', debtStr, 'muted r124-home-wallet-debt'));
-    }
+    const val = String(lastWallet.available);
+    span.textContent = lastWallet.mode === 'demo' ? `${val} DEMO` : val;
   }
 
   function formatDebtText(wallet, unit) {
@@ -258,11 +530,331 @@
     if (!hasPay && !hasRef && !hasDebt) return null;
     if (hasPay || hasRef) {
       const parts = [];
-      if (hasPay) parts.push(`Платёжный долг: ${String(wallet.payment_debt)} ${unit}`);
-      if (hasRef) parts.push(`Реферальный долг: ${String(wallet.referral_debt)} ${unit}`);
-      return parts.join(' · ');
+      if (hasPay && String(wallet.payment_debt) !== '0') parts.push(`Платёжный долг: ${String(wallet.payment_debt)} ${unit}`);
+      if (hasRef && String(wallet.referral_debt) !== '0') parts.push(`Реферальный долг: ${String(wallet.referral_debt)} ${unit}`);
+      return parts.length ? parts.join(' · ') : `Платёжный долг: 0 ${unit} · Реферальный долг: 0 ${unit}`;
     }
     return `Долг: ${String(wallet.debt)} ${unit}`;
+  }
+
+  function renderHomeWallet() {
+    syncHeaderWalletDisplay();
+    const box = el('r124-home-wallet');
+    if (!box) return;
+    if (!isAuthed() && !walletFailed) {
+      box.replaceChildren();
+      box.hidden = true;
+      return;
+    }
+    box.replaceChildren();
+
+    if (walletFailed || !lastWallet || lastWallet.available === undefined || lastWallet.available === null) {
+      if (!walletFailed && !lastWallet) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      const errWrap = node('div', undefined, 'fb-wallet-top');
+      const left = node('div');
+      left.append(node('h2', 'Пополнение баланса'));
+      const p = node('p', 'Баланс: Не удалось загрузить', 'notice');
+      p.dataset.error = 'true';
+      left.append(p);
+      const art = node('div', undefined, 'fb-wallet-art');
+      art.append(artSvg('coins3d'));
+      errWrap.append(left, art);
+      const topupBtn = node('button', '+ Пополнить баланс ›', 'fb-cta-btn fb-full-cta');
+      topupBtn.type = 'button';
+      topupBtn.onclick = () => { cfg.navigate?.('account'); };
+      box.append(errWrap, topupBtn);
+      return;
+    }
+
+    const unit = lastWallet.unit || DEFAULT_UNIT;
+    const avail = String(lastWallet.available);
+    const res = lastWallet.reserved !== undefined && lastWallet.reserved !== null ? String(lastWallet.reserved) : 'н/д';
+    const isDemo = lastWallet.mode === 'demo';
+    box.hidden = false;
+
+    const top = node('div', undefined, 'fb-wallet-top');
+    const infoCol = node('div');
+    const titleRow = node('div', undefined, 'actions');
+    titleRow.append(node('h2', 'Пополнение баланса'));
+    if (isDemo) titleRow.append(node('span', 'DEMO', 'fb-demo-badge'));
+    infoCol.append(
+      titleRow,
+      node('p', 'Ожидаем ваших денежек :)', 'muted'),
+      node('p', 'Творчество требует оплаты', 'muted'),
+    );
+    const art = node('div', undefined, 'fb-wallet-art');
+    art.append(artSvg('coins3d'));
+    top.append(infoCol, art);
+
+    const grid = node('div', undefined, 'fb-balance-box');
+
+    const cellAvail = node('div', undefined, 'fb-balance-cell');
+    const coinBadge = node('span', undefined, 'fb-header-coins');
+    coinBadge.append(artSvg('coins3d'));
+    const availText = node('div');
+    availText.append(
+      node('span', 'Ваш баланс', 'fb-balance-label'),
+      node('strong', `${avail} ${isDemo ? 'DEMO' : unit}`, 'fb-balance-value'),
+    );
+    cellAvail.append(coinBadge, availText);
+
+    const midSep = node('div', undefined, 'fb-hero-divider');
+    midSep.setAttribute('aria-hidden', 'true');
+
+    const cellRes = node('div', undefined, 'fb-balance-cell');
+    const resText = node('div');
+    resText.append(
+      node('span', 'В резерве', 'fb-balance-label'),
+      node('strong', `${res} ${isDemo ? 'DEMO' : unit}`, 'fb-balance-value'),
+    );
+    cellRes.append(resText);
+
+    grid.append(cellAvail, midSep, cellRes);
+
+    const debtStr = formatDebtText(lastWallet, unit);
+    const isZeroDebt = lastWallet.debt === '0' || lastWallet.debt === 0;
+    if (debtStr && !isZeroDebt) {
+      box.append(top, grid, node('p', debtStr, 'muted r124-home-wallet-debt'));
+    } else {
+      box.append(top, grid);
+    }
+
+    const cta = node('button', undefined, 'fb-cta-btn fb-full-cta');
+    cta.type = 'button';
+    cta.append(node('span', '+ Пополнить баланс'), node('span', '›'));
+    cta.onclick = () => { cfg.navigate?.('account'); };
+    box.append(cta);
+  }
+
+  /* ---------------- Home Recent Projects (01) ---------------- */
+  function bindHeroCarousel() {
+    const titleEl = el('home-title');
+    const subEl = el('fb-home-hero-sub');
+    const dots = document.querySelectorAll('#fb-home-banner-col .fb-carousel-dot');
+    const heroArt = el('fb-home-hero-art');
+    if (heroArt && !heroArt.childElementCount) heroArt.replaceChildren(artSvg('photo3d'));
+
+    const applySlide = idx => {
+      heroSlideIndex = Math.max(0, Math.min(HERO_SLIDES.length - 1, idx));
+      const slide = HERO_SLIDES[heroSlideIndex];
+      if (titleEl) titleEl.textContent = slide.title;
+      if (subEl) subEl.textContent = slide.subtitle;
+      dots.forEach((dot, i) => dot.setAttribute('aria-selected', i === heroSlideIndex ? 'true' : 'false'));
+    };
+
+    dots.forEach((dot, idx) => {
+      dot.onclick = () => applySlide(idx);
+    });
+  }
+
+  function renderRecentItemsList(targetEl, items, { compact = false } = {}) {
+    if (!targetEl) return;
+    targetEl.replaceChildren();
+    if (!isAuthed()) {
+      targetEl.append(node('p', 'Войдите через Telegram, чтобы увидеть недавние проекты.', 'muted'));
+      return;
+    }
+    if (!items || !items.length) {
+      targetEl.append(node('p', 'Проектов пока нет — создайте первую генерацию в Студии.', 'muted'));
+      return;
+    }
+    for (const item of items.slice(0, 3)) {
+      const row = node('div', undefined, 'fb-recent-item');
+      const openBtn = node('button', undefined, 'fb-recent-open');
+      openBtn.type = 'button';
+
+      const thumb = node('span', undefined, 'fb-recent-thumb');
+      const kind = item.kind || 'image';
+      const miniMap = { image: 'photo3d', video: 'video3d', audio: 'speech3d', music: 'music3d' };
+      thumb.append(artSvg(miniMap[kind] || 'photo3d'));
+
+      const meta = node('span', undefined, 'fb-recent-meta');
+      const titleText = item.excerpt || item.prompt || (item.model?.title) || `Работа (${kind})`;
+      meta.append(
+        node('span', String(titleText).slice(0, 42), 'fb-recent-title'),
+        node('span', formatRelativeStamp(item.created_at) || kind, 'fb-recent-date'),
+      );
+      openBtn.append(thumb, meta);
+
+      const openTarget = () => {
+        if (window.R117StudiosUser?.openWorkDirect) {
+          void window.R117StudiosUser.openWorkDirect(kind, item.id);
+        } else {
+          cfg.navigate?.('work-library');
+        }
+      };
+      openBtn.onclick = openTarget;
+      row.append(openBtn);
+
+      if (!compact) {
+        const menuWrap = node('div', undefined, 'fb-kebab-menu');
+        menuWrap.hidden = true;
+        const openItem = node('button', 'Открыть', 'fb-utility-btn');
+        openItem.type = 'button';
+        openItem.onclick = openTarget;
+        menuWrap.append(openItem);
+
+        const repeatItem = node('button', 'Повторить', 'fb-utility-btn');
+        repeatItem.type = 'button';
+        repeatItem.onclick = () => {
+          if (window.R117StudiosUser?.openStudio) {
+            void window.R117StudiosUser.openWorkDirect?.(kind, item.id);
+          }
+        };
+        menuWrap.append(repeatItem);
+
+        const kebab = node('button', '⋮', 'fb-kebab-btn');
+        kebab.type = 'button';
+        kebab.setAttribute('aria-label', 'Действия проекта');
+        kebab.setAttribute('aria-expanded', 'false');
+        kebab.onclick = ev => {
+          ev.stopPropagation();
+          const next = menuWrap.hidden;
+          menuWrap.hidden = !next;
+          kebab.setAttribute('aria-expanded', next ? 'true' : 'false');
+        };
+        row.append(kebab);
+        const outer = node('div');
+        outer.append(row, menuWrap);
+        targetEl.append(outer);
+      } else {
+        targetEl.append(row);
+      }
+    }
+  }
+
+  async function loadHomeRecent() {
+    bindHeroCarousel();
+    decorateStaticShell();
+    const listEl = el('fb-home-recent-list');
+    if (!isAuthed()) {
+      renderRecentItemsList(listEl, []);
+      return [];
+    }
+    const seq = ++recentSeq;
+    try {
+      const results = await Promise.allSettled(
+        ['image', 'video', 'audio', 'music'].map(kind => apiFetchJson(`/api/v1/works?kind=${kind}&limit=3`)),
+      );
+      if (seq !== recentSeq || !isAuthed()) return [];
+      const merged = [];
+      results.forEach((res, idx) => {
+        const kind = ['image', 'video', 'audio', 'music'][idx];
+        if (res.status === 'fulfilled' && Array.isArray(res.value?.items)) {
+          for (const w of res.value.items) {
+            merged.push({ ...w, kind: w.kind || kind });
+          }
+        }
+      });
+      merged.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+      recentProjects = merged.slice(0, 6);
+      renderRecentItemsList(listEl, recentProjects, { compact: false });
+      return recentProjects;
+    } catch {
+      if (seq === recentSeq) renderRecentItemsList(listEl, []);
+      return [];
+    }
+  }
+
+  function getRecentProjects() {
+    return recentProjects.slice();
+  }
+
+  /* ---------------- Account Overview (06) ---------------- */
+  function renderAccountThemeCard() {
+    const host = el('fb-account-theme-card');
+    if (!host) return;
+    host.replaceChildren();
+    if (!isAuthed()) return;
+
+    const activeTheme = (typeof cfg.getTheme === 'function' ? cfg.getTheme() : document.documentElement.dataset.theme) || currentTheme;
+    const shownMode = localThemeMode === 'system' ? 'system' : activeTheme;
+
+    host.append(
+      node('h2', 'Тема интерфейса'),
+      node('p', 'Выберите оформление, которое вам удобнее', 'muted'),
+    );
+
+    const seg = node('div', undefined, 'fb-theme-segmented');
+    const lightBtn = node('button', '☀ Светлая', 'fb-pill-btn');
+    lightBtn.type = 'button';
+    lightBtn.dataset.active = shownMode === 'light' ? 'true' : 'false';
+    lightBtn.onclick = () => {
+      localThemeMode = 'light';
+      void switchTheme('light');
+    };
+
+    const darkBtn = node('button', '☾ Тёмная', 'fb-pill-btn');
+    darkBtn.type = 'button';
+    darkBtn.dataset.active = shownMode === 'dark' ? 'true' : 'false';
+    darkBtn.onclick = () => {
+      localThemeMode = 'dark';
+      void switchTheme('dark');
+    };
+
+    const sysBtn = node('button', '🖥 Системная', 'fb-pill-btn');
+    sysBtn.type = 'button';
+    sysBtn.dataset.active = shownMode === 'system' ? 'true' : 'false';
+    sysBtn.onclick = () => {
+      localThemeMode = 'system';
+      const tgScheme = window.Telegram?.WebApp?.colorScheme;
+      const mqDark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const resolved = tgScheme === 'light' ? 'light' : (tgScheme === 'dark' ? 'dark' : (mqDark ? 'dark' : 'light'));
+      void switchTheme(resolved);
+    };
+
+    seg.append(lightBtn, darkBtn, sysBtn);
+    host.append(seg);
+    if (localThemeMode === 'system') {
+      host.append(node('p', `Системная тема определена локально как ${activeTheme === 'light' ? 'светлая' : 'тёмная'} (сервер хранит явный режим тёмная/светлая).`, 'muted'));
+    }
+  }
+
+  function renderAccountHistoryPreview(items) {
+    const host = el('fb-account-history-preview');
+    if (!host) return;
+    host.replaceChildren();
+    if (!isAuthed()) {
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    const head = node('div', undefined, 'r124-history-top');
+    head.append(node('h2', 'История пополнений'));
+    const allBtn = node('button', 'Вся история ›', 'fb-pill-btn');
+    allBtn.type = 'button';
+    allBtn.onclick = () => { cfg.navigate?.('history'); };
+    head.append(allBtn);
+    host.append(head);
+
+    if (!items || !items.length) {
+      host.append(node('p', 'Операций пополнения пока нет.', 'muted'));
+      return;
+    }
+    const ul = node('ul', undefined, 'cards');
+    for (const item of items.slice(0, 3)) {
+      const li = node('li', undefined, 'r124-history-row');
+      const btn = node('button', undefined, 'r124-history-item');
+      btn.type = 'button';
+      const topRow = node('span', undefined, 'r124-history-top');
+      topRow.append(node('strong', item.label || formatKindLabel(item.kind), 'r124-kind-badge'));
+      const amt = formatSignedValue(item.signed_amount ?? item.da);
+      if (amt) topRow.append(node('span', `${amt} ${item.unit || DEFAULT_UNIT}`, 'r124-history-amount'));
+      btn.append(topRow);
+      if (item.created_at) btn.append(node('small', formatRelativeStamp(item.created_at), 'muted'));
+      const lid = item.ledger_id ?? item.id;
+      btn.onclick = () => {
+        if (lid) void openHistoryDetail(String(lid));
+        else cfg.navigate?.('history');
+      };
+      li.append(btn);
+      ul.append(li);
+    }
+    host.append(ul);
   }
 
   function renderAccountCard() {
@@ -271,8 +863,10 @@
     card.replaceChildren();
     if (!isAuthed()) return;
 
-    const header = node('h2', 'Сводка кабинета');
-    card.append(header);
+    const headerRow = node('div', undefined, 'r124-history-top');
+    headerRow.append(node('h2', 'Сводка кабинета'));
+    if (lastWallet?.mode === 'demo') headerRow.append(node('span', 'DEMO', 'fb-demo-badge'));
+    card.append(headerRow);
 
     // Wallet section inside U20 (available / reserved / debt separately)
     const walletGrid = node('dl', undefined, 'wallet r124-wallet-grid');
@@ -318,7 +912,6 @@
     walletGrid.append(availWrap, resWrap, debtWrap);
     card.append(walletGrid);
 
-    // Profile & Consent status inside U20
     const metaBox = node('div', undefined, 'r124-account-meta');
     if (profileFailed) {
       const errP = node('p', 'Профиль и согласие: Не удалось загрузить', 'notice');
@@ -347,6 +940,8 @@
     refreshBtn.onclick = () => { void loadAccount(); };
     actions.append(refreshBtn);
     card.append(actions);
+
+    renderAccountThemeCard();
   }
 
   function extractObservedName(profile) {
@@ -354,6 +949,16 @@
     const raw = profile.display_name ?? profile.full_name ?? profile.name ?? profile.first_name ?? '';
     const trimmed = String(raw).trim();
     return trimmed || 'Имя не указано';
+  }
+
+  async function loadWalletWithSummary() {
+    try {
+      const sum = await apiFetchJson('/api/v1/wallet/summary');
+      if (sum && sum.available !== undefined && sum.available !== null) return sum;
+    } catch (err) {
+      if (err?.status === 401 || ACCOUNT_DENIED_CODES.has(err?.code)) throw err;
+    }
+    return await apiFetchJson('/api/v1/wallet');
   }
 
   async function loadAccount() {
@@ -364,7 +969,7 @@
       card.replaceChildren(node('h2', 'Сводка кабинета'), node('p', 'Загружаем данные кабинета…', 'notice'));
     }
     const [walletRes, profileRes] = await Promise.allSettled([
-      apiFetchJson('/api/v1/wallet'),
+      loadWalletWithSummary(),
       apiFetchJson('/api/v1/profile'),
     ]);
     if (seq !== accountSeq || !isAuthed()) return;
@@ -397,6 +1002,18 @@
 
     renderHomeWallet();
     renderAccountCard();
+    if (typeof cfg.refreshTopup === 'function') {
+      void cfg.refreshTopup();
+    }
+    const histSeq = ++accountHistSeq;
+    try {
+      const histData = await apiFetchJson('/api/v1/wallet/history?limit=3');
+      if (histSeq === accountHistSeq && isAuthed()) {
+        renderAccountHistoryPreview(histData?.items ?? histData?.entries ?? []);
+      }
+    } catch {
+      if (histSeq === accountHistSeq) renderAccountHistoryPreview([]);
+    }
   }
 
   function updateWallet(wallet) {
@@ -422,16 +1039,17 @@
     if (theme === 'dark' || theme === 'light') {
       currentTheme = theme;
       if (lastProfile) renderProfileMeta(lastProfile);
+      renderAccountThemeCard();
     }
   }
 
-  /* U24: Wallet History & U25: Operation Detail */
+  /* ---------------- U24 Wallet History & U25 Operation Detail ---------------- */
   function ensureHistoryMounted() {
     const container = el('r124-history-section');
     if (!container) return null;
     if (el('r124-history-list')) return container;
 
-    const filterForm = node('div', undefined, 'card r124-filter-bar');
+    const filterForm = node('div', undefined, 'card fb-card r124-filter-bar');
 
     const modeWrap = node('div', undefined, 'form-field');
     const modeLabel = node('label', 'Режим');
@@ -450,7 +1068,8 @@
     kindSelect.id = 'r124-history-kind';
     for (const [val, text] of [
       ['', 'Все операции'],
-      ['paid', 'Пополнение (paid)'],
+      ['payment', 'Пополнение (payment)'],
+      ['topup', 'Пополнение (topup)'],
       ['manual_credit', 'Ручное промо-начисление (manual_credit)'],
       ['referral_reward', 'Реферальное вознаграждение (referral_reward)'],
       ['demo_grant', 'Демо-грант (demo_grant)'],
@@ -667,10 +1286,9 @@
     if (!box) return;
     box.replaceChildren();
 
-    const card = node('article', undefined, 'card r124-detail-card');
+    const card = node('article', undefined, 'card fb-card r124-detail-card');
     card.append(node('h2', 'Сведения об операции'));
 
-    // Strictly render ONLY server-returned fields from the U25 allowlist; zero invented before/after/compensations.
     const fieldSpecs = [
       ['ledger_id', 'ID операции (ledger_id)'],
       ['label', 'Операция'],
@@ -703,9 +1321,7 @@
     const backBtn = node('button', 'Назад');
     backBtn.id = 'r124-history-detail-back';
     backBtn.type = 'button';
-    backBtn.onclick = () => {
-      returnFromHistoryDetail();
-    };
+    backBtn.onclick = () => { returnFromHistoryDetail(); };
     actions.append(backBtn);
     card.append(actions);
     box.append(card);
@@ -734,7 +1350,7 @@
     } catch (error) {
       if (seq !== detailSeq || !isAuthed()) return;
       box.replaceChildren();
-      const errCard = node('div', undefined, 'card');
+      const errCard = node('div', undefined, 'card fb-card');
       const errP = node('p', `Не удалось загрузить детали операции (${safeErrorCode(error)}).`, 'notice');
       errP.dataset.error = 'true';
       const actions = node('div', undefined, 'actions');
@@ -752,7 +1368,7 @@
     }
   }
 
-  /* U26: Profile Metadata & Theme Integration */
+  /* ---------------- U26 Profile Metadata & Theme Integration ---------------- */
   function renderProfileMeta(profile) {
     lastProfile = profile || null;
     profileFailed = !profile;
@@ -796,13 +1412,19 @@
     darkBtn.type = 'button';
     darkBtn.id = 'r124-profile-theme-dark';
     darkBtn.setAttribute('aria-pressed', activeTheme === 'dark' ? 'true' : 'false');
-    darkBtn.onclick = () => { void switchTheme('dark'); };
+    darkBtn.onclick = () => {
+      localThemeMode = 'dark';
+      void switchTheme('dark');
+    };
 
     const lightBtn = node('button', 'Светлая тема');
     lightBtn.type = 'button';
     lightBtn.id = 'r124-profile-theme-light';
     lightBtn.setAttribute('aria-pressed', activeTheme === 'light' ? 'true' : 'false');
-    lightBtn.onclick = () => { void switchTheme('light'); };
+    lightBtn.onclick = () => {
+      localThemeMode = 'light';
+      void switchTheme('light');
+    };
 
     const settingsBtn = node('button', 'Настройки темы');
     settingsBtn.type = 'button';
@@ -826,6 +1448,7 @@
       await cfg.applyTheme(theme);
     }
     if (lastProfile) renderProfileMeta(lastProfile);
+    renderAccountThemeCard();
   }
 
   function renderProfileError() {
@@ -840,7 +1463,7 @@
     box.append(errP);
   }
 
-  /* U35: Unavailable Operation Card */
+  /* ---------------- U35 Unavailable Operation Card ---------------- */
   function showUnavailable({ code = 'OPERATION_UNAVAILABLE', message = '', origin = 'home', onRetryRead = null } = {}) {
     const safeCode = String(code || 'OPERATION_UNAVAILABLE').replace(/[^A-Za-z0-9_.:-]/g, '') || 'OPERATION_UNAVAILABLE';
     unavailableState = { code: safeCode, message, origin: origin || 'home', onRetryRead };
@@ -885,55 +1508,105 @@
     card.append(actions);
   }
 
-  /* U36: Information Hub, U37: Legal Documents, U38: Help / Test Rules */
+  /* ---------------- Screen 05 INFO / U36–U38 ---------------- */
   function renderInformation() {
     const sec = el('information');
     if (!sec) return;
-    let heading = sec.querySelector('h1');
-    if (!heading) {
-      heading = node('h1', 'Информация');
-      heading.tabIndex = -1;
+
+    let subhead = sec.querySelector('.fb-subhead');
+    if (!subhead) {
+      subhead = node('div', undefined, 'fb-subhead');
+      const backBtn = node('button', '‹', 'fb-back-btn');
+      backBtn.type = 'button';
+      backBtn.setAttribute('aria-label', 'Назад');
+      const sep = node('span', undefined, 'fb-subhead-sep');
+      const h1 = node('h1', 'INFO');
+      h1.tabIndex = -1;
+      const wave = node('span', undefined, 'fb-wave-accent');
+      subhead.append(backBtn, sep, h1, wave);
     }
 
-    const grid = node('div', undefined, 'section-grid r124-info-grid');
+    const tabs = node('div', undefined, 'fb-info-tabs');
+    const guideTab = node('button', 'Краткий экскурс для новичков', 'fb-pill-btn');
+    guideTab.type = 'button';
+    guideTab.dataset.active = 'true';
 
-    const termsCard = node('div', undefined, 'card');
-    termsCard.append(
-      node('h2', 'Пользовательское соглашение'),
-      node('p', 'Актуальная опубликованная версия пользовательского соглашения.', 'muted'),
-    );
-    const termsBtn = node('button', 'Открыть соглашение');
+    const termsBtn = node('button', 'Соглашение', 'fb-pill-btn');
     termsBtn.id = 'r124-info-terms-btn';
     termsBtn.type = 'button';
     termsBtn.onclick = () => { void openLegal('terms', 'information'); };
-    termsCard.append(termsBtn);
 
-    const privacyCard = node('div', undefined, 'card');
-    privacyCard.append(
-      node('h2', 'Политика конфиденциальности'),
-      node('p', 'Порядок обработки и защиты персональных данных.', 'muted'),
-    );
-    const privacyBtn = node('button', 'Открыть политику');
+    const privacyBtn = node('button', 'Политика', 'fb-pill-btn');
     privacyBtn.id = 'r124-info-privacy-btn';
     privacyBtn.type = 'button';
     privacyBtn.onclick = () => { void openLegal('privacy', 'information'); };
-    privacyCard.append(privacyBtn);
 
-    const helpCard = node('div', undefined, 'card');
-    helpCard.append(
-      node('h2', 'Помощь / правила теста'),
-      node('p', 'Границы тестового режима FUNCTIONAL_TEST, правила операций и переход в поддержку.', 'muted'),
+    tabs.append(guideTab, termsBtn, privacyBtn);
+
+    const banner = node('div', undefined, 'fb-info-banner');
+    const bannerCopy = node('div');
+    bannerCopy.append(
+      node('h2', 'Краткий экскурс для новичков'),
+      node('p', 'Быстрый гид по возможностям платформы Flow Bridge Gen. Узнайте, с чего начать и как использовать основные разделы.', 'muted'),
     );
-    const helpBtn = node('button', 'Открыть помощь');
+    const bannerArtWrap = node('div');
+    bannerArtWrap.append(artSvg('infoBanner'));
+    banner.append(bannerCopy, bannerArtWrap);
+
+    const stepsCard = node('div', undefined, 'fb-card');
+    stepsCard.append(node('h2', 'С чего начать?'));
+    const stepsList = node('div', undefined, 'fb-recent-items');
+    const stepSpecs = [
+      ['1', 'Пополните баланс', 'Добавьте средства на свой счёт, чтобы использовать все возможности платформы.', () => cfg.navigate?.('account'), null],
+      ['2', 'Зайдите в студию и творите контент', 'Создавайте изображения, видео и другой уникальный контент с помощью ИИ.', () => cfg.navigate?.('studio'), null],
+      ['3', 'Используй «Мастерскую» для лёгкого монтажа', 'Быстро редактируйте, объединяйте и улучшайте свой контент в удобном редакторе.', () => showUnavailable({ code: 'WORKSHOP_UNAVAILABLE', origin: 'information' }), 'Скоро · недоступно'],
+      ['4', 'Обратитесь в поддержку', 'Если возникнут вопросы — мы всегда готовы помочь в разделе «Поддержка».', () => cfg.navigate?.('support'), null],
+    ];
+    for (const [num, title, desc, onClick, badgeText] of stepSpecs) {
+      const rowBtn = node('button', undefined, 'fb-step-row');
+      rowBtn.type = 'button';
+      const numEl = node('span', num, 'fb-step-num');
+      const copyEl = node('div', undefined, 'fb-recent-meta');
+      const topLine = node('div', undefined, 'actions');
+      topLine.append(node('strong', title));
+      if (badgeText) topLine.append(node('span', badgeText, 'fb-status-pill'));
+      copyEl.append(topLine, node('small', desc, 'muted'));
+      rowBtn.append(numEl, copyEl, node('span', '›'));
+      rowBtn.onclick = onClick;
+      stepsList.append(rowBtn);
+    }
+    stepsCard.append(stepsList);
+
+    const linksCard = node('div', undefined, 'fb-card');
+    const linksHead = node('div', undefined, 'r124-history-top');
+    linksHead.append(node('h2', 'Полезные ссылки'));
+    const helpBtn = node('button', 'Правила теста (API)', 'fb-pill-btn');
     helpBtn.id = 'r124-info-help-btn';
     helpBtn.type = 'button';
     helpBtn.onclick = () => { void loadHelp(); };
-    helpCard.append(helpBtn);
+    linksHead.append(helpBtn);
+    linksCard.append(linksHead);
 
-    grid.append(termsCard, privacyCard, helpCard);
-    if (heading.parentNode !== sec) sec.prepend(heading);
-    Array.from(sec.childNodes).forEach(ch => { if (ch !== heading) ch.remove(); });
-    sec.append(grid);
+    const linksGrid = node('div', undefined, 'fb-links-grid');
+    for (const [title, desc] of [
+      ['Видео-гайды', 'Короткие инструкции по основным функциям'],
+      ['База знаний', 'Подробные статьи и ответы на частые вопросы'],
+      ['Наш канал', 'Официальный канал Flow Bridge Gen'],
+    ]) {
+      const tile = node('button', undefined, 'fb-lib-tile');
+      tile.type = 'button';
+      const head = node('div', undefined, 'r124-history-top');
+      head.append(node('strong', title), node('span', 'Недоступно', 'fb-status-pill'));
+      tile.append(head, node('small', desc, 'muted'));
+      tile.onclick = () => {
+        showUnavailable({ code: 'LINKS_UNAVAILABLE', origin: 'information' });
+      };
+      linksGrid.append(tile);
+    }
+    linksCard.append(linksGrid);
+
+    sec.replaceChildren(subhead, tabs, banner, stepsCard, linksCard);
+    decorateStaticShell();
   }
 
   async function openLegal(kind, sourcePanel = 'information') {
@@ -957,7 +1630,7 @@
     } catch (error) {
       if (seq !== legalSeq) return;
       box.replaceChildren();
-      const card = node('div', undefined, 'card');
+      const card = node('div', undefined, 'card fb-card');
       const errP = node('p', `Не удалось загрузить документ (${safeErrorCode(error)}).`, 'notice');
       errP.dataset.error = 'true';
       const actions = node('div', undefined, 'actions');
@@ -980,7 +1653,7 @@
     if (!box) return;
     box.replaceChildren();
 
-    const card = node('article', undefined, 'card r124-legal-card');
+    const card = node('article', undefined, 'card fb-card r124-legal-card');
     card.append(node('h2', doc.title || LEGAL_TITLES[kind]));
 
     const metaParts = [`Вид: ${kind}`];
@@ -1039,7 +1712,7 @@
     } catch (error) {
       if (seq !== helpSeq) return;
       box.replaceChildren();
-      const card = node('div', undefined, 'card');
+      const card = node('div', undefined, 'card fb-card');
       const errP = node('p', `Не удалось загрузить справку (${safeErrorCode(error)}).`, 'notice');
       errP.dataset.error = 'true';
       const actions = node('div', undefined, 'actions');
@@ -1069,7 +1742,7 @@
     if (!box) return;
     box.replaceChildren();
 
-    const card = node('article', undefined, 'card r124-help-card');
+    const card = node('article', undefined, 'card fb-card r124-help-card');
     card.append(node('h2', data.title || 'Помощь и правила тестового режима'));
 
     const stage = data.stage || data.level || data.environment || 'FUNCTIONAL_TEST';
@@ -1084,18 +1757,15 @@
     }
 
     const intro = data.summary || data.description || data.text || data.body || data.markdown;
-    if (intro) {
-      card.append(node('p', String(intro)));
-    }
+    if (intro) card.append(node('p', String(intro)));
 
     const boundaries = Array.isArray(data.boundaries) ? data.boundaries : (Array.isArray(data.rules) ? data.rules : null);
     if (boundaries && boundaries.length) {
       card.append(node('h3', 'Границы тестового уровня'));
       const ul = node('ul', undefined, 'r124-help-list');
       for (const item of boundaries) {
-        if (typeof item === 'string') {
-          ul.append(node('li', item));
-        } else if (item && typeof item === 'object') {
+        if (typeof item === 'string') ul.append(node('li', item));
+        else if (item && typeof item === 'object') {
           const text = [item.title, item.description || item.text].filter(Boolean).join(': ');
           if (text) ul.append(node('li', text));
         }
@@ -1157,12 +1827,16 @@
 
   function init(hostConfig = {}) {
     cfg = { ...cfg, ...hostConfig };
+    decorateStaticShell();
+    bindHeroCarousel();
     renderInformation();
   }
 
   function reset() {
     accessSeq++;
     accountSeq++;
+    recentSeq++;
+    accountHistSeq++;
     historySeq++;
     detailSeq++;
     legalSeq++;
@@ -1171,9 +1845,20 @@
     walletFailed = false;
     lastProfile = null;
     profileFailed = false;
+    recentProjects = [];
     historyState = createInitialHistoryState();
     currentDetailId = null;
     unavailableState = null;
+
+    syncHeaderWalletDisplay();
+    renderRecentItemsList(el('fb-home-recent-list'), []);
+    const accTheme = el('fb-account-theme-card');
+    if (accTheme) accTheme.replaceChildren();
+    const accHist = el('fb-account-history-preview');
+    if (accHist) {
+      accHist.replaceChildren();
+      accHist.hidden = true;
+    }
 
     for (const id of [
       'r124-home-wallet',
@@ -1199,6 +1884,8 @@
     updateWalletError,
     updateThemeState,
     loadAccount,
+    loadHomeRecent,
+    getRecentProjects,
     loadHistory,
     openHistoryDetail,
     renderProfileMeta,

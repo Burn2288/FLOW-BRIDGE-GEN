@@ -144,9 +144,9 @@
 
     // Policy & Terms summary (U27 & U30) + Separate Balances (U27)
     if (!el('r118-user-policy-box')) {
-      const policyBox = node('div', undefined, 'r114-subpanel');
+      const policyBox = node('div', undefined, 'r114-subpanel fb-card');
       policyBox.id = 'r118-user-policy-box';
-      const balBox = node('div', undefined, 'r114-subpanel');
+      const balBox = node('div', undefined, 'r114-subpanel fb-card');
       balBox.id = 'r118-user-balances-box';
 
       const anchor = el('load-referral-finances');
@@ -313,6 +313,7 @@
 
   function renderHistoryItem(item) {
     const row = document.createElement('li');
+    row.className = 'fb-ref-item';
     const kind = item.kind ?? 'referral_event';
     const label = EVENT_LABELS[kind] ?? kind;
     const amountStr = String(item.amount ?? '0');

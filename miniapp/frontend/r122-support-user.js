@@ -15,6 +15,8 @@
   let currentTicketId = null;
   let currentTicket = null;
   let listCursor = null;
+  let lastTickets = [];
+  let statusFilter = 'all'; // 'all' | 'open' | 'answered' | 'closed'
   let reportBanned = false;
   let cooldownRemaining = 0;
 
@@ -250,6 +252,29 @@
     });
   }
 
+  function updateSupportBadge(items) {
+    const badge = el('fb-support-badge');
+    if (!badge) return;
+    const unreadCount = (Array.isArray(items) ? items : []).filter(
+      it => it && it.status !== 'closed' && (it.answered === true || it.status === 'answered'),
+    ).length;
+    if (unreadCount > 0) {
+      badge.textContent = String(unreadCount);
+      badge.hidden = false;
+    } else {
+      badge.textContent = '';
+      badge.hidden = true;
+    }
+  }
+
+  function updateCharCounter() {
+    const counter = el('r122-user-char-counter');
+    const ta = el('owner-support-text');
+    if (!counter || !ta) return;
+    const len = String(ta.value || '').length;
+    counter.textContent = `${len} / ${MAX_TEXT_CHARS}`;
+  }
+
   function ensureMounted() {
     const sec = el('support');
     if (!sec || mounted) return sec;
@@ -258,10 +283,10 @@
     const title = el('support-title') || node('h1', 'Поддержка');
     title.id = 'support-title';
 
-    const banner = node('div', undefined, 'card');
+    const banner = node('div', undefined, 'card fb-card');
     banner.id = 'r122-user-policy-banner';
 
-    const createCard = node('section', undefined, 'card');
+    const createCard = node('section', undefined, 'card fb-card');
     createCard.id = 'r122-user-create-card';
     createCard.append(node('h2', 'Новое обращение'));
 
@@ -271,6 +296,10 @@
     textArea.id = 'owner-support-text';
     textArea.rows = 4;
     textArea.maxLength = MAX_TEXT_CHARS;
+    textArea.addEventListener('input', updateCharCounter);
+
+    const charCounter = node('small', `0 / ${MAX_TEXT_CHARS}`, 'muted fb-char-counter');
+    charCounter.id = 'r122-user-char-counter';
 
     const fileField = node('div', undefined, 'form-field');
     const fileLabel = node('label', 'Изображения (до 3 файлов: JPEG, PNG, WebP)');
@@ -310,7 +339,7 @@
 
     const createActions = node('div', undefined, 'actions');
     createActions.append(createBtn, refreshBtn);
-    createCard.append(textLabel, textArea, fileField, createActions);
+    createCard.append(textLabel, textArea, charCounter, fileField, createActions);
 
     const statusP = el('support-status') || node('p');
     statusP.id = 'support-status';
@@ -318,9 +347,32 @@
     statusP.setAttribute('role', 'status');
     statusP.setAttribute('aria-live', 'polite');
 
-    const listCard = node('section', undefined, 'card');
+    const listCard = node('section', undefined, 'card fb-card');
     listCard.id = 'r122-user-list-card';
     listCard.append(node('h2', 'Мои обращения'));
+
+    const filterRow = node('div', undefined, 'fb-chip-tabs');
+    filterRow.id = 'r122-user-status-filter';
+    for (const f of [
+      { id: 'all', label: 'Все' },
+      { id: 'open', label: 'Открыты' },
+      { id: 'answered', label: 'Есть ответ' },
+      { id: 'closed', label: 'Закрыты' },
+    ]) {
+      const fBtn = node('button', f.label, 'fb-chip-btn');
+      fBtn.type = 'button';
+      fBtn.dataset.filter = f.id;
+      fBtn.dataset.active = f.id === statusFilter ? 'true' : 'false';
+      fBtn.onclick = () => {
+        statusFilter = f.id;
+        for (const b of filterRow.querySelectorAll('button')) {
+          b.dataset.active = b.dataset.filter === statusFilter ? 'true' : 'false';
+        }
+        renderFilteredTickets();
+      };
+      filterRow.append(fBtn);
+    }
+
     const ticketList = el('owner-support-list') || node('ul');
     ticketList.id = 'owner-support-list';
     const moreBtn = node('button', 'Следующие обращения');
@@ -328,16 +380,16 @@
     moreBtn.type = 'button';
     moreBtn.hidden = true;
     moreBtn.onclick = () => void loadTickets(true);
-    listCard.append(ticketList, moreBtn);
+    listCard.append(filterRow, ticketList, moreBtn);
 
-    const detailCard = node('section', undefined, 'card');
+    const detailCard = node('section', undefined, 'card fb-card');
     detailCard.id = 'r122-user-detail-card';
     detailCard.hidden = true;
     const detailHeader = node('h2', 'Обращение');
     detailHeader.id = 'r122-user-detail-title';
     const detailMeta = node('p', '', 'muted');
     detailMeta.id = 'r122-user-detail-meta';
-    const backBtn = node('button', '← К списку обращений');
+    const backBtn = node('button', '← К списку обращений', 'fb-pill-btn');
     backBtn.id = 'r122-user-back-to-list';
     backBtn.type = 'button';
     backBtn.onclick = () => {
@@ -393,14 +445,16 @@
     replyForm.append(closedNotice, replyLabel, replyText, replyFileLabel, replyFile, replyStaged, replySubmit);
     detailCard.append(detailHeader, detailMeta, backBtn, historyList, replyForm);
 
-    if (title.parentNode === sec) {
+    const subhead = sec.querySelector('.fb-subhead') || title;
+    if (subhead.parentNode === sec) {
       for (const child of [...sec.children]) {
-        if (child !== title) child.remove();
+        if (child !== subhead) child.remove();
       }
       sec.append(banner, statusP, createCard, listCard, detailCard);
     } else {
       sec.replaceChildren(title, banner, statusP, createCard, listCard, detailCard);
     }
+    updateCharCounter();
     renderPolicyBanner();
     return sec;
   }
@@ -417,6 +471,22 @@
       replyAttachments.splice(idx, 1);
       renderReplyStaged();
     }, replyPending);
+  }
+
+  function matchesFilter(entry) {
+    if (statusFilter === 'closed') return entry.status === 'closed';
+    if (statusFilter === 'answered') return entry.status !== 'closed' && (entry.answered === true || entry.status === 'answered');
+    if (statusFilter === 'open') return entry.status !== 'closed';
+    return true;
+  }
+
+  function renderFilteredTickets() {
+    const list = el('owner-support-list');
+    if (!list) return;
+    list.replaceChildren();
+    for (const item of lastTickets) {
+      if (matchesFilter(item)) list.append(renderTicketRow(item));
+    }
   }
 
   function renderTicketRow(entry) {
@@ -442,10 +512,16 @@
       if (append && listCursor) qs.set('cursor', listCursor);
       const data = await supportRequest('/api/v1/support?' + qs);
       if (seq !== supportSeq || !isAuthed()) return;
+      if (data.report_ban !== undefined || data.report_banned !== undefined) {
+        reportBanned = Boolean(data.report_ban?.active ?? data.report_banned);
+      }
+      if (data.cooldown !== undefined || data.cooldown_remaining !== undefined) {
+        cooldownRemaining = Number(data.cooldown?.remaining_seconds ?? data.cooldown_remaining ?? 0) || 0;
+      }
       const items = data.items ?? data.tickets ?? [];
-      const list = el('owner-support-list');
-      if (!append) list.replaceChildren();
-      for (const item of items) list.append(renderTicketRow(item));
+      lastTickets = append ? [...lastTickets, ...items] : [...items];
+      updateSupportBadge(lastTickets);
+      renderFilteredTickets();
       listCursor = data.next_cursor ?? null;
       el('r122-user-list-more').hidden = !listCursor && !data.has_more;
       if (!append && !items.length) {
@@ -505,7 +581,8 @@
     const hist = el('owner-support-history');
     hist.replaceChildren();
     for (const m of ticket.messages ?? []) {
-      const li = node('li');
+      const li = node('li', undefined, 'fb-support-msg');
+      li.dataset.author = m.author === 'operator' ? 'operator' : 'user';
       const prefix = m.author === 'operator' ? 'Поддержка: ' : 'Вы: ';
       li.append(node('p', prefix + (m.body ?? '')));
       for (const att of m.attachments ?? []) {
@@ -571,6 +648,7 @@
       createOp = null;
       cooldownRemaining = 0;
       el('owner-support-text').value = '';
+      updateCharCounter();
       createAttachments = [];
       renderCreateStaged();
       renderPolicyBanner();
@@ -661,6 +739,28 @@
     }
   }
 
+  function refreshBadge() {
+    if (!isAuthed()) return;
+    supportRequest('/api/v1/support?limit=20')
+      .then(data => {
+        if (!isAuthed()) return;
+        const items = data.items ?? data.tickets ?? [];
+        updateSupportBadge(items);
+      })
+      .catch(() => {});
+  }
+
+  function handleBack(panel) {
+    if (panel === 'support' && currentTicketId) {
+      currentTicketId = null;
+      currentTicket = null;
+      clearAttachmentUrls();
+      if (el('r122-user-detail-card')) el('r122-user-detail-card').hidden = true;
+      return true;
+    }
+    return false;
+  }
+
   function load() {
     ensureMounted();
     if (!isAuthed()) return;
@@ -676,6 +776,8 @@
     currentTicketId = null;
     currentTicket = null;
     listCursor = null;
+    lastTickets = [];
+    statusFilter = 'all';
     reportBanned = false;
     cooldownRemaining = 0;
     createAttachments = [];
@@ -685,7 +787,9 @@
     createPending = false;
     replyPending = false;
     clearAttachmentUrls();
+    updateSupportBadge([]);
     if (el('owner-support-text')) el('owner-support-text').value = '';
+    updateCharCounter();
     if (el('r122-user-reply-text')) el('r122-user-reply-text').value = '';
     if (el('owner-support-list')) el('owner-support-list').replaceChildren();
     if (el('owner-support-history')) el('owner-support-history').replaceChildren();
@@ -696,5 +800,5 @@
     renderPolicyBanner();
   }
 
-  window.R122SupportUser = { load, reset };
+  window.R122SupportUser = { load, reset, refreshBadge, handleBack };
 })();

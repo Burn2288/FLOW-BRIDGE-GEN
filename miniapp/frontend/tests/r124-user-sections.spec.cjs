@@ -439,7 +439,7 @@ async function runFullWalkthrough(browser) {
     await assertNoOverflow(page, 'profile-and-settings');
 
     // U36 Information -> U37 Legal (terms & privacy) -> U38 Help
-    await page.click('nav [data-panel="home"]');
+    await page.click('[data-panel="home"]');
     await page.click('#home [data-panel="information"]');
     await page.waitForSelector('#r124-info-terms-btn');
     await assertNoOverflow(page, 'information');
