@@ -1481,26 +1481,29 @@ function selectPanel(panel) {
   if (!Object.hasOwn(shellParents, panel) && panel !== 'home') return;
   activePanel = panel;
   for (const section of document.querySelectorAll('main > section')) section.hidden = section.id !== panel;
-  const allNavButtons = document.querySelectorAll('[data-panel], [data-nav-panel]');
+  const allNavButtons = [
+    ...document.querySelectorAll('[data-panel]'),
+    ...document.querySelectorAll('[data-nav-panel]'),
+  ];
   for (const button of allNavButtons) {
-    const targetPanel = button.dataset.panel || button.dataset.navPanel;
-    if (button.classList.contains('fb-nav-tab')) {
+    const targetPanel = button.dataset?.panel || button.dataset?.navPanel;
+    if (button.classList?.contains?.('fb-nav-tab')) {
       const isActiveTab = navGroupForPanel[panel] === targetPanel;
       if (isActiveTab) {
         button.setAttribute('aria-current', 'page');
         button.dataset.navActive = 'true';
       } else {
         button.removeAttribute('aria-current');
-        delete button.dataset.navActive;
+        if (button.dataset) delete button.dataset.navActive;
       }
-    } else if (button.classList.contains('fb-account-pill')) {
+    } else if (button.classList?.contains?.('fb-account-pill')) {
       const isAccount = accountGroupPanels.has(panel);
       if (isAccount) {
         button.setAttribute('aria-current', 'page');
         button.dataset.active = 'true';
       } else {
         button.removeAttribute('aria-current');
-        delete button.dataset.active;
+        if (button.dataset) delete button.dataset.active;
       }
     } else if (targetPanel === panel) {
       button.setAttribute('aria-current', 'page');
@@ -2345,20 +2348,26 @@ function navigate(panel) {
   if (panel === 'library' && token) return Promise.all([showJobs(), showWorks(0)]).catch(showError);
 }
 
-document.addEventListener('click', event => {
-  const target = event.target;
-  if (!target || typeof target.closest !== 'function') return;
-  const backBtn = target.closest('.fb-back-btn');
-  if (backBtn && !backBtn.disabled) {
-    shellBack();
-    return;
-  }
-  const navBtn = target.closest('[data-panel], [data-nav-panel]');
-  const navTarget = navBtn?.dataset?.panel || navBtn?.dataset?.navPanel;
-  if (navBtn && !navBtn.disabled && navTarget) {
-    navigate(navTarget);
-  }
-});
+for (const tab of [...tabs, ...document.querySelectorAll('[data-nav-panel]')]) {
+  tab.onclick = () => navigate(tab.dataset?.panel || tab.dataset?.navPanel);
+}
+
+if (typeof document.addEventListener === 'function') {
+  document.addEventListener('click', event => {
+    const target = event.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const backBtn = target.closest('.fb-back-btn');
+    if (backBtn && !backBtn.disabled) {
+      shellBack();
+      return;
+    }
+    const navBtn = target.closest('[data-panel], [data-nav-panel]');
+    const navTarget = navBtn?.dataset?.panel || navBtn?.dataset?.navPanel;
+    if (navBtn && typeof navBtn.onclick !== 'function' && !navBtn.disabled && navTarget) {
+      navigate(navTarget);
+    }
+  });
+}
 cancelJob.onclick = () => openJob(history.state.jobId, true);
 reloadJob.onclick = () => openJob(history.state.jobId);
 document.querySelector('#back-to-works').onclick = () => navigate('library');

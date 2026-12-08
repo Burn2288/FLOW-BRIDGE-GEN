@@ -356,7 +356,7 @@
     for (const f of [
       { id: 'all', label: 'Все' },
       { id: 'open', label: 'Открыты' },
-      { id: 'answered', label: 'Есть ответ' },
+      { id: 'answered', label: 'С ответом' },
       { id: 'closed', label: 'Закрыты' },
     ]) {
       const fBtn = node('button', f.label, 'fb-chip-btn');
