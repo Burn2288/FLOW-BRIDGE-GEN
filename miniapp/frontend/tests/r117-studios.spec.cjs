@@ -51,6 +51,7 @@ function readReqBody(req) {
   let sessionRevoked = false;
   let nextJobUncertain = false;
   let confirmCalls = 0;
+  let mediaRequests = 0;
 
   const models = [
     {
@@ -367,6 +368,7 @@ function readReqBody(req) {
 
     const mediaMatch = p.match(/^\/api\/v1\/works\/([^/]+)\/([^/]+)$/);
     if (mediaMatch && method === 'GET') {
+      mediaRequests++;
       res.writeHead(200, { 'Content-Type': 'image/png' });
       res.end(PNG_BYTES);
       return;
@@ -418,25 +420,28 @@ function readReqBody(req) {
     }
     await page.locator('[data-r117-studio="audio"]').click();
     await page.waitForFunction(() => document.querySelector('#r117-studio-status')?.textContent?.includes('отключена'));
-    await page.locator('#r117-studios-host').getByRole('button', { name: '← К студиям' }).click();
+    await page.locator('#studio > .fb-subhead .fb-back-btn').click();
     await page.waitForSelector('#r117-studio-grid');
 
     // Open video & music studios briefly to verify all 4 categories reachable
     await page.locator('[data-r117-studio="video"]').click();
-    await page.waitForSelector('#r117-model-list [data-binding-id="bnd-vid-1"]');
-    await page.locator('#r117-studios-host').getByRole('button', { name: '← К студиям' }).click();
+    await page.waitForSelector('#r117-model-select');
+    assert.equal(await page.inputValue('#r117-model-select'), 'bnd-vid-1');
+    await page.locator('#studio > .fb-subhead .fb-back-btn').click();
     await page.locator('[data-r117-studio="music"]').click();
-    await page.waitForSelector('#r117-model-list [data-binding-id="bnd-mus-1"]');
-    await page.locator('#r117-studios-host').getByRole('button', { name: '← К студиям' }).click();
+    await page.waitForSelector('#r117-model-select');
+    assert.equal(await page.inputValue('#r117-model-select'), 'bnd-mus-1');
+    await page.locator('#studio > .fb-subhead .fb-back-btn').click();
 
     // 3. Image studio: duplicate model titles disambiguated by binding_id, no aggregator step
     await page.locator('[data-r117-studio="image"]').click();
-    await page.waitForSelector('#r117-model-list');
-    const itemsText = await page.locator('#r117-model-list li').allTextContents();
+    await page.waitForSelector('#r117-model-select');
+    const itemsText = await page.locator('#r117-model-select option').allTextContents();
     assert.equal(itemsText.length, 2);
     assert(itemsText[0].includes('bnd-img-1') && itemsText[1].includes('bnd-img-2'));
 
-    await page.locator('[data-binding-id="bnd-img-1"]').getByRole('button', { name: 'Выбрать модель' }).click();
+    await page.waitForSelector('#r117-model-select');
+    await page.selectOption('#r117-model-select', 'bnd-img-1');
     await page.waitForSelector('#r117-capability-form');
 
     // 4. Upload UX: invalid SVG -> 415 error; valid PNG -> metadata shown
@@ -447,6 +452,20 @@ function readReqBody(req) {
 
     // 5. Quote -> input edit invalidates quote -> Back preserves draft -> Cancel quote
     await page.fill('#r117-field-prompt', 'горы на закате');
+    // Attachment overlay preserves the draft, explains unavailable reuse and closes with Escape.
+    await page.locator('#r117-capability-form').getByRole('button', { name: '+ Вложение' }).click();
+    await page.locator('#fb-attach-sheet-backdrop').getByRole('button', { name: 'Из студии', exact: true }).click();
+    assert((await page.textContent('#fb-attach-sheet-backdrop')).includes('пока нельзя использовать'));
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#fb-attach-sheet-backdrop').count(), 0);
+    assert.equal(await page.inputValue('#r117-field-prompt'), 'горы на закате');
+    assert.equal(mediaRequests, 0, 'recent cards never automatically download original media');
+    await page.locator('.fb-composer-parameters summary').click();
+    await page.fill('#r117-field-steps', '60');
+    await page.locator('.fb-composer-parameters summary').click();
+    await page.click('#r117-quote-btn');
+    assert(await page.locator('.fb-composer-parameters').evaluate(el => el.open), 'invalid hidden parameter opens its panel');
+    assert(await page.locator('#r117-quote-box').isHidden(), 'invalid parameters do not quote');
     await page.fill('#r117-field-steps', '28');
     await page.click('#r117-quote-btn');
     await page.waitForSelector('#r117-quote-box:not([hidden])');
@@ -457,8 +476,10 @@ function readReqBody(req) {
     assert(await page.locator('#r117-quote-box').isHidden(), 'editing input clears U12 quote');
 
     // Back & re-enter preserves draft
-    await page.locator('#r117-studios-host').getByRole('button', { name: '← К моделям' }).click();
-    await page.locator('[data-binding-id="bnd-img-1"]').getByRole('button', { name: 'Выбрать модель' }).click();
+    await page.locator('#studio > .fb-subhead .fb-back-btn').click();
+    await page.locator('[data-r117-studio="image"]').click();
+    await page.waitForSelector('#r117-model-select');
+    await page.selectOption('#r117-model-select', 'bnd-img-1');
     await page.waitForSelector('#r117-capability-form');
     assert.equal(await page.inputValue('#r117-field-prompt'), 'горы на рассвете');
     assert.equal(await page.inputValue('#r117-field-steps'), '28');
@@ -483,7 +504,8 @@ function readReqBody(req) {
     // 7. Uncertain job -> honest reconciliation notice, no cancel button
     await page.locator('#r117-job-card').getByRole('button', { name: '← К студиям' }).click();
     await page.locator('[data-r117-studio="image"]').click();
-    await page.locator('[data-binding-id="bnd-img-1"]').getByRole('button', { name: 'Выбрать модель' }).click();
+    await page.waitForSelector('#r117-model-select');
+    await page.selectOption('#r117-model-select', 'bnd-img-1');
     await page.fill('#r117-field-prompt', 'проверка uncertain');
     await page.click('#r117-quote-btn');
     await page.waitForSelector('#r117-confirm-job-btn');
@@ -499,12 +521,19 @@ function readReqBody(req) {
     await page.click('#r117-open-library');
     await page.waitForSelector('#r117-library-tabs');
     const tabLabels = await page.locator('#r117-library-tabs button').allTextContents();
-    assert.deepEqual(tabLabels, ['Фото', 'Видео', 'Озвучка текста', 'Музыка']);
+    assert.deepEqual(tabLabels, ['Все', 'Фото', 'Видео', 'Озвучка', 'Музыка']);
+    assert.equal(mediaRequests, 0, 'mixed library never automatically downloads original media');
+    assert(await page.locator('.fb-date-group').count() > 0, 'actual works grouped by date');
+    await page.locator('[data-r117-library-tab="image"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#r117-library-list li').length === 5);
     assert.equal(await page.locator('#r117-library-list li').count(), 5);
     await page.locator('#r117-library-host').getByRole('button', { name: 'Следующая' }).click();
     await page.waitForFunction(() => document.querySelectorAll('#r117-library-list li').length === 1);
 
-    await page.locator('#r117-library-list li').first().getByRole('button', { name: 'Открыть карточку' }).click();
+    await page.locator('#r117-library-list li').first().getByRole('button', { name: 'Предпросмотр', exact: true }).click();
+    await page.waitForSelector('#r117-library-list img[src^="blob:"]');
+    assert.equal(mediaRequests, 1, 'preview download requires an explicit action');
+    await page.locator('#r117-library-list li').first().getByRole('button').first().click();
     await page.waitForSelector('#r117-work-detail');
     assert((await page.textContent('#r117-work-detail')).includes('15 darkflow_token'));
     await page.locator('#r117-work-detail').getByRole('button', { name: 'Таймлайн' }).click();
@@ -543,7 +572,8 @@ function readReqBody(req) {
     await page.click('#r117-quote-btn');
     await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('Telegram') || document.querySelector('#status')?.dataset?.error === 'true');
     assert.equal(await page.textContent('#r117-studios-host'), '');
-    assert.equal(await page.textContent('#r117-job-host'), '');
+    assert.equal(await page.locator('#r117-job-card').count(), 0, 'inline and standalone job UI cleared');
+    assert.equal(await page.locator('#r117-job-host').allTextContents().then(values => values.join('')), '');
     assert.equal(await page.textContent('#r117-library-host'), '');
     assert.equal(confirmCalls, beforeRepeatConfirms, 'no confirm after 401 revocation');
     assert.deepEqual(errors, [], 'zero page/console errors: ' + errors.join('; '));

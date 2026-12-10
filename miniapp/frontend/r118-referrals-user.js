@@ -128,6 +128,7 @@
     mountContainer = sec;
 
     const card = sec.querySelector('article.card') || sec;
+    card.classList.add('fb-referral-hub');
 
     // Insert missing link notice right after #referral-link without altering #referral-link itself
     if (!el('r118-user-link-unavailable')) {
@@ -144,9 +145,9 @@
 
     // Policy & Terms summary (U27 & U30) + Separate Balances (U27)
     if (!el('r118-user-policy-box')) {
-      const policyBox = node('div', undefined, 'r114-subpanel fb-card');
+      const policyBox = node('div', undefined, 'r114-subpanel fb-card fb-referral-policy');
       policyBox.id = 'r118-user-policy-box';
-      const balBox = node('div', undefined, 'r114-subpanel fb-card');
+      const balBox = node('div', undefined, 'r114-subpanel fb-card fb-referral-balances');
       balBox.id = 'r118-user-balances-box';
 
       const anchor = el('load-referral-finances');

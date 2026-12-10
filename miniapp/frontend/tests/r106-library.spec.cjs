@@ -136,6 +136,7 @@ const draft = {binding_id:'fixture:family:model:images.generate',category:'image
   }
   check(!f.state.requests.some(r=>r.path==='/api/v1/jobs'&&r.method==='POST'),'no job creation');
   check(f.errors.length===0,'no browser errors '+f.errors.join(';'));
+  await p.locator('.fb-account-pill').click();
   await p.locator('#user-logout').click();
   await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('Вы вышли'));
   check(await p.locator('#work-draft-prompt').inputValue()==='','logout clears draft prompt');
@@ -147,6 +148,7 @@ const draft = {binding_id:'fixture:family:model:images.generate',category:'image
   const late=await setup();late.state.holdList=true;
   await late.page.locator('[data-library-kind="image"]').click();
   while(!late.state.listStarted)await new Promise(r=>setTimeout(r,10));
+  await late.page.locator('.fb-account-pill').click();
   await late.page.locator('#user-logout').click();
   await late.page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Вы вышли'));
   const completed=late.page.waitForResponse(r=>r.url().includes('kind=image'));

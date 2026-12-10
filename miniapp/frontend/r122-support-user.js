@@ -252,16 +252,11 @@
     });
   }
 
-  function updateSupportBadge(items) {
+  function updateSupportBadge() {
+    // Answered tickets are not an unread-message count. No authoritative unread
+    // count is exposed by this API, so keep the persistent navigation badge quiet.
     const badge = el('fb-support-badge');
-    if (!badge) return;
-    const unreadCount = (Array.isArray(items) ? items : []).filter(
-      it => it && it.status !== 'closed' && (it.answered === true || it.status === 'answered'),
-    ).length;
-    if (unreadCount > 0) {
-      badge.textContent = String(unreadCount);
-      badge.hidden = false;
-    } else {
+    if (badge) {
       badge.textContent = '';
       badge.hidden = true;
     }
@@ -288,13 +283,14 @@
 
     const createCard = node('section', undefined, 'card fb-card');
     createCard.id = 'r122-user-create-card';
-    createCard.append(node('h2', 'Новое обращение'));
+    createCard.append(node('h2', 'Создать обращение'));
 
     const textLabel = sec.querySelector('label[for="owner-support-text"]') || node('label', 'Текст обращения');
     textLabel.htmlFor = 'owner-support-text';
     const textArea = el('owner-support-text') || node('textarea');
     textArea.id = 'owner-support-text';
     textArea.rows = 4;
+    textArea.placeholder = 'Опишите ваш вопрос или проблему...';
     textArea.maxLength = MAX_TEXT_CHARS;
     textArea.addEventListener('input', updateCharCounter);
 
@@ -302,7 +298,7 @@
     charCounter.id = 'r122-user-char-counter';
 
     const fileField = node('div', undefined, 'form-field');
-    const fileLabel = node('label', 'Изображения (до 3 файлов: JPEG, PNG, WebP)');
+    const fileLabel = node('label', 'Прикрепить файл', 'fb-support-attach');
     fileLabel.htmlFor = 'r122-user-file-input';
     const fileInput = node('input');
     fileInput.id = 'r122-user-file-input';
@@ -322,7 +318,8 @@
     };
     const stagedList = node('ul');
     stagedList.id = 'r122-user-staged-files';
-    fileField.append(fileLabel, fileInput, stagedList);
+    const limits = node('small', 'До 3 изображений JPEG, PNG, WebP · до 5 МиБ каждое · до 15 МиБ всего', 'muted fb-support-limits');
+    fileField.append(fileLabel, fileInput, limits, stagedList);
 
     const createBtn = el('owner-support-create') || node('button', 'Отправить');
     createBtn.id = 'owner-support-create';
@@ -338,8 +335,12 @@
     };
 
     const createActions = node('div', undefined, 'actions');
-    createActions.append(createBtn, refreshBtn);
-    createCard.append(textLabel, textArea, charCounter, fileField, createActions);
+    createActions.append(createBtn);
+    const composer = node('div', undefined, 'fb-support-composer');
+    composer.append(textLabel, textArea, charCounter);
+    const composerFooter = node('div', undefined, 'fb-support-composer-footer');
+    composerFooter.append(fileField, createActions);
+    createCard.append(composer, composerFooter);
 
     const statusP = el('support-status') || node('p');
     statusP.id = 'support-status';
@@ -349,12 +350,16 @@
 
     const listCard = node('section', undefined, 'card fb-card');
     listCard.id = 'r122-user-list-card';
-    listCard.append(node('h2', 'Мои обращения'));
+    const listHeading = node('h2', 'Мои тикеты');
+    listHeading.id = 'r122-user-tickets-heading';
+    const listHeader = node('div', undefined, 'fb-support-list-header');
+    listHeader.append(listHeading, refreshBtn);
+    listCard.append(listHeader);
 
     const filterRow = node('div', undefined, 'fb-chip-tabs');
     filterRow.id = 'r122-user-status-filter';
     for (const f of [
-      { id: 'all', label: 'Все' },
+      { id: 'all', label: 'Все статусы' },
       { id: 'open', label: 'Открыты' },
       { id: 'answered', label: 'С ответом' },
       { id: 'closed', label: 'Закрыты' },
@@ -363,10 +368,12 @@
       fBtn.type = 'button';
       fBtn.dataset.filter = f.id;
       fBtn.dataset.active = f.id === statusFilter ? 'true' : 'false';
+      fBtn.setAttribute('aria-pressed', fBtn.dataset.active);
       fBtn.onclick = () => {
         statusFilter = f.id;
         for (const b of filterRow.querySelectorAll('button')) {
           b.dataset.active = b.dataset.filter === statusFilter ? 'true' : 'false';
+          b.setAttribute('aria-pressed', b.dataset.active);
         }
         renderFilteredTickets();
       };
@@ -380,7 +387,9 @@
     moreBtn.type = 'button';
     moreBtn.hidden = true;
     moreBtn.onclick = () => void loadTickets(true);
-    listCard.append(filterRow, ticketList, moreBtn);
+    const listScope = node('p', 'Фильтры применяются к загруженным обращениям.', 'muted');
+    listScope.id = 'r122-user-list-scope';
+    listCard.append(filterRow, listScope, ticketList, moreBtn);
 
     const detailCard = node('section', undefined, 'card fb-card');
     detailCard.id = 'r122-user-detail-card';
@@ -442,7 +451,10 @@
       event.preventDefault();
       void submitTicketReply();
     };
-    replyForm.append(closedNotice, replyLabel, replyText, replyFileLabel, replyFile, replyStaged, replySubmit);
+    const replyCounter = node('small', `0 / ${MAX_TEXT_CHARS}`, 'muted fb-support-reply-counter');
+    replyCounter.id = 'r122-user-reply-counter';
+    replyText.addEventListener('input', () => { replyCounter.textContent = `${String(replyText.value || '').length} / ${MAX_TEXT_CHARS}`; });
+    replyForm.append(closedNotice, replyLabel, replyText, replyCounter, replyFileLabel, replyFile, replyStaged, replySubmit);
     detailCard.append(detailHeader, detailMeta, backBtn, historyList, replyForm);
 
     const subhead = sec.querySelector('.fb-subhead') || title;
@@ -484,19 +496,40 @@
     const list = el('owner-support-list');
     if (!list) return;
     list.replaceChildren();
-    for (const item of lastTickets) {
-      if (matchesFilter(item)) list.append(renderTicketRow(item));
+    const heading = el('r122-user-tickets-heading');
+    if (heading) heading.textContent = `Мои тикеты (${lastTickets.length})`;
+    const visible = lastTickets.filter(matchesFilter);
+    for (const item of visible) list.append(renderTicketRow(item));
+    if (!visible.length && lastTickets.length) {
+      list.append(node('li', 'В загруженных обращениях нет тикетов с выбранным статусом.', 'muted'));
     }
   }
 
   function renderTicketRow(entry) {
-    const li = node('li');
+    const li = node('li', undefined, 'fb-support-ticket');
     const isClosed = entry.status === 'closed';
-    const statusText = isClosed ? 'Закрыто' : (entry.answered || entry.status === 'answered' ? 'Открыто · Есть ответ' : 'Открыто · Ожидает ответа');
+    const hasAnswer = entry.answered === true || entry.status === 'answered';
+    const statusText = isClosed ? 'Закрыто' : (entry.status === 'open' || entry.status === 'answered' ? 'Открыто' : String(entry.status || 'Статус недоступен'));
     const dateText = entry.created_at ? new Date(entry.created_at).toLocaleString('ru-RU') : '';
-    const openBtn = node('button', `${dateText ? dateText + ' · ' : ''}#${String(entry.id).slice(0, 8)} · ${statusText}`);
+    const openBtn = node('button', undefined, 'fb-support-ticket-open');
     openBtn.type = 'button';
     openBtn.dataset.ticketId = entry.id;
+    const icon = node('span', '…', 'fb-support-ticket-icon');
+    icon.setAttribute('aria-hidden', 'true');
+    const copy = node('span', undefined, 'fb-support-ticket-copy');
+    const id = node('small', `#${String(entry.id)}`, 'muted fb-support-ticket-id');
+    const firstMessage = Array.isArray(entry.messages) ? entry.messages.find(message => message.author !== 'operator') : null;
+    const title = entry.subject || entry.body || entry.text || firstMessage?.body || 'Обращение в поддержку';
+    copy.append(id, node('strong', String(title), 'fb-support-ticket-subject'));
+    const meta = node('span', undefined, 'fb-support-ticket-meta');
+    if (dateText) meta.append(node('small', dateText, 'muted'));
+    if (hasAnswer) meta.append(node('span', 'Есть ответ', 'fb-status-pill'));
+    copy.append(meta);
+    const status = node('span', statusText, 'fb-status-pill fb-support-ticket-status');
+    status.dataset.status = isClosed ? 'closed' : 'open';
+    const arrow = node('span', '›', 'fb-support-ticket-arrow');
+    arrow.setAttribute('aria-hidden', 'true');
+    openBtn.append(icon, copy, status, arrow);
     openBtn.onclick = () => void openTicket(entry.id);
     li.append(openBtn);
     return li;
@@ -523,6 +556,8 @@
       updateSupportBadge(lastTickets);
       renderFilteredTickets();
       listCursor = data.next_cursor ?? null;
+      const scope = el('r122-user-list-scope');
+      if (scope) scope.textContent = `Загружено: ${lastTickets.length}${listCursor || data.has_more ? ' · есть ещё обращения' : ''}. Фильтры применяются к загруженным обращениям.`;
       el('r122-user-list-more').hidden = !listCursor && !data.has_more;
       if (!append && !items.length) {
         setStatus('Обращений пока нет.', false);
@@ -576,7 +611,7 @@
     clearAttachmentUrls();
     const isClosed = ticket.status === 'closed';
     el('r122-user-detail-title').textContent = `Обращение #${String(ticket.id).slice(0, 8)}`;
-    el('r122-user-detail-meta').textContent = `Статус: ${isClosed ? 'Закрыто (closed)' : 'Открыто (open)'}${ticket.created_at ? ' · ' + new Date(ticket.created_at).toLocaleString('ru-RU') : ''}`;
+    el('r122-user-detail-meta').textContent = `Статус: ${isClosed ? 'Закрыто (closed)' : (ticket.status === 'open' || ticket.status === 'answered' ? 'Открыто (open)' : String(ticket.status || 'н/д'))}${ticket.created_at ? ' · ' + new Date(ticket.created_at).toLocaleString('ru-RU') : ''}`;
 
     const hist = el('owner-support-history');
     hist.replaceChildren();
@@ -584,7 +619,8 @@
       const li = node('li', undefined, 'fb-support-msg');
       li.dataset.author = m.author === 'operator' ? 'operator' : 'user';
       const prefix = m.author === 'operator' ? 'Поддержка: ' : 'Вы: ';
-      li.append(node('p', prefix + (m.body ?? '')));
+      li.append(node('strong', prefix), node('p', m.body ?? ''));
+      if (m.created_at) li.append(node('small', new Date(m.created_at).toLocaleString('ru-RU'), 'muted'));
       for (const att of m.attachments ?? []) {
         li.append(renderThreadAttachment(att));
       }
@@ -715,6 +751,7 @@
       if (!isAuthed()) return;
       replyOp = null;
       el('r122-user-reply-text').value = '';
+      if (el('r122-user-reply-counter')) el('r122-user-reply-counter').textContent = `0 / ${MAX_TEXT_CHARS}`;
       replyAttachments = [];
       renderReplyStaged();
       await openTicket(currentTicketId);

@@ -19,7 +19,7 @@
 <main id="content">
   <header class="brand fb-header">
     <button type="button" class="fb-brand-btn" data-panel="home" aria-label="Главная">
-      <span class="fb-brand-logo" aria-hidden="true">
+      <span class="fb-brand-logo" aria-hidden="true" data-asset-status="provisional">
         <svg viewBox="0 0 40 40" fill="none">
           <defs>
             <linearGradient id="fb-logo-orb" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
@@ -62,7 +62,6 @@
   <div class="fb-status-row">
     <p id="status" class="notice" role="status">Подключение…</p>
     <button id="retry-startup" class="fb-utility-btn" type="button" hidden>Повторить загрузку</button>
-    <button id="user-logout" class="fb-utility-btn" type="button" hidden>Выйти</button>
   </div>
 
   <section id="home" aria-label="Главная" class="fb-home-stack">
@@ -94,6 +93,8 @@
 
     <div id="r124-home-wallet" class="card fb-card r124-home-wallet" aria-live="polite" hidden></div>
 
+    <details class="fb-home-shortcuts" open>
+      <summary>Быстрые переходы</summary>
     <div class="section-grid fb-home-quick-row">
       <button class="section-card" type="button" data-panel="studio"><span class="section-icon" aria-hidden="true">✧</span><span><strong>Открыть студию</strong><small>Фото, видео, озвучка и музыка</small></span><span aria-hidden="true">›</span></button>
       <button class="section-card" type="button" data-panel="account"><span class="section-icon" aria-hidden="true">◉</span><span><strong>Личный кабинет</strong><small>Баланс, профиль и настройки</small></span><span aria-hidden="true">›</span></button>
@@ -101,6 +102,7 @@
       <button class="section-card" type="button" data-panel="support"><span class="section-icon" aria-hidden="true">?</span><span><strong>Тех. поддержка</strong><small>Ваши обращения и ответы</small></span><span aria-hidden="true">›</span></button>
       <button class="section-card" type="button" data-panel="information"><span class="section-icon" aria-hidden="true">i</span><span><strong>Информация</strong><small>Документы и помощь</small></span><span aria-hidden="true">›</span></button>
     </div>
+    </details>
   </section>
 
   <section id="studio" hidden>
@@ -136,6 +138,7 @@
       <button class="section-card" type="button" data-panel="settings">Тема оформления <span aria-hidden="true">›</span></button>
       <button class="section-card" type="button" data-panel="referral">Реферальная система <span aria-hidden="true">›</span></button>
     </div>
+    <div class="fb-account-session"><button id="user-logout" class="fb-utility-btn" type="button" hidden>Выйти</button></div>
   </section>
 
   <section id="history" hidden aria-labelledby="history-title">

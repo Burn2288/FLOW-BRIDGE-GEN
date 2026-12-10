@@ -304,6 +304,10 @@
     for (const host of document.querySelectorAll('.fb-wave-accent')) {
       if (!host.childElementCount) host.replaceChildren(artSvg('waveAccent'));
     }
+    // Existing artwork remains provisional until approved MASTER assets arrive.
+    for (const host of document.querySelectorAll('.fb-wave-accent, #fb-home-hero-art')) {
+      host.dataset.artwork = 'provisional';
+    }
     const heroArt = el('fb-home-hero-art');
     if (heroArt && !heroArt.childElementCount) {
       heroArt.replaceChildren(artSvg('photo3d'));
@@ -346,7 +350,10 @@
   let lastProfile = null;
   let profileFailed = false;
   let currentTheme = 'dark';
-  let localThemeMode = 'dark'; // supports explicit 'system' indicator locally while persisting 'dark'|'light' to server
+  let localThemeMode = 'dark'; // 'system' resolves once locally; API stores only dark/light
+  let themePending = false;
+  let themeFeedback = '';
+  let themeSaveFailed = false;
   let heroSlideIndex = 0;
   let recentProjects = [];
 
@@ -598,7 +605,7 @@
     const availText = node('div');
     availText.append(
       node('span', 'Ваш баланс', 'fb-balance-label'),
-      node('strong', `${avail} ${isDemo ? 'DEMO' : unit}`, 'fb-balance-value'),
+      node('strong', `${avail} ${unit}`, 'fb-balance-value'),
     );
     cellAvail.append(coinBadge, availText);
 
@@ -609,7 +616,7 @@
     const resText = node('div');
     resText.append(
       node('span', 'В резерве', 'fb-balance-label'),
-      node('strong', `${res} ${isDemo ? 'DEMO' : unit}`, 'fb-balance-value'),
+      node('strong', `${res} ${unit}`, 'fb-balance-value'),
     );
     cellRes.append(resText);
 
@@ -698,15 +705,6 @@
         openItem.onclick = openTarget;
         menuWrap.append(openItem);
 
-        const repeatItem = node('button', 'Повторить', 'fb-utility-btn');
-        repeatItem.type = 'button';
-        repeatItem.onclick = () => {
-          if (window.R117StudiosUser?.openStudio) {
-            void window.R117StudiosUser.openWorkDirect?.(kind, item.id);
-          }
-        };
-        menuWrap.append(repeatItem);
-
         const kebab = node('button', '⋮', 'fb-kebab-btn');
         kebab.type = 'button';
         kebab.setAttribute('aria-label', 'Действия проекта');
@@ -741,6 +739,13 @@
         ['image', 'video', 'audio', 'music'].map(kind => apiFetchJson(`/api/v1/works?kind=${kind}&limit=3`)),
       );
       if (seq !== recentSeq || !isAuthed()) return [];
+      if (results.every(result => result.status === 'rejected')) {
+        recentProjects = [];
+        const errorMessage = node('p', 'Не удалось загрузить последние проекты.', 'notice');
+        errorMessage.dataset.error = 'true';
+        if (listEl) listEl.replaceChildren(errorMessage);
+        return [];
+      }
       const merged = [];
       results.forEach((res, idx) => {
         const kind = ['image', 'video', 'audio', 'music'][idx];
@@ -753,6 +758,9 @@
       merged.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
       recentProjects = merged.slice(0, 6);
       renderRecentItemsList(listEl, recentProjects, { compact: false });
+      if (results.some(result => result.status === 'rejected') && listEl) {
+        listEl.append(node('p', 'Часть последних проектов временно недоступна.', 'muted'));
+      }
       return recentProjects;
     } catch {
       if (seq === recentSeq) renderRecentItemsList(listEl, []);
@@ -780,7 +788,7 @@
     );
 
     const seg = node('div', undefined, 'fb-theme-segmented');
-    const lightBtn = node('button', '☀ Светлая', 'fb-pill-btn');
+    const lightBtn = node('button', 'Светлая', 'fb-pill-btn');
     lightBtn.type = 'button';
     lightBtn.dataset.active = shownMode === 'light' ? 'true' : 'false';
     lightBtn.onclick = () => {
@@ -788,7 +796,7 @@
       void switchTheme('light');
     };
 
-    const darkBtn = node('button', '☾ Тёмная', 'fb-pill-btn');
+    const darkBtn = node('button', 'Тёмная', 'fb-pill-btn');
     darkBtn.type = 'button';
     darkBtn.dataset.active = shownMode === 'dark' ? 'true' : 'false';
     darkBtn.onclick = () => {
@@ -796,7 +804,7 @@
       void switchTheme('dark');
     };
 
-    const sysBtn = node('button', '🖥 Системная', 'fb-pill-btn');
+    const sysBtn = node('button', 'Системная', 'fb-pill-btn');
     sysBtn.type = 'button';
     sysBtn.dataset.active = shownMode === 'system' ? 'true' : 'false';
     sysBtn.onclick = () => {
@@ -807,10 +815,20 @@
       void switchTheme(resolved);
     };
 
+    for (const button of [lightBtn, darkBtn, sysBtn]) {
+      button.disabled = themePending;
+      button.setAttribute('aria-pressed', button.dataset.active);
+    }
     seg.append(lightBtn, darkBtn, sysBtn);
     host.append(seg);
+    if (themeFeedback) {
+      const feedback = node('p', themeFeedback, 'notice');
+      feedback.setAttribute('role', 'status');
+      feedback.dataset.error = themeSaveFailed ? 'true' : 'false';
+      host.append(feedback);
+    }
     if (localThemeMode === 'system') {
-      host.append(node('p', `Системная тема определена локально как ${activeTheme === 'light' ? 'светлая' : 'тёмная'} (сервер хранит явный режим тёмная/светлая).`, 'muted'));
+      host.append(node('p', `Системная тема определена локально как ${activeTheme === 'light' ? 'светлая' : 'тёмная'}. Сервер хранит этот явный режим; автоматическое переключение вслед за системой не поддерживается.`, 'muted'));
     }
   }
 
@@ -831,6 +849,12 @@
     head.append(allBtn);
     host.append(head);
 
+    if (items === null) {
+      const message = node('p', 'Не удалось загрузить историю пополнений.', 'notice');
+      message.dataset.error = 'true';
+      host.append(message);
+      return;
+    }
     if (!items || !items.length) {
       host.append(node('p', 'Операций пополнения пока нет.', 'muted'));
       return;
@@ -864,9 +888,25 @@
     if (!isAuthed()) return;
 
     const headerRow = node('div', undefined, 'r124-history-top');
-    headerRow.append(node('h2', 'Сводка кабинета'));
+    headerRow.append(node('h2', 'Баланс'));
     if (lastWallet?.mode === 'demo') headerRow.append(node('span', 'DEMO', 'fb-demo-badge'));
-    card.append(headerRow);
+    const overview = node('div', undefined, 'fb-account-overview');
+    const profileCard = node('div', undefined, 'fb-account-profile');
+    profileCard.append(node('h2', 'Профиль'));
+    const profileName = node('strong', profileFailed ? 'Не удалось загрузить' : (lastProfile ? extractObservedName(lastProfile) : 'Загружаем профиль…'), 'fb-account-name');
+    profileName.dataset.error = profileFailed ? 'true' : 'false';
+    profileCard.append(profileName);
+    if (lastProfile?.username) {
+      profileCard.append(node('p', '@' + String(lastProfile.username).replace(/^@/, ''), 'muted'));
+    }
+    const profileBtn = node('button', 'Профиль и документы', 'fb-pill-btn');
+    profileBtn.type = 'button';
+    profileBtn.onclick = () => cfg.navigate?.('profile');
+    profileCard.append(profileBtn);
+    const balanceCard = node('div', undefined, 'fb-account-balance');
+    balanceCard.append(headerRow);
+    overview.append(profileCard, balanceCard);
+    card.append(overview);
 
     // Wallet section inside U20 (available / reserved / debt separately)
     const walletGrid = node('dl', undefined, 'wallet r124-wallet-grid');
@@ -910,7 +950,7 @@
     debtWrap.append(debtDd);
 
     walletGrid.append(availWrap, resWrap, debtWrap);
-    card.append(walletGrid);
+    balanceCard.append(walletGrid);
 
     const metaBox = node('div', undefined, 'r124-account-meta');
     if (profileFailed) {
@@ -920,18 +960,17 @@
     } else if (!lastProfile) {
       metaBox.append(node('p', 'Профиль и согласие: ожидают загрузки', 'muted'));
     } else {
-      const observedName = extractObservedName(lastProfile);
       const tgId = lastProfile.telegram_id !== undefined && lastProfile.telegram_id !== null
         ? String(lastProfile.telegram_id)
         : 'н/д';
       const consentOk = lastProfile.terms_accepted !== false && lastProfile.consent_current !== false;
       const ver = lastProfile.documents?.version ? ` (версия ${lastProfile.documents.version})` : '';
       metaBox.append(
-        node('p', `Пользователь: ${observedName} · Telegram ID: ${tgId}`),
+        node('p', `Telegram ID: ${tgId}`),
         node('p', `Согласие: ${consentOk ? 'актуально' : 'требуется подтверждение'}${ver}`, consentOk ? 'muted' : 'notice'),
       );
     }
-    card.append(metaBox);
+    profileCard.append(metaBox);
 
     const actions = node('div', undefined, 'actions');
     const refreshBtn = node('button', 'Обновить данные');
@@ -1007,12 +1046,12 @@
     }
     const histSeq = ++accountHistSeq;
     try {
-      const histData = await apiFetchJson('/api/v1/wallet/history?limit=3');
+      const histData = await apiFetchJson('/api/v1/wallet/history?kind=paid&limit=3');
       if (histSeq === accountHistSeq && isAuthed()) {
         renderAccountHistoryPreview(histData?.items ?? histData?.entries ?? []);
       }
     } catch {
-      if (histSeq === accountHistSeq) renderAccountHistoryPreview([]);
+      if (histSeq === accountHistSeq && isAuthed()) renderAccountHistoryPreview(null);
     }
   }
 
@@ -1443,12 +1482,34 @@
   }
 
   async function switchTheme(theme) {
-    currentTheme = theme;
-    if (typeof cfg.applyTheme === 'function') {
-      await cfg.applyTheme(theme);
-    }
-    if (lastProfile) renderProfileMeta(lastProfile);
+    if (themePending || !['dark', 'light'].includes(theme)) return;
+    const requestAccessSeq = accessSeq;
+    themePending = true;
+    themeSaveFailed = false;
+    themeFeedback = 'Сохраняем тему…';
     renderAccountThemeCard();
+    try {
+      if (typeof cfg.applyTheme !== 'function') throw Error('Настройка темы недоступна.');
+      const saved = await cfg.applyTheme(theme);
+      if (requestAccessSeq !== accessSeq || !isAuthed()) return;
+      // Host also reports failures through the existing settings status seam.
+      const status = el('theme-status');
+      themeSaveFailed = saved === false || status?.dataset.error === 'true';
+      themeFeedback = themeSaveFailed
+        ? (status?.textContent || 'Не удалось сохранить тему. Повторите выбор.')
+        : 'Тема сохранена.';
+      if (!themeSaveFailed) currentTheme = theme;
+    } catch (error) {
+      if (requestAccessSeq !== accessSeq || !isAuthed()) return;
+      themeSaveFailed = true;
+      themeFeedback = 'Не удалось сохранить тему. ' + error.message;
+    } finally {
+      if (requestAccessSeq === accessSeq) {
+        themePending = false;
+        if (lastProfile) renderProfileMeta(lastProfile);
+        renderAccountThemeCard();
+      }
+    }
   }
 
   function renderProfileError() {
@@ -1550,6 +1611,8 @@
       node('p', 'Быстрый гид по возможностям платформы Flow Bridge Gen. Узнайте, с чего начать и как использовать основные разделы.', 'muted'),
     );
     const bannerArtWrap = node('div');
+    bannerArtWrap.className = 'fb-info-banner-art';
+    bannerArtWrap.dataset.artwork = 'provisional';
     bannerArtWrap.append(artSvg('infoBanner'));
     banner.append(bannerCopy, bannerArtWrap);
 
@@ -1559,7 +1622,7 @@
     const stepSpecs = [
       ['1', 'Пополните баланс', 'Добавьте средства на свой счёт, чтобы использовать все возможности платформы.', () => cfg.navigate?.('account'), null],
       ['2', 'Зайдите в студию и творите контент', 'Создавайте изображения, видео и другой уникальный контент с помощью ИИ.', () => cfg.navigate?.('studio'), null],
-      ['3', 'Используй «Мастерскую» для лёгкого монтажа', 'Быстро редактируйте, объединяйте и улучшайте свой контент в удобном редакторе.', () => showUnavailable({ code: 'WORKSHOP_UNAVAILABLE', origin: 'information' }), 'Скоро · недоступно'],
+      ['3', 'Используй «Мастерскую» для лёгкого монтажа', 'Быстро редактируйте, объединяйте и улучшайте свой контент в удобном редакторе.', () => showUnavailable({ code: 'WORKSHOP_UNAVAILABLE', origin: 'information' }), 'Недоступно'],
       ['4', 'Обратитесь в поддержку', 'Если возникнут вопросы — мы всегда готовы помочь в разделе «Поддержка».', () => cfg.navigate?.('support'), null],
     ];
     for (const [num, title, desc, onClick, badgeText] of stepSpecs) {
@@ -1855,6 +1918,10 @@
     historyState = createInitialHistoryState();
     currentDetailId = null;
     unavailableState = null;
+    localThemeMode = 'dark';
+    themeFeedback = '';
+    themeSaveFailed = false;
+    themePending = false;
 
     syncHeaderWalletDisplay();
     renderRecentItemsList(el('fb-home-recent-list'), []);

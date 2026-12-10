@@ -1,5 +1,15 @@
 const telegram = window.Telegram?.WebApp;
 const status = document.querySelector('#status');
+// Keep the successful connection announcement available to assistive technology
+// while giving the workspace back to the user. Any subsequent message is visible.
+if (status && typeof MutationObserver !== 'undefined') {
+  const syncConnectionNotice = () => {
+    if (status.textContent === 'Подключено') status.dataset.quiet = 'true';
+    else delete status.dataset.quiet;
+  };
+  new MutationObserver(syncConnectionNotice).observe(status, { childList: true, characterData: true, subtree: true });
+  syncConnectionNotice();
+}
 const themeStatus = document.querySelector('#theme-status');
 const retryTheme = document.querySelector('#retry-theme');
 const themeInputs = [...document.querySelectorAll('[name=theme]')];
@@ -1179,10 +1189,12 @@ async function saveTheme() {
     });
     themeStatus.textContent = 'Тема сохранена.';
     window.R124UserSections?.updateThemeState?.(wantedTheme);
+    return true;
   } catch (error) {
     themeStatus.dataset.error = 'true';
     themeStatus.textContent = 'Не удалось сохранить тему. ' + error.message;
     retryTheme.hidden = false;
+    return false;
   } finally {
     themeInputs.forEach(input => input.disabled = !!accessFailure);
   }
@@ -1479,6 +1491,10 @@ function shellBack() {
 }
 function selectPanel(panel) {
   if (!Object.hasOwn(shellParents, panel) && panel !== 'home') return;
+  if (['studio', 'work-library', 'library'].includes(activePanel)
+      && !['studio', 'work-library', 'library'].includes(panel)) {
+    window.R117StudiosUser?.suspend?.();
+  }
   activePanel = panel;
   for (const section of document.querySelectorAll('main > section')) section.hidden = section.id !== panel;
   const allNavButtons = [
