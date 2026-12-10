@@ -77,6 +77,12 @@
 6. **Нативный режим темы `'system'` на сервере** — `PUT /api/v1/settings` принимает только `'dark' | 'light'`; кнопка `Системная` вычисляет локальную системную тему клиента и сохраняет на сервер её фактическое значение `'dark'` или `'light'` с честной пометкой.
 
 
+## Visual evidence follow-up — light session ledger
+
+Candidate `8ef321ad40b97bccd1011db23594c6d1bed31cb7` / tree `1272b15588fa5d464d3bddf1288bf67299cd33d0` reached 90/90 workflows (45 push + 45 pull_request), 102/102 check-runs, all attempt 1. Exact-source synthetic captures then exposed dark dialog-bubble backgrounds with dark light-theme text. Two USER/light-scoped background overrides now use the existing light surface/glow tokens; no new palette, layout or graphics. The final candidate must receive its own CI and regenerated screenshots; the preceding green result is not transferred to it.
+
+The images also confirm owner-review differences: simplified SVG/logo, category library, capability forms and launch ledger plus a separate job-status card rather than the full reference conversation. These differences are disclosed, not self-certified as visual PASS. INFO has the three requested author tabs. Actual native/VDS redesign verification remains NOT_RUN. The final consolidated PR119 receipt will supersede this in-progress implementation checkpoint.
+
 ## Codex continuation — USER-UI-REDESIGN-01
 
 Authority: Master handoff владельца от10.12.2026, Главный аудитор №6. Продолжение существующей реализации, не новый редизайн. Remote HEAD перед началом3b2f01de50c6d7a98121b2d3af954ca1a0ca3220, TREE0f4d8c6758e40ea1f68b823f2fbacc3bf84ee9d6 подтверждены; BASEeaf81fd2cbad3088425456d269c2fcd26b5bc3ab — ancestor. Более новой поставки при preflight не обнаружено. Локальная среда фактически Windows/Node24.22.3/Chrome+Playwright; независимые Cloud streams не запускались, S1–S5 — последовательные направления ROOT, не имитация агентов. DeepSeek IDLE, рекурсивных субагентов0.

@@ -1475,6 +1475,14 @@ html[data-surface="user"] .fb-dialog-bubble[data-role="user"] {
   background: linear-gradient(135deg, rgba(95, 70, 168, 0.72), rgba(68, 49, 130, 0.85));
 }
 
+html[data-surface="user"][data-theme="light"] .fb-dialog-bubble {
+  background: var(--fb-surface-2);
+}
+
+html[data-surface="user"][data-theme="light"] .fb-dialog-bubble[data-role="user"] {
+  background: linear-gradient(135deg, var(--fb-grad-glow), var(--fb-surface-2));
+}
+
 html[data-surface="user"] .fb-workshop-card.is-unavailable,
 html[data-surface="user"] [data-studio-disabled="true"] {
   opacity: 0.72;
