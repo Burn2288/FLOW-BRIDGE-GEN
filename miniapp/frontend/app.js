@@ -1,5 +1,26 @@
 const telegram = window.Telegram?.WebApp;
 const status = document.querySelector('#status');
+// Account for the persistent shell when a browser or virtual keyboard scrolls
+// an editor into view. Geometry comes from the current visual viewport.
+function keepUserEditorVisible() {
+  const editor = document.activeElement;
+  if (!editor?.matches?.('textarea, input:not([type="hidden"]), select')) return;
+  const viewport = window.visualViewport;
+  const viewportTop = viewport?.offsetTop || 0;
+  const viewportBottom = viewportTop + (viewport?.height || window.innerHeight);
+  const header = document.querySelector('.fb-header')?.getBoundingClientRect();
+  const footer = document.querySelector('.fb-bottom-nav')?.getBoundingClientRect();
+  const top = Math.max(viewportTop, header?.bottom || 0) + 12;
+  const bottom = Math.min(viewportBottom, footer?.top ?? viewportBottom) - 12;
+  const rect = editor.getBoundingClientRect();
+  if (rect.height > bottom - top) window.scrollBy(0, rect.top - top);
+  else if (rect.bottom > bottom) window.scrollBy(0, rect.bottom - bottom);
+  else if (rect.top < top) window.scrollBy(0, rect.top - top);
+}
+const scheduleEditorVisibility = () => window.requestAnimationFrame(keepUserEditorVisible);
+document.addEventListener?.('focusin', scheduleEditorVisibility);
+window.addEventListener?.('resize', scheduleEditorVisibility);
+window.visualViewport?.addEventListener?.('resize', scheduleEditorVisibility);
 // Keep the successful connection announcement available to assistive technology
 // while giving the workspace back to the user. Any subsequent message is visible.
 if (status && typeof MutationObserver !== 'undefined') {

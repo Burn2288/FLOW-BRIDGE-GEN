@@ -452,6 +452,17 @@ function readReqBody(req) {
 
     // 5. Quote -> input edit invalidates quote -> Back preserves draft -> Cancel quote
     await page.fill('#r117-field-prompt', 'горы на закате');
+    // A keyboard-sized viewport must leave the active editor above fixed navigation.
+    await page.setViewportSize({ width: 390, height: 470 });
+    await page.locator('#r117-field-prompt').focus();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert(await page.locator('#r117-field-prompt').evaluate(editor => {
+      const rect = editor.getBoundingClientRect();
+      const header = document.querySelector('.fb-header').getBoundingClientRect();
+      const footer = document.querySelector('.fb-bottom-nav').getBoundingClientRect();
+      return rect.top >= header.bottom && rect.bottom <= footer.top;
+    }), 'focused prompt stays between persistent header and footer');
+    await page.setViewportSize({ width: 390, height: 844 });
     // Attachment overlay preserves the draft, explains unavailable reuse and closes with Escape.
     await page.locator('#r117-capability-form').getByRole('button', { name: '+ Вложение' }).click();
     await page.locator('#fb-attach-sheet-backdrop').getByRole('button', { name: 'Из студии', exact: true }).click();

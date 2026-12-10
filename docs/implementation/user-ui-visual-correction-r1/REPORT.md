@@ -54,6 +54,10 @@ Account separates actual profile and wallet information, exposes real top-up/his
 - Browser screenshots and media probes use exact local frontend source plus synthetic API/Telegram fixtures. They are NOT live Test VDS and NOT native Telegram evidence. Photo/speech/music use existing repository DEMO media; video uses the existing decorative energy strip solely to exercise decoding/playback/download, not a fabricated cinematic result.
 - Final evidence manifest records actual source hashes, browser version, screenshot list, media probes, exact commit/tree, scope and CI receipts. Private originals are excluded.
 
+A practical keyboard-sized viewport probe found that fixed navigation obscured the focused prompt. The corrected host measures the actual header/footer and visual viewport on focus/resize and scrolls the active editor into the visible area. A geometric regression assertion now verifies that the prompt remains between the persistent shell edges. This is a desktop viewport simulation, not native keyboard qualification.
+
+The initial `e55df44142d1c48e5257e085dc421d87550ce729` candidate was superseded by this actual defect fix. Its pending CI runs were cancelled to avoid spending resources on an obsolete commit. Cancellation records and the final candidate CI are distinct in evidence; no green status from the obsolete candidate is attributed to the corrected source.
+
 ## Protected boundaries
 
 ZERO DIFF to task baseline: `src/`, `miniapp/backend/`, `miniapp/openapi.json`, `migrations/`, ADMIN-specific frontend, Telegram Bot, frozen ROADMAP/PR118, workflow definitions. No main writes, force push, merge, SSH, VDS configuration/runtime changes, deploy, real payments, paid generation or TOPUP_V2 activation. The protected owner script was not read, copied or indexed.
