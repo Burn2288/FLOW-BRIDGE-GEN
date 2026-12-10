@@ -2166,3 +2166,16 @@ html[data-surface="user"] .fb-zoom-controls.actions>button { flex:0 0 44px; widt
 html[data-surface="user"] .fb-zoom-controls.actions>span { flex:0 0 auto; min-width:48px; text-align:center; font-size:12px; }
 html[data-surface="user"] .fb-assistant-result .fb-viewer-img { max-height:45dvh; }
 html[data-surface="user"] .fb-assistant-result .fb-viewer-media { max-height:45dvh; }
+
+/* Compact gallery filters and an accessible native upload target. */
+html[data-surface="user"] #r117-library-tabs.actions { display:flex; flex-flow:row wrap; gap:6px; }
+html[data-surface="user"] #r117-library-tabs.actions>button { width:auto; flex:1 1 70px; min-height:44px; margin:0; }
+html[data-surface="user"] .fb-library-controls { display:flex; flex-flow:row wrap; align-items:center; gap:8px; }
+html[data-surface="user"] .fb-library-controls>span:first-child { flex-basis:100%; }
+html[data-surface="user"] .fb-library-controls>.fb-pill-btn { flex:1 1 130px; font-size:12px; min-height:44px; }
+html[data-surface="user"] .fb-chip-btn[data-active="true"] { background:var(--fb-primary); border-color:var(--fb-primary-bright); color:#fff; }
+html[data-surface="user"] .fb-support-composer-footer .form-field { position:relative; flex:1 1 150px; }
+html[data-surface="user"] #r122-user-file-input { position:absolute; top:0; left:0; width:100%; height:44px; margin:0; opacity:0; cursor:pointer; }
+html[data-surface="user"] .fb-support-composer-footer .form-field:focus-within .fb-support-attach { outline:2px solid var(--fb-primary-bright); outline-offset:2px; }
+html[data-surface="user"] .fb-support-composer-footer .actions { width:auto; flex:0 0 auto; }
+html[data-surface="user"] .fb-support-composer-footer .primary { min-height:44px; padding:10px 14px; font-size:14px; }
