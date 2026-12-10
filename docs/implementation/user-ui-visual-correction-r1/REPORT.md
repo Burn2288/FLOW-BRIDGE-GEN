@@ -8,7 +8,7 @@ Delivery: existing Draft PR119. Exact RESULT_HEAD/TREE and final CI are recorded
 
 ## Result
 
-The existing USER frontend now has a readable adaptive header, four equal navigation tabs, a persistent shell, and account-local logout. Successful connection status remains announced to assistive technology without occupying the workspace. Home titles no longer collapse into meaningless ellipses; narrow layouts stack rather than crush the recent-work column. DEMO balances keep their canonical server unit and a separate DEMO marker.
+The existing USER frontend now has a readable adaptive header, four equal navigation tabs, a persistent shell, and account-local logout. Successful connection status remains announced to assistive technology without occupying the workspace. Home titles no longer collapse into meaningless ellipses; 320px stacks while wider phones keep a readable split recent/banner composition. DEMO balances keep their canonical server unit and a separate DEMO marker.
 
 Four studios open a compact shared capability composer directly. The primary prompt precedes the model/attachment toolbar; secondary schema fields remain in an expandable panel. Invalid required parameters expand that panel. The quote and explicit confirmation chain, idempotency, cancellation and uncertain outcomes remain intact. Accepted jobs render within the studio, including owned completed media. No persistent conversation service or fabricated progress percentage was introduced.
 
@@ -47,7 +47,7 @@ Account separates actual profile and wallet information, exposes real top-up/his
 
 - All seven transfer-file SHA256 values and both ZIP CRCs matched. All twelve private reference-image hashes matched REFERENCE_MAP. ROOT visually inspected all twelve; each executor inspected the relevant originals.
 - Direct native executors: A1 shell/style, A2 studios/library/viewers, A3 sections (reused bootstrap executor). Shared checkout; one writer per file, CSS fragments integrated serially. All completed. No recursive agents or additional Cloud chats.
-- Existing workflow-derived 27 UI specs passed locally. Assertions for finance, auth, ownership, focus and uncertain outcomes were retained. Logout tests now navigate into account. R117 tests use the compact model dropdown/parameter disclosure and verify no automatic original downloads, explicit preview, mixed gallery groups and attachment draft preservation.
+- Existing workflow-derived 27 UI specs passed locally before the final visual refinements; focused R117/R124/shell regressions were rerun after those changes. The complete exact-candidate suite is also required in final CI. Assertions for finance, auth, ownership, focus and uncertain outcomes were retained. Logout tests now navigate into account. R117 tests use the compact model dropdown/parameter disclosure and verify no automatic original downloads, explicit preview, mixed gallery groups and attachment draft preservation.
 - Focused Python regression: 35 passed (R117/R124/R122/R118) against disposable PostgreSQL. Existing aiohttp key warnings and the intentional image-limit warning were not suppressed.
 - Real loopback HTTP/disposable-PG browser test: 95 assertions passed. A later repeat reused already-mutated fixture state and failed its original-consent assertion; the fixture was gracefully dropped and recreated, and the unchanged test passed again. This is a fixture-lifecycle correction, not an assertion relaxation.
 - ADMIN control compared all computed CSS properties on 565 elements using the same DOM/DTO with baseline versus candidate CSS: identical. Actual before/after PNGs are in evidence.
@@ -56,7 +56,7 @@ Account separates actual profile and wallet information, exposes real top-up/his
 
 A practical keyboard-sized viewport probe found that fixed navigation obscured the focused prompt. The corrected host measures the actual header/footer and visual viewport on focus/resize and scrolls the active editor into the visible area. A geometric regression assertion now verifies that the prompt remains between the persistent shell edges. This is a desktop viewport simulation, not native keyboard qualification.
 
-The initial `e55df44142d1c48e5257e085dc421d87550ce729` candidate was superseded by this actual defect fix. Its pending CI runs were cancelled to avoid spending resources on an obsolete commit. Cancellation records and the final candidate CI are distinct in evidence; no green status from the obsolete candidate is attributed to the corrected source.
+The initial `e55df44142d1c48e5257e085dc421d87550ce729` and intermediate `f80053cde0c49726848dbe4b2e2df2a01303f15f` candidates were superseded during the practical visual gate: focused-editor visibility, inline media hierarchy, horizontal zoom controls and source-preserving Home return required correction. Their pending CI runs were cancelled to avoid spending resources on obsolete commits; some runs had already completed. Cancellation records and final candidate CI are distinct in evidence; no green status from an obsolete candidate is attributed to corrected source.
 
 ## Protected boundaries
 

@@ -52,6 +52,7 @@ function readReqBody(req) {
   let nextJobUncertain = false;
   let confirmCalls = 0;
   let mediaRequests = 0;
+  let originalRequestBaseline = 0;
 
   const models = [
     {
@@ -221,6 +222,8 @@ function readReqBody(req) {
     if (p === '/api/v1/support' && method === 'GET') return sendJson(200, { data: { items: [], next_cursor: null } });
     if (p === '/api/v1/wallet') return sendJson(200, { available: '500', reserved: '0' });
     if (p === '/api/v1/settings') return sendJson(200, { theme: 'dark' });
+    if (p === '/api/v1/stars/payments') return sendJson(200, { payments: [], checkout_enabled: false, has_more: false });
+    if (p === '/api/v1/payment-gateways') return sendJson(200, { gateways: [], topup_enabled: false });
 
     if (p === '/api/v1/catalogue') {
       if (catalogueOutage) return sendErr(503, 'SERVICE_UNAVAILABLE', 'Каталог временно недоступен.');
@@ -406,6 +409,20 @@ function readReqBody(req) {
     await page.goto(baseUrl + '/');
     await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('Подключено'));
 
+    // Home recent opens an actual owned viewer and restores source scroll/focus via shared Back.
+    const homeRecent = page.locator('#fb-home-recent-list .fb-recent-open').first();
+    await homeRecent.waitFor();
+    await homeRecent.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 40));
+    const sourceScroll = await page.evaluate(() => window.scrollY);
+    assert(sourceScroll > 0, 'home source scroll exercised');
+    await homeRecent.click();
+    await page.waitForSelector('#r117-work-detail img[src^="blob:"]');
+    await page.locator('#work-library > .fb-subhead .fb-back-btn').click();
+    await page.waitForFunction(scroll => !document.querySelector('#home').hidden && Math.abs(window.scrollY - scroll) <= 1, sourceScroll);
+    assert(await homeRecent.evaluate(el => document.activeElement === el), 'home recent focus restored');
+    originalRequestBaseline = mediaRequests;
+
     // 1. Outage test (503) -> honest error + retry without fake zero balance
     catalogueOutage = true;
     await page.locator('[data-panel="studio"]').click();
@@ -470,7 +487,7 @@ function readReqBody(req) {
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#fb-attach-sheet-backdrop').count(), 0);
     assert.equal(await page.inputValue('#r117-field-prompt'), 'горы на закате');
-    assert.equal(mediaRequests, 0, 'recent cards never automatically download original media');
+    assert.equal(mediaRequests, originalRequestBaseline, 'recent cards never automatically download original media');
     await page.locator('.fb-composer-parameters summary').click();
     await page.fill('#r117-field-steps', '60');
     await page.locator('.fb-composer-parameters summary').click();
@@ -512,6 +529,24 @@ function readReqBody(req) {
     await page.waitForFunction(() => document.querySelector('#r117-job-card')?.textContent?.includes('Отменено'));
     assert.equal(await page.locator('#r117-job-cancel').count(), 0);
 
+    // A server-confirmed completion becomes a media-first assistant message, without a duplicate reply.
+    const completed = [...jobs.values()].at(-1);
+    Object.assign(completed, { state: 'succeeded', work_id: works[0].id, demo: true, can_cancel: false });
+    await page.click('#r117-job-refresh');
+    await page.waitForSelector('#r117-inline-job-host #r117-job-card[data-state="succeeded"] img[src^="blob:"]');
+    const readyText = await page.textContent('#r117-job-card');
+    assert(readyText.includes('Готово') && readyText.includes('DEMO-режим'));
+    assert(!readyText.includes('succeeded'), 'raw canonical state belongs in dataset, not the user reply');
+    assert(readyText.includes('Котировка: 15 darkflow_token') && readyText.includes('Списано: 0') && readyText.includes('Возвращено: 0'), 'financial facts preserved');
+    assert.equal(await page.locator('#r117-job-card .fb-job-financial-details').evaluate(el => el.open), false, 'financial details collapsed');
+    assert(await page.locator('#r117-job-card').evaluate(el => {
+      const media = el.querySelector('.fb-viewer-media-box');
+      const details = el.querySelector('.fb-job-financial-details');
+      return Boolean(media.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }), 'actual media precedes financial metadata');
+    assert.equal(await page.locator('.fb-dialog-feed .fb-dialog-bubble[data-role="assistant"]').count(), 0, 'current assistant result has one visible reply');
+    assert(await page.locator('#r117-job-card').getByRole('button', { name: 'Скачать файл' }).isVisible(), 'completed inline media is downloadable');
+
     // 7. Uncertain job -> honest reconciliation notice, no cancel button
     await page.locator('#r117-job-card').getByRole('button', { name: '← К студиям' }).click();
     await page.locator('[data-r117-studio="image"]').click();
@@ -529,11 +564,12 @@ function readReqBody(req) {
 
     // 8. Library U14-U19: exact tab order, max 5/page, historical price, timeline, repeat -> new draft (no auto-confirm)
     await page.locator('#r117-job-card').getByRole('button', { name: '← К студиям' }).click();
+    originalRequestBaseline = mediaRequests;
     await page.click('#r117-open-library');
     await page.waitForSelector('#r117-library-tabs');
     const tabLabels = await page.locator('#r117-library-tabs button').allTextContents();
     assert.deepEqual(tabLabels, ['Все', 'Фото', 'Видео', 'Озвучка', 'Музыка']);
-    assert.equal(mediaRequests, 0, 'mixed library never automatically downloads original media');
+    assert.equal(mediaRequests, originalRequestBaseline, 'mixed library never automatically downloads original media');
     assert(await page.locator('.fb-date-group').count() > 0, 'actual works grouped by date');
     await page.locator('[data-r117-library-tab="image"]').click();
     await page.waitForFunction(() => document.querySelectorAll('#r117-library-list li').length === 5);
@@ -543,7 +579,7 @@ function readReqBody(req) {
 
     await page.locator('#r117-library-list li').first().getByRole('button', { name: 'Предпросмотр', exact: true }).click();
     await page.waitForSelector('#r117-library-list img[src^="blob:"]');
-    assert.equal(mediaRequests, 1, 'preview download requires an explicit action');
+    assert.equal(mediaRequests, originalRequestBaseline + 1, 'preview download requires an explicit action');
     await page.locator('#r117-library-list li').first().getByRole('button').first().click();
     await page.waitForSelector('#r117-work-detail');
     assert((await page.textContent('#r117-work-detail')).includes('15 darkflow_token'));

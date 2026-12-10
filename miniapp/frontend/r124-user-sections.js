@@ -689,7 +689,16 @@
 
       const openTarget = () => {
         if (window.R117StudiosUser?.openWorkDirect) {
-          void window.R117StudiosUser.openWorkDirect(kind, item.id);
+          const sourceScroll = window.scrollY;
+          void window.R117StudiosUser.openWorkDirect(kind, item.id, { returnTo: () => {
+            if (!isAuthed()) return;
+            if (typeof cfg.selectPanel === 'function') cfg.selectPanel('home');
+            else cfg.navigate?.('home');
+            window.requestAnimationFrame(() => {
+              window.scrollTo(0, sourceScroll);
+              if (openBtn.isConnected) openBtn.focus({ preventScroll: true });
+            });
+          } });
         } else {
           cfg.navigate?.('work-library');
         }

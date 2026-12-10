@@ -987,9 +987,9 @@
     // Screen 07 Empty Stage + Author Sample Prompts (and Session Dialog bubbles for 08)
     const stageCard = node('div', undefined, 'fb-card fb-stage-card');
     if (sessionDialog.some(e => e.category === activeCategory)) {
-      stageCard.append(node('h3', 'Лента запусков сессии'));
+      stageCard.append(node('h3', 'Диалог студии'));
       const feed = node('div', undefined, 'fb-dialog-feed');
-      for (const entry of sessionDialog.filter(e => e.category === activeCategory).slice(-8)) {
+      for (const entry of sessionDialog.filter(e => e.category === activeCategory && !(jobInStudio && e.jobId === activeJobId)).slice(-8)) {
         const bubble = node('div', undefined, 'fb-dialog-bubble');
         bubble.dataset.role = entry.role;
         bubble.append(node('strong', entry.role === 'user' ? 'Вы' : 'Студия'));
@@ -1437,14 +1437,14 @@
       }
       sessionDialog.push({
         role: 'assistant',
-        text: `Задание ${jId} (${JOB_STATE_LABELS[job.state] ?? job.state ?? 'queued'})`,
+        text: JOB_STATE_LABELS[job.state] || 'Статус уточняется',
         jobId: jId,
         state: job.state, category: activeCategory, createdAt: new Date().toISOString(),
       });
       clearDraftStorage(bindingKey);
       invalidateQuote('Задание принято в обработку.');
       jobPollCount = 0;
-      jobInStudio = true;
+      jobInStudio = true; activeJobId = jId;
       renderCapabilityEditor(ensureHost('r117-studios-host', '#studio'));
       await openJob(jId);
     } catch (error) {
@@ -1505,16 +1505,31 @@
   }
 
   function renderJobCard(hostEl, job, seq = stateSeq) {
+    for (const media of hostEl.querySelectorAll('audio, video')) { media.pause(); media.removeAttribute('src'); media.load(); }
     hostEl.replaceChildren();
     hostEl.hidden = false;
 
-    const card = node('article', undefined, 'card fb-card');
+    const inline = hostEl.id === 'r117-inline-job-host';
+    const card = node('article', undefined, inline ? 'fb-dialog-bubble fb-assistant-result' : 'card fb-card');
     card.id = 'r117-job-card';
     const state = job.state || 'queued';
-    card.append(node('h2', 'Студия'));
+    card.dataset.state = state;
+    card.dataset.role = 'assistant';
     const entry = sessionDialog.find(e => e.jobId === job.id);
     if (entry) { entry.state = state; entry.text = JOB_STATE_LABELS[state] ?? state; }
-    card.append(node('p', `Статус: ${JOB_STATE_LABELS[state] ?? state} (${state})`));
+    const messageHead = node('div', undefined, 'fb-assistant-heading');
+    if (inline) {
+      const avatar = node('span', '✦', 'fb-studio-avatar'); avatar.setAttribute('aria-hidden', 'true');
+      messageHead.append(avatar);
+    }
+    messageHead.append(node(inline ? 'strong' : 'h2', 'Студия'));
+    const timestamp = job.updated_at || job.created_at || entry?.createdAt;
+    if (inline && timestamp && !Number.isNaN(new Date(timestamp).getTime())) {
+      messageHead.append(node('time', new Date(timestamp).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }), 'muted'));
+    }
+    messageHead.append(node('span', inline ? (JOB_STATE_LABELS[state] || 'Статус уточняется') : `Статус: ${JOB_STATE_LABELS[state] ?? state} (${state})`, 'fb-job-human-status'));
+    const inlineMedia = node('div', undefined, 'fb-viewer-media-box');
+    card.append(messageHead, inlineMedia);
 
     if (ACTIVE_JOB_STATES.has(state)) {
       const shimmer = node('div', undefined, 'fb-shimmer-card');
@@ -1546,14 +1561,16 @@
     }
 
     if (job.quoted_cost !== undefined && job.quoted_cost !== null) {
-      card.append(node('p', `Котировка: ${job.quoted_cost} darkflow_token · Списано: ${job.charged_cost ?? '0'} · Возвращено: ${job.refunded_cost ?? '0'}`, 'muted'));
+      const financial = node('details', undefined, 'fb-params-details fb-job-financial-details');
+      financial.append(node('summary', 'Стоимость и сведения'), node('p', `Котировка: ${job.quoted_cost} darkflow_token · Списано: ${job.charged_cost ?? '0'} · Возвращено: ${job.refunded_cost ?? '0'}`, 'muted'));
+      card.append(financial);
     }
 
     const statusP = node('p', '', 'notice');
     statusP.id = 'r117-job-action-status';
 
-    const actions = node('div', undefined, 'actions');
-    const refreshBtn = node('button', 'Обновить статус', 'primary');
+    const actions = node('div', undefined, inline ? 'actions fb-inline-job-actions' : 'actions');
+    const refreshBtn = node('button', 'Обновить статус', inline ? 'fb-pill-btn' : 'primary');
     refreshBtn.id = 'r117-job-refresh';
     refreshBtn.type = 'button';
     refreshBtn.onclick = () => void openJob(job.id);
@@ -1604,8 +1621,7 @@
     backBtn.onclick = () => void renderStudiosHub();
     actions.append(backBtn);
 
-    const inlineMedia = node('div', undefined, 'fb-viewer-media-box');
-    card.append(inlineMedia, statusP, actions);
+    card.append(statusP, actions);
     hostEl.append(card);
     if (job.work_id && ['succeeded', 'completed'].includes(state)) {
       void loadOwnedMedia(inlineMedia, statusP, { id: job.work_id, kind: job.category || activeCategory }, seq);

@@ -2122,3 +2122,47 @@ html[data-surface="user"] .fb-composer-card .actions { margin:8px 0 0; }
  html[data-surface="user"] .fb-composer-toolbar .fb-composer-model { flex-basis:100%; }
  html[data-surface="user"] .fb-composer-card { padding:10px; }
 }
+
+/* Keep the author split composition readable on ordinary phone widths. */
+html[data-surface="user"] .wordmark { white-space: nowrap; }
+html[data-surface="user"] .fb-carousel-dot,
+html[data-surface="user"] .fb-carousel-dot[aria-selected="true"] { width:44px; height:44px; min-width:44px; min-height:44px; }
+html[data-surface="user"] .fb-carousel-dot::after { inset:18px; }
+@media (min-width:360px) and (max-width:600px) {
+  html[data-surface="user"] .fb-header { grid-template-columns:116px 1px minmax(0,1fr); gap:8px; }
+  html[data-surface="user"] .wordmark { font-size:12px; }
+  html[data-surface="user"] .fb-account-pill { font-size:13px; }
+  html[data-surface="user"] .fb-hero-split { grid-template-columns:minmax(0,.9fr) 1px minmax(0,1.1fr); gap:12px; padding:16px; }
+  html[data-surface="user"] .fb-hero-divider { width:1px; height:auto; }
+  html[data-surface="user"] .fb-recent-head { font-size:16px; gap:6px; }
+  html[data-surface="user"] .fb-recent-head svg { width:20px; height:20px; }
+  html[data-surface="user"] .fb-recent-open { flex-direction:column; align-items:flex-start; gap:6px; }
+  html[data-surface="user"] .fb-recent-item { padding:8px; }
+  html[data-surface="user"] .fb-recent-thumb { width:40px; height:40px; }
+  html[data-surface="user"] .fb-recent-title { font-size:14px; }
+  html[data-surface="user"] .fb-kebab-btn { position:absolute; top:4px; right:0; width:32px; min-width:32px; }
+  html[data-surface="user"] #fb-home-all-projects { font-size:13px; padding:6px; }
+  html[data-surface="user"] .fb-float-art { width:100%; }
+  html[data-surface="user"] #home-title { font-size:22px; }
+  html[data-surface="user"] #fb-home-hero-sub { font-size:16px; }
+}
+
+/* Final media hierarchy: compact assistant message, full-width media and horizontal controls. */
+html[data-surface="user"] .fb-assistant-result { align-self:stretch; max-width:100%; width:100%; box-sizing:border-box; padding:10px; margin:4px 0 12px; border-radius:18px 18px 18px 5px; background:var(--fb-surface); }
+html[data-surface="user"] .fb-assistant-heading { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-height:44px; font-size:14px; }
+html[data-surface="user"] .fb-studio-avatar { display:grid; place-items:center; width:30px; height:30px; flex:0 0 30px; border:1px solid var(--fb-stroke); border-radius:50%; background:var(--fb-surface-2); color:var(--fb-primary-bright); font-size:22px; }
+html[data-surface="user"] .fb-assistant-heading time { font-size:12px; }
+html[data-surface="user"] .fb-job-human-status { margin-left:auto; color:var(--fb-muted); font-size:13px; }
+html[data-surface="user"] .fb-assistant-result .fb-viewer-media-box { margin:8px 0; }
+html[data-surface="user"] .fb-assistant-result .fb-viewer-media-box:empty, html[data-surface="user"] #r117-job-action-status:empty { display:none; }
+html[data-surface="user"] .fb-assistant-result .fb-viewer-canvas { border-radius:14px; }
+html[data-surface="user"] .fb-assistant-result>.notice { font-size:12px; line-height:1.45; margin:8px 0; padding:6px 9px; }
+html[data-surface="user"] .fb-job-financial-details { margin:8px 0; padding:8px 10px; font-size:12px; }
+html[data-surface="user"] .fb-job-financial-details summary { font-size:12px; min-height:22px; }
+html[data-surface="user"] .fb-inline-job-actions.actions { display:flex; flex-flow:row wrap; justify-content:flex-start; align-items:center; gap:6px; margin:8px 0 0; }
+html[data-surface="user"] .fb-inline-job-actions.actions>button, html[data-surface="user"] .fb-assistant-result .fb-viewer-media-box>button { width:auto; flex:0 1 auto; min-height:44px; margin:0; padding:7px 10px; font-size:12px; line-height:1.3; }
+html[data-surface="user"] .fb-zoom-controls.actions { display:flex; flex-flow:row nowrap; align-items:center; justify-content:flex-start; gap:8px; width:100%; padding:8px; margin:0; box-sizing:border-box; }
+html[data-surface="user"] .fb-zoom-controls.actions>button { flex:0 0 44px; width:44px; height:44px; min-height:44px; padding:4px; margin:0; }
+html[data-surface="user"] .fb-zoom-controls.actions>span { flex:0 0 auto; min-width:48px; text-align:center; font-size:12px; }
+html[data-surface="user"] .fb-assistant-result .fb-viewer-img { max-height:45dvh; }
+html[data-surface="user"] .fb-assistant-result .fb-viewer-media { max-height:45dvh; }
