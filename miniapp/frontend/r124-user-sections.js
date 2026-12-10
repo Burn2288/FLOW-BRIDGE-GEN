@@ -1605,7 +1605,13 @@
     }
     linksCard.append(linksGrid);
 
-    sec.replaceChildren(subhead, tabs, banner, stepsCard, linksCard);
+    // Keep the focused heading connected while refreshing only INFO content.
+    // Re-inserting the same subhead via replaceChildren still blurs its h1.
+    for (const child of Array.from(sec.children)) {
+      if (child !== subhead) child.remove();
+    }
+    if (subhead.parentNode !== sec) sec.append(subhead);
+    sec.append(tabs, banner, stepsCard, linksCard);
     decorateStaticShell();
   }
 

@@ -216,6 +216,8 @@ function readReqBody(req) {
     if (sessionRevoked) {
       return sendErr(401, 'SESSION_EXPIRED', 'Сессия отозвана.');
     }
+    // The redesigned shared header reads existing support data for its answer badge.
+    if (p === '/api/v1/support' && method === 'GET') return sendJson(200, { data: { items: [], next_cursor: null } });
     if (p === '/api/v1/wallet') return sendJson(200, { available: '500', reserved: '0' });
     if (p === '/api/v1/settings') return sendJson(200, { theme: 'dark' });
 

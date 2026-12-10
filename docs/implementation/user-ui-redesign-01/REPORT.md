@@ -4,11 +4,11 @@
 - **Уровень / режим:** `FUNCTIONAL_TEST`, `РОЙ V3.0`
 - **Ветка / PR:** `dev/r1-implementation-01` · Draft PR [#119](https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119)
 - **Базовая точка (`BASE_HEAD`):** `eaf81fd2cbad3088425456d269c2fcd26b5bc3ab` (`TREE: bc58b9d0d5595babb1f215582086d31d0169d97a`)
-- **Статус готовности:** `READY_FOR_USER_UI_VISUAL_ACCEPTANCE`
+- **Статус продолжения:** `IN_PROGRESS_CI_AND_EXACT_HEAD_VISUAL_EVIDENCE_PENDING`
 
 ---
 
-## 1. Итоговые показатели
+## 1. Исторические оценки Antigravity (не текущий PASS владельца)
 
 | Метрика | Значение | Комментарий |
 | --- | --- | --- |
@@ -75,3 +75,18 @@
 4. **Внешние «Полезные ссылки» в `INFO`** («Видео-гайды», «База знаний», «Наш канал») — отсутствуют в `/api/v1/help`, явно помечены недоступными.
 5. **Расширенные статусы обращений («В работе» / «Решён») и серверный счётчик непрочитанных** — поддерживаются только реальные статусы `open | closed` + `answered`; фильтры и бейдж опираются строго на них.
 6. **Нативный режим темы `'system'` на сервере** — `PUT /api/v1/settings` принимает только `'dark' | 'light'`; кнопка `Системная` вычисляет локальную системную тему клиента и сохраняет на сервер её фактическое значение `'dark'` или `'light'` с честной пометкой.
+
+
+## Codex continuation — USER-UI-REDESIGN-01
+
+Authority: Master handoff владельца от10.12.2026, Главный аудитор №6. Продолжение существующей реализации, не новый редизайн. Remote HEAD перед началом3b2f01de50c6d7a98121b2d3af954ca1a0ca3220, TREE0f4d8c6758e40ea1f68b823f2fbacc3bf84ee9d6 подтверждены; BASEeaf81fd2cbad3088425456d269c2fcd26b5bc3ab — ancestor. Более новой поставки при preflight не обнаружено. Локальная среда фактически Windows/Node24.22.3/Chrome+Playwright; независимые Cloud streams не запускались, S1–S5 — последовательные направления ROOT, не имитация агентов. DeepSeek IDLE, рекурсивных субагентов0.
+
+P0 воспроизведён без изменения assertion: heading focus information на wave04-miniapp:49. Сохранение ссылки на subhead недостаточно: replaceChildren отсоединяет этот узел и сбрасывает focus. Исправление сохраняет поддерево .fb-subhead подключённым к DOM, меняет только нижележащие блоки INFO. После исправления wave04-miniapp PASS517 assertions.
+
+Локальный последовательный проход точного списка UI из workflow:26 specs,23 первоначально PASS. Shell упал из-за Windows EPERM при записи в C:\tmp; с R1_SCREENSHOTS на разрешённый каталог PASS153 assertions, код теста не менялся. R117/R118 доходили до конца, но ловили404 на GET /api/v1/support?limit=20 для нового badge. В их synthetic server fixtures добавлен существующий endpoint с пустым списком; строгие console/page-error assertions сохранены. Оба целевых повтора PASS. Остальные23 specs не повторялись без причины. HTTP/PG этап локально не запускался, квалифицируется штатным CI. Никаких платных/реальных внешних вызовов.
+
+Пакет дизайна обнаружен untracked USER-UI-REDESIGN-01; все12 файлов совпали с SHA256 REFERENCE_MAP. Все12 просмотрены обзорно, MASTER/студии/light viewers дополнительно крупно. Пакет, исходные референсы и private owner script не staging/commit. Прежние96/100/95% — только исторические оценки. Текущие evidence counters/CI и ссылки на exact HEAD screenshots будут в консолидированной квитанции PR119. Owner visual acceptance=NOT_RUN; самостоятельного визуального PASS нет.
+
+Scope продолжения: один USER module + две USER-path fixture additions + этот report. Расширение списка файлов относительно Antigravity объясняется поддержкой нового существующего read API в fixtures, не ослаблением тестов. Backend/src/API/migrations/ADMIN modules/Bot/frozen/main — ZERO DIFF относительно функционального BASE. Style.css в продолжении не менялся; существующий USER-scoped дизайн сохраняется до визуальной приёмки. Новый runtime/SSH/deploy/rotation отсутствуют. Живой eaf81fd остаётся по последней owner checkpoint; свежая remote VDS проверка запрещена текущим распоряжением.
+
+Дизайн и состав существующей графики не перерабатывались. Известные вопросы для владельца: FlowBridgeArt SVG против референсной3D-графики; категории библиотеки против mixed gallery; точное соответствие логотипа/header/footer/иллюстраций. Проверять по фактическим screenshots, не считать замечания закрытыми без владельца. Недоступные функции из§4 сохранены честно. Итоговый READY допустим только после полного CI90/90 и GitHub-доступного визуального комплекта на exact candidate; до этого статус PARTIAL/IN_PROGRESS, без глобального audit/achieved/merge/R1-26.
