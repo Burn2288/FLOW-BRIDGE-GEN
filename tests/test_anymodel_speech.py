@@ -1,3 +1,4 @@
+from test_aggregate import callback
 import asyncio
 from dataclasses import replace
 import json
@@ -69,12 +70,12 @@ async def test_speech_confirmation_and_library(funded_env,model,outcome):
         app=telegram.TelegramApp(pool,cfg,bot)
         app.anymodel_speech=SpeechPilot(pool,cfg,api=AnyModelProvider(cfg.anymodel_key,client=client))
         app.pricing.adapters['anymodel']=AnyModelPricing(cfg.anymodel_key,api=app.anymodel_speech.api)
-        await app.callback(user,100,'am')
-        await app.callback(user,100,routes(bot)['🎙 Озвучить текст'])
-        await app.callback(user,100,routes(bot)[FISH_TITLE if model==FISH else 'AnyVoice'])
+        await callback(app,user,100,'am')
+        await callback(app,user,100,routes(bot)['🎙 Озвучить текст'])
+        await callback(app,user,100,routes(bot)[FISH_TITLE if model==FISH else 'AnyVoice'])
         if model==VOICE:
-            await app.callback(user,100,routes(bot)['Выбрать голос'])
-            await app.callback(user,100,routes(bot)[NAME])
+            await callback(app,user,100,routes(bot)['Выбрать голос'])
+            await callback(app,user,100,routes(bot)[NAME])
         assert model in bot.sent[-1][0]
         assert (FISH_TITLE if model==FISH else NAME) in bot.sent[-1][0]
         await app.handle(event(TEXT))
@@ -84,7 +85,7 @@ async def test_speech_confirmation_and_library(funded_env,model,outcome):
         assert not calls
         if outcome=='changed_rate':
             output=3
-            await app.callback(user,100,action,request_id=2)
+            await callback(app,user,100,action,request_id=2)
             assert '750 токенов' in bot.sent[-1][0]
             assert routes(bot)['Генерировать']!=action
             assert not calls
@@ -139,19 +140,19 @@ async def test_voice_without_price_and_disabled_pilot(funded_env):
         app.pricing.adapters['anymodel']=AnyModelPricing(cfg.anymodel_key,api=app.anymodel_speech.api)
         guest=await app.svc.identity(101)
         await app.svc.accept(guest)
-        await app.callback(guest,101,'amvoices:0')
+        await callback(app,guest,101,'amvoices:0')
         assert bot.sent[-1][0]=='AnyVoice · Выберите голос'
         with pytest.raises(Rejected):
-            await app.callback(guest,101,'amvprices:0')
-        await app.callback(user,100,'amvoices:0')
-        await app.callback(user,100,routes(bot)['Далее →'])
+            await callback(app,guest,101,'amvprices:0')
+        await callback(app,user,100,'amvoices:0')
+        await callback(app,user,100,routes(bot)['Далее →'])
         origin=dict(routes(bot))
-        await app.callback(user,100,routes(bot)[NAME])
+        await callback(app,user,100,routes(bot)[NAME])
         assert NAME in bot.sent[-1][0]
         assert routes(bot)=={'← К списку моделей':'amvoices:1'}
-        await app.callback(user,100,routes(bot)['← К списку моделей'])
+        await callback(app,user,100,routes(bot)['← К списку моделей'])
         assert routes(bot)==origin
-        await app.callback(user,100,routes(bot)[NAME])
+        await callback(app,user,100,routes(bot)[NAME])
         await app.handle(event(TEXT))
         assert 'Цена недоступна' in bot.sent[-1][0]
         assert await pool.fetchval('SELECT count(*) FROM anymodel_speech')==0

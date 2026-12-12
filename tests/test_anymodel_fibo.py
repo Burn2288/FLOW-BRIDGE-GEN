@@ -1,3 +1,4 @@
+from test_aggregate import callback
 from base64 import b64encode
 from dataclasses import replace
 from decimal import Decimal
@@ -35,6 +36,11 @@ async def test_referral_reward_for_saved_image(env,confirmed_credit,tmp_path,mon
     code=(await svc.referral_info(inviter))['code']
     user=await svc.identity(101,referral_code=code)
     await svc.accept(user)
+    from elevenbot.admin_authority import mutate_admin
+    from uuid import uuid4
+    async with pool.acquire() as conn:
+        await mutate_admin(conn,actor=inviter,telegram_id=101,enabled=True,expected_revision=0,
+                           operation_id=uuid4(),reason='explicit synthetic provider administrator')
     payment_service,payment_id=await confirmed_credit(pool,cfg,user,1000)
     monkeypatch.setenv('RF02_FUNCTIONAL_TEST','YES')
     cfg=replace(cfg,access_mode='private',admin_ids=(101,),anymodel_test_enabled=True,
@@ -67,14 +73,14 @@ async def test_referral_reward_for_saved_image(env,confirmed_credit,tmp_path,mon
         app.anymodel_images.adapter=adapter
         app.pricing.adapters['anymodel']=AnyModelPricing(cfg.anymodel_key,api=adapter)
         async def generate(update_id):
-            await app.callback(user,101,'amimage:detail')
-            await app.callback(user,101,routes(bot)['🖼 Генерировать изображение'])
+            await callback(app,user,101,'amimage:detail')
+            await callback(app,user,101,routes(bot)['🖼 Генерировать изображение'])
             payload=event('Draw a blue square').model_dump(by_alias=True,exclude_none=True)
             payload['update_id']=update_id
             payload['message']['chat']['id']=101
             payload['message']['from']['id']=101
             await app.handle(type(event()).model_validate(payload))
-            await app.callback(user,101,routes(bot)['Генерировать'],request_id=update_id+1)
+            await callback(app,user,101,routes(bot)['Генерировать'],request_id=update_id+1)
             jobs=AnyModelImageJobs(pool,cfg,adapter=adapter)
             await pool.execute('UPDATE anymodel_image_jobs SET next_at=now()')
             assert await jobs.poll_one(bot)
@@ -271,25 +277,25 @@ async def test_fibo_provider_and_library(funded_env,tmp_path,monkeypatch,capsys,
         wallet_initial=tuple(await pool.fetchrow("SELECT available,reserved FROM wallets WHERE user_id=$1 AND mode='live'",user))
         app.anymodel_images.adapter=AnyModelProvider(cfg.anymodel_key,client=http)
         app.pricing.adapters['anymodel']=AnyModelPricing(cfg.anymodel_key,api=app.anymodel_images.adapter)
-        await app.callback(user,100,'am')
+        await callback(app,user,100,'am')
         home=routes(bot)
         assert list(home.values())==['amsection:video','amsection:image','amsection:speech',
                                      'history:0','agmanage:anymodel','providers']
         for section in ('chat','tools'):
-            await app.callback(user,100,f'amsection:{section}')
+            await callback(app,user,100,f'amsection:{section}')
             assert 'пока нет подключённых операций' in bot.sent[-1][0]
-        await app.callback(user,100,home['⚙️ Управление агрегатором'])
-        await app.callback(user,100,routes(bot)['Все модели'])
+        await callback(app,user,100,home['⚙️ Управление агрегатором'])
+        await callback(app,user,100,routes(bot)['Все модели'])
         assert 'anymedia/fibo-lite' in routes(bot)
-        await app.callback(user,100,'amsection:image')
+        await callback(app,user,100,'amsection:image')
         assert 'FIBO 2' in routes(bot)
-        await app.callback(user,100,routes(bot)['FIBO 2'])
+        await callback(app,user,100,routes(bot)['FIBO 2'])
         assert FIBO_MODEL in bot.sent[-1][0]
         run=routes(bot)['🖼 Генерировать изображение']
         disabled=telegram.TelegramApp(pool,replace(cfg,anymodel_image_live=False),Bot())
         await disabled.callback(user,100,'amimage:detail')
         assert run in routes(disabled.bot).values()  # Quotes are available with live runs disabled.
-        await app.callback(user,100,run)
+        await callback(app,user,100,run)
         assert 'Пришлите описание' in bot.sent[-1][0]
         prompt=event('Draw a blue square')
         await app.handle(prompt)
@@ -298,7 +304,7 @@ async def test_fibo_provider_and_library(funded_env,tmp_path,monkeypatch,capsys,
         assert not any(method=='POST' for method,_ in calls)
         await app.handle(event(callback=action).model_copy(update={'update_id':2}))
         with pytest.raises(telegram.Rejected):
-            await app.callback(user,100,action,request_id=3)
+            await callback(app,user,100,action,request_id=3)
         expected_image=damaged if variant=='corrupt' else png
         if variant in ('base64','corrupt','url','refund_before_capture','refund_after_capture','no_job_id','unconfirmed','charged_image'):
             jobs=AnyModelImageJobs(pool,cfg,adapter=AnyModelProvider(cfg.anymodel_key,client=http))
@@ -309,8 +315,8 @@ async def test_fibo_provider_and_library(funded_env,tmp_path,monkeypatch,capsys,
                 assert await jobs.poll_one(bot)
             bot.send_photo.assert_awaited_once()
             assert bot.send_photo.await_args.args[1].data==(damaged if variant.startswith('refund_') or variant in ('no_job_id','unconfirmed','charged_image') else expected_image)
-            await app.callback(user,100,'history:0')
-            await app.callback(user,100,routes(bot)['Открыть работу №1'])
+            await callback(app,user,100,'history:0')
+            await callback(app,user,100,routes(bot)['Открыть работу №1'])
             assert bot.send_photo.await_count==2
             assert bot.send_photo.await_args.args[1].data==(damaged if variant.startswith('refund_') or variant in ('no_job_id','unconfirmed','charged_image') else expected_image)
             assert await pool.fetchval('SELECT image FROM image_works')==(damaged if variant.startswith('refund_') or variant in ('no_job_id','unconfirmed','charged_image') else expected_image)
@@ -474,12 +480,12 @@ async def test_fibo_202_resumes_in_fresh_process(funded_env,tmp_path,monkeypatch
         app=telegram.TelegramApp(pool,cfg,before)
         app.anymodel_images.adapter=adapter
         app.pricing.adapters['anymodel']=AnyModelPricing(cfg.anymodel_key,api=adapter)
-        await app.callback(user,100,'am')
-        await app.callback(user,100,routes(before)['🎆 Генерировать изображение'])
-        await app.callback(user,100,routes(before)['FIBO 2'])
-        await app.callback(user,100,routes(before)['🖼 Генерировать изображение'])
+        await callback(app,user,100,'am')
+        await callback(app,user,100,routes(before)['🎆 Генерировать изображение'])
+        await callback(app,user,100,routes(before)['FIBO 2'])
+        await callback(app,user,100,routes(before)['🖼 Генерировать изображение'])
         await app.handle(event('Blue square'))
-        await app.callback(user,100,routes(before)['Генерировать'],request_id=2)
+        await callback(app,user,100,routes(before)['Генерировать'],request_id=2)
         assert 'FIBO 2 · Генерирую изображение' in before.sent[-1][0]
     expected_requests=[('GET','/v1/models'),('GET','/v1/models/video'),('GET','/v1/models/tts'),
                        ('GET','/v1/models/info'),('GET','/v1/models/info'),('POST','/v1/images/generations')]

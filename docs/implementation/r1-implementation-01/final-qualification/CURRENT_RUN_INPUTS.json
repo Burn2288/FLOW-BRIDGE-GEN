@@ -1,0 +1,45 @@
+{
+  "task_id": "R1-FUNCTIONAL-FINAL-QUALIFICATION-01",
+  "owner_clarification": "sources/OWNER_DESKTOP_ONLY_QUALIFICATION.md",
+  "current_run_clients": [
+    "Telegram Desktop on the current Windows PC"
+  ],
+  "android": {
+    "available": true,
+    "owner_declined_access": true,
+    "execution": "NOT_RUN_BY_OWNER_DECISION",
+    "support_pass": false,
+    "current_run_execution_required": false,
+    "original_frozen_clause_preserved": true
+  },
+  "ios": {
+    "availability": "UNCONFIRMED",
+    "execution": "NOT_RUN",
+    "support_pass": false
+  },
+  "actors": [
+    {
+      "alias": "A",
+      "physical_accounts": 1,
+      "role": "protected Global_admin",
+      "user_scope_reusable": true,
+      "ordinary_tester_substitute": false
+    },
+    {
+      "alias": "X",
+      "physical_accounts": 1,
+      "stages": [
+        "ordinary pilot",
+        "temporary ADMIN",
+        "revoked"
+      ],
+      "sequential_stages_are_distinct_people": false
+    }
+  ],
+  "independent_ordinary_pair_available": false,
+  "additional_actor_owner_answer": "Only A/X available",
+  "admissible_reuse": "accepted inline-launch/native-desktop.json cases; no repeat of accepted launch/menu/Back observations merely to fill a new report",
+  "remaining_actor_condition": "One further independent ordinary actor for a C/D isolation pair; no fictitious identity or repeated private-ID request",
+  "owner_action_now": "none; continue current PC qualification; unavailable independent-pair cases remain open",
+  "subagents": 0
+}

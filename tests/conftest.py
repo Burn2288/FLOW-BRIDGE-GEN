@@ -14,10 +14,11 @@ def admin_already_signed_in(monkeypatch):
     monkeypatch.setattr(AdminAccess,'active',lambda self,chat,password:True)
 
 @pytest_asyncio.fixture
-async def env(tmp_path):
+async def uninitialized_env(tmp_path):
     dsn=require_disposable_dsn(os.environ)
     import asyncpg
     admin=await asyncpg.connect(dsn);schema='test_'+uuid.uuid4().hex
+    await admin.execute("DO $$ BEGIN IF to_regrole('elevenbot_app') IS NULL THEN CREATE ROLE elevenbot_app NOLOGIN; END IF; END $$")
     pool=None; created=False
     try:
         await admin.execute(f'CREATE SCHEMA {schema}');created=True
@@ -67,3 +68,17 @@ async def funded_env(env,confirmed_credit):
     pool,cfg,_,user=env
     await confirmed_credit(pool,cfg,user,10**12)
     return env
+
+
+@pytest_asyncio.fixture
+async def env(tmp_path):
+    # Feature scenarios explicitly approve their synthetic actor100. This is
+    # test provisioning, never a runtime import of environment admin_ids.
+    from elevenbot.admin_authority import bootstrap_authority
+    from elevenbot.admission_store import import_pilots
+    async for value in uninitialized_env.__wrapped__(tmp_path):
+        pool,_,_,owner=value
+        async with pool.acquire() as conn:
+            await bootstrap_authority(conn,100,[],approval='synthetic approved feature fixture')
+            await import_pilots(conn,actor=owner,telegram_ids=[101],approval='synthetic public feature fixture',mode='public')
+        yield value

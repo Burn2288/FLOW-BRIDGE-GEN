@@ -21,9 +21,9 @@ async def test_transports_cannot_bypass_consent_or_use_foreign_quote(env):
     await app.handle(event(1, chat=101, callback=f'confirm:{quote}'))
     assert await pool.fetchval('SELECT count(*) FROM jobs') == 0
     assert await pool.fetchval("SELECT count(*) FROM ledger WHERE kind='reserve'") == 0
-    async with TestClient(TestServer(create_app(pool, cfg))) as client:
+    async with TestClient(TestServer(create_app(pool, cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         response = await client.post('/api/v1/session', json={'initData': signed('fixture', 101)})
-        assert response.status == 403
+        assert response.status == 428
         assert (await client.get('/api/v1/wallet')).status == 401
 
     # Consent alone does not confer ownership of another user's quote.

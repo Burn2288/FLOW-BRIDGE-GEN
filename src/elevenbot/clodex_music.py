@@ -148,7 +148,8 @@ class MusicPilot:
             """, chat, *self.session_host, remaining, self.password_tag())
 
     async def miniapp_access(self, conn, chat):
-        return self.owner(chat) and bool(self.cfg.admin_password) and await conn.fetchval("""
+        from .admin_authority import is_admin_telegram
+        return self.owner(chat) and await is_admin_telegram(conn,chat) and bool(self.cfg.admin_password) and await conn.fetchval("""
             SELECT EXISTS(SELECT 1 FROM miniapp_music_sessions s JOIN pg_stat_activity a
                 ON a.pid=s.backend_pid AND a.backend_start=s.backend_started_at AND a.datname=current_database()
                 WHERE s.chat_id=$1 AND s.expires_at>clock_timestamp() AND s.password_tag=$2)
@@ -156,7 +157,7 @@ class MusicPilot:
 
     def owner(self, chat):
         return self.cfg.access_mode == 'private' and not self.cfg.payments_enabled and (
-            chat in self.cfg.admin_ids and chat > 0 and (chat == self.cfg.clodex_music_owner
+            chat > 0 and (chat == self.cfg.clodex_music_owner
                                            or chat in self.cfg.fixture_music_owners)
         )
 
@@ -181,11 +182,13 @@ class MusicPilot:
         if not self.owner(chat):
             raise Rejected('Пилот недоступен.')
         async with self.pool.acquire() as conn, conn.transaction():
+            from .admin_authority import current_capabilities
+            if await current_capabilities(conn,user) is None:
+                raise Rejected('Действие доступно только администратору.')
             amount = await conn.fetchval("""
                 SELECT (q.price->>'total')::bigint FROM task_price_quotes q
                 JOIN identities i ON i.user_id=q.user_id AND i.platform='telegram'
-                WHERE q.id=$1 AND q.user_id=$2 AND i.external_id=$3 AND i.terms_version='1'
-                  AND i.accepted_at IS NOT NULL AND q.state='pending' AND q.expires_at>now()
+                WHERE q.id=$1 AND q.user_id=$2 AND i.external_id=$3 AND r121_consent_current(i.user_id) AND q.state='pending' AND q.expires_at>now()
                   AND q.provider=$6 AND q.model_id=$4 AND q.operation=$5
                 """, quote_id,user,chat,self.model,OPERATION,self.provider)
             if not amount or amount < 0:
@@ -195,8 +198,13 @@ class MusicPilot:
                 ON CONFLICT DO NOTHING RETURNING da
                 """, user,quote_id,amount,self.provider)
 
-    async def confirm(self, pricing, user, chat, quote_id, update_id, session, *, http_key=None):
+    async def confirm(self, pricing, user, chat, quote_id, update_id, session, *, http_key=None, on_prepare=None):
         async def validate(conn, req):
+            from .model_capabilities import validate_pinned
+            from .r114_routing import enforce_launch_allowed
+            await enforce_launch_allowed(conn, req)
+            if req.model_version is not None:
+                await validate_pinned(conn, req, user=user, cfg=self.cfg)
             active = session() if session is not None else await self.miniapp_access(conn, chat)
             if not self.owner(chat) or not active or not self.enabled():
                 raise Rejected('Пилот закрыт. Войдите через /admin.')
@@ -215,14 +223,16 @@ class MusicPilot:
             await conn.execute("""
                 INSERT INTO clodex_music_jobs(id,user_id,chat_id,status,provider) VALUES($1,$2,$3,'queued',$4)
                 """, quote.id,user,chat,self.provider)
-            if http_key is not None:
+            if http_key is not None and on_prepare is None:
                 await conn.execute('''INSERT INTO http_image_commands(user_id,idempotency_key,quote_id,correlation_id)
-                                      VALUES($1,$2,$3,$4)''', user,http_key,quote.id,update_id)
+                                      VALUES($1,$2,$3,$4) ON CONFLICT (user_id, idempotency_key) DO NOTHING''', user,http_key,quote.id,update_id)
             if amount:
                 await conn.execute("""
                     INSERT INTO clodex_music_ledger(user_id,quote_id,kind,da,dr,provider)
                     VALUES($1,$2,'reserve',-$3::bigint,$3,$4)
                     """, user,quote.id,amount,self.provider)
+            if on_prepare is not None:
+                await on_prepare(conn, quote)
 
         return await pricing.confirm(user,quote_id,update_id,prepare,validate=validate,track_interaction=False)
 
@@ -268,14 +278,28 @@ class MusicPilot:
         progress=TaskProgress(bot,self.pool)
         job,chat,message,previous=row['id'],row['chat_id'],row['status_message_id'],row['previous']
         if previous=='queued':
+            from .providers import UnknownOutcome
+            from .r114_routing import load_pinned_execution_context
+            async with self.pool.acquire() as conn:
+                pinned_ctx = await load_pinned_execution_context(conn, job)
+            prompt = row['prompt']
+            if pinned_ctx is not None:
+                snap = pinned_ctx.get('snapshot') or {}
+                norm = snap.get('normalized_inputs')
+                if isinstance(norm, dict) and isinstance(norm.get('prompt'), str) and norm['prompt'].strip():
+                    prompt = norm['prompt']
+            self.last_pinned_context = pinned_ctx
             message=await progress.start(chat,self.title,OPERATION)
             await self.pool.execute('UPDATE clodex_music_jobs SET status_message_id=$2 WHERE id=$1',job,message)
             try:
-                task=await self.api.create(row['prompt'])
+                if pinned_ctx is not None and getattr(self.api, 'accepts_pinned_context', False):
+                    task=await self.api.create(prompt, pinned_context=pinned_ctx)
+                else:
+                    task=await self.api.create(prompt)
             except ProviderRefused:
                 await self.settle(job,'failed')
                 await progress.finish(chat,message,self.title,f'{self.provider_title} отклонил запрос. Резерв возвращён.')
-            except (httpx.HTTPError,TimeoutError,VideoProtocolError,ValueError) as error:
+            except (UnknownOutcome,httpx.HTTPError,TimeoutError,VideoProtocolError,ValueError) as error:
                 await self.unknown(progress,row,message,'create_'+type(error).__name__)
             else:
                 await self.pool.execute("""

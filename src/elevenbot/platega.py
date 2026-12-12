@@ -123,6 +123,8 @@ class PlategaPayments:
         p=uuid.uuid4()
         async with self.pool.acquire() as c,c.transaction():
             await self.svc.authorize(c,u)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(c,u)
             if await c.fetchval('SELECT halted FROM settings WHERE id=1 FOR SHARE'):raise PaymentInvalid('Intake halted')
             external=await c.fetchval("SELECT external_id FROM identities WHERE user_id=$1 AND platform='telegram'",u)
             if external is None:raise PaymentInvalid('Buyer identity missing')
@@ -179,7 +181,8 @@ class PlategaPayments:
                         await c.execute("UPDATE payments SET status='refunded' WHERE id=$1",p)
                     elif status in ('DISPUTED','PARTIALLY_REFUNDED','CHARGEBACKED') or (status=='CANCELED' and credited):
                         await c.execute("UPDATE payments SET status='review' WHERE id=$1 AND status NOT IN ('refunded','refunding')",p)
-                        await c.execute('UPDATE users SET blocked=true WHERE id=$1',row['user_id'])
+                        from .financial_review import block_review_subject
+                        await block_review_subject(c,row['user_id'],p)
                         await c.execute('UPDATE settings SET halted=true WHERE id=1')
                         await c.execute("INSERT INTO audit_events(action,target) VALUES('platega_review',$1)",p)
                     # PENDING/CANCELED never mint credits, and do not undo prior confirmed funds.

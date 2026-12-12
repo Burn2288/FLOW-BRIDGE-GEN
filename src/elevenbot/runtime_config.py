@@ -10,7 +10,7 @@ def parse_env_file(path):
         line=line.strip()
         if not line or line.startswith('#'):continue
         key,sep,value=line.partition('=');key=key.strip();value=value.strip()
-        if not sep or not re.fullmatch(r'[A-Z][A-Z0-9_]*',key) or key in values:raise ValueError(f'Invalid configuration line {number}')
+        if not sep or not (key=='Global_admin' or re.fullmatch(r'[A-Z][A-Z0-9_]*',key)) or key in values:raise ValueError(f'Invalid configuration line {number}')
         if value.startswith(('"',"'")):
             if len(value)<2 or value[-1]!=value[0]:raise ValueError(f'Invalid configuration line {number}')
             value=value[1:-1]

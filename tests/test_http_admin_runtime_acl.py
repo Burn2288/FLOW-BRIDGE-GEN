@@ -9,6 +9,7 @@ import asyncpg
 import pytest
 
 from elevenbot import db
+from elevenbot.admin_authority import bootstrap_authority, current_capabilities
 from elevenbot.config import Config
 from elevenbot.core import Service
 from elevenbot.model_visibility import confirm
@@ -21,12 +22,15 @@ async def test_compose_runtime_cannot_write_role_history_after_upgrade(tmp_path,
     owner = await asyncpg.connect(dsn)
     schema = 'http_admin_acl_' + uuid4().hex
     created = False
+    schema_created = False
     pool = None
     try:
-        if await owner.fetchval("SELECT to_regrole('elevenbot_app') IS NOT NULL"):
-            pytest.skip('This regression requires a disposable cluster without a pre-existing app role')
-        await owner.execute('CREATE ROLE elevenbot_app NOSUPERUSER NOCREATEDB NOCREATEROLE')
-        created = True
+        if not await owner.fetchval("SELECT to_regrole('elevenbot_app') IS NOT NULL"):
+            await owner.execute('CREATE ROLE elevenbot_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE')
+            created = True
+        # Reuse the shared NOLOGIN fixture principal; never remove a role this
+        # test did not create. All grants and objects below are schema-local.
+        assert not await owner.fetchval("SELECT rolsuper OR rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname='elevenbot_app'")
         # Match the initializer's default grants in this test's isolated schema.
         await owner.execute(f'''
             CREATE SCHEMA {schema};
@@ -36,6 +40,7 @@ async def test_compose_runtime_cannot_write_role_history_after_upgrade(tmp_path,
             ALTER DEFAULT PRIVILEGES IN SCHEMA {schema}
                 GRANT USAGE,SELECT ON SEQUENCES TO elevenbot_app;
         ''')
+        schema_created = True
         pool = await asyncpg.create_pool(dsn, min_size=1, max_size=4, server_settings={'search_path': schema})
         version = '062_http_admin_runtime_acl.sql'
         previous_migrations = tmp_path / 'migrations'
@@ -60,23 +65,21 @@ async def test_compose_runtime_cannot_write_role_history_after_upgrade(tmp_path,
         service = Service(pool, cfg)
         actor = await service.identity(100)
         user = await service.identity(101)
-        granted = await pool.fetchval("""
-            INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-            VALUES($1,$1,'OWNER_ADMIN','synthetic bootstrap') RETURNING revision
-        """, actor)
-        assert granted > 0
-        assert await pool.fetchval("""
-            SELECT change_http_admin_role($1,$2,'SUPPORT_OPERATOR',0,$3,'synthetic delegation')
-        """, user, actor, uuid4()) > granted
+        async with pool.acquire() as conn:
+            await bootstrap_authority(conn,100,[101],approval='synthetic explicit R1 upgrade roster')
+        history = await pool.fetch('SELECT * FROM http_admin_role_events ORDER BY revision')
+        assert len(history)==2 and all(row['role']=='ADMIN' for row in history)
         ticket = await SupportTickets(pool, cfg).create(101, uuid4(), 'Synthetic support ticket')
 
         async with pool.acquire() as conn:
             await conn.execute('SET ROLE elevenbot_app')
             assert await conn.fetchval("SELECT current_user = 'elevenbot_app'")
+            assert (await current_capabilities(conn,actor))['role']=='ADMIN'
+            assert (await current_capabilities(conn,user))['role']=='ADMIN'
             with pytest.raises(asyncpg.InsufficientPrivilegeError):
                 await conn.execute("""
                     INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-                    VALUES($1,$1,'OWNER_ADMIN','synthetic unauthorized write')
+                    VALUES($1,$1,'ADMIN','synthetic unauthorized write')
                 """, user)
             with pytest.raises(asyncpg.InsufficientPrivilegeError):
                 await conn.execute('DELETE FROM http_admin_role_events')
@@ -92,12 +95,14 @@ async def test_compose_runtime_cannot_write_role_history_after_upgrade(tmp_path,
                 changed = await confirm(conn, actor, 'clodex', 'flux-schnell', 'images.generate', 'HIDDEN', 0, uuid4())
                 assert changed['visibility'] == 'HIDDEN'
                 assert await operator_reply(conn, actor, ticket['id'], uuid4(), 'Synthetic operator reply')
-        assert await pool.fetchval('SELECT count(*) FROM http_admin_role_events') == 2
+            await conn.execute('RESET ROLE')
+        assert await pool.fetch('SELECT * FROM http_admin_role_events ORDER BY revision') == history
     finally:
         if pool is not None:
             await pool.close()
-        if created:
+        if schema_created:
             await owner.execute(f'DROP SCHEMA IF EXISTS {schema} CASCADE')
+        if created:
             await owner.execute('DROP OWNED BY elevenbot_app')
             await owner.execute('DROP ROLE elevenbot_app')
         await owner.close()

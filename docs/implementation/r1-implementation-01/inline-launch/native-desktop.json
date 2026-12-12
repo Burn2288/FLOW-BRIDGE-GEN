@@ -1,0 +1,127 @@
+{
+  "task_id": "R1-WAVE04-INLINE-LAUNCH-CLOSURE",
+  "classification": "REAL_NATIVE_DESKTOP_OBSERVATIONS_NOT_FULL_LX_ACCEPTANCE",
+  "runtime": {
+    "head": "25fcfa2b0f15130e1bdb35976ff149314c689429",
+    "tree": "cb8f17a9574ff3b82407ecb9a76879aae6c77009",
+    "image": "sha256:c5871b3c8d4105eb071c3c86f6c2cbf0442a6baebba2e597ead831bc31402dc7",
+    "attested_at": "2026-12-03T19:21:59Z",
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ],
+    "preserved_tables_at_cutover": 85,
+    "configuration_bytes_preserved": true,
+    "schema_change": false
+  },
+  "client": {
+    "name": "Telegram Desktop",
+    "visible_version": "7.4.7 x64",
+    "file_version_previously_verified": "7.4.7.0",
+    "os": "Windows10.0.19045.0",
+    "observed_date": "2026-12-03"
+  },
+  "actors": {
+    "A": "existing protected Global_admin",
+    "X": "one additional owner-controlled real account; identity private; same physical account across ordinary/admin/revoked stages"
+  },
+  "observations": [
+    {
+      "case": "A_menu",
+      "result": "OBSERVED_PASS",
+      "detail": "seven ordered inline controls, USER/ADMIN icons, original animated strip; no lower reply keyboard"
+    },
+    {
+      "case": "A_USER_first_inline",
+      "result": "OBSERVED_PASS",
+      "detail": "one inline click; connected USER home and profile. A had prior Telegram launch history; no new platform prompt observed"
+    },
+    {
+      "case": "A_USER_repeat",
+      "result": "OBSERVED_PASS",
+      "detail": "close/reopen with one inline click; connected USER shell"
+    },
+    {
+      "case": "A_ADMIN_first_inline",
+      "result": "OBSERVED_PASS",
+      "detail": "separate ADMIN shell connected; existing roster sections available. Existing session resumption is not claimed to be a fresh proof exchange"
+    },
+    {
+      "case": "X_ordinary_menu",
+      "result": "OBSERVED_PASS",
+      "detail": "six exact controls; no ADMIN entry or lower reply keyboard"
+    },
+    {
+      "case": "X_USER_first",
+      "result": "OBSERVED_PASS",
+      "detail": "inline click plus separate Telegram Launch confirmation; then connected own profile. Actual displayed Telegram ID matched private owner input; number not exported"
+    },
+    {
+      "case": "X_USER_repeat",
+      "result": "OBSERVED_PASS",
+      "detail": "one inline click after close; no repeated Telegram prompt; connected USER shell"
+    },
+    {
+      "case": "X_ADMIN_grant_menu",
+      "result": "OBSERVED_PASS",
+      "detail": "temporary grant through existing domain CAS/audit operation, not a native roster-write claim; next /menu updated existing home to seven controls"
+    },
+    {
+      "case": "X_ADMIN_first_and_repeat",
+      "result": "OBSERVED_PASS",
+      "detail": "separate ADMIN session connected; repeated close/reopen one inline click, no further platform prompt"
+    },
+    {
+      "case": "X_ADMIN_current_revoke",
+      "result": "OBSERVED_PASS",
+      "detail": "domain CAS/audit revoke while ADMIN WebView open; protected administrator-list request returned access unavailable/revoked instead of roster data"
+    },
+    {
+      "case": "X_stale_ADMIN_button",
+      "result": "OBSERVED_PASS",
+      "detail": "before menu refresh, old ADMIN inline button opened denied panel, no connected ADMIN session"
+    },
+    {
+      "case": "X_menu_after_ADMIN_revoke",
+      "result": "OBSERVED_PASS",
+      "detail": "next /menu reduced existing home to six controls without reply keyboard"
+    },
+    {
+      "case": "X_USER_independent_pilot",
+      "result": "OBSERVED_PASS",
+      "detail": "USER entry remained connected after ADMIN-only revoke because independent pilot admission remained active"
+    },
+    {
+      "case": "X_temporary_access_cleanup",
+      "result": "OBSERVED_PASS",
+      "detail": "temporary pilot revoked to original no-admission state; retained USER profile request showed check access in bot, not private profile. Static top connected label remained until reload; not counted as current authorization"
+    },
+    {
+      "case": "A_isolation_and_repeat_ADMIN",
+      "result": "OBSERVED_PASS",
+      "detail": "after both X revokes, A repeated ADMIN entry connected without another platform prompt"
+    },
+    {
+      "case": "A_Studio_Back_animation",
+      "result": "OBSERVED_PASS",
+      "detail": "Studio controls and red Back worked; return restored current seven-control home and original MP4"
+    }
+  ],
+  "limits": [
+    "No raw initData, bearer, user IDs, names or private screenshots published",
+    "No claim that UI roster writes were tested natively; role mutations used existing authenticated-authority domain operations",
+    "First-use Telegram platform confirmation counted separately from recurring one-click entry",
+    "Android and iOS unobserved; additional independent C/D/E actors not invented",
+    "Full native LX01-LX12 acceptance remains0/12; tamper/replay/expiry/logout/copied-proof first-presenter matrix not executed by this UI trial",
+    "Synthetic source tests and real native observations remain separate; no independent EC/architecture verdict"
+  ],
+  "final_private_access_state": {
+    "X_admin_active": false,
+    "X_pilot_active": false,
+    "A_protected_preserved": true,
+    "audit_rows_retained": true,
+    "data_deleted": false
+  },
+  "subagents": 0
+}

@@ -25,9 +25,35 @@ class Worker:
             model_id=self.cfg.clodex_model if r['mode']=='live' else 'demo'
             await c.execute("UPDATE jobs SET status='dispatching',fence=$2,lease_until=now()+interval '180 seconds',model_id=$3 WHERE id=$1",r['id'],fence,model_id)
             return dict(r)|{'fence':fence}
-    async def uncertain(self,j,fence,code):
-        async with self.pool.acquire() as c:
-            await c.execute("UPDATE jobs SET status='uncertain',error_code=$3,lease_until=NULL WHERE id=$1 AND fence=$2 AND status='dispatching'",j,fence,code)
+    async def uncertain(self,j,fence,code,*,error_type=None):
+        async with self.pool.acquire() as c, c.transaction():
+            row=await c.fetchrow(
+                "UPDATE jobs SET status='uncertain',error_code=$3,lease_until=NULL "
+                "WHERE id=$1 AND fence=$2 AND status='dispatching' "
+                "RETURNING id,user_id,mode,model_id",
+                j,fence,code,
+            )
+            if row is None:
+                return False
+            from . import r123_notifications as r123
+            payload = {
+                'job_id': str(row['id']),
+                'model_id': row['model_id'] if row['model_id'] is not None else (self.cfg.clodex_model if row['mode'] == 'live' else 'demo'),
+                'error_code': code,
+            }
+            if error_type:
+                payload['error_type'] = error_type
+            await r123.try_record_domain_event(
+                c,
+                event_type='generation.uncertain',
+                kind='audio',
+                aggregate_type='job',
+                aggregate_id=str(row['id']),
+                source_key=f"worker-job:{row['id']}:uncertain",
+                user_id=row['user_id'],
+                raw_payload=payload,
+            )
+            return True
     async def run_one(self,fault=None):
         r=await self.claim()
         if not r:return False
@@ -63,10 +89,10 @@ class Worker:
             if fault=='after_commit':return True
         except DefinitiveFailure as error:
             trace_interaction(request_id,'generation_failed',failed_at=stage,error_type=type(error).__name__)
-            await self.svc.settle(j,'release',f)
+            await self.svc.settle(j,'release',f,event_payload={'error_type': type(error).__name__})
         except (UnknownOutcome,ValueError,TimeoutError,OSError,subprocess.SubprocessError) as error:
             trace_interaction(request_id,'work_uncertain',failed_at=stage,error_type=type(error).__name__)
-            await self.uncertain(j,f,'RESULT_UNKNOWN')
+            await self.uncertain(j,f,'RESULT_UNKNOWN',error_type=type(error).__name__)
             if self.cfg.mode=='clodex':
                 async with self.pool.acquire() as c:await c.execute('UPDATE settings SET halted=true WHERE id=1')
         except Exception as error:
@@ -75,9 +101,35 @@ class Worker:
         # DB failures propagate to supervisor; persisted dispatching is never requeued.
         return True
     async def recover(self):
-        async with self.pool.acquire() as c:
-            await c.execute("UPDATE jobs SET status='uncertain',error_code='LEASE_EXPIRED',lease_until=NULL WHERE status='dispatching' AND lease_until<now()")
+        async with self.pool.acquire() as c, c.transaction():
+            rows=await c.fetch(
+                "UPDATE jobs SET status='uncertain',error_code='LEASE_EXPIRED',lease_until=NULL "
+                "WHERE status='dispatching' AND lease_until<now() "
+                "RETURNING id,user_id,mode,model_id"
+            )
+            from . import r123_notifications as r123
+            for row in rows:
+                await r123.try_record_domain_event(
+                    c,
+                    event_type='generation.uncertain',
+                    kind='audio',
+                    aggregate_type='job',
+                    aggregate_id=str(row['id']),
+                    source_key=f"worker-job:{row['id']}:uncertain",
+                    user_id=row['user_id'],
+                    raw_payload={
+                        'job_id': str(row['id']),
+                        'model_id': row['model_id'] if row['model_id'] is not None else (self.cfg.clodex_model if row['mode'] == 'live' else 'demo'),
+                        'error_code': 'LEASE_EXPIRED',
+                    },
+                )
             await c.execute("UPDATE deliveries SET status='uncertain',lease_until=NULL WHERE status='sending' AND lease_until<now()")
+        try:
+            from . import r123_notifications as r123
+            await r123.recover_expired_leases(self.pool)
+        except Exception as exc:
+            if type(exc).__name__ not in ('UndefinedTableError', 'UndefinedColumnError'):
+                raise
     async def reconcile_saved(self):
         # A valid private artifact with the exact persisted job/fence is evidence of a
         # completed response. Never call provider during reconciliation.
@@ -126,6 +178,35 @@ class Worker:
             async with self.pool.acquire() as c:
                 await c.execute("UPDATE deliveries SET status='sent',platform_message_id=$3,lease_until=NULL WHERE job_id=$1 AND fence=$2 AND status='sending'",r['job_id'],f,message_id)
         return True
+
+    async def notification_one(self, *, telegram_sender=None):
+        sender_fn = telegram_sender
+        if sender_fn is None:
+            bot = getattr(self.sender, 'bot', None)
+            if bot is not None and hasattr(bot, 'send_message'):
+                sender_fn = bot.send_message
+            elif hasattr(self.sender, 'send_message'):
+                sender_fn = self.sender.send_message
+        if sender_fn is None:
+            return False
+        from . import r123_notifications as r123
+
+        async def _dispatch_outbox(row):
+            text = r123.render_outbox_message(row)
+            kwargs = {}
+            if row.get('target_thread_id') is not None:
+                kwargs['message_thread_id'] = int(row['target_thread_id'])
+            sent = await sender_fn(int(row['target_chat_id']), text, **kwargs)
+            msg_id = sent if type(sent) is int else getattr(sent, 'message_id', None)
+            return {'outcome': 'sent', 'message_ids': [int(msg_id)] if msg_id is not None else []}
+
+        try:
+            res = await r123.process_one_delivery(self.pool, _dispatch_outbox)
+            return res is not None
+        except Exception as exc:
+            if type(exc).__name__ in ('UndefinedTableError', 'UndefinedColumnError'):
+                return False
+            raise
     async def cleanup(self):
         async with self.pool.acquire() as c,c.transaction():
             # Serialize deletion against explicit redelivery/claim using delivery row locks.
@@ -134,7 +215,7 @@ class Worker:
                 self.storage.path(r['storage_key']).unlink(missing_ok=True)
                 await c.execute('UPDATE files SET deleted_at=now() WHERE job_id=$1',r['job_id'])
                 await c.execute("UPDATE deliveries SET status='expired' WHERE job_id=$1",r['job_id'])
-            await c.execute("UPDATE quotes SET text_content=NULL WHERE created_at<now()-interval '7 days' AND id NOT IN (SELECT quote_id FROM jobs WHERE status IN ('queued','dispatching','uncertain'))")
+            await c.execute("UPDATE quotes SET text_content=NULL WHERE created_at<now()-interval '7 days' AND id NOT IN (SELECT quote_id FROM jobs)")
             known={r['storage_key'] for r in await c.fetch('SELECT storage_key FROM files')}
             active={str(r['id']) for r in await c.fetch("SELECT id FROM jobs WHERE status IN ('dispatching','uncertain')")}
             for path in self.storage.root.iterdir():
@@ -142,12 +223,13 @@ class Worker:
                 if path.name in known or path.name.split('_')[0] in active:continue
                 if time.time()-path.stat().st_mtime>7*86400:path.unlink(missing_ok=True)
             await c.execute("UPDATE conversations SET aggregate_context=NULL,text_content=NULL,step='home' WHERE updated_at<now()-interval '1 day'")
-            await c.execute("DELETE FROM image_works WHERE expires_at<=now()")
-            await c.execute("DELETE FROM task_speech_works WHERE expires_at<=now()")
+            await c.execute("UPDATE image_works SET image=NULL WHERE expires_at<=now() AND image IS NOT NULL")
+            await c.execute("UPDATE task_speech_works SET audio=NULL WHERE expires_at<=now() AND audio IS NOT NULL")
             await c.execute("DELETE FROM task_chat_works WHERE expires_at<=now()")
             await settle_task_tokens(c)
             await c.execute("DELETE FROM anymodel_image_jobs WHERE expires_at<=now()")
-            await c.execute("DELETE FROM video_jobs WHERE expires_at<=now() OR (status='quoted' AND quote_expires_at<=now())")
+            await c.execute("UPDATE video_jobs SET video=NULL WHERE expires_at<=now() AND video IS NOT NULL")
+            await c.execute("DELETE FROM video_jobs WHERE status='quoted' AND quote_expires_at<=now()")
             await c.execute("DELETE FROM rate_limits WHERE minute<now()-interval '1 day'")
             await c.execute("DELETE FROM inbox WHERE done AND error_code IS NULL AND created_at<now()-interval '1 day'")
     async def _poll_work(self, operation):
@@ -177,4 +259,5 @@ class Worker:
             tasks.create_task(self._poll_work(self.run_one))
             if self.sender:
                 tasks.create_task(self._poll_work(self.delivery_one))
+                tasks.create_task(self._poll_work(self.notification_one))
             tasks.create_task(self._maintenance())

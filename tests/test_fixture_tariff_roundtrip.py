@@ -18,18 +18,26 @@ async def test_fixture_tariff_roundtrip(image_api, monkeypatch):
     pool, users, client, headers, posts, deferred, _, _ = image_api
     monkeypatch.setenv('PC02_FUNCTIONAL_TEST', 'YES')
     operator, ordinary = users
-    admin_headers, ordinary_headers = headers
+    protected_owner=operator
     telegram = client.app[TEST_VIEW]
+    operator_user_headers, ordinary_headers = headers
+    admin_headers=operator_user_headers
+    from elevenbot.admission_store import mutate_pilot
+    async with pool.acquire() as conn:
+        await mutate_pilot(conn,actor=protected_owner,telegram_id=102,enabled=True,
+                           expected_revision=0,operation_id=uuid4(),reason='synthetic tariff administrator admission')
+    admin_actor=await telegram.svc.identity(102)
+    await telegram.svc.accept(admin_actor)
     await telegram.pricing.set_tariff(
-        operator, 100, 'clodex', 'flux-schnell', 'images.generate', {'n': 1},
+        protected_owner, 100, 'clodex', 'flux-schnell', 'images.generate', {'n': 1},
         basis='request', unit='darkflow_token', amount='2', expires=None, evidence='fixture',
     )
 
-    async def role(value):
-        await pool.execute("""
-            INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-            VALUES($1,$1,$2,'synthetic tariff regression')
-        """, operator, value)
+    async def revoke_operator():
+        from elevenbot.admin_authority import mutate_admin
+        async with pool.acquire() as conn:
+            await mutate_admin(conn,actor=protected_owner,telegram_id=102,enabled=False,
+                               expected_revision=1,operation_id=uuid4(),reason='synthetic tariff revoke')
 
     async def priced_state():
         return (
@@ -65,7 +73,7 @@ async def test_fixture_tariff_roundtrip(image_api, monkeypatch):
         return UUID(confirm.split(':')[1]), confirm
 
     async def miniapp_quote(prompt, amount):
-        response = await client.post('/api/v1/quotes', headers=admin_headers,
+        response = await client.post('/api/v1/quotes', headers=operator_user_headers,
                                      json={'model': 'flux-schnell', 'prompt': prompt})
         assert response.status == 201, await response.text()
         quoted = await response.json()
@@ -74,9 +82,9 @@ async def test_fixture_tariff_roundtrip(image_api, monkeypatch):
 
     async def settle_pair(telegram_job, telegram_button, miniapp_job, amount):
         await telegram_input(button=telegram_button)
-        created = await create(client, admin_headers, str(miniapp_job), str(miniapp_job))
+        created = await create(client, operator_user_headers, str(miniapp_job), str(miniapp_job))
         assert created.status == 201, await created.text()
-        replay = await create(client, admin_headers, str(miniapp_job), str(miniapp_job))
+        replay = await create(client, operator_user_headers, str(miniapp_job), str(miniapp_job))
         assert replay.status == 200 and (await replay.json())['id'] == str(miniapp_job)
         assert len(deferred) == 1
         await deferred.pop()()
@@ -88,11 +96,22 @@ async def test_fixture_tariff_roundtrip(image_api, monkeypatch):
                 SELECT user_id,kind,da,dr FROM ledger WHERE task_quote_id=$1 ORDER BY kind
             """, job)] == [(owner, 'task_capture', 0, -amount), (owner, 'task_reserve', -amount, amount)]
 
-    assert (await client.get(ADMIN_TARIFF)).status == 401
+    assert (await client.get(ADMIN_TARIFF)).status == 403
     assert (await client.get(ADMIN_TARIFF, headers=admin_headers)).status == 403
-    await role('READ_ONLY_ADMIN')
+    # A legacy role event and a user-scoped session never grant administrative scope.
+    await pool.execute("""INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
+        VALUES($1,$1,'READ_ONLY_ADMIN','synthetic legacy negative')""", admin_actor)
     assert (await client.post(ADMIN_TARIFF+'/preview', headers=admin_headers, json={'amount': 3})).status == 403
-    await role('OWNER_ADMIN')
+    from elevenbot.admin_authority import mutate_admin
+    async with pool.acquire() as conn:
+        await mutate_admin(conn,actor=protected_owner,telegram_id=102,enabled=True,
+                           expected_revision=0,operation_id=uuid4(),reason='synthetic tariff administrator')
+    from miniapp.tests.test_miniapp import signed
+    admin_origin={'Host':'admin.flowgen.jcmir.ru','Origin':'https://admin.flowgen.jcmir.ru'}
+    response=await client.post('/api/v1/session',headers=admin_origin,
+                              json={'initData':signed(telegram.cfg.token,102,query_id='synthetic-admin-'+str(uuid4()))})
+    assert response.status==200, await response.text()
+    admin_headers=admin_origin | {'Authorization':'Bearer '+(await response.json())['token']}
     assert (await client.get(ADMIN_TARIFF, headers=ordinary_headers)).status == 403
     monkeypatch.delenv('PC02_FUNCTIONAL_TEST')
     assert (await client.get(ADMIN_TARIFF, headers=admin_headers)).status == 403
@@ -155,7 +174,7 @@ async def test_fixture_tariff_roundtrip(image_api, monkeypatch):
     assert restored.status == 200, await restored.text()
     restored = await restored.json()
     assert restored['amount'] == 2 and restored['version'] != published['version']
-    assert restored['audit']['actor_id'] == str(operator)
+    assert restored['audit']['actor_id'] == str(admin_actor)
     assert restored['audit']['rollback_of'] == published['version']
     assert (await priced_state())[1:] == before_rollback[1:]
     reopened = await client.post(ADMIN_TARIFF+'/confirm', headers=admin_headers, json=rollback)
@@ -165,8 +184,8 @@ async def test_fixture_tariff_roundtrip(image_api, monkeypatch):
         FROM fixture_tariff_events ORDER BY version
     """)
     assert [tuple(row) for row in history] == [
-        (published['version'], draft['version'], operator, 2, 3, None, UUID(command['request_id'])),
-        (restored['version'], published['version'], operator, 3, 2, published['version'],
+        (published['version'], draft['version'], admin_actor, 2, 3, None, UUID(command['request_id'])),
+        (restored['version'], published['version'], admin_actor, 3, 2, published['version'],
          UUID(rollback['request_id'])),
     ]
     with pytest.raises(asyncpg.PostgresError):
@@ -174,7 +193,7 @@ async def test_fixture_tariff_roundtrip(image_api, monkeypatch):
     await telegram_quote('Telegram after rollback', 2)
     await miniapp_quote('Mini App after rollback', 2)
 
-    await role(None)
+    await revoke_operator()
     before_denial = await priced_state()
     assert (await client.post(ADMIN_TARIFF+'/confirm', headers=admin_headers, json=rollback)).status == 403
     assert (await client.get(ADMIN_TARIFF, headers=admin_headers)).status == 403

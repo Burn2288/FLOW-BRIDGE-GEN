@@ -57,7 +57,7 @@ async def test_referral_history_is_paginated_exact_and_session_scoped():
         page = await browser.new_page()
         await page.route('**/*', respond)
         await page.goto('https://referral.fixture/')
-        await page.get_by_role('button', name='Приглашения').click()
+        await page.get_by_role('button', name='Пригласить друга').click()
         await expect(page.locator('#referral-code')).to_have_text('AAAAAAAAAAAAAAAA')
         await page.locator('#load-referral-finances').click()
         await expect(page.locator('#referral-finances-status')).to_contain_text('Не удалось')
@@ -68,7 +68,7 @@ async def test_referral_history_is_paginated_exact_and_session_scoped():
         await expect(page.locator('#referral-finances-status')).to_contain_text('нет операций')
         principal = 'second'
         await page.reload()
-        await page.get_by_role('button', name='Приглашения').click()
+        await page.get_by_role('button', name='Пригласить друга').click()
         await expect(page.locator('#referral-code')).to_have_text('BBBBBBBBBBBBBBBB')
         await expect(page.locator('#referral-finances-summary')).to_be_empty()
         await page.locator('#load-referral-finances').click()

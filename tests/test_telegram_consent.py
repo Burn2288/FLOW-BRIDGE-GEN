@@ -1,6 +1,6 @@
 from dataclasses import replace
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock
 
 import pytest
 from aiogram.exceptions import TelegramNetworkError
@@ -40,10 +40,10 @@ async def test_first_entry(env, monkeypatch, scenario):
     bot = DocumentTransport()
     app = TelegramApp(pool, replace(cfg, mode='clodex', payments_enabled=True, payment_backend='stars'), bot)
     user = await app.svc.identity(101)
-    docs = consent.documents()
-    source = Mock(wraps=app.svc.get_consent_documents)
+    docs = await app.svc.consent_documents()
+    source = AsyncMock(wraps=app.svc.consent_documents)
     accept = AsyncMock(wraps=app.svc.accept)
-    monkeypatch.setattr(app.svc, 'get_consent_documents', source)
+    monkeypatch.setattr(app.svc, 'consent_documents', source)
     monkeypatch.setattr(app.svc, 'accept', accept)
     seq = 0
 
@@ -57,7 +57,7 @@ async def test_first_entry(env, monkeypatch, scenario):
 
     bot.fail_privacy = scenario == 'second_file_failed'
     await send('/start')
-    source.assert_called_once_with()
+    source.assert_awaited_once_with()
     if bot.fail_privacy:
         assert bot.trace == ['terms.md'] and await agreed() is None
         await send(callback='buy')
@@ -71,16 +71,19 @@ async def test_first_entry(env, monkeypatch, scenario):
     assert (terms, privacy) == ('terms.md', 'privacy.md') and offer.startswith('accept:')
     assert [f.data for f in bot.documents[-2:]] == [docs[k].encode() for k in ('terms','privacy')]
     if scenario == 'version_changed':
-        monkeypatch.setattr(consent, 'CURRENT_VERSION', 'fixture-v2')
+        from test_consent_contract import publish_fixture
+        owner=await pool.fetchval("SELECT user_id FROM identities WHERE platform='telegram' AND external_id=100")
+        updated=await publish_fixture(pool,owner,docs['terms']+'\n\nSynthetic replacement edition.\n')
         await send(callback=offer)
-        accept.assert_awaited_once_with(user, docs['version'])
+        accept.assert_awaited_once_with(user, docs['documents'])
+        docs=updated
         assert await agreed() is None
         assert bot.trace[-3:-1] == ['terms.md', 'privacy.md'] and bot.trace[-1] != offer
         offer = bot.trace[-1]
     await send(callback=offer)
-    accept.assert_awaited_with(user, consent.CURRENT_VERSION)
-    assert await agreed() == consent.CURRENT_VERSION
-    assert 'Выберите агрегатор.' in bot.sent[-1][0]
+    accept.assert_awaited_with(user, docs['documents'])
+    assert await agreed() == (docs['version'] if scenario=='version_changed' else '1')
+    assert bot.sent[-1][0] == 'Добро пожаловать!\nВыберите раздел.'
     await send('/terms')
     await send('/privacy')
     assert [f.data for f in bot.documents[-2:]] == [docs[k].encode() for k in ('terms','privacy')]

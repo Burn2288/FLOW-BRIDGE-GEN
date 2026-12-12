@@ -1,0 +1,102 @@
+{
+  "classification": "NATIVE_DESKTOP_UI_OBSERVED_PLUS_WHITELIST_SERVER_EVENTS_PARTIAL_OWNER_ONLY",
+  "runtime_head": "eafb0a60a17519a0b8867d1734a0b4fd34d057f7",
+  "runtime_tree": "61e228844622dd5a187281b998bb3a7fbcc620f6",
+  "client": "Telegram Desktop7.4.7.0",
+  "os": "Windows10.0.19045.0",
+  "actor_alias": "A",
+  "prior_named_app_consent": true,
+  "observed_sequence": [
+    {
+      "case": "user-reply",
+      "reply_taps": 1,
+      "additional_launch_prompts": 0,
+      "connected_shell_observed": true,
+      "bootstrap_window_remained": false,
+      "telegram_windows_after_settling": 2,
+      "window_inventory": "main Telegram plus correct named target only"
+    },
+    {
+      "case": "admin-reply",
+      "reply_taps": 1,
+      "additional_launch_prompts": 0,
+      "connected_shell_observed": true,
+      "bootstrap_window_remained": false,
+      "telegram_windows_after_settling": 2,
+      "window_inventory": "main Telegram plus correct named target only"
+    },
+    {
+      "case": "user-reopen",
+      "reply_taps": 1,
+      "additional_launch_prompts": 0,
+      "connected_shell_observed": true,
+      "bootstrap_window_remained": false,
+      "telegram_windows_after_settling": 2,
+      "window_inventory": "main Telegram plus correct named target only"
+    },
+    {
+      "case": "admin-reopen",
+      "reply_taps": 1,
+      "additional_launch_prompts": 0,
+      "connected_shell_observed": true,
+      "bootstrap_window_remained": false,
+      "telegram_windows_after_settling": 2,
+      "window_inventory": "main Telegram plus correct named target only"
+    }
+  ],
+  "server_events": [
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T12:37:18.322145+00:00",
+      "scope": "user",
+      "origin": "https://flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    },
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T12:37:43.117663+00:00",
+      "scope": "admin",
+      "origin": "https://admin.flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    },
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T12:38:04.793228+00:00",
+      "scope": "user",
+      "origin": "https://flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    },
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T12:38:23.277081+00:00",
+      "scope": "admin",
+      "origin": "https://admin.flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    }
+  ],
+  "final_window_state": "All trial Mini App windows closed; main Telegram left open.",
+  "raw_private_screenshots_published": false,
+  "native_acceptance_promoted": false,
+  "limitations": [
+    "One already consenting protected actor A on one Desktop client only.",
+    "First direct named launch on prior runtime required a Telegram Launch confirmation for each app.",
+    "No fresh-consent, mobile, B/C/D/E, revoke/outage or independent first-presenter copied-proof qualification.",
+    "Four actual scoped session events plus observed UI do not complete any full LX acceptance case."
+  ]
+}

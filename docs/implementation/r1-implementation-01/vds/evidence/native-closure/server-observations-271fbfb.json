@@ -1,0 +1,24 @@
+{
+  "classification": "SERVER_TELEMETRY_NOT_NATIVE_ACCEPTANCE",
+  "events": [
+    {
+      "event": "native_launch_probe",
+      "probe_id": "a8d589cc299981a17711b666",
+      "observed_at": "2026-12-03T09:59:07.999534+02:00",
+      "case": "inline-admin",
+      "scope": "admin",
+      "origin": "https://admin.flowgen.jcmir.ru",
+      "platform_reported": "tdesktop",
+      "sdk_version_reported": "9.6",
+      "init_data_present": true,
+      "signature_valid": true,
+      "approved_owner_verified": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "session_created": false,
+      "client_fields_are_untrusted": true,
+      "native_observation_required": true,
+      "result": "SIGNED_OWNER_PROOF_VERIFIED"
+    }
+  ]
+}

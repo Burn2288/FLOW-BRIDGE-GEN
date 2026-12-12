@@ -26,6 +26,7 @@ def test_setup_absolute_state_directory(tmp_path):
     parsed=parse_env_file(p)
     assert parsed['AUDIO_STORAGE_DIR']==str(state/'audio')
     assert parsed['CATALOGUE_PATH']==str(state/'catalogue/models.json')
+    assert parsed['Global_admin']=='100' and 'ADMIN_TELEGRAM_IDS' not in parsed
 
 def test_env_parser_can_read_multiple_files_without_mutating_environment(tmp_path,monkeypatch):
     monkeypatch.delenv('DATABASE_URL',raising=False)
@@ -82,7 +83,11 @@ async def test_ubuntu_backup_restore_drill_with_real_postgres(env,tmp_path):
             await Worker(app_pool,cfg,MockProvider()).run_one()
             assert (await service.owned(user,job))['status']=='succeeded'
         finally:await app_pool.close()
-        target=tmp_path/'backup';result=await backup(runtime,target)
+        with pytest.raises(RuntimeError,match='Backup command failed'):
+            await backup(runtime,tmp_path/'runtime-denied-backup')
+        private_backup=tmp_path/'backup.env'
+        private_backup.write_text('DATABASE_URL='+creds['DATABASE_MIGRATION_URL']+'\nAUDIO_STORAGE_DIR='+str(tmp_path/'audio')+'\n')
+        target=tmp_path/'backup';result=await backup(private_backup,target)
         assert result['status']=='BACKUP_CREATED'
         result=await restore_drill(target,folder/'migration.env',unquote(url.password or ''),unquote(url.username))
         assert result['status']=='RESTORE_DRILL_PASS' and not result['live_database_changed']

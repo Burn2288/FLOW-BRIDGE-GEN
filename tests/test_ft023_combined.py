@@ -80,8 +80,6 @@ async def test_upgrade_from_041_preserves_existing_wallet_and_both_042(tmp_path,
     from uuid import uuid4
     import asyncpg
     from elevenbot import db
-    from elevenbot.config import Config
-    from elevenbot.core import Service
     from scripts.disposable_test_db import require_disposable_dsn
 
     dsn = require_disposable_dsn(os.environ)
@@ -99,20 +97,27 @@ async def test_upgrade_from_041_preserves_existing_wallet_and_both_042(tmp_path,
             with monkeypatch.context() as patch:
                 patch.setattr(db, '__file__', str(tmp_path / 'src/elevenbot/db.py'))
                 await db.migrate(pool)
-            svc = Service(pool, Config(storage=tmp_path / 'media'))
-            user = await svc.identity(100)
-            await svc.accept(user)
+            # The historical schema predates R1 authority helpers. Seed its
+            # actual tables directly, then exercise only the normal migrator.
+            from test_upgrade_042 import historical_identity
             async with pool.acquire() as conn, conn.transaction():
-                await svc.movement(conn, user, 'live', 'ft023-upgrade-credit', 'pilot_grant', 100, 0)
-            before = (await pool.fetch('SELECT * FROM identities ORDER BY user_id'),
+                user=await historical_identity(conn,100)
+                await conn.execute("UPDATE identities SET terms_version='1',accepted_at=now() WHERE user_id=$1",user)
+                await conn.execute("INSERT INTO ledger(id,user_id,mode,event_key,kind,da,dr) VALUES($1,$2,'live','ft023-upgrade-credit','pilot_grant',100,0)",uuid4(),user)
+            # Compare every historical column; additive070 opt-out is checked
+            # separately rather than treating a new column as data corruption.
+            identity_columns = await pool.fetchval("SELECT string_agg(quote_ident(attname),',' ORDER BY attnum) FROM pg_attribute WHERE attrelid='identities'::regclass AND attnum>0 AND NOT attisdropped")
+            identity_query = 'SELECT ' + identity_columns + ' FROM identities ORDER BY user_id'
+            before = (await pool.fetch(identity_query),
                       await pool.fetch('SELECT * FROM wallets ORDER BY user_id,mode'),
                       await pool.fetch('SELECT * FROM ledger ORDER BY id'))
             await db.migrate(pool)
             await db.migrate(pool)
-            after = (await pool.fetch('SELECT * FROM identities ORDER BY user_id'),
+            after = (await pool.fetch(identity_query),
                      await pool.fetch('SELECT * FROM wallets ORDER BY user_id,mode'),
                      await pool.fetch('SELECT * FROM ledger ORDER BY id'))
             assert before == after
+            assert await pool.fetchval('SELECT bool_and(broadcast_opt_out=false) FROM identities') is True
             names = {r['version'] for r in await pool.fetch('SELECT version FROM schema_migrations')}
             assert {'042_model_capability_versions.sql', '042_task_financial_receipts.sql',
                     '043_http_image_commands.sql', '044_referral_attribution.sql'} <= names

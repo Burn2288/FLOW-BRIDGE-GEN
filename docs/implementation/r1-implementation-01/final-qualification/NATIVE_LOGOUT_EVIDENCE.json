@@ -1,0 +1,101 @@
+{
+  "task_id": "R1-FUNCTIONAL-FINAL-QUALIFICATION-02",
+  "runtime": {
+    "head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",
+    "tree": "7a2bc815b300912f579b441f1b4b0dbbd55ba162",
+    "image": "sha256:07ce5019aa8fac7e6ad3492ae49ed13dfff521418e3a6aee45e3c46d30727954",
+    "attested_at": "2026-12-03T21:54:14Z",
+    "preserved_tables_at_cutover": 85,
+    "configuration_bytes_preserved": true,
+    "schema_change": false,
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ],
+    "evidence": "final-qualification/NATIVE_LOGOUT_EVIDENCE.json",
+    "note": "Later final publication changes docs/evidence and two Node test fixtures only; deployed production source unchanged."
+  },
+  "recorded_at": "2026-12-03T21:59:17Z",
+  "client": {
+    "name": "Telegram Desktop",
+    "version": "7.4.7 x64",
+    "os": "Windows10.0.19045.0",
+    "version_provenance": "Existing accepted current-PC version; no duplicate version research"
+  },
+  "new_native_actor": "A protected Global_admin; USER and ADMIN scopes, never represented as independent ordinary C/D",
+  "existing_X_evidence_reused": true,
+  "observations": [
+    {
+      "id": "FQ02_USER_BEFORE",
+      "actor": "A",
+      "result": "OBSERVED_PASS",
+      "evidence_class": "REAL_NATIVE_TELEGRAM_DESKTOP_UI",
+      "detail": "Connected with own visible profile ID/documents observed."
+    },
+    {
+      "id": "FQ02_USER_LOGOUT",
+      "actor": "A",
+      "result": "OBSERVED_PASS",
+      "evidence_class": "REAL_NATIVE_TELEGRAM_DESKTOP_UI",
+      "detail": "Clicked ordinary Выйти. Вы вышли and legitimate re-entry hint appeared; connected and private visible data disappeared; protected controls disabled."
+    },
+    {
+      "id": "FQ02_USER_SAME_WINDOW_RELOAD",
+      "actor": "A",
+      "result": "OBSERVED_PASS",
+      "evidence_class": "REAL_NATIVE_TELEGRAM_DESKTOP_UI",
+      "detail": "Used Telegram native menu Обновить страницу. After settled reload still Вы вышли, no connected/private ID; no automatic sign-in."
+    },
+    {
+      "id": "FQ02_USER_FRESH_INLINE_RELOGIN",
+      "actor": "A",
+      "result": "OBSERVED_PASS",
+      "evidence_class": "REAL_NATIVE_TELEGRAM_DESKTOP_UI",
+      "detail": "Closed Mini App, clicked existing Приложение once. Connected returned and logout control visible; no additional prompt/manual token/command required."
+    },
+    {
+      "id": "FQ02_ADMIN_BEFORE",
+      "actor": "A",
+      "result": "OBSERVED_PASS",
+      "evidence_class": "REAL_NATIVE_TELEGRAM_DESKTOP_UI",
+      "detail": "Connected with roster identities and protected find/review controls observed."
+    },
+    {
+      "id": "FQ02_ADMIN_LOGOUT",
+      "actor": "A",
+      "result": "OBSERVED_PASS",
+      "evidence_class": "REAL_NATIVE_TELEGRAM_DESKTOP_UI",
+      "detail": "Clicked ordinary Выйти. Вы вышли and legitimate re-entry hint appeared; connected and private visible data disappeared; protected controls disabled."
+    },
+    {
+      "id": "FQ02_ADMIN_SAME_WINDOW_RELOAD",
+      "actor": "A",
+      "result": "OBSERVED_PASS",
+      "evidence_class": "REAL_NATIVE_TELEGRAM_DESKTOP_UI",
+      "detail": "Used Telegram native menu Обновить страницу. After settled reload still Вы вышли, no connected/private ID; no automatic sign-in."
+    },
+    {
+      "id": "FQ02_ADMIN_FRESH_INLINE_RELOGIN",
+      "actor": "A",
+      "result": "OBSERVED_PASS",
+      "evidence_class": "REAL_NATIVE_TELEGRAM_DESKTOP_UI",
+      "detail": "Closed Mini App, clicked existing Админ панель once. Connected returned and logout control visible; no additional prompt/manual token/command required."
+    }
+  ],
+  "scope_independence": "Existing PG token-scope assertions and focused browser opposite-key assertions reused. Native fresh relaunch after logout is not claimed to prove continuity of an old opposite-scope bearer.",
+  "http_status_provenance": "Native UI success is gated by actual HTTP204 in attested source. No network/proof/token was captured. Existing real HTTP/PG tests establish repeat204, revoked old session401 and fresh signed exchange201; no new native old-bearer replay claim.",
+  "role_or_admission_changes": false,
+  "additional_proof_token_credential_extraction_or_transfer": false,
+  "screenshots_or_private_ids_published": false,
+  "android": "NOT_RUN",
+  "ios": "NOT_RUN",
+  "subagents": 0,
+  "release_incident": {
+    "initial_cutover": "Stopped before backup: PostgreSQL recovery could not finish because host disk became full after accumulated Docker images/cache and new build. Old runtime rollback started, then writers stopped to limit crash loop.",
+    "diagnosed_cause": "PostgreSQL PANIC: could not write pg_logical/replorigin_checkpoint.tmp: No space left on device; no schema/protocol failure.",
+    "repair": "Removed recreatable build cache and exactly three unused older source-image tags c04968956aa3/d808a29a7301/d392088e62dd after no-container guards. Retained DB/volumes/backups/current72/newd97/eafb/25fc images.",
+    "recovered": "PostgreSQL completed WAL recovery and pg_is_in_recovery=false. Disk5.4GB available/72% used. No pg_resetwal, DB restore, migration, bootstrap or env change.",
+    "successful_cutover": "New private retry2 backup; all85 table rowsets identical immediately before/after cutover under stopped writers. Three services Running/restarts0/source hashes PASS. This comparison is not a pre-incident-to-post-incident logical snapshot claim."
+  }
+}

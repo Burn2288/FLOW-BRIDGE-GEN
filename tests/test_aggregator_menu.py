@@ -1,3 +1,4 @@
+from test_aggregate import callback
 from dataclasses import replace
 
 import pytest
@@ -57,7 +58,9 @@ async def test_admin_aggregator_menu_routes_and_permissions(env, tmp_path):
         await click('FIBO 2')
         card=(await app.navigation.read(100)).active_id
         await app.handle(event(command))
-        assert bot.sent[-1]==chooser and bot.animations[-1].data==animation
+        assert bot.sent[-1][0]=='Добро пожаловать!\nВыберите раздел.'
+        assert bot.animations[-1].data==animation
+        await app.handle(event('🌐 Агрегаторы'))
         assert before.panel_ids['chooser'] in bot.deleted
         assert (await app.navigation.read(100)).keyboard_id==before.keyboard_id
         assert card not in bot.deleted and welcome not in bot.deleted
@@ -119,5 +122,5 @@ async def test_admin_aggregator_menu_routes_and_permissions(env, tmp_path):
     for key in ('clodex','anymodel'):
         for data in (f'agmanage:{key}',f'ours:{key}:0',f'rates:{key}'):
             with pytest.raises(Rejected,match='только администратору'):
-                await app.callback(guest,101,data)
+                await callback(app,guest,101,data)
     assert await pool.fetchval('SELECT count(*) FROM interaction_attempts')==0

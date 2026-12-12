@@ -1,0 +1,127 @@
+name: R1 first implementation package
+on:
+  pull_request:
+  push:
+    branches: ['dev/r1-implementation-01']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16.15-bookworm
+        env:
+          POSTGRES_PASSWORD: fixture-only-disposable
+          POSTGRES_DB: elevenbot_test
+        ports: ['55432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:fixture-only-disposable@127.0.0.1:55432/elevenbot_test
+      DISPOSABLE_POSTGRES_PROFILE: github-service
+      DISPOSABLE_POSTGRES_CONFIRM: 'YES'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg postgresql-client-16
+      - run: python -m pip install -r requirements-acceptance.txt
+      - name: Authority, admission, HTTP, sessions, Telegram and financial regression
+        run: >-
+          python -m pytest -q -ra -p no:cacheprovider
+          tests/test_r1_authority.py tests/test_r1_trigger_security.py tests/test_r1_http_access.py
+          tests/test_r1_api139.py tests/test_r1_correction_telegram.py tests/test_openapi_viewer.py tests/test_test_vds_tools.py tests/test_native_launch_probe.py
+          tests/test_r1_financial_regression.py tests/test_r1_telegram_navigation.py
+          miniapp/tests/test_session_security.py tests/test_admin_access.py
+          miniapp/tests/test_wave02_session_contract.py tests/test_wave02_access_management.py
+          tests/test_wave02_evidence_contract.py tests/test_wave02_bot_config.py
+          tests/test_wave02_launch_transition.py
+          tests/test_wave03_access_management.py
+          tests/test_wave03_enrollment_model.py tests/test_wave03_qualification_matrix.py
+          tests/test_wave03_ec_lifecycle.py tests/test_wave03_ec_clients.py tests/test_wave03_ec_contract.py
+          tests/test_wave04_telegram_home.py tests/test_wave04_roster.py tests/test_inline_launch_authority.py tests/test_r106_kernel.py tests/test_r106_telegram_library.py tests/test_r108_statistics.py tests/test_r108_finance.py tests/test_r109_segments.py tests/test_r109_queue.py tests/test_broadcasts.py tests/test_r121_legal.py tests/test_r121_integration.py tests/test_r110_polls.py tests/test_r110_integration.py tests/test_r111_broadcasts.py tests/test_r111_integration.py tests/test_r112_egress.py tests/test_r112_registry.py tests/test_r113_aggregators.py tests/test_r114_routing_capabilities.py tests/test_r115_pricing_tariffs.py tests/test_r119_payment_gateways.py tests/test_dual_wave_01_integration.py tests/test_r116_telegram_studios.py tests/test_r122_support_system.py tests/test_dual_wave_02_integration.py tests/test_r117_miniapp_studios.py tests/test_r118_referral_topup_v2.py tests/test_dual_wave_03_integration.py tests/test_dw04_predeploy_gates.py tests/test_r120_manual_credit.py tests/test_r123_notifications.py tests/test_dual_wave_04_integration.py tests/test_dw05_predeploy_gates.py tests/test_r124_user_sections_parity.py tests/test_r125_vds_prep.py tests/test_dual_wave_05_integration.py tests/test_dual_wave_06_stand_completion.py tests/test_demo_studios_enablement.py tests/test_consent_contract.py tests/test_telegram_consent.py
+          tests/test_aggregator_menu.py::test_admin_aggregator_menu_routes_and_permissions
+          tests/test_navigation.py tests/test_ui.py miniapp/tests/test_miniapp.py
+      - name: Parse Windows-local SSH handoff without executing SSH
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/test-vds/Connect-Qualification.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count -gt 0) { $parseErrors | ForEach-Object { Write-Error $_.Message }; exit 1 }
+          Write-Output 'POWERSHELL_SYNTAX=PASS; WINDOWS_EXECUTION=NOT_RUN; SSH=NOT_RUN'
+      - name: Frozen documentation and historical bytes
+        run: |
+          python - <<'PY'
+          import hashlib,pathlib
+          root=pathlib.Path('.')
+          for line in pathlib.Path('docs/implementation/r1-implementation-01/corrections/CORRECTION_BASELINE_SHA256SUMS').read_text().splitlines():
+              digest,name=line.split(maxsplit=1)
+              assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest,name
+          print('114 frozen/historical/accepted-migration baseline files unchanged')
+          PY
+      - name: Install test browser only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/r1-browser" playwright@1.62.1
+          NODE_PATH="$RUNNER_TEMP/r1-browser/node_modules" node "$RUNNER_TEMP/r1-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/r1-browser/node_modules" >> "$GITHUB_ENV"
+          NODE_PATH="$RUNNER_TEMP/r1-browser/node_modules" node -e 'console.log("CHROMIUM_PATH="+require("playwright").chromium.executablePath())' >> "$GITHUB_ENV"
+      - name: Responsive synthetic browser assertions
+        run: node miniapp/frontend/tests/shell.spec.cjs
+      - name: Wave02 safe-area and native Back SDK fixtures
+        run: node miniapp/frontend/tests/wave02.spec.cjs
+      - name: Default-disabled transition SDK fixtures
+        run: node --test miniapp/frontend/tests/launch-transition.spec.cjs
+      - name: Proposed enrollment presentation only (no auth wiring)
+        run: node miniapp/frontend/tests/wave03-enrollment.spec.cjs
+      - name: WAVE04 current Mini App reachability and availability states
+        run: node miniapp/frontend/tests/wave04-miniapp.spec.cjs
+      - name: Supported inline launch and panel UX fixtures
+        run: |
+          node miniapp/frontend/tests/standard-inline-launch.spec.cjs
+          node miniapp/frontend/tests/inline-launch-ux.spec.cjs
+          node miniapp/frontend/tests/final-access-state.spec.cjs
+          node miniapp/frontend/tests/r106-library.spec.cjs
+          node miniapp/frontend/tests/r108-statistics.spec.cjs
+          node miniapp/frontend/tests/r109-communications.spec.cjs
+          node miniapp/frontend/tests/r121-legal.spec.cjs
+          node miniapp/frontend/tests/r110-polls.spec.cjs
+          node miniapp/frontend/tests/r111-broadcasts.spec.cjs
+          node miniapp/frontend/tests/r111-clicks.spec.cjs
+          node miniapp/frontend/tests/r112-providers.spec.cjs
+          node miniapp/frontend/tests/r113-aggregators.spec.cjs
+          node miniapp/frontend/tests/r114-routing.spec.cjs
+          node miniapp/frontend/tests/r115-tariffs.spec.cjs
+          node miniapp/frontend/tests/r119-gateways.spec.cjs
+          node miniapp/frontend/tests/r122-support.spec.cjs
+          node miniapp/frontend/tests/r117-studios.spec.cjs
+          node miniapp/frontend/tests/r118-referrals.spec.cjs
+          node miniapp/frontend/tests/r120-manual-credit.spec.cjs
+          node miniapp/frontend/tests/r123-notifications.spec.cjs
+          node miniapp/frontend/tests/r124-user-sections.spec.cjs
+      - name: WAVE04 confirmed roster selection, profile and history
+        run: node miniapp/frontend/tests/wave04-roster.spec.cjs
+      - name: Browser against real loopback HTTP and disposable PostgreSQL
+        run: |
+          python verification/r1_http_fixture.py > "$RUNNER_TEMP/r1-http.log" 2>&1 &
+          fixture_pid=$!
+          trap 'kill -INT "$fixture_pid"; wait "$fixture_pid" || true' EXIT
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:39119/healthz > /dev/null; then break; fi
+            sleep 1
+          done
+          node miniapp/frontend/tests/http-pg.spec.cjs
+      - name: Preserve synthetic browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r1-synthetic-browser-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            /tmp/r1-frontend-screenshots
+            /tmp/r1-frontend-http-pg-screenshots
+            /tmp/r106-library-*.png
+          if-no-files-found: warn

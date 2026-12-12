@@ -1,0 +1,314 @@
+{
+  "schema": "s1-enrollment-ux-proposal-v2",
+  "status": "PROPOSED_FOR_ENROLLMENT_CONTRACT_AUDIT",
+  "classification": "DOCUMENT_CONSISTENCY_ONLY",
+  "base_head": "66c1e91e0a3860c8b246e82f656d82e511a79283",
+  "base_tree": "47dcf380e53a07ba0748bff35202fd1a1d9c8dde",
+  "frozen_head": "71098478c252841f37e304ebec866be21c4eb4df",
+  "implementation_authorized_by_this_document": false,
+  "product_acceptance": {
+    "code": 22,
+    "strict_isolated": 10,
+    "native": 0,
+    "total_code": 25,
+    "total_native": 12
+  },
+  "daily": {
+    "reply_taps": 1,
+    "per_login_approval": false,
+    "scopes": [
+      "user",
+      "admin"
+    ]
+  },
+  "ceremony": {
+    "direction": "PANEL_TO_PRIVATE_BOT",
+    "discarded_non_normative_direction": "BOT_TO_APP",
+    "immutable_before_confirmation": [
+      "local_key",
+      "actor",
+      "origin",
+      "scope",
+      "enrollment_transaction"
+    ],
+    "code_display": "personally_opened_correct_panel_only",
+    "confirmation": "authenticated_private_Telegram_update_for_exact_tuple",
+    "final_key_pop_before_any_session": true,
+    "unsolicited_approve_button": false,
+    "first_actions_formula": "6 + I + T + F + P + L",
+    "recovery_actions_formula": "7 + I + T + F + P + L",
+    "first_minimum_actions_if_one_paste": 7,
+    "recovery_minimum_actions_if_one_paste": 8,
+    "counted_first_sequence": [
+      {
+        "action": "initial_reply",
+        "count": 1
+      },
+      {
+        "action": "panel_start",
+        "count": 1
+      },
+      {
+        "action": "panel_copy",
+        "count": 1
+      },
+      {
+        "action": "return_to_private_bot",
+        "count": 1
+      },
+      {
+        "action": "paste_or_type",
+        "count": "I"
+      },
+      {
+        "action": "Telegram_send",
+        "count": 1
+      },
+      {
+        "action": "return_or_reopen_same_panel",
+        "count": 1
+      },
+      {
+        "action": "automatic_final_key_pop",
+        "count": 0
+      }
+    ],
+    "recovery_additional_action": {
+      "action": "panel_recovery_warning_confirm",
+      "count": 1
+    },
+    "extra_action_variables": {
+      "I": "actual paste/type actions, minimum 1",
+      "T": "all Telegram consent prompts",
+      "F": "extra focus/window/input actions",
+      "P": "OS or clipboard prompts",
+      "L": "legal actions"
+    },
+    "origin_security_contexts": [
+      "user",
+      "admin"
+    ],
+    "one_confirmation_grants_both_origins": false,
+    "owner_scope_question": "UX-SCOPE-01: one ceremony per origin with counted actions versus narrower one-click or one-total-confirmation wording",
+    "parameters_endpoints_crypto_state_details": "DEPEND_ON_FINAL_S2_NO_VALUES_ASSIGNED_HERE",
+    "human_entering_someone_elses_code": "SOCIAL_ENGINEERING_RISK_EXPLICITLY_NOT_SOLVED; reject unsolicited codes and use personally opened official panel only"
+  },
+  "unresolved_dependencies": [
+    "S2-D1",
+    "S2-D2",
+    "S2-D3",
+    "S3 current authority",
+    "S4 panel-to-bot help/legal/client navigation",
+    "S5/chief integrated independent audit",
+    "first-private-chat without mandatory /start",
+    "cross-client key persistence and native qualification",
+    "UX-SCOPE-01: ceremony unit/count per origin requires explicit audit/owner alignment if wording narrower"
+  ],
+  "deltas": [
+    {
+      "id": "UX-D01",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/SPEC.md",
+      "source_section_tokens": [
+        "## N2. Авторизация и два origins"
+      ],
+      "requirement_ids": [
+        "N2"
+      ],
+      "proposal": "First/new-device/recovery exception only; enrolled daily user/admin remains one reply tap.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    },
+    {
+      "id": "UX-D02",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/TELEGRAM_UX_CONTRACT.md",
+      "source_section_tokens": [
+        "## 7. Reply-клавиатура и launch",
+        "TGA008",
+        "TGA009"
+      ],
+      "requirement_ids": [
+        "TGA008",
+        "TGA009"
+      ],
+      "proposal": "One-time panel-to-private-bot code ceremony with explicit copy/input/send/return counts; retain persistent 1/2 reply labels and no daily second step.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    },
+    {
+      "id": "UX-D03",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/USER_MINIAPP_UX_CONTRACT.md",
+      "source_section_tokens": [
+        "## Общие правила каждого экрана",
+        "| U01",
+        "| U02",
+        "| U26",
+        "| U35"
+      ],
+      "requirement_ids": [
+        "U01",
+        "U02",
+        "U26",
+        "U35"
+      ],
+      "proposal": "Proposed nested enrollment/recovery/forget states; exact legal consent remains separate.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    },
+    {
+      "id": "UX-D04",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/ADMIN_MINIAPP_UX_CONTRACT.md",
+      "source_section_tokens": [
+        "## Общие правила реестра",
+        "| A01",
+        "| A02"
+      ],
+      "requirement_ids": [
+        "A01",
+        "A02"
+      ],
+      "proposal": "Separate origin-scoped admin credentials and ceremony; one confirmation never automatically grants both origins; current authority and no user-token upgrade.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    },
+    {
+      "id": "UX-D05",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/BACKEND_CONTRACTS.md",
+      "source_section_tokens": [
+        "## BC01 — SessionIdentity"
+      ],
+      "requirement_ids": [
+        "BC01"
+      ],
+      "proposal": "Immutable key/actor/origin/scope/transaction before authenticated private Telegram confirmation; final key-PoP before session; exact protocol depends on final S2.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    },
+    {
+      "id": "UX-D06",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/API_CONTRACTS.md",
+      "source_section_tokens": [
+        "| API01",
+        "| API02",
+        "| API03"
+      ],
+      "requirement_ids": [
+        "API01",
+        "API02",
+        "API03"
+      ],
+      "proposal": "S2 must specify explicit versioned boundary; no new endpoints/IDs or silent schema extension here.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    },
+    {
+      "id": "UX-D07",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/DATA_MODEL.md",
+      "source_section_tokens": [
+        "## DM01",
+        "## DM02",
+        "## DM05"
+      ],
+      "requirement_ids": [
+        "DM01",
+        "DM02",
+        "DM05"
+      ],
+      "proposal": "Enrollment lifetime distinct from sessions; no new account/wallet or migration in this wave.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    },
+    {
+      "id": "UX-D08",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/ACCEPTANCE.md",
+      "source_section_tokens": [
+        "| AC02",
+        "| AC05",
+        "| AC07",
+        "**AT-AUTH:**"
+      ],
+      "requirement_ids": [
+        "AC02",
+        "AC05",
+        "AC07",
+        "AT-AUTH"
+      ],
+      "proposal": "Measure panel-to-bot first/recovery separately, including copy/type/send/return and platform consent; preserve daily one tap and copied-proof-first negatives; social engineering explicitly unresolved.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    },
+    {
+      "id": "UX-D09",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/TASKLIST.md",
+      "source_section_tokens": [
+        "### R1-02",
+        "### R1-05",
+        "### R1-07"
+      ],
+      "requirement_ids": [
+        "R1-02",
+        "R1-05",
+        "R1-07"
+      ],
+      "proposal": "Clarify first use versus enrolled session without task/dependency/status changes.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    },
+    {
+      "id": "UX-D10",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+      "source_section_tokens": [
+        "| R1-02.01",
+        "| R1-02.02",
+        "| R1-02.03",
+        "| R1-02.04",
+        "| R1-02.05",
+        "| R1-05.04",
+        "| R1-05.05",
+        "| R1-07.02",
+        "| R1-07.05"
+      ],
+      "requirement_ids": [
+        "R1-02.01",
+        "R1-02.02",
+        "R1-02.03",
+        "R1-02.04",
+        "R1-02.05",
+        "R1-05.04",
+        "R1-05.05",
+        "R1-07.02",
+        "R1-07.05"
+      ],
+      "proposal": "Lifecycle qualification cards; no mandatory typed /start; no acceptance promotion.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    },
+    {
+      "id": "UX-D11",
+      "source": "docs/planning/ftl1-manual-acceptance-r1/LAUNCH_EXPERIMENT.md",
+      "source_section_tokens": [
+        "## Порядок будущего исполнения",
+        "## Матрица и карточка результата",
+        "LX01",
+        "LX12"
+      ],
+      "requirement_ids": [
+        "LX01-LX12"
+      ],
+      "proposal": "Add separately reviewed enrollment/recovery cards; research observations remain partial.",
+      "disposition": "PROPOSED_ONLY_FROZEN_UNCHANGED"
+    }
+  ],
+  "acceptance_examples": [
+    "UX-A01",
+    "UX-A02",
+    "UX-A03",
+    "UX-A04",
+    "UX-A05",
+    "UX-A06",
+    "UX-A07",
+    "UX-A08",
+    "UX-A09",
+    "UX-A10",
+    "UX-A11",
+    "UX-A12"
+  ],
+  "alignment_parent": "c35b1c890b25c44e6a227b84ea4cd53dd9f5a8cb",
+  "alignment_parent_tree": "657b6fc19ee987031fff4c3950d708e2f220e9de",
+  "prior_source_checks_provenance": {
+    "head": "c35b1c890b25c44e6a227b84ea4cd53dd9f5a8cb",
+    "tree": "657b6fc19ee987031fff4c3950d708e2f220e9de",
+    "classification": "DOCUMENT_CONSISTENCY_ONLY",
+    "results": "105 Markdown files; 11 delta rows; 12 examples; 11 sources byte-identical to frozen PR118; old 8/9 bot-to-app budgets now non-normative",
+    "runtime_tests": "NOT_RUN; not inherited as auth/native acceptance"
+  }
+}

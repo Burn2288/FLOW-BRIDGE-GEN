@@ -64,7 +64,7 @@ async def test_wallet_profile_during_and_after_generation(env, confirmed_credit)
         await app.pricing.set_rate(owner, 100, 'fixture_token', '1', provider='fixture')
         await pool.execute("INSERT INTO approved_models VALUES('fixture',$1,'chat','Model')", model)
         quote = await app.pricing.quote(owner, Request('fixture',model,'chat','Model','Prompt'))
-        async with TestClient(TestServer(create_app(pool, app.cfg))) as client:
+        async with TestClient(TestServer(create_app(pool, app.cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
             headers = {}
             for chat in (100, 101):
                 login = await client.post('/api/v1/session', json={'initData':signed(cfg.token,chat)})

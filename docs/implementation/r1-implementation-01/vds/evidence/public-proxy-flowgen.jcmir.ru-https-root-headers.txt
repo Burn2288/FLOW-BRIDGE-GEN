@@ -1,0 +1,16 @@
+HTTP/1.1 200 OK
+date: Wed, 02 Dec 2026 17:51:18 GMT
+server: envoy
+
+HTTP/2 200
+alt-svc: h3=":443"; ma=2592000
+cache-control: no-store
+content-security-policy: default-src 'none'; script-src 'self' https://telegram.org; connect-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; base-uri 'none'; form-action 'none'
+content-type: text/html
+date: Wed, 02 Dec 2026 17:51:18 GMT
+referrer-policy: no-referrer
+server: envoy
+via: 1.1 Caddy
+x-content-type-options: nosniff
+content-length: 7278
+x-envoy-upstream-service-time: 281

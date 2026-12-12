@@ -1,0 +1,16 @@
+{
+  "classification": "READ_ONLY_BOT_CONFIGURATION_NOT_NATIVE_ACCEPTANCE",
+  "wave": "SWARM_EXECUTION_WAVE_02",
+  "base_head": "98a2f243959851557d2b1b209da95f21baae2415",
+  "base_tree": "f7570af4dff9334ca4fef32a29e52357ff03160b",
+  "bot_binding_verified": true,
+  "main_miniapp_configured": false,
+  "default_menu_type": "commands",
+  "default_menu_destination": "NOT_APPLICABLE",
+  "configured_user_destination": "USER_PANEL",
+  "named_miniapps": "NOT_ENUMERABLE_WITH_BOT_API_GETME",
+  "botfather_changes_performed": false,
+  "method": "Existing owner-local SSH wrapper; inspected test worker calls getMe/getChatMenuButton only. Standalone script streamed through stdin; no deployment or configuration writes.",
+  "local_synthetic_output_boundary_tests": {"passed": 11, "native": false},
+  "script": "../../../../scripts/test-vds/inspect_miniapp_config.py"
+}

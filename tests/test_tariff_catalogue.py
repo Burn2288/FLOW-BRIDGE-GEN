@@ -1,3 +1,4 @@
+from test_aggregate import callback as telegram_callback, telegram_context
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import json
@@ -52,73 +53,73 @@ async def test_tariff_catalogue_custom_voice_and_api_priority(funded_env,price_e
         guest=await svc.identity(101)
         await svc.accept(guest)
         with pytest.raises(Rejected):
-            await app.callback(guest,101,'tariffs')
+            await telegram_callback(app,guest,101,'tariffs')
         with pytest.raises(Rejected):
-            await app.callback(guest,100,'tariffs')
-        await app.show_providers(100)
-        await app.callback(user,100,routes(bot)['Тарифы моделей'])
+            await telegram_callback(app,guest,100,'tariffs')
+        await telegram_context(app,100,app.show_providers(100))
+        await telegram_callback(app,user,100,routes(bot)['Тарифы моделей'])
         assert {'AnyModel','AnyVoice','CLODEX'}.issubset(routes(bot))
-        await app.callback(user,100,routes(bot)['AnyVoice'])
+        await telegram_callback(app,user,100,routes(bot)['AnyVoice'])
         assert '(54)' in bot.sent[-1][0]
         for _ in range(5):
-            await app.callback(user,100,routes(bot)['Далее →'])
+            await telegram_callback(app,user,100,routes(bot)['Далее →'])
         assert 'Custom' not in routes(bot)
         current.append({'model':custom,'name':'Custom','lang':'ru','custom':True})
-        await app.callback(user,100,routes(bot)['↻ Обновить каталог'])
-        await app.callback(user,100,routes(bot)['Custom'])
-        await app.callback(user,100,routes(bot)['Озвучка'])
+        await telegram_callback(app,user,100,routes(bot)['↻ Обновить каталог'])
+        await telegram_callback(app,user,100,routes(bot)['Custom'])
+        await telegram_callback(app,user,100,routes(bot)['Озвучка'])
         assert 'Цена недоступна' in bot.sent[-1][0]
 
-        await app.callback(user,100,routes(bot)['Временная тестовая ставка'])
+        await telegram_callback(app,user,100,routes(bot)['Временная тестовая ставка'])
         code=(await svc.aggregate_context(user))['tariff_admin']['code']
         with pytest.raises(Rejected,match='нужен срок'):
-            await app.price_admin(user,100,'/tariff_set',[code,'utf16','anymodel_balance_token','10','fixture'])
+            await telegram_context(app,100,app.price_admin(user,100,'/tariff_set',[code,'utf16','anymodel_balance_token','10','fixture']))
         assert not await pool.fetchval('SELECT count(*) FROM task_manual_tariffs')
         expiry=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()
-        await app.price_admin(user,100,'/tariff_set',[code,'utf16','anymodel_balance_token','10',expiry,'fixture'])
+        await telegram_context(app,100,app.price_admin(user,100,'/tariff_set',[code,'utf16','anymodel_balance_token','10',expiry,'fixture']))
         assert 'Предпросмотр' in bot.sent[-1][0]
-        await app.callback(user,100,routes(bot)['Сохранить ставки'])
+        await telegram_callback(app,user,100,routes(bot)['Сохранить ставки'])
         row=await pool.fetchrow('SELECT * FROM task_manual_tariffs')
         assert row['temporary'] and row['expires_at'] and row['verified_at'] and row['admin_id']==user
         await pool.execute("UPDATE task_manual_tariffs SET expires_at=now()-interval '1 second'")
-        await app.callback(user,100,routes(bot)['↻ Проверить источник'])
+        await telegram_callback(app,user,100,routes(bot)['↻ Проверить источник'])
         assert 'Цена недоступна' in bot.sent[-1][0] and 'истекла' in bot.sent[-1][0]
 
-        await app.callback(user,100,routes(bot)['Задать ручную ставку'])
+        await telegram_callback(app,user,100,routes(bot)['Задать ручную ставку'])
         code=(await svc.aggregate_context(user))['tariff_admin']['code']
         with pytest.raises(Rejected,match='Studio'):
-            await app.price_admin(user,100,'/tariff_set',[code,'utf16','anymodel_balance_token','20','fixture'])
-        await app.price_admin(user,100,'/tariff_set',[code,'utf16','anymodel_balance_token','20','studio:fixture'])
+            await telegram_context(app,100,app.price_admin(user,100,'/tariff_set',[code,'utf16','anymodel_balance_token','20','fixture']))
+        await telegram_context(app,100,app.price_admin(user,100,'/tariff_set',[code,'utf16','anymodel_balance_token','20','studio:fixture']))
         assert 'Предпросмотр' in bot.sent[-1][0]
-        await app.callback(user,100,routes(bot)['Сохранить ставки'])
+        await telegram_callback(app,user,100,routes(bot)['Сохранить ставки'])
         row=await pool.fetchrow('SELECT * FROM task_manual_tariffs')
         assert row['expires_at'] is None and row['enabled'] and not row['temporary']
         assert 'без срока' in bot.sent[-1][0] and 'Действующий источник: Ручная ставка' in bot.sent[-1][0]
-        await app.callback(user,100,routes(bot)['Отключить ручную ставку'])
+        await telegram_callback(app,user,100,routes(bot)['Отключить ручную ставку'])
         assert 'отключена' in bot.sent[-1][0] and 'Цена недоступна' in bot.sent[-1][0]
-        await app.callback(user,100,routes(bot)['Задать ручную ставку'])
+        await telegram_callback(app,user,100,routes(bot)['Задать ручную ставку'])
         code=(await svc.aggregate_context(user))['tariff_admin']['code']
-        await app.price_admin(user,100,'/tariff_set',[code,'utf16','anymodel_balance_token','20','support:fixture'])
+        await telegram_context(app,100,app.price_admin(user,100,'/tariff_set',[code,'utf16','anymodel_balance_token','20','support:fixture']))
         assert 'Предпросмотр' in bot.sent[-1][0]
-        await app.callback(user,100,routes(bot)['Сохранить ставки'])
+        await telegram_callback(app,user,100,routes(bot)['Сохранить ставки'])
 
         await pool.execute("INSERT INTO approved_models VALUES('anymodel',$1,'audio.speech','Custom')",custom)
-        await app.callback(user,100,'amvoices:0')
-        await app.callback(user,100,routes(bot)['Custom'])
+        await telegram_callback(app,user,100,'amvoices:0')
+        await telegram_callback(app,user,100,routes(bot)['Custom'])
         await app.pricing.set_rule(user,100,'anymodel',custom,'percent','25')
         await app.handle(event(TEXT))
         assert 'Оценка: 125' in bot.sent[-1][0]
         old=routes(bot)['Генерировать']
         assert not posts
         published=True
-        await app.callback(user,100,old,request_id=2)
+        await telegram_callback(app,user,100,old,request_id=2)
         assert not posts and 'Стоимость: 188' in bot.sent[-1][0]
         fresh=routes(bot)['Генерировать']
         with pytest.raises(Rejected):
-            await app.callback(user,100,old,request_id=3)
-        await app.callback(user,100,fresh,request_id=4)
+            await telegram_callback(app,user,100,old,request_id=3)
+        await telegram_callback(app,user,100,fresh,request_id=4)
         with pytest.raises(Rejected):
-            await app.callback(user,100,fresh,request_id=5)
+            await telegram_callback(app,user,100,fresh,request_id=5)
         assert posts==[{'model':custom,'input':TEXT}]
         accepted=await pool.fetchrow('SELECT price,state FROM task_price_quotes WHERE id=$1',uid(fresh.split(':')[1]))
         price=json.loads(accepted['price'])
@@ -136,27 +137,27 @@ async def test_tariff_catalogue_exact_mode_and_disable(env,tmp_path):
         'operations':['images.generate','chat'],
     }]))
     app=TelegramApp(pool,replace(cfg,access_mode='private',admin_ids=(100,),catalogue_path=str(path)),Bot())
-    await app.callback(user,100,'tariffs:clodex:0')
-    await app.callback(user,100,routes(app.bot)['Fixture image'])
+    await telegram_callback(app,user,100,'tariffs:clodex:0')
+    await telegram_callback(app,user,100,routes(app.bot)['Fixture image'])
     assert {'Изображение','Чат'}.issubset(routes(app.bot))
-    await app.callback(user,100,routes(app.bot)['Изображение'])
-    await app.callback(user,100,routes(app.bot)['quality · high'])
-    await app.callback(user,100,routes(app.bot)['Задать ручную ставку'])
+    await telegram_callback(app,user,100,routes(app.bot)['Изображение'])
+    await telegram_callback(app,user,100,routes(app.bot)['quality · high'])
+    await telegram_callback(app,user,100,routes(app.bot)['Задать ручную ставку'])
     code=(await svc.aggregate_context(user))['tariff_admin']['code']
-    await app.price_admin(user,100,'/tariff_set',[code,'image','darkflow_token','21','fixture-source'])
+    await telegram_context(app,100,app.price_admin(user,100,'/tariff_set',[code,'image','darkflow_token','21','fixture-source']))
     assert '21 токенов DarkFlow | Gen' in app.bot.sent[-1][0]
     assert not await pool.fetchval('SELECT count(*) FROM task_manual_tariffs')
-    await app.callback(user,100,routes(app.bot)['Отмена'])
+    await telegram_callback(app,user,100,routes(app.bot)['Отмена'])
     assert not await pool.fetchval('SELECT count(*) FROM task_manual_tariffs')
-    await app.callback(user,100,routes(app.bot)['Задать ручную ставку'])
+    await telegram_callback(app,user,100,routes(app.bot)['Задать ручную ставку'])
     code=(await svc.aggregate_context(user))['tariff_admin']['code']
-    await app.price_admin(user,100,'/tariff_set',[code,'image','darkflow_token','21','fixture-source'])
-    await app.callback(user,100,routes(app.bot)['Сохранить ставки'])
+    await telegram_context(app,100,app.price_admin(user,100,'/tariff_set',[code,'image','darkflow_token','21','fixture-source']))
+    await telegram_callback(app,user,100,routes(app.bot)['Сохранить ставки'])
     req=Request('clodex',model,'images.generate','Fixture image','Prompt',{'n':1,'quality':'high'})
     assert (await app.pricing.quote(user,req)).price['total']=='21'
     with pytest.raises(PriceUnavailable):
         await app.pricing.quote(user,replace(req,params={'n':1}))
-    await app.callback(user,100,routes(app.bot)['Отключить ручную ставку'])
+    await telegram_callback(app,user,100,routes(app.bot)['Отключить ручную ставку'])
     assert not await pool.fetchval('SELECT enabled FROM task_manual_tariffs')
     with pytest.raises(PriceUnavailable):
         await app.pricing.quote(user,req)

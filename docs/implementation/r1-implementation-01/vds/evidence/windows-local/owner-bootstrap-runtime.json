@@ -1,0 +1,74 @@
+{
+  "classification": "VDS_RUNTIME",
+  "observed_at": "2026-12-02T20:23:15.239998+00:00",
+  "approved_global_admin": "EXISTING_VERIFIED_OWNER_IDENTITY",
+  "owner_input_ready": true,
+  "dedicated_test_bot_confirmed_by_owner": true,
+  "bootstrap": "PASS",
+  "active_admins": 1,
+  "pilots": 0,
+  "admin_capabilities": 5,
+  "protected_owner": true,
+  "repeat_bootstrap_import_noop": "PASS",
+  "users_or_wallets_created": false,
+  "source_bootstrap_changed_tables": [
+    "r1_authority_state",
+    "r1_admin_members",
+    "http_admin_role_events",
+    "r1_pilot_state"
+  ],
+  "other_source_tables_unchanged": true,
+  "private_pre_bootstrap_backup": "PASS",
+  "private_pre_cutover_backup": "PASS",
+  "idempotent_manifest_before": 70,
+  "idempotent_manifest_after": 70,
+  "cutover_all_table_fingerprints_preserved": "PASS",
+  "isolated_protected_owner_probes": {
+    "database_kind": "ISOLATED_RESTORED_DATABASE",
+    "denied": 6,
+    "all_rolled_back": true,
+    "source_database_targeted": false
+  },
+  "test_bot_readonly_binding": {
+    "getMe": "PASS",
+    "token_and_configured_username_match": "PASS",
+    "identity_sha256": "d68a40d9a75ec591a0d4cac81d94877dd778ad8fecb904fc0bc5382a2f5ea602",
+    "webhook_active": false,
+    "pending_updates_before_start": 0
+  },
+  "background_queues_before_start": {
+    "unsettled_jobs": 0,
+    "progress_messages": 0,
+    "broadcasts_or_reports": 0,
+    "pending_broadcast_deliveries": 0,
+    "music_pending": 0
+  },
+  "containers": {
+    "bot": "HEALTHY_RESTARTS_0",
+    "worker": "HEALTHY_RESTARTS_0",
+    "miniapp": "RUNNING_HTTP_HEALTH_PASS_RESTARTS_0",
+    "db": "HEALTHY"
+  },
+  "post_recreate_owner_authority": "PASS",
+  "financial_readonly_diagnostics": {
+    "wallet_mismatches": 0,
+    "funding_mismatches": 0,
+    "referral_obligation_mismatches": 0,
+    "referral_payment_reviews": 0
+  },
+  "deployed_head": "d392088e62dd5225c26ef1e40093acca4a069c45",
+  "deployed_tree": "2abb129eaa4a29a9bd2a520e729e81bf256040b1",
+  "deployed_image": "sha256:44f518cf543e02ac1847bf304a126d84317f289fb0e3d469acdf893fb27886f3",
+  "source_files_verified_per_app_container": 173,
+  "app_containers_attested": 3,
+  "paid_generation": false,
+  "payments": false,
+  "topup_mode": "off",
+  "automatic_provider_refresh_or_pilots": false,
+  "anonymous_browser_matrix": "10_OF_10_PASS",
+  "native_lx01_lx12": "NOT_RUN_NOT_AUTHORIZED",
+  "authenticated_multi_user_http": "NOT_RUN_MISSING_ACTORS_AND_NATIVE_SCOPE",
+  "signed_reply_launch": "KNOWN_FAIL_CLOSED_CODE_GATE_NOT_IMPLEMENTED",
+  "qualification": "VDS_READY_WITH_NATIVE_GATE",
+  "r1_acceptance_raised": false
+}

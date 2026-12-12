@@ -22,9 +22,7 @@ class AdminAccess:
         self.failures = {}
 
     def active(self, chat, password):
-        session = self.sessions.get(chat)
-        if password and session and monotonic()<session[0] and compare_digest(session[1],digest(password)):
-            return True
+        # Retired password sessions never confer database ADMIN authority.
         self.sessions.pop(chat,None)
         return False
 

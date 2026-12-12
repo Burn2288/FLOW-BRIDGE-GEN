@@ -18,7 +18,7 @@ async def test_stars_invoice_close_then_confirm(account_db):
     bot.create_invoice_link = AsyncMock(side_effect=['https://t.me/$first', 'https://t.me/$second'])
     app = TelegramApp(pool, cfg, bot)
     try:
-        async with TestClient(TestServer(create_app(pool, cfg, view=app))) as client:
+        async with TestClient(TestServer(create_app(pool, cfg, view=app)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
             async def login(chat):
                 user = await app.svc.identity(chat)
                 await app.svc.accept(user)

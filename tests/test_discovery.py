@@ -1,3 +1,4 @@
+from test_aggregate import explicit_demo_identity
 import json,os,uuid,time
 from pathlib import Path
 import httpx,pytest
@@ -84,7 +85,9 @@ async def test_dynamic_telegram_groups_and_stale_buttons(tmp_path):
     await app.show_models(100,data['version'],'0',0)
     assert bot.sent[-1][1].inline_keyboard[0][0].text=='new-one'
     await app.model_detail(100,data['version'],0)
-    assert 'Платный запуск через каталог выключен' in bot.sent[-1][0]
+    assert 'new-one' in bot.sent[-1][0]
+    assert not any((button.callback_data or '').startswith(('runmodel:', 'srun:', 'confirm:'))
+                   for row in bot.sent[-1][1].inline_keyboard for button in row)
     from elevenbot.core import Rejected
     with pytest.raises(Rejected):await app.show_models(100,'outdated','0',0)
 

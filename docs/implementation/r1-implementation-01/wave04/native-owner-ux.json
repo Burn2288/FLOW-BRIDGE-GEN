@@ -1,0 +1,43 @@
+{
+  "classification": "FRESH_NATIVE_OWNER_ONLY_UX_NOT_LX_ACCEPTANCE",
+  "actor": "A protected owner",
+  "runtime_head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
+  "runtime_tree": "326d5f1c756e247df2b65eb342a44d558f325189",
+  "client": "Telegram Desktop",
+  "client_version": "7.4.7.0",
+  "os": "Windows10.0.19045.0",
+  "observed_local_time": "2026-12-03T19:54/19:55+02:00",
+  "steps": [
+    {
+      "action": "send /menu to existing approved test bot",
+      "observed": "original MP4 GIF loaded,6seconds129.4KB,5inline home labels"
+    },
+    {
+      "action": "tap Открыть студию",
+      "observed": "text studio menu with library/four studio leaves/Back"
+    },
+    {
+      "action": "tap Назад",
+      "observed": "home animation loaded again; five home labels"
+    }
+  ],
+  "asset": "darkflow-energy-strip-1200x80-2x.mp4",
+  "native_lx_acceptance_promoted": false,
+  "ordinary_launch_proven": false,
+  "other_actors_mobile": "NOT_RUN",
+  "screenshots": "Observed through native tool; private UI screenshots not published",
+  "admin_ui": {
+    "entry": "existing named ADMIN link, explicit Telegram Launch consent",
+    "role": "A protected owner only",
+    "session_state": "connected administrative session",
+    "observed": [
+      "owner subtitle correct",
+      "admin/pilot navigation",
+      "known observed profile and appointed-by/date displayed",
+      "protected Global_admin revoke disabled",
+      "history source selector present; default membership history reports no events for owner bootstrap"
+    ],
+    "grant_revoke_or_financial_mutations": false,
+    "ordinary_reply_probe_observed": "MISSING_SIGNED_INIT_DATA; no session created; closed without retry"
+  }
+}

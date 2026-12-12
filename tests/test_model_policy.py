@@ -1,3 +1,4 @@
+from test_aggregate import callback as telegram_callback
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
@@ -38,9 +39,9 @@ async def test_modes_and_legacy_migration(env):
         for migration in ('024_approved_models.sql', '061_model_visibility.sql'):
             await c.execute((migrations / migration).read_text(encoding='utf-8'))
     assert await pool.fetchval("SELECT mode FROM task_markup_modes WHERE model_id=$1",fish.model)=='manual'
-    await app.callback(user,100,'ours:anymodel:0')
+    await telegram_callback(app,user,100,'ours:anymodel:0')
     assert 'Ручная наценка 15 токенов' in app.bot.sent[-1][0]
-    await app.callback(user,100,routes(app.bot)['Изменить общую наценку'])
+    await telegram_callback(app,user,100,routes(app.bot)['Изменить общую наценку'])
     draft=(await app.svc.aggregate_context(user))['our_markup']
     await app.models.command(user,100,'/markup_value',[draft['code'],'25'])
     text=app.bot.sent[-1][0]
@@ -49,9 +50,9 @@ async def test_modes_and_legacy_migration(env):
     assert (await app.pricing.preview_price(fish))['total']=='215'
     assert (await app.pricing.preview_price(flux))['total']=='210'
     button=next(value for name,value in routes(app.bot).items() if name.startswith('Fish Audio') and 'Ручная' in name)
-    await app.callback(user,100,button)
+    await telegram_callback(app,user,100,button)
     assert (await app.pricing.preview_price(fish))['total']=='250'
-    await app.callback(user,100,button)
+    await telegram_callback(app,user,100,button)
     assert (await Pricing(pool,cfg,app.pricing.adapters).preview_price(fish))['total']=='215'
     with pytest.raises(Rejected):
-        await app.callback(user,101,'ours:anymodel:0')
+        await telegram_callback(app,user,101,'ours:anymodel:0')

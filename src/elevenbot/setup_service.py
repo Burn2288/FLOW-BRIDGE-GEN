@@ -8,7 +8,7 @@ def write_configuration(path,token,admin_id,dsn,state_dir=None,clodex_key=""):
     if not str(admin_id).isdigit() or int(admin_id)<1:raise ValueError('Positive Telegram owner ID required')
     parsed=urlsplit(dsn)
     if parsed.scheme not in ('postgres','postgresql') or not parsed.hostname or not parsed.path.strip('/'):raise ValueError('PostgreSQL URL required')
-    values={'DATABASE_URL':dsn,'TELEGRAM_BOT_TOKEN':token,'ADMIN_TELEGRAM_IDS':str(admin_id),'ACCESS_MODE':'private',
+    values={'DATABASE_URL':dsn,'TELEGRAM_BOT_TOKEN':token,'Global_admin':str(admin_id),'ACCESS_MODE':'private',
       'PROVIDER_MODE':'catalogue','GENERATION_ENABLED':'false','PAYMENTS_ENABLED':'false','ECONOMY_VERIFIED':'false',
       'CATALOGUE_ENABLED':'true','CATALOGUE_PATH':'data/catalogue/models.json','AUDIO_STORAGE_DIR':'data/audio',
       'PAYMENT_BACKEND':'platega','PLATEGA_ENABLED':'false',

@@ -42,7 +42,7 @@ async def test_postgres_library_integrity_and_owner(env):
     calls = provider.calls
     headers = []
     async def check_app():
-        async with TestClient(TestServer(create_app(pool, cfg))) as client:
+        async with TestClient(TestServer(create_app(pool, cfg)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
             if not headers:
                 for external in (100, 101):
                     response = await client.post('/api/v1/session', json={'initData': signed('fixture', external)})

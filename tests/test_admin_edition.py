@@ -1,3 +1,4 @@
+from test_aggregate import callback as telegram_callback
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import json
@@ -46,8 +47,8 @@ async def test_admin_edition_voice_manual_tariff_and_expiration(funded_env, manu
             await manual_tariff(app,guest,VOICE,'audio.speech',{},provider='anymodel',external=101)
         with pytest.raises(Rejected):
             await manual_tariff(app,guest,VOICE,'audio.speech',{},provider='anymodel',external=100)
-        await app.callback(user,100,'amvoices:0')
-        await app.callback(user,100,routes(app.bot)[NAME])
+        await telegram_callback(app,user,100,'amvoices:0')
+        await telegram_callback(app,user,100,routes(app.bot)[NAME])
         await app.handle(event(TEXT))
         assert 'Цена недоступна' in app.bot.sent[-1][0]
         assert 'Генерировать' not in routes(app.bot)
@@ -56,9 +57,9 @@ async def test_admin_edition_voice_manual_tariff_and_expiration(funded_env, manu
         expiry=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()
         await app.handle(event(f'/tariff anymodel {VOICE} audio.speech {{}} test utf16 anymodel_balance_token 20 {expiry} fixture'))
         assert 'Предпросмотр' in app.bot.sent[-1][0]
-        await app.callback(user,100,routes(app.bot)['Сохранить ставки'])
-        await app.callback(user,100,'amvoices:0')
-        await app.callback(user,100,routes(app.bot)[NAME])
+        await telegram_callback(app,user,100,routes(app.bot)['Сохранить ставки'])
+        await telegram_callback(app,user,100,'amvoices:0')
+        await telegram_callback(app,user,100,routes(app.bot)[NAME])
         await app.pricing.set_rule(user,100,'anymodel',VOICE,'percent','25')
         await app.handle(event(TEXT))
         rendered=app.bot.sent[-1][0]
@@ -66,28 +67,28 @@ async def test_admin_edition_voice_manual_tariff_and_expiration(funded_env, manu
                                                   'Наценка: 25','Оценка: 125'))
         cancel=routes(app.bot)['Отмена']
         stale=routes(app.bot)['Генерировать']
-        await app.callback(user,100,cancel)
+        await telegram_callback(app,user,100,cancel)
         with pytest.raises(Rejected):
-            await app.callback(user,100,stale,request_id=2)
+            await telegram_callback(app,user,100,stale,request_id=2)
 
         await app.handle(event(TEXT))
         stale=routes(app.bot)['Генерировать']
         await pool.execute("UPDATE task_manual_tariffs SET expires_at=now()-interval '1 second'")
         with pytest.raises(PriceUnavailable):
-            await app.callback(user,100,stale,request_id=3)
+            await telegram_callback(app,user,100,stale,request_id=3)
         assert not posts and not await pool.fetchval('SELECT count(*) FROM interaction_attempts')
 
         await manual_tariff(app,user,VOICE,'audio.speech',{},provider='anymodel',basis='utf16',amount='20')
         await app.handle(event(TEXT))
         confirm=routes(app.bot)['Генерировать']
-        await app.callback(user,100,confirm,request_id=4)
+        await telegram_callback(app,user,100,confirm,request_id=4)
         with pytest.raises(Rejected):
-            await app.callback(user,100,confirm,request_id=5)
+            await telegram_callback(app,user,100,confirm,request_id=5)
         assert len(posts)==1
         assert any('Генерирую' in text or 'Озвучиваю' in text for text,_ in app.bot.sent)
         assert app.bot.audio[-1][0][1].data==MP3
-        await app.callback(user,100,'history:0')
-        await app.callback(user,100,routes(app.bot)['Открыть работу №1'])
+        await telegram_callback(app,user,100,'history:0')
+        await telegram_callback(app,user,100,routes(app.bot)['Открыть работу №1'])
         assert len(app.bot.audio)==2 and app.bot.audio[-1][0][1].data==MP3
 
 
@@ -109,16 +110,16 @@ async def test_clodex_speech_uses_shared_confirmation_and_library(funded_env, tm
                         SimpleNamespace(synthesize=synth,close=AsyncMock()))
     await manual_tariff(app,user,'eleven_v4','audio.speech',{'voice':'fixture-voice'},
                         basis='utf16',amount='20')
-    await app.callback(user,100,f"srun:{data['version']}:speech:0:0")
-    await app.callback(user,100,routes(app.bot)['Voice'])
+    await telegram_callback(app,user,100,f"srun:{data['version']}:speech:0:0")
+    await telegram_callback(app,user,100,routes(app.bot)['Voice'])
     await app.handle(event(TEXT))
     synth.assert_not_awaited()
     assert 'Оценка: 100' in app.bot.sent[-1][0]
     confirm=routes(app.bot)['Генерировать']
-    await app.callback(user,100,confirm,request_id=2)
+    await telegram_callback(app,user,100,confirm,request_id=2)
     with pytest.raises(Rejected):
-        await app.callback(user,100,confirm,request_id=3)
+        await telegram_callback(app,user,100,confirm,request_id=3)
     synth.assert_awaited_once_with(TEXT,'fixture-voice',1.0)
-    await app.callback(user,100,'history:0')
-    await app.callback(user,100,routes(app.bot)['Открыть работу №1'])
+    await telegram_callback(app,user,100,'history:0')
+    await telegram_callback(app,user,100,routes(app.bot)['Открыть работу №1'])
     assert len(app.bot.audio)==2 and app.bot.audio[-1][0][1].data==MP3

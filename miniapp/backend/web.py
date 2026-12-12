@@ -9,16 +9,17 @@ import secrets
 import time
 from pathlib import Path
 from urllib.parse import parse_qsl
-from uuid import UUID
+from uuid import UUID, uuid4
+
+from .session_security import ORIGINS, bearer, request_scope, scoped_hash
 
 from aiohttp import web
 
 from elevenbot.model_capabilities import FLUX_MODEL, flux_card, veo_card
 from elevenbot.providers import catalog
-from elevenbot.core import Rejected, Service
+from elevenbot.core import Rejected, ConsentRequired, Service
 from elevenbot.library import LibraryItem
 from elevenbot.job_timeline import get_timeline
-from elevenbot.admission import admitted
 
 INIT_MAX_AGE = 300
 SESSION_SECONDS = 600
@@ -28,7 +29,8 @@ WEB_ROOT = Path(__file__).resolve().parents[1] / "frontend"
 def verified_identity(raw, bot_token, *, now):
     if not isinstance(raw, str) or len(raw) > 8192 or not bot_token:
         raise ValueError('Invalid Telegram data')
-    pairs = parse_qsl(raw, strict_parsing=True, errors='strict', max_num_fields=32)
+    pairs = parse_qsl(raw, strict_parsing=True, keep_blank_values=True,
+                      errors='strict', max_num_fields=32)
     data = dict(pairs)
     if len(data) != len(pairs) or any(
         not key.isascii() or not key.replace('_', '').isalnum() or '\n' in value or '\r' in value
@@ -55,6 +57,23 @@ def token_hash(token):
     return hashlib.sha256(token.encode()).digest()
 
 
+def session_json(raw):
+    """Reject ambiguous request objects and non-JSON numeric constants."""
+    def fields(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError('Duplicate session field')
+        return result
+
+    def constant(value):
+        raise ValueError('Invalid JSON constant')
+
+    try:
+        return json.loads(raw, object_pairs_hook=fields, parse_constant=constant)
+    except RecursionError:
+        raise ValueError('Invalid session JSON nesting') from None
+
+
 @web.middleware
 async def headers(request, handler):
     try:
@@ -76,6 +95,10 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     from elevenbot.telegram import TelegramApp, STORE_SECTIONS, anymodel_available
     view = view if view is not None else TelegramApp(pool, cfg, None)
     app = web.Application(client_max_size=12 * 1024, middlewares=[headers])
+    # Research-only named-app transition: no routes unless explicit confirmed,
+    # expiring private/unpaid configuration is supplied. Never authenticates.
+    from .launch_transition import register_launch_transition
+    register_launch_transition(app, cfg)
 
     async def health(request):
         try:
@@ -84,50 +107,118 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             healthy = False
         return web.json_response({'status': 'ok' if healthy else 'unavailable'}, status=200 if healthy else 503)
 
-    async def login(request):
-        from elevenbot.consent import CURRENT_VERSION
-
+    @web.middleware
+    async def origin_guard(request, handler):
+        is_payment_callback = (
+            request.method == 'POST'
+            and request.path.startswith('/api/v1/payments/')
+            and request.path.endswith('/callbacks')
+        )
+        if request.path.startswith('/api/') and not is_payment_callback:
+            request['session_scope'] = request_scope(request)
         try:
-            body = await request.json()
-            external, signed = verified_identity(body.get('initData'), cfg.token, now=time.time())
+            return await handler(request)
+        except (OSError, TimeoutError):
+            raise web.HTTPServiceUnavailable() from None
+        except Exception as error:
+            import asyncpg
+            if isinstance(error, asyncpg.PostgresError):
+                raise web.HTTPServiceUnavailable() from None
+            raise
+
+    from .r1_access import r1_errors
+    app.middlewares.extend([r1_errors,origin_guard])
+
+    async def login(request):
+        try:
+            body = await request.json(loads=session_json)
+            r1 = request.headers.get('X-Contract-Version') == 'r1'
+            proof_key = 'launch_proof' if r1 else 'initData'
+            allowed = {proof_key, 'terms_version', 'documents', 'requested_scope', 'origin'}
+            if not isinstance(body, dict) or set(body) - allowed:
+                raise ValueError('Invalid session fields')
+            scope = request['session_scope']
+            if body.get('requested_scope', scope) != scope:
+                raise web.HTTPForbidden(text='SCOPE_DENIED')
+            if body.get('origin', ORIGINS[scope]) != ORIGINS[scope]:
+                raise web.HTTPForbidden(text='ORIGIN_DENIED')
+            if r1 and not {'launch_proof', 'requested_scope', 'origin'} <= body.keys():
+                raise ValueError('Missing session fields')
+            external, signed = verified_identity(body.get(proof_key), cfg.token, now=time.time())
         except (AttributeError, ValueError):
             raise web.HTTPUnauthorized(text='Откройте приложение заново из Telegram.') from None
-        if not admitted(cfg,external):
-            raise web.HTTPForbidden(text='Доступ к закрытому пилоту ограничен.')
         token = secrets.token_urlsafe(32)
         async with pool.acquire() as conn, conn.transaction():
+            from elevenbot.admission import is_admitted
+            from elevenbot.admin_authority import current_capabilities
+            # No shared admission lock may precede a new-identity writer lock:
+            # two concurrent signed first logins would otherwise upgrade-deadlock.
+            known=await conn.fetchval("SELECT user_id FROM identities WHERE platform='telegram' AND external_id=$1",external)
+            if known is None and (body.get('documents') is not None or body.get('terms_version') is not None):
+                await conn.execute('SELECT r1_lock_identity()')
+            if not await is_admitted(conn, cfg, external):
+                raise web.HTTPForbidden(text='Доступ к закрытому пилоту ограничен.')
             user = await conn.fetchval(
                 "SELECT user_id FROM identities WHERE platform='telegram' AND external_id=$1", external
             )
+            needs_consent = user is None or not await service.has_current_consent(conn, user)
+            # Consent can be presented without creating a phantom account or
+            # consuming its signed launch proof. The same proof is then exchanged
+            # atomically with identity creation and versioned consent acceptance.
+            if needs_consent:
+                shown = await service.consent_documents(conn)
+                offered = body.get('documents',body.get('terms_version'))
+                if offered is None or (not isinstance(offered,list) and offered not in (shown['version'],'1')):
+                    return web.json_response(shown, status=428)
             try:
+                if user is None:
+                    user = await service.identity(external, connection=conn)
                 await service.authorize(conn, user, terms=False)
             except Rejected:
-                raise web.HTTPForbidden(text='Сначала откройте бот через /start.') from None
-            needs_consent = not await service.has_current_consent(conn, user)
-            if needs_consent and 'terms_version' not in body:
-                raise web.HTTPForbidden(text='Сначала откройте бот и примите условия.')
-            if needs_consent and body.get('terms_version') != CURRENT_VERSION:
-                return web.json_response(service.get_consent_documents(), status=428)
+                raise web.HTTPForbidden(text='Доступ временно ограничен.') from None
+            authority = await current_capabilities(conn, user)
+            if scope == 'admin' and authority is None:
+                raise web.HTTPForbidden(text='SCOPE_DENIED')
             await conn.execute('DELETE FROM miniapp_sessions WHERE expires_at<=now()')
             created = await conn.fetchval(
                 """INSERT INTO miniapp_sessions(token_hash,init_hash,user_id,expires_at) VALUES($1,$2,$3,now()+$4*interval '1 second')
-                   ON CONFLICT(init_hash) DO NOTHING RETURNING true""",
-                token_hash(token), signed, user, SESSION_SECONDS
+                   ON CONFLICT(init_hash) DO NOTHING RETURNING expires_at""",
+                scoped_hash(token, scope), signed, user, SESSION_SECONDS
             )
             if not created:
+                if r1:
+                    raise web.HTTPConflict(text='SESSION_REPLAY')
                 raise web.HTTPUnauthorized(text='Откройте приложение заново из Telegram.')
             if needs_consent:
                 try:
-                    await service.accept(user, body['terms_version'], connection=conn)
+                    await service.accept(user, offered, connection=conn, channel='user_app')
+                except ConsentRequired:
+                    # The transaction must roll back identity/session creation on stale proof.
+                    raise web.HTTPConflict(text='LEGAL_VERSION_CHANGED') from None
                 except Rejected:
                     raise web.HTTPForbidden() from None
+            if getattr(cfg, 'demo_studios_enabled', False):
+                from elevenbot.demo_studios import ensure_demo_wallet_grant
+                await ensure_demo_wallet_grant(conn, cfg, user)
+            from elevenbot.r108_activity import record_event
+            await record_event(conn,user,'app','app.launch','app:'+str(uuid4()))
+        observe_owner_session(external, scope, authority)
+        if r1:
+            return web.json_response({'data': {
+                'token': token, 'scope': scope,
+                'expires_at': created.isoformat(),
+                'actor': actor_dto(user, external, authority, scope),
+            }, 'request_id': request['r1_request_id']}, status=201)
         return web.json_response({'token': token, 'expires_in': SESSION_SECONDS})
 
     def session_token(request):
-        scheme, _, token = request.headers.get('Authorization', '').partition(' ')
-        if scheme != 'Bearer' or len(token) != 43:
-            raise web.HTTPUnauthorized()
-        return token
+        return bearer(request)
+
+    def actor_dto(user, external, authority, scope):
+        return {'user_id': str(user), 'telegram_id': str(external),
+                'admin': authority is not None,
+                'protected_owner': bool(authority and authority.get('protected_owner', False)),
+                'admitted': True, 'consent_current': True, 'scope': scope}
 
     async def account(request, connection=None):
         token = session_token(request)
@@ -137,15 +228,21 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         conn = connection
         user = await conn.fetchval(
             'SELECT user_id FROM miniapp_sessions WHERE token_hash=$1 AND expires_at>now() AND NOT revoked FOR SHARE',
-            token_hash(token)
+            scoped_hash(token, request['session_scope'])
         )
         if user is None:
             raise web.HTTPUnauthorized()
         external = await conn.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1",user)
-        if not admitted(cfg,external):
+        from elevenbot.admission import is_admitted
+        from elevenbot.admin_authority import current_capabilities
+        if not await is_admitted(conn, cfg, external):
             raise web.HTTPForbidden()
+        if request['session_scope'] == 'admin' and await current_capabilities(conn, user) is None:
+            raise web.HTTPForbidden(text='SCOPE_DENIED')
         try:
-            await service.authorize(conn, user)
+            await service.authorize(conn, user,terms=request.path not in ('/api/v1/consents', '/api/v1/consents/revoke', '/api/v1/legal/export'))
+        except ConsentRequired:
+            raise web.HTTPPreconditionRequired(text='CONSENT_REQUIRED') from None
         except Rejected:
             raise web.HTTPForbidden() from None
         return user
@@ -186,13 +283,36 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             raise web.HTTPServiceUnavailable() from None
         return web.json_response(report)
 
+    async def statistics(request):
+        from elevenbot.admin_authority import current_capabilities, has_capability
+        from elevenbot.r108_statistics import read_statistics
+        from zoneinfo import ZoneInfoNotFoundError
+        user = await account(request)
+        async with pool.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
+            await conn.execute("SET LOCAL statement_timeout='5s'")
+            if not has_capability(await current_capabilities(conn,user,lock=False),'operations.read'):
+                raise web.HTTPForbidden()
+            # Current ADMIN membership itself admits this actor. Recheck session
+            # and consent in the same read-only snapshot as the aggregates.
+            from elevenbot.consent import is_current
+            live_session=await conn.fetchval('SELECT EXISTS(SELECT 1 FROM miniapp_sessions WHERE token_hash=$1 AND user_id=$2 AND expires_at>now() AND NOT revoked)',scoped_hash(session_token(request),'admin'),user)
+            if not live_session or not await is_current(conn,user):
+                raise web.HTTPForbidden()
+            try:
+                result = await read_statistics(conn,request.query)
+            except (ValueError,ZoneInfoNotFoundError):
+                raise web.HTTPUnprocessableEntity(text='INVALID_INPUT') from None
+            except (OverflowError,RuntimeError):
+                raise web.HTTPServiceUnavailable() from None
+        return web.json_response({'data':result,'request_id':request['r1_request_id']})
+
     async def operations_objects(request):
         import asyncpg
         from elevenbot.operations_objects import OperationsDenied, read_objects
 
         try:
             actor = await account(request)
-            async with pool.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
+            async with pool.acquire() as conn, conn.transaction(isolation='repeatable_read'):
                 result = await read_objects(conn, actor, view.providers, request.match_info['section'],
                     object_id=request.query.get('id'), offset=request.query.get('offset', 0),
                     limit=request.query.get('limit', 20))
@@ -329,7 +449,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         try:
             async with pool.acquire() as conn, conn.transaction():
                 actor = await account(request, conn)
-                await conn.execute('LOCK TABLE http_admin_role_events IN SHARE MODE')
+                await conn.execute('SELECT r1_lock_authority()')
                 from elevenbot.admin_authority import current_capabilities, has_capability
                 if not has_capability(await current_capabilities(conn, actor), 'support.operate'):
                     raise web.HTTPForbidden()
@@ -360,10 +480,11 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
             subject = await conn.fetchval(
                 "SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1", user
             )
+            documents = await service.consent_documents(conn)
         return web.json_response({
             'telegram_id': str(subject),
             'terms_accepted': True,
-            'documents': service.get_consent_documents(),
+            'documents': documents,
         })
 
     async def referral(request):
@@ -390,10 +511,34 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         chat = await pool.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1", user)
         return await view.music.miniapp_access(pool, chat)
 
+    async def library_media_access(user, work):
+        # A USER library never inherits a legacy Admin Edition music capability.
+        prov = work['model']['provider']
+        if prov == 'demo' and getattr(cfg, 'demo_studios_enabled', False):
+            return work
+        if (work['kind']=='music' and work['media']['state']=='available'
+                and (prov!=view.music.provider or not await music_access(user))):
+            work['media']={'state':'restricted','download_path':None}
+        return work
+
+    async def music_providers_for(user):
+        provs = []
+        if await music_access(user):
+            provs.append(view.music.provider)
+        if getattr(cfg, 'demo_studios_enabled', False):
+            provs.append('demo')
+        return provs
+
     async def catalogue(request):
+        from elevenbot.r114_routing import OP_TO_CATEGORY, catalogue_enrichment
         user = await account(request)
         rows = []
+        row_providers = []
         availability = {}
+        async with pool.acquire() as conn:
+            enrichment = await catalogue_enrichment(conn)
+        categories = enrichment['categories']
+        by_model = enrichment['by_model']
         try:
             snap = view.catalogue_snapshot()
         except Rejected:
@@ -430,6 +575,7 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                         voices = [voice['task_speech_capability'] for voice in catalog(cfg)]
                         row['speech_card'] = {'model': cfg.clodex_model, 'voices': voices}
                     rows.append(row)
+                    row_providers.append('clodex')
 
         if anymodel_available(cfg):
             label = view.provider_title(None, 'anymodel')
@@ -446,24 +592,127 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
                         for operation in item['operations']:
                             if (item['id'], operation) in approved:
                                 rows.append(dict(aggregator=label,id=item['id'],title=item['title'],operation=operation))
+                                row_providers.append('anymodel')
         if view.music.enabled() and await music_access(user):
             rows.append(dict(aggregator='CLODEX', id=view.music.model, title=view.music.title, operation='audio.generate',
                              music_card={'used': await view.music.used(user)}))
+            row_providers.append('clodex')
+        if getattr(cfg, 'demo_studios_enabled', False):
+            availability['DEMO (тест)'] = True
+            async with pool.acquire() as conn:
+                demo_rows = await conn.fetch(
+                    """SELECT provider, model_id, operation, title
+                       FROM approved_models
+                       WHERE provider='demo' AND visibility='VISIBLE'
+                       ORDER BY binding_id ASC"""
+                )
+            for dr in demo_rows:
+                rows.append(dict(
+                    aggregator='DEMO (тест)',
+                    id=dr['model_id'],
+                    title=dr['title'],
+                    operation=dr['operation'],
+                    demo=True,
+                ))
+                row_providers.append('demo')
+
+        enriched_rows = []
+        for row, prov in zip(rows, row_providers):
+            meta = by_model.get((prov, row['id'], row['operation']))
+            cat = meta['category'] if meta else OP_TO_CATEGORY.get(row['operation'])
+            if cat in categories and not categories[cat]['enabled']:
+                continue
+            if meta is not None:
+                if not meta['provider_enabled']:
+                    continue
+                row['binding_id'] = meta['binding_id']
+                row['category'] = meta['category']
+                if meta['capability_version'] is not None:
+                    row['capability_version'] = meta['capability_version']
+                if meta['input_schema'] is not None:
+                    row['input_schema'] = meta['input_schema']
+            elif cat is not None:
+                row['category'] = cat
+            enriched_rows.append(row)
         # fal is restricted in the bot to its owner's active Admin Edition.
         # A regular HTTP session never inherits that privilege.
-        return web.json_response({'models': rows, 'availability': availability})
+        from .r117_studios import enrich_catalogue_payload
+        return web.json_response(enrich_catalogue_payload(enriched_rows, availability, categories, sort_models=False))
 
     async def history(request):
         user = await account(request)
+        if request.headers.get('X-Contract-Version', '').strip().lower() == 'r1':
+            from .r117_studios import StudioApiError, _wrap_studio_error, request_id_for, works_list_payload
+            rid = request_id_for(request)
+            try:
+                m_provs = await music_providers_for(user) if getattr(cfg, 'demo_studios_enabled', False) else None
+                data = await works_list_payload(
+                    pool, service, view, user, request.query, music_access, library_media_access,
+                    is_r1=True, music_providers=m_provs,
+                )
+                return web.json_response(data, headers={'X-Request-ID': rid})
+            except StudioApiError as exc:
+                return _wrap_studio_error(rid, exc, is_r1=True)
+        if 'kind' in request.query:
+            from elevenbot.r106_library import LibraryError
+            try:
+                if set(request.query)-{'kind','cursor','limit'}:
+                    raise ValueError()
+                data = await service.library_page(user, request.query['kind'], request.query.get('cursor'), int(request.query.get('limit','5')))
+                data['items']=[await library_media_access(user,work) for work in data['items']]
+            except LibraryError as error:
+                return web.json_response({'error':{'code':'LIBRARY_ERROR','message':str(error)}},status=error.status)
+            except ValueError:
+                raise web.HTTPUnprocessableEntity() from None
+            return web.json_response(data)
         try:
             page = int(request.query.get('page', '0'))
             if not 0 <= page <= 10000:
                 raise ValueError()
         except ValueError:
             raise web.HTTPBadRequest() from None
+        extra_music = {'music_providers': await music_providers_for(user)} if getattr(cfg, 'demo_studios_enabled', False) else {}
         rows = await service.history(user, page * 10, include_pending_tasks=True,
-                                     include_music=await music_access(user))
+                                     include_music=await music_access(user),
+                                     **extra_music)
         return web.json_response({'works': [LibraryItem.from_history(row).as_dict() for row in rows]})
+
+    async def library_metadata(request):
+        from elevenbot.r106_library import LibraryError
+        user = await account(request)
+        try:
+            work=await service.library_work(user,request.match_info['kind'],request.match_info['id'])
+            return web.json_response(await library_media_access(user,work))
+        except LibraryError as error:
+            return web.json_response({'error':{'code':'LIBRARY_ERROR','message':str(error)}},status=error.status)
+
+    async def library_repeat(request):
+        from elevenbot.r106_library import LibraryError
+        user = await account(request)
+        try:
+            return web.json_response(await service.library_repeat(user,request.match_info['kind'],request.match_info['id']))
+        except LibraryError as error:
+            return web.json_response({'error':{'code':'LIBRARY_ERROR','message':str(error)}},status=error.status)
+
+    async def library_requote(request):
+        from elevenbot.r106_library import LibraryError
+        from elevenbot.r106_telegram_library import requote_library_draft
+        user = await account(request)
+        try:
+            work = await service.library_work(user,request.match_info['kind'],request.match_info['id'])
+            draft = await request.json()
+            if not isinstance(draft,dict) or draft.get('binding_id')!=work['model']['binding_id'] or draft.get('category')!=work['kind']:
+                raise ValueError()
+            external = await pool.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1",user)
+            estimate = await requote_library_draft(view,user,external,draft)
+            return web.json_response({'quote_id':str(estimate.id),'price':estimate.price},status=201)
+        except LibraryError as error:
+            return web.json_response({'error':{'code':'LIBRARY_ERROR','message':str(error)}},status=error.status)
+        except (ValueError,TypeError):
+            raise web.HTTPUnprocessableEntity() from None
+        except Rejected as error:
+            # An unsupported model/quote is not loss of the user's account access.
+            return web.json_response({'error':{'code':'REPEAT_UNAVAILABLE','message':str(error)}},status=422)
 
     async def timeline(request):
         user = await account(request)
@@ -476,6 +725,29 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
     async def result(request):
         user = await account(request)
         kind = request.match_info['kind']
+        if kind in ('image','video','audio','music'):
+            from elevenbot.r106_library import LibraryError, media_type
+            try:
+                if kind=='music':
+                    work=await service.library_work(user,kind,request.match_info['id'])
+                    prov = work['model']['provider']
+                    demo_music_ok = (prov == 'demo' and getattr(cfg, 'demo_studios_enabled', False))
+                    if not demo_music_ok and (prov!=view.music.provider or not await music_access(user)):
+                        raise web.HTTPNotFound()
+                media = await service.library_media(user,kind,request.match_info['id'])
+            except LibraryError as error:
+                if error.status == 404:
+                    raise web.HTTPNotFound() from None
+                return web.json_response({'error':{'code':'MEDIA_UNAVAILABLE','message':str(error)}},status=error.status)
+            # Keep the existing download filename contract for old callers.
+            suffix = ({'result.jpg':'jpg','result.bin':'bin'}.get(media['filename'],'png')
+                      if kind=='image' else 'mp4' if kind=='video' else 'mp3')
+            is_demo_media = bool(media.get('demo') or str(media.get('filename', '')).startswith('demo'))
+            dl_name = f'demo-{kind}.{suffix}' if is_demo_media else f'darkflow.{suffix}'
+            resp_headers = {'Content-Disposition': f'attachment; filename="{dl_name}"'}
+            if is_demo_media:
+                resp_headers['X-Demo-Result'] = 'true'
+            return web.Response(body=media['data'],content_type=media_type(media['data']),headers=resp_headers)
         try:
             work_id = UUID(request.match_info['id'])
             if kind == 'music':
@@ -499,10 +771,19 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         return web.Response(body=data, content_type='application/octet-stream',
                             headers={'Content-Disposition': f'attachment; filename="darkflow.{suffix}"'})
 
+    async def read_session(request):
+        from elevenbot.admin_authority import current_capabilities
+        async with pool.acquire() as conn, conn.transaction():
+            user = await account(request, conn)
+            external = await conn.fetchval("SELECT external_id FROM identities WHERE platform='telegram' AND user_id=$1", user)
+            authority = await current_capabilities(conn, user)
+        return web.json_response({'data': actor_dto(user, external, authority, request['session_scope']), 'request_id': request['r1_request_id']})
+
     async def logout(request):
-        await account(request)
+        # Revocation is idempotent and remains available after admission/role loss.
+        token = session_token(request)
         await pool.execute('UPDATE miniapp_sessions SET revoked=true WHERE token_hash=$1',
-                           token_hash(request.headers['Authorization'][7:]))
+                           scoped_hash(token, request['session_scope']))
         return web.Response(status=204)
 
     async def settings(request):
@@ -525,9 +806,25 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
         return web.json_response({'theme': theme})
 
     async def asset(request):
-        name = request.match_info.get('asset', 'index.html')
-        mime = {'index.html': ('index.html', 'text/html'), 'app.js': ('app.js', 'text/javascript'),
-                'style.css': ('style.css', 'text/css'),
+        scope = request_scope(request)
+        name = request.match_info.get('asset', 'admin.html' if scope == 'admin' else 'index.html')
+        if name in ('admin.html', 'admin.js', 'r114-routing.js', 'r115-tariffs.js', 'r119-gateways.js', 'r120-manual-credit.js', 'r122-support-admin.js', 'r123-notifications.js', 'r118-referrals-admin.js') and scope != 'admin':
+            raise web.HTTPNotFound()
+        mime = {'index.html': ('index.html', 'text/html'), 'admin.html': ('admin.html', 'text/html'),
+                'admin.js': ('admin.js', 'text/javascript'), 'r114-routing.js': ('r114-routing.js', 'text/javascript'),
+                'r115-tariffs.js': ('r115-tariffs.js', 'text/javascript'),
+                'r119-gateways.js': ('r119-gateways.js', 'text/javascript'),
+                'r120-manual-credit.js': ('r120-manual-credit.js', 'text/javascript'),
+                'r122-support-admin.js': ('r122-support-admin.js', 'text/javascript'),
+                'r123-notifications.js': ('r123-notifications.js', 'text/javascript'),
+                'r122-support-user.js': ('r122-support-user.js', 'text/javascript'),
+                'r117-studios-user.js': ('r117-studios-user.js', 'text/javascript'),
+                'r118-referrals-admin.js': ('r118-referrals-admin.js', 'text/javascript'),
+                'r118-referrals-user.js': ('r118-referrals-user.js', 'text/javascript'),
+                'r124-user-sections.js': ('r124-user-sections.js', 'text/javascript'),
+                'shell.js': ('shell.js', 'text/javascript'), 'app.js': ('app.js', 'text/javascript'),
+                'style.css': ('style.css', 'text/css'), 'legal-view.js': ('legal-view.js','text/javascript'),
+                'campaign-click.js': ('campaign-click.js','text/javascript'),
                 'darkflow-banner.png': ('assets/darkflow-banner.png', 'image/png')}
         if name not in mime:
             raise web.HTTPNotFound()
@@ -537,40 +834,79 @@ def create_app(pool, cfg, *, view=None, job_scheduler=None):
 
     app.router.add_get('/', asset)
     app.router.add_get('/healthz', health)
+    from .native_probe import register_native_probe
+    observe_owner_session = register_native_probe(app, pool, cfg, verified_identity)
     app.router.add_get('/assets/{asset}', asset)
+    app.router.add_get('/api/v1/session', read_session)
     app.router.add_post('/api/v1/session', login)
     app.router.add_delete('/api/v1/session', logout)
     app.router.add_get('/api/v1/catalogue', catalogue)
     app.router.add_get('/api/v1/wallet', wallet)
     app.router.add_get('/api/v1/profile', profile)
+    from .r1_access import register_access_routes
+    register_access_routes(app,pool,cfg,account)
+    from .r109_communications import register_communications
+    register_communications(app,pool,cfg,account)
+    from .r110_polls import register_polls
+    register_polls(app,pool,cfg,account)
+    from .r112_providers import register_providers
+    register_providers(app,pool,cfg,account,getattr(view,'providers',None))
+    from .r114_routing import register_r114_routing
+    register_r114_routing(app, pool, cfg, account)
+    from .r115_tariffs import register_r115_tariffs
+    register_r115_tariffs(app, pool, cfg, account)
+    from .r119_gateways import register_r119_gateways
+    register_r119_gateways(app, pool, cfg, account, view)
+    from .r111_campaigns import register_clicks
+    register_clicks(app,pool,cfg,account)
+    from .r121_legal import register_legal
+    register_legal(app,pool,cfg,account)
     app.router.add_get('/api/v1/admin/capabilities', admin_capabilities)
+    app.router.add_get('/api/v1/admin/statistics', statistics)
     app.router.add_get('/api/v1/admin/model-visibility', admin_model_visibility)
     app.router.add_post('/api/v1/admin/model-visibility/{action:preview|confirm}', admin_model_visibility)
     app.router.add_get('/api/v1/admin/flux-tariff', admin_flux_tariff)
     app.router.add_post('/api/v1/admin/flux-tariff/{action:preview|confirm}', admin_flux_tariff)
     app.router.add_get('/api/v1/admin/operations', operations_report)
     app.router.add_get('/api/v1/admin/objects/{section}', operations_objects)
-    app.router.add_post('/api/v1/admin/support/reply', support_reply)
-    app.router.add_get('/api/v1/admin/support', support_inbox)
-    app.router.add_get('/api/v1/support', owner_support)
-    app.router.add_post('/api/v1/support', owner_support)
+    from .r122_support import register_r122_support
+    register_r122_support(app, pool, cfg, account, view=view)
     from .stars import add_stars_routes
     add_stars_routes(app, service, account, cfg, view.bot)
-    app.router.add_get('/api/v1/referral', referral)
-    app.router.add_get('/api/v1/referral/finances', referral_finances)
+    from .r118_referrals import register_r118_referrals
+    register_r118_referrals(app, pool, cfg, account, register_user_routes=True)
+    from .r124_user_sections import register_r124_user_sections
+    register_r124_user_sections(app, pool, cfg, account, service=service)
+    async def _r120_sender(chat_id, text):
+        bot = getattr(view, 'bot', None)
+        if bot is None:
+            return None
+        return await bot.send_message(chat_id, text)
+    from .r120_manual_credit import register_r120_manual_credit
+    register_r120_manual_credit(app, pool, cfg, account, sender=_r120_sender if getattr(view, 'bot', None) is not None else None)
+    from .r123_notifications import register_r123_notifications
+    register_r123_notifications(app, pool, cfg, account)
     app.router.add_get('/api/v1/settings', settings)
     app.router.add_put('/api/v1/settings', settings)
     app.router.add_get('/api/v1/works', history)
+    app.router.add_get('/api/v1/works/{kind}/{id}/metadata', library_metadata)
+    app.router.add_post('/api/v1/works/{kind}/{id}/repeat', library_repeat)
+    app.router.add_post('/api/v1/works/{kind}/{id}/repeat/quote', library_requote)
     app.router.add_get('/api/v1/works/{kind}/{id}/timeline', timeline)
     app.router.add_get('/api/v1/works/{kind}/{id}', result)
     from .image_commands import add_routes
     add_routes(app, pool=pool, cfg=cfg, view=view, account=account, scheduler=job_scheduler)
+    from .r117_studios import register_r117_studios
+    register_r117_studios(app, pool, cfg, account, view=view, scheduler=job_scheduler)
     return app
 
 
 async def serve(pool, cfg):
     if not cfg.token:
         raise ValueError('TELEGRAM_BOT_TOKEN required')
+    if getattr(cfg, 'demo_studios_enabled', False):
+        from elevenbot.demo_studios import ensure_demo_studios_seeded
+        await ensure_demo_studios_seeded(pool, cfg)
     runner = web.AppRunner(create_app(pool, cfg), access_log=None)
     await runner.setup()
     try:

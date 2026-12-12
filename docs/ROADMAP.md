@@ -30,3 +30,7 @@
 | S7 Ubuntu и коммерческий пилот | S8 Commercial Pilot Acceptance |
 
 Текущий разрешённый режим — [FUNCTIONAL_TEST](planning/COMPLETION_LEVELS.md). Прототипы и mock-проверки фиксируются по SHA; это не закрывает исторические live- и production-критерии. Общая приёмка и merge остаются отдельным решением.
+
+## Ручная корректировка FUNCTIONAL_TEST — R1,02.12.2026
+
+[FTL1-MANUAL-ACCEPTANCE-R1](planning/ftl1-manual-acceptance-r1/README.md) — отдельный документационный план после наблюдений владельца на тестовом VDS. Реализация и merge ожидают отдельного решения; историческая приёмка81/81 и уровни STANDARD/HIGH_PRODUCTION не изменяются.

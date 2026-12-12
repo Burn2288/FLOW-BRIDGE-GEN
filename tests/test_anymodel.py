@@ -1,3 +1,4 @@
+from test_aggregate import callback, telegram_context
 import json
 from dataclasses import replace
 
@@ -62,46 +63,46 @@ async def test_anymodel_menu_and_provider_routing(funded_env,tmp_path,monkeypatc
         bot=Bot()
         app=telegram.TelegramApp(pool,cfg,bot)
         app.pricing.adapters['anymodel']=AnyModelPricing(cfg.anymodel_key,api=anymodel)
-        await app.show_providers(100)
-        await app.callback(user,100,routes(bot)['AnyModel'])
+        await telegram_context(app,100,app.show_providers(100))
+        await callback(app,user,100,routes(bot)['AnyModel'])
         assert bot.sent[-1][0]=='AnyModel\nВыберите, что хотите сделать.'
-        await app.callback(user,100,routes(bot)['⚙️ Управление агрегатором'])
+        await callback(app,user,100,routes(bot)['⚙️ Управление агрегатором'])
         assert 'Моделей: 23' in bot.sent[-1][0]
         assert 'Последнее успешное обновление' in bot.sent[-1][0]
-        await app.callback(user,100,routes(bot)['Все модели'])
+        await callback(app,user,100,routes(bot)['Все модели'])
         listed=set()
         for page in range(3):
             buttons=routes(bot)
             listed.update(v for v in buttons if v.startswith('fixture/'))
             if page==1:
                 card=next(route for label,route in buttons.items() if label.startswith('fixture/'))
-                await app.callback(user,100,card)
+                await callback(app,user,100,card)
                 assert list(routes(bot))==['← К списку моделей']
-                await app.callback(user,100,routes(bot)['← К списку моделей'])
+                await callback(app,user,100,routes(bot)['← К списку моделей'])
                 assert routes(bot)==buttons
             if page<2:
-                await app.callback(user,100,buttons['Далее →'])
+                await callback(app,user,100,buttons['Далее →'])
         assert listed==set(ids)
-        await app.callback(user,100,routes(bot)['← Назад'])
-        await app.callback(user,100,routes(bot)['← Назад'])
-        await app.callback(user,100,routes(bot)['DeepSeek V4 Flash Vision'])
+        await callback(app,user,100,routes(bot)['← Назад'])
+        await callback(app,user,100,routes(bot)['← Назад'])
+        await callback(app,user,100,routes(bot)['DeepSeek V4 Flash Vision'])
         assert f'ID: {TEST_MODEL}' in bot.sent[-1][0]
         assert 'Рассчитать стоимость' not in routes(bot)
-        await app.callback(user,100,'amsection:chat')
-        await app.callback(user,100,routes(bot)['DeepSeek V4 Flash Vision'])
+        await callback(app,user,100,'amsection:chat')
+        await callback(app,user,100,routes(bot)['DeepSeek V4 Flash Vision'])
         action=routes(bot)['Рассчитать стоимость']
         guest=await app.svc.identity(101)
         await app.svc.accept(guest)
-        await app.show_providers(101)
+        await telegram_context(app,101,app.show_providers(101))
         assert 'Агрегатор 2' in routes(bot) and 'AnyModel' not in routes(bot)
-        await app.callback(guest,101,action)
+        await callback(app,guest,101,action)
         assert 'Агрегатор 2' in bot.sent[-1][0]
         hidden=telegram.TelegramApp(pool,replace(cfg,anymodel_test_enabled=False),Bot())
-        await hidden.show_providers(100)
+        await telegram_context(hidden,100,hidden.show_providers(100))
         assert 'AnyModel' not in routes(hidden.bot)
         with pytest.raises(Rejected):
-            await hidden.callback(user,100,action)
-        await app.callback(user,100,action)
+            await callback(hidden,user,100,action)
+        await callback(app,user,100,action)
         await app.handle(event('hello AnyModel'))
         assert 'ответ до 256 токенов' in bot.sent[-1][0]
         assert not any(call[0]=='POST' for call in calls)
@@ -109,12 +110,12 @@ async def test_anymodel_menu_and_provider_routing(funded_env,tmp_path,monkeypatc
         await app.handle(event(callback=action).model_copy(update={'update_id':2}))
         assert ('Исход запроса неизвестен' if failure else 'Reply from anymodel.org') in bot.sent[-1][0]
         with pytest.raises(Rejected):
-            await app.callback(user,100,action,request_id=3)
+            await callback(app,user,100,action,request_id=3)
         assert sum(call[0]=='POST' for call in calls)==1
 
         await pool.execute("INSERT INTO approved_models VALUES('clodex',$1,'chat','CLODEX fixture')",TEST_MODEL)
         version=app.catalogue_snapshot()['version']
-        await app.callback(user,100,f'runmodel:{version}:0:chat')
+        await callback(app,user,100,f'runmodel:{version}:0:chat')
         await manual_tariff(app,user,TEST_MODEL,'chat',{'max_tokens':512})
         await app.handle(event('hello CLODEX').model_copy(update={'update_id':4}))
         assert 'Ручная себестоимость: 100 токенов DarkFlow | Gen' in bot.sent[-1][0]
@@ -125,10 +126,10 @@ async def test_anymodel_menu_and_provider_routing(funded_env,tmp_path,monkeypatc
             ('POST','clodex.xyz','/v1/chat/completions','Bearer fixture-clodex'),
         ]
         assert all(call[4]['model']==TEST_MODEL for call in calls if call[0]=='POST')
-        await app.callback(user,100,'history:0')
+        await callback(app,user,100,'history:0')
         works=[callback for name,callback in routes(bot).items() if name.startswith('Открыть работу')]
         assert len(works)==(1 if failure else 2)
-        await app.callback(user,100,works[0])
+        await callback(app,user,100,works[0])
         assert bot.sent[-1][0]=='Reply from clodex.xyz'
 
 
@@ -196,7 +197,7 @@ async def test_user_anymodel_distinguishes_outage_empty_and_recovery(env,tmp_pat
 
     async def show_expected(message):
         for section in sections:
-            await app.callback(guest,101,f'amsection:{section}')
+            await callback(app,guest,101,f'amsection:{section}')
             assert bot.sent[-1][0].endswith(message)
             assert routes(bot)=={'← К агрегатору':'am'}
 
@@ -223,7 +224,7 @@ async def test_user_anymodel_distinguishes_outage_empty_and_recovery(env,tmp_pat
         recovered=await provider.refresh(store)
         assert 'refresh_error_code' not in recovered
         for section,title in sections.items():
-            await app.callback(guest,101,f'amsection:{section}')
+            await callback(app,guest,101,f'amsection:{section}')
             assert list(routes(bot))==[title,'← К агрегатору']
 
 

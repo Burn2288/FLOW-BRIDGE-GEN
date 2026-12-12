@@ -1,0 +1,41 @@
+{
+  "classification": "NATIVE_DESKTOP_UI_OBSERVED_PLUS_WHITELIST_SERVER_EVENTS_NAMED_CONTROLS",
+  "runtime_head": "271fbfbc6fb312fac245b3fd4c859096b86cd0c2",
+  "runtime_tree": "8fd82be40a9de7651467cc097ddaebb1f2ad0270",
+  "actor_alias": "A",
+  "client": "Telegram Desktop7.4.7.0",
+  "os": "Windows10.0.19045.0",
+  "user_named_link": "https://t.me/FLOW_BRIDGE_GEN_BOT/GEN",
+  "admin_named_link": "https://t.me/FLOW_BRIDGE_GEN_BOT/ADMIN",
+  "each_first_launch": {
+    "link_button_taps": 1,
+    "telegram_launch_confirmation_taps": 1,
+    "total_actions": 2
+  },
+  "both_connected_shells_observed": true,
+  "server_events": [
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T12:05:25.139576+00:00",
+      "scope": "user",
+      "origin": "https://flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    },
+    {
+      "event": "native_owner_session_created",
+      "observed_at": "2026-12-03T12:05:54.152249+00:00",
+      "scope": "admin",
+      "origin": "https://admin.flowgen.jcmir.ru",
+      "session_created": true,
+      "standard_signature_and_replay_checks": true,
+      "current_admin": true,
+      "protected_owner": true,
+      "native_client_observation_required": true
+    }
+  ],
+  "limitations": "Direct named controls, not reply launch. Existing A consent/authority; no other actor or LX acceptance."
+}

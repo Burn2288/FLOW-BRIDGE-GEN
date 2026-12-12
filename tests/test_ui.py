@@ -14,6 +14,18 @@ from elevenbot.telegram import TelegramApp,MENU,menu
 from elevenbot.config import Config
 from elevenbot.core import ConsentRequired,Rejected
 
+@pytest.fixture(autouse=True)
+def explicit_memory_transport_admission(monkeypatch):
+    # Unit FakeService has no DB. Real pools still exercise fresh PostgreSQL admission.
+    from elevenbot import admission
+    original = admission.is_admitted
+    async def decision(conn, cfg, external, platform='telegram'):
+        if conn is None:
+            return True
+        return await original(conn, cfg, external, platform)
+    monkeypatch.setattr(admission, 'is_admitted', decision)
+
+
 class Bot:
     def __init__(self):self.sent=[];self.audio=[];self.answers=[];self.photos=[];self.deleted=[];self.animations=[]
     async def send_document(self,chat,document):
@@ -25,6 +37,9 @@ class Bot:
         return SimpleNamespace(message_id=message_id)
     async def edit_message_caption(self,*,chat_id,message_id,caption,reply_markup=None):
         return await self.edit_message_text(caption,chat_id=chat_id,message_id=message_id,reply_markup=reply_markup)
+    async def edit_message_reply_markup(self, *, chat_id, message_id, reply_markup):
+        self.markup_edits = [*getattr(self, 'markup_edits', []), (chat_id, message_id, reply_markup)]
+        return True
     async def delete_message(self,chat,message_id):self.deleted.append(message_id);return True
     async def answer_callback_query(self,*args,**kw):self.answers.append(args)
     async def send_audio(self,*args,**kw):self.audio.append((args,kw));return SimpleNamespace(message_id=1)
@@ -111,7 +126,7 @@ async def test_welcome_consent_start_and_menu():
     assert photo.data==telegram.WELCOME_BANNER.read_bytes()
     assert caption==telegram.WELCOME_TEXT
     assert '🎵 Создавай музыку' in caption
-    assert [row[0].text for row in keyboard.keyboard]==MENU[:3]+[telegram.TOPUP_MENU]+MENU[3:]
+    assert keyboard.remove_keyboard is True
 
     for label in MENU:
         await a.handle(event(label))
@@ -130,7 +145,7 @@ async def test_welcome_consent_start_and_menu():
 
 
 @pytest.mark.parametrize('missing',[True,False])
-async def test_welcome_fallback_retains_user_keyboard(monkeypatch,tmp_path,missing):
+async def test_welcome_fallback_removes_reply_keyboard(monkeypatch,tmp_path,missing):
     a,b=app()
     await a.svc.accept(a.svc.u)
     if missing:
@@ -139,9 +154,9 @@ async def test_welcome_fallback_retains_user_keyboard(monkeypatch,tmp_path,missi
         error=TelegramBadRequest(SendPhoto(chat_id=100,photo='fixture'),'fixture')
         b.send_photo=AsyncMock(side_effect=error)
     await a.handle(event('/start'))
-    text,keyboard=b.sent[-1]
+    text,keyboard=next((text,markup) for text,markup in b.sent if text==telegram.WELCOME_TEXT)
     assert text==telegram.WELCOME_TEXT
-    assert [[button.text for button in row] for row in keyboard.keyboard]==[[label] for label in MENU[:3]+[telegram.TOPUP_MENU]+MENU[3:]]
+    assert keyboard.remove_keyboard is True
     welcome=a.svc.welcome
     await a.handle(event(telegram.OPEN_CATALOGUE))
     assert b.sent[-1][1].inline_keyboard[-1][0].callback_data=='home'
@@ -184,10 +199,12 @@ async def test_admin_balance_keyboard_uses_current_wallet_and_opens_stale_labels
     app=TelegramApp(pool,cfg,bot)
 
     def check_keyboard(markup,balance):
-        assert [[button.text for button in row] for row in markup.keyboard]==[
-            [MENU[0]],[MENU[1]],[balance],[telegram.TOPUP_MENU],[telegram.RUBLE_MENU],[MENU[3]],
-        ]
-
+        # Wallet refresh keeps residual reply UI removed; main inline entries
+        # are independent of changing balances (owner Option B).
+        assert not any(hasattr(value, 'keyboard') for _,value in bot.sent)
+        assert any([b.text for row in value.inline_keyboard for b in row if b.web_app] ==
+                   ['Приложение', 'Админ панель'] for _,value in bot.sent
+                   if hasattr(value, 'inline_keyboard'))
     await app.handle(event('/start'))
     assert bot.photos[-1][2] is None
     check_keyboard(bot.sent[-1][1],'💳 0 токенов')
@@ -212,9 +229,10 @@ async def test_admin_balance_keyboard_uses_current_wallet_and_opens_stale_labels
     await pool.execute('DELETE FROM task_ruble_equivalent')
     await app.handle(event(MENU[0]))
     check_keyboard(bot.sent[-2][1],'💳 1\u202f750 токенов')
-    assert first_refresh in bot.deleted
+    # Balance changes do not replace the inline launch menu or re-send removal.
+    assert (await app.navigation.read(100)).keyboard_id == first_refresh
     restarted=TelegramApp(pool,cfg,bot)
-    assert (await restarted.reply_menu(100)).keyboard[2][0].text=='💳 1\u202f750 токенов'
+    check_keyboard(await restarted.reply_menu(100), None)
 
 
 @pytest.mark.parametrize('rejected',[False,True])
@@ -232,20 +250,19 @@ async def test_aggregators_animation_navigation(monkeypatch,rejected):
         b.send_animation=AsyncMock(side_effect=error)
     await a.handle(event('/start'))
     assert b.photos[-1][2] is None
-    keyboard=b.sent[-1][1]
+    keyboard=next(markup for _,markup in reversed(b.sent) if hasattr(markup,'remove_keyboard'))
     await a.handle(event(MENU[0]))
-    assert [[button.text for button in row] for row in keyboard.keyboard]==[[label] for label in MENU[:3]+[telegram.TOPUP_MENU]+MENU[3:]]
+    assert keyboard.remove_keyboard is True
     first=(await a.navigation.read(100)).active_id
     text,markup=b.sent[-1]
     assert text.startswith('DarkFlow | Gen\nВыберите агрегатор')
     options={button.text:button.callback_data for row in markup.inline_keyboard for button in row}
-    assert options['AnyModel']=='am' and telegram.OPEN_CATALOGUE not in options
+    assert options['Агрегатор 2']=='am' and telegram.OPEN_CATALOGUE not in options
     await a.handle(event(callback='am'))
-    assert b.sent[-1][0]=='AnyModel\nВыберите, что хотите сделать.'
+    assert b.sent[-1][0]=='Агрегатор 2\nВыберите, что хотите сделать.'
+    before=len(b.sent)
     await a.handle(event(callback='agmanage:anymodel'))
-    _,markup=b.sent[-1]
-    assert any(button.text=='Все модели' and button.callback_data=='amcat:current:0'
-               for row in markup.inline_keyboard for button in row)
+    assert len(b.sent)==before  # env IDs and retired passwords cannot grant ADMIN
     if not rejected:
         assert b.animations[0].filename=='darkflow-energy-strip-1200x80-2x.mp4'
         assert b.animations[0].data==telegram.AGGREGATORS_ANIMATION.read_bytes()
@@ -256,7 +273,8 @@ async def test_aggregators_animation_navigation(monkeypatch,rejected):
     await a.handle(event(callback='home'))
     assert (await a.navigation.read(100)).active_id!=second
     assert second in b.deleted and 1001 not in b.deleted
-    assert len(b.photos)==1 and len(b.animations)==(0 if rejected else 3)
+    # R1 /start home now uses the same original animation as the legacy chooser.
+    assert len(b.photos)==1 and len(b.animations)==(0 if rejected else 4)
 
 async def test_UI_full_dialog():
     a,b=app()
@@ -333,5 +351,57 @@ async def test_image_delivery_survives_menu_failure(monkeypatch, failed_screen):
     assert bot.send_photo.await_args.args[1].data == MOCK_IMAGE
 
 def test_menu_core_and_discovery():
-    assert len(menu().keyboard)==5
-    assert [r[0].text for r in menu().keyboard]==MENU[:3]+[telegram.TOPUP_MENU]+MENU[3:]
+    assert menu().remove_keyboard is True
+    assert menu(admin_rates=True).remove_keyboard is True
+
+
+async def test_current_db_admin_telegram_context_owner_admin_revoke_and_no_password_grant(env):
+    from elevenbot.admin_authority import mutate_admin
+    pool,cfg,svc,owner=env
+    ordinary=await svc.identity(101)
+    await svc.accept(ordinary)
+    async with pool.acquire() as conn:
+        await mutate_admin(conn,actor=owner,telegram_id=101,enabled=True,expected_revision=0,
+                           operation_id=uuid.uuid4(),reason='synthetic Telegram role test')
+    bot=Bot()
+    application=TelegramApp(pool,replace(cfg,access_mode='private',admin_ids=(),admin_password='fixture-retired'),bot)
+    async def send(actor, callback=None):
+        update=event('/aggregators' if callback is None else None,callback=callback)
+        payload=update.model_dump()
+        item=payload['callback_query'] if callback is not None else payload['message']
+        item['from_user']['id']=actor
+        message=item['message'] if callback is not None else item
+        message['chat']['id']=actor
+        if callback is not None:
+            message['from_user']['id']=actor
+        await application.handle(Update.model_validate(payload))
+    for actor in (100,101):
+        await send(actor)
+        assert 'Тарифы моделей' in [b.text for row in bot.sent[-1][1].inline_keyboard for b in row]
+        assert not application.has_admin_session(actor)  # request-local context cleared
+        assert sum(map(len,(await application.main_menu(actor)).inline_keyboard))==7
+    async with pool.acquire() as conn:
+        await mutate_admin(conn,actor=owner,telegram_id=101,enabled=False,expected_revision=1,
+                           operation_id=uuid.uuid4(),reason='synthetic immediate revoke')
+    await send(101)
+    assert 'Тарифы моделей' not in [b.text for row in bot.sent[-1][1].inline_keyboard for b in row]
+    assert sum(map(len,(await application.main_menu(101)).inline_keyboard))==6
+    application.admin_access.sessions[101]=(float('inf'),'fixture-retired')
+    previous=len(bot.sent)
+    await send(101,'agmanage:clodex')  # old privileged callback after revoke
+    assert len(bot.sent)==previous
+    assert not application.has_admin_session(101)
+    # Concurrent actors never share UI authority through the transport instance.
+    import asyncio
+    original_show=application.show_providers
+    observed={}
+    async def show(external,*args,**kwargs):
+        before=application.has_admin_session(external)
+        await asyncio.sleep(0)
+        assert application.has_admin_session(external)==before
+        assert not application.has_admin_session(101 if external==100 else 100)
+        observed[external]=before
+        return await original_show(external,*args,**kwargs)
+    application.show_providers=show
+    await asyncio.gather(send(100),send(101))
+    assert observed=={100:True,101:False}

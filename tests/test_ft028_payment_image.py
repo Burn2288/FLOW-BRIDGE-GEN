@@ -54,7 +54,7 @@ async def test_external_topup_then_http_image_is_idempotent_and_owned(env, monke
         await app.topups.callback(headers,callback)
         assert len(gateway.posts)==1
         assert await pool.fetchval("SELECT count(*) FROM ledger WHERE user_id=$1 AND kind='topup'",owner)==1
-        async with TestClient(TestServer(create_app(pool,cfg,view=app,job_scheduler=deferred.append))) as client:
+        async with TestClient(TestServer(create_app(pool,cfg,view=app,job_scheduler=deferred.append)), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
             tokens=[]
             for external in (100,101):
                 result = await client.post('/api/v1/session',json={'initData':signed(cfg.token,external)})

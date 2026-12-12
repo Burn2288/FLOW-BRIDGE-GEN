@@ -85,6 +85,9 @@ async def main(config_override=None):
         from .worker import Worker
         from .telegram import poll,reconcile_stars,make_bot,buttons
         if a.command=='miniapp':
+            if getattr(cfg, 'demo_studios_enabled', False):
+                from .demo_studios import ensure_demo_studios_seeded
+                await ensure_demo_studios_seeded(pool, cfg)
             from miniapp.backend.web import serve
             await serve(pool,cfg);return
         if a.command=='platega-webhook':
@@ -96,6 +99,9 @@ async def main(config_override=None):
             return
         if a.command=='bot':
             if not cfg.token:raise ValueError('TELEGRAM_BOT_TOKEN required')
+            if getattr(cfg, 'demo_studios_enabled', False):
+                from .demo_studios import ensure_demo_studios_seeded
+                await ensure_demo_studios_seeded(pool, cfg)
             async with make_bot(cfg) as bot:
                 tasks=[]
                 from .telegram import TelegramApp
@@ -125,7 +131,7 @@ async def main(config_override=None):
                     from .fal import FalMusicPilot
                     tasks.append(asyncio.create_task(FalMusicPilot(pool,cfg).loop(bot)))
                 from .broadcasts import Broadcasts,BroadcastWorker
-                tasks.append(asyncio.create_task(BroadcastWorker(Broadcasts(pool),bot,buttons).loop()))
+                tasks.append(asyncio.create_task(BroadcastWorker(Broadcasts(pool,cfg=cfg),bot,buttons).loop()))
                 try:
                     async with app.music.host_miniapp_session():
                         await poll(pool,cfg,bot,app=app)

@@ -72,6 +72,8 @@ pygments==2.21.0
 pytest==9.2.0
     # via pytest-asyncio
 pytest-asyncio==1.4.1.post1
+regex==2026.12.2
+    # via elevenbot
 simplejpeg==1.9.0
     # via elevenbot
 socksio==1.0.0

@@ -59,7 +59,7 @@ class Transport(Bot):
         return SimpleNamespace(message_id=50)
 
     async def send_message(self,chat,text,reply_markup=None):
-        if text=='fixture answer':
+        if text.endswith('fixture answer'):
             self.delivery_attempts+=1
             if self.fail_delivery:
                 raise self.failure()
@@ -198,7 +198,7 @@ async def test_funded_ordinary_user_launches_only_with_isolated_adapter_policy(e
         await pool.execute("INSERT INTO approved_models VALUES('fixture','fixture/pilot','chat','Fixture')")
         quote=await app.pricing.quote(user,Request('fixture','fixture/pilot','chat','Fixture','Prompt'))
         await app.handle(event(1,chat=101,callback=f'amconfirm:{quote.id}'))
-        assert bot.sent[-1][0]=='Тестовый запуск для этого аккаунта недоступен.'
+        assert bot.sent[-1][0]=='Действие доступно только администратору.'
         assert calls==['GET','GET']
         assert not await pool.fetchval('SELECT count(*) FROM task_dispatch')
         assert not await pool.fetchval('SELECT count(*) FROM ledger WHERE task_quote_id IS NOT NULL')

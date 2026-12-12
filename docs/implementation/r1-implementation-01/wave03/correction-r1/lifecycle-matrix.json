@@ -1,0 +1,312 @@
+{
+  "schema_version": 1,
+  "classification": "PROPOSED_FOR_REAUDIT_NOT_IMPLEMENTED",
+  "base_head": "d4ed4302fe9f65b7670a94cac15c6461fe2d7a8e",
+  "base_tree": "bc2255afc41415c7eac0ba4668c5d16063d60e3d",
+  "recommended_policy": "add_without_revocation_replace_only_explicit_selected_credential",
+  "acceptance": {
+    "code": "22/25",
+    "strict": "10/25",
+    "native": "0/12",
+    "promoted": false
+  },
+  "research_expiry_utc": "2026-12-04T12:34:57Z",
+  "research_expiry_renewal": false,
+  "unapproved_emergency_reset": {
+    "enabled": false,
+    "included_in_ordinary_recovery": false,
+    "requires_separate_product_decision": true,
+    "required_copy": "Отключить ВСЕ подключения выбранной панели? Это завершит доступ на остальных устройствах.",
+    "confirmation_required": true
+  },
+  "identity_invariants": [
+    "actor_unchanged",
+    "no_account_creation",
+    "no_bootstrap",
+    "no_identity_reassignment"
+  ],
+  "data_invariants": [
+    "wallets_preserved",
+    "ledger_preserved",
+    "works_jobs_media_preserved",
+    "audit_history_preserved",
+    "trusted_settlement_unaffected",
+    "no_financial_action"
+  ],
+  "generations": {
+    "slot_identity": [
+      "actor",
+      "origin",
+      "credential_slot_id"
+    ],
+    "new_slot_generation": 1,
+    "replace_or_remove": "selected_slot_CAS_plus_1",
+    "ordinary_scope_epoch_bump": false,
+    "reuse_old_version": false,
+    "erase_revocation_tombstones": false,
+    "admin_loss": "admin_epoch_plus_1",
+    "total_admission_loss": "both_epochs_plus_1",
+    "pilot_removal_with_independent_admission": "no_epoch_change",
+    "regrant_resurrects_credentials": false,
+    "live_authority_check": true
+  },
+  "compatibility": {
+    "API03": {
+      "effect": "presented_scoped_session_hash_only",
+      "repeat_status": 204,
+      "key_or_current_role_required": false,
+      "origin_and_token_grammar_retained": true,
+      "returns_actor_or_trust": false
+    },
+    "API06": {
+      "target": "user_uuid",
+      "mutation_receipt": "existing_immutable_Member",
+      "current_actor_before_replay": true
+    },
+    "API139": {
+      "target": "canonical_telegram_id",
+      "mutation_receipt": "existing_immutable_Member",
+      "current_actor_before_replay": true
+    }
+  },
+  "proposed_device_intent_fields": [
+    "actor",
+    "kind",
+    "origin",
+    "target_slot_or_null",
+    "expected_generation_or_null",
+    "new_key_thumbprint_or_null",
+    "captured_authorization_epoch",
+    "reason",
+    "operation_uuid"
+  ],
+  "completed_replacement_receipt": {
+    "immutable_fields": [
+      "original_intent",
+      "new_slot_id",
+      "new_generation",
+      "new_key_thumbprint",
+      "new_authorization_epoch"
+    ],
+    "retry_proof": "fresh_same_new_key_PoP",
+    "retry_checks": "current_new_version_and_live_authority",
+    "retry_effect": "safe_metadata_only",
+    "retry_old_generation_check": false,
+    "second_activation": false,
+    "bearer_returned": false,
+    "later_revoked_key_restores_trust": false
+  },
+  "concurrency": [
+    {
+      "case": "same_target_different_intents",
+      "max_winners": 1,
+      "loser": "STALE_CREDENTIAL",
+      "loser_changes_winner": false
+    },
+    {
+      "case": "different_targets_same_origin",
+      "may_both_commit": true,
+      "shared_generation_bump": false
+    },
+    {
+      "case": "remove_vs_replace_same_version",
+      "max_winners": 1,
+      "loser_changes_winner": false
+    },
+    {
+      "case": "authority_loss_vs_completion",
+      "post_loss_active_trust": false,
+      "serialization_required": true
+    },
+    {
+      "case": "exact_completed_retry",
+      "activations_added": 0,
+      "generations_added": 0
+    },
+    {
+      "case": "same_uuid_changed_intent",
+      "result": "IDEMPOTENCY_CONFLICT",
+      "effects": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "logout",
+      "kind": "ordinary_logout",
+      "precondition": "valid scoped token or stale/unknown cleanup token",
+      "target_before": "session_active_key_active",
+      "target_after": "session_revoked_key_active",
+      "target_sessions_after": "presented_token_only_revoked",
+      "other_healthy_same_origin": "unchanged",
+      "other_origin": "unchanged",
+      "other_actors": "unchanged",
+      "authorization_epoch_change": "none",
+      "credential_generation_change": "none",
+      "data_effect": "preserve_all",
+      "global_admin_effect": "role_identity_admission_preserved",
+      "control_message": "Эта сессия завершена. Подключение устройства сохранено.",
+      "implemented": false
+    },
+    {
+      "id": "add",
+      "kind": "add_device",
+      "precondition": "independent confirmation and current origin eligibility",
+      "target_before": "new_slot_absent",
+      "target_after": "new_slot_active",
+      "target_sessions_after": "existing_unchanged_new_session_requires_login",
+      "other_healthy_same_origin": "unchanged",
+      "other_origin": "unchanged",
+      "other_actors": "unchanged",
+      "authorization_epoch_change": "none",
+      "credential_generation_change": "new_slot_1",
+      "data_effect": "preserve_all",
+      "global_admin_effect": "role_identity_admission_preserved",
+      "control_message": "Устройство подключено для [панель]. Другие подключения сохранены.",
+      "implemented": false
+    },
+    {
+      "id": "remove_one",
+      "kind": "remove_device",
+      "precondition": "explicit actor-owned slot and expected generation",
+      "target_before": "selected_version_active",
+      "target_after": "selected_version_revoked",
+      "target_sessions_after": "all_selected_version_denied",
+      "other_healthy_same_origin": "unchanged",
+      "other_origin": "unchanged",
+      "other_actors": "unchanged",
+      "authorization_epoch_change": "none",
+      "credential_generation_change": "selected_slot_plus_1",
+      "data_effect": "preserve_all",
+      "global_admin_effect": "role_identity_admission_preserved",
+      "control_message": "Выбранное подключение отключено. Остальные подключения сохранены.",
+      "implemented": false
+    },
+    {
+      "id": "replace_known",
+      "kind": "recover_selected",
+      "precondition": "explicit lost slot plus independent new-key confirmation",
+      "target_before": "selected_lost_version_active",
+      "target_after": "old_revoked_new_version_active",
+      "target_sessions_after": "old_version_denied_new_session_requires_login",
+      "other_healthy_same_origin": "unchanged",
+      "other_origin": "unchanged",
+      "other_actors": "unchanged",
+      "authorization_epoch_change": "none",
+      "credential_generation_change": "selected_slot_plus_1",
+      "data_effect": "preserve_all",
+      "global_admin_effect": "role_identity_admission_preserved",
+      "control_message": "Выбранное потерянное подключение заменено. Остальные подключения сохранены.",
+      "implemented": false
+    },
+    {
+      "id": "recover_unknown",
+      "kind": "recover_unidentified_add_only",
+      "precondition": "lost target cannot be identified; explicit add-only acknowledgement",
+      "target_before": "lost_target_unknown_new_slot_absent",
+      "target_after": "new_slot_active_old_slots_unchanged",
+      "target_sessions_after": "existing_unchanged_new_session_requires_login",
+      "other_healthy_same_origin": "unchanged",
+      "other_origin": "unchanged",
+      "other_actors": "unchanged",
+      "authorization_epoch_change": "none",
+      "credential_generation_change": "new_slot_1",
+      "data_effect": "preserve_all",
+      "global_admin_effect": "role_identity_admission_preserved",
+      "control_message": "Новое подключение добавлено. Потерянное подключение не определено и НЕ отключено. Проверьте список подключений.",
+      "implemented": false
+    },
+    {
+      "id": "revoke_admin_admitted",
+      "kind": "revoke_admin",
+      "precondition": "nonprotected ADMIN with independent pilot or public admission",
+      "target_before": "admin_active_independent_admission",
+      "target_after": "admin_revoked_user_admitted",
+      "target_sessions_after": "all_admin_versions_denied",
+      "other_healthy_same_origin": "all_admin_versions_denied",
+      "other_origin": "user_unchanged",
+      "other_actors": "unchanged",
+      "authorization_epoch_change": "admin_plus_1",
+      "credential_generation_change": "none",
+      "data_effect": "preserve_all",
+      "global_admin_effect": "role_identity_admission_preserved",
+      "control_message": "Права администратора отозваны. Пользовательский доступ сохранён.",
+      "implemented": false
+    },
+    {
+      "id": "revoke_admin_last_admission",
+      "kind": "revoke_admin",
+      "precondition": "nonprotected ADMIN is the last effective admission source",
+      "target_before": "admin_active_only_admission",
+      "target_after": "admin_revoked_no_admission",
+      "target_sessions_after": "all_admin_versions_denied",
+      "other_healthy_same_origin": "all_admin_versions_denied",
+      "other_origin": "all_user_versions_denied",
+      "other_actors": "unchanged",
+      "authorization_epoch_change": "admin_and_user_plus_1",
+      "credential_generation_change": "none",
+      "data_effect": "preserve_all",
+      "global_admin_effect": "role_identity_admission_preserved",
+      "control_message": "Права администратора отозваны. Доступ к пилоту также отсутствует.",
+      "implemented": false
+    },
+    {
+      "id": "remove_pilot_still_admitted",
+      "kind": "remove_pilot",
+      "precondition": "current ADMIN or public/other valid independent admission remains",
+      "target_before": "pilot_active_independent_admission",
+      "target_after": "pilot_revoked_still_admitted",
+      "target_sessions_after": "unchanged",
+      "other_healthy_same_origin": "unchanged",
+      "other_origin": "unchanged",
+      "other_actors": "unchanged",
+      "authorization_epoch_change": "none",
+      "credential_generation_change": "none",
+      "data_effect": "preserve_all",
+      "global_admin_effect": "role_identity_admission_preserved",
+      "control_message": "Допуск по этому назначению отозван. Доступ сохранён по другому основанию.",
+      "implemented": false
+    },
+    {
+      "id": "exclude_last_admission",
+      "kind": "remove_pilot",
+      "precondition": "private policy; last effective pilot admission; no valid ADMIN or other admission",
+      "target_before": "pilot_active_last_admission_no_admin",
+      "target_after": "pilot_revoked_no_admission",
+      "target_sessions_after": "all_user_versions_denied",
+      "other_healthy_same_origin": "all_user_versions_denied",
+      "other_origin": "all_admin_versions_denied",
+      "other_actors": "unchanged",
+      "authorization_epoch_change": "admin_and_user_plus_1",
+      "credential_generation_change": "none",
+      "data_effect": "preserve_all",
+      "global_admin_effect": "role_identity_admission_preserved",
+      "control_message": "Допуск по этому назначению отозван. Доступ закрыт.",
+      "implemented": false
+    },
+    {
+      "id": "protected_owner_denied",
+      "kind": "revoke_protected_owner",
+      "precondition": "attempt to revoke protected owner ADMIN, block/reassign/delete identity or remove effective admission",
+      "target_before": "protected_owner_active",
+      "target_after": "unchanged",
+      "target_sessions_after": "unchanged",
+      "other_healthy_same_origin": "unchanged",
+      "other_origin": "unchanged",
+      "other_actors": "unchanged",
+      "authorization_epoch_change": "none",
+      "credential_generation_change": "none",
+      "data_effect": "preserve_all",
+      "global_admin_effect": "role_identity_admission_preserved",
+      "control_message": "Нельзя отозвать защищённого Global_admin.",
+      "implemented": false
+    }
+  ],
+  "evidence": {
+    "source_head": "f508ba2a82d1c6bd8e9454309b68af26e2594135",
+    "source_tree": "4848271a12c912ac87a3e71ac8bee88a3bc152e7",
+    "classification": "EXISTING_CURRENT_AUTHORITY_HTTP_PG_TESTS_NOT_DEVICE_PROTOCOL",
+    "targeted_pass": 42,
+    "native_proven": false,
+    "device_generation_runtime_proven": false
+  }
+}

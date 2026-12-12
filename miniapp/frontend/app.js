@@ -1,5 +1,36 @@
 const telegram = window.Telegram?.WebApp;
 const status = document.querySelector('#status');
+// Account for the persistent shell when a browser or virtual keyboard scrolls
+// an editor into view. Geometry comes from the current visual viewport.
+function keepUserEditorVisible() {
+  const editor = document.activeElement;
+  if (!editor?.matches?.('textarea, input:not([type="hidden"]), select')) return;
+  const viewport = window.visualViewport;
+  const viewportTop = viewport?.offsetTop || 0;
+  const viewportBottom = viewportTop + (viewport?.height || window.innerHeight);
+  const header = document.querySelector('.fb-header')?.getBoundingClientRect();
+  const footer = document.querySelector('.fb-bottom-nav')?.getBoundingClientRect();
+  const top = Math.max(viewportTop, header?.bottom || 0) + 12;
+  const bottom = Math.min(viewportBottom, footer?.top ?? viewportBottom) - 12;
+  const rect = editor.getBoundingClientRect();
+  if (rect.height > bottom - top) window.scrollBy(0, rect.top - top);
+  else if (rect.bottom > bottom) window.scrollBy(0, rect.bottom - bottom);
+  else if (rect.top < top) window.scrollBy(0, rect.top - top);
+}
+const scheduleEditorVisibility = () => window.requestAnimationFrame(keepUserEditorVisible);
+document.addEventListener?.('focusin', scheduleEditorVisibility);
+window.addEventListener?.('resize', scheduleEditorVisibility);
+window.visualViewport?.addEventListener?.('resize', scheduleEditorVisibility);
+// Keep the successful connection announcement available to assistive technology
+// while giving the workspace back to the user. Any subsequent message is visible.
+if (status && typeof MutationObserver !== 'undefined') {
+  const syncConnectionNotice = () => {
+    if (status.textContent === 'Подключено') status.dataset.quiet = 'true';
+    else delete status.dataset.quiet;
+  };
+  new MutationObserver(syncConnectionNotice).observe(status, { childList: true, characterData: true, subtree: true });
+  syncConnectionNotice();
+}
 const themeStatus = document.querySelector('#theme-status');
 const retryTheme = document.querySelector('#retry-theme');
 const themeInputs = [...document.querySelectorAll('[name=theme]')];
@@ -12,9 +43,48 @@ let previewRevision = 0;
 let openPreview;
 let referralLoaded = false;
 let referralRequest;
-let activePanel = 'catalogue';
+let activePanel = 'home';
+let accessRevision = 0;
+let accessFailure;
+let userLaunch;
+let userSignedOut = false;
+let logoutPending = false;
+let r106Revision = 0;
+let r106Kind;
+let r106Pages = [];
+let r106Index = 0;
+let r106Work;
+let r106Draft;
+let r106Quote;
+let r106ListScroll = 0;
+const r106URLs = new Set();
+const logoutButton = document.querySelector('#user-logout');
+const logoutMessage = 'Вы вышли. Закройте окно и откройте «Приложение» кнопкой в боте Telegram.';
+logoutButton.onclick = async () => {
+  if (!token || accessFailure || logoutPending) return;
+  logoutPending = true;
+  logoutButton.disabled = true;
+  status.textContent = 'Выполняется выход…';
+  try {
+    const response = await request('/api/v1/session', {method:'DELETE'});
+    if (response.status !== 204) throw Error('Неожиданный ответ сервера.');
+    // UI-only marker for this consumed launch; never a credential or new proof.
+    sessionStorage.setItem('miniapp.user.logout', userLaunch);
+    userSignedOut = true;
+    clearAccess(Error(logoutMessage));
+    status.dataset.error = 'false';
+  } catch (error) {
+    showError(Error('Выход не подтверждён сервером. ' + error.message));
+  } finally {
+    logoutPending = false;
+    logoutButton.disabled = !token;
+  }
+};
 
 async function request(path, options = {}) {
+  if (accessFailure) throw accessFailure;
+  const revision = accessRevision;
+  const current = () => { if (revision !== accessRevision) throw accessFailure; };
   let response;
   try {
     response = await fetch(path, {
@@ -25,13 +95,92 @@ async function request(path, options = {}) {
     if (!(error instanceof TypeError)) throw error;
     throw Object.assign(Error('Нет связи с сервером. Проверьте подключение.'), {networkError: true});
   }
-  if (response.status === 401) throw Object.assign(Error('Откройте приложение заново из Telegram.'), {status: 401});
-  if (response.status === 403) throw Object.assign(Error('Откройте бот и проверьте доступ к аккаунту.'), {status: 403});
-  if (response.status === 428 && path === '/api/v1/session') {
-    throw Object.assign(Error('Прочитайте документы и подтвердите согласие.'), {documents: await response.json()});
+  // A confirmed logout receipt remains valid after a concurrent denial.
+  if (path === '/api/v1/session' && options.method === 'DELETE' && response.status === 204) return response;
+  current();
+  if (response.status === 401 || response.status === 403) {
+    let body, plainCode;
+    try { body = await response.clone().json(); } catch { plainCode = (await response.clone().text()).trim(); }
+    current();
+    const code = body?.error?.code ?? body?.code ?? plainCode;
+    const operationDenied = response.status === 403 && ['REPORT_BANNED', 'PROTECTED_OWNER'].includes(code);
+    const accountDenied = ['AUTH_REQUIRED', 'SESSION_EXPIRED', 'ADMISSION_DENIED', 'ADMISSION_REVOKED', 'CONSENT_REQUIRED'].includes(code);
+    const adminDenied = response.status === 403 && path.startsWith('/api/v1/admin/') && !accountDenied;
+    const error = Object.assign(Error(response.status === 401
+      ? 'Откройте приложение заново из Telegram.'
+      : operationDenied ? 'Операция недоступна. Доступ к аккаунту сохранён.'
+      : adminDenied ? 'Административный раздел недоступен.'
+      : 'Откройте бот и проверьте доступ к аккаунту.'), {status: response.status, code});
+    if (!operationDenied && !adminDenied) clearAccess(error);
+    else if (adminDenied) {
+      adminRequest++;
+      document.querySelector('#admin-report').replaceChildren();
+      document.querySelector('#admin-status').textContent = error.message;
+    }
+    throw error;
+  }
+  if (response.status === 428 || (response.status===409 && ['/api/v1/session','/api/v1/consents'].includes(path))) {
+    let documents;
+    if (path === '/api/v1/session' && response.status===428) documents = await response.json();
+    else {
+      const currentDocuments = await fetch('/api/v1/legal');
+      if (!currentDocuments.ok) throw Error('Актуальные документы недоступны. Повторите позже.');
+      const data = await currentDocuments.json(); documents = data.data ?? data;
+    }
+    offerConsent(documents);
+    throw Object.assign(Error('Прочитайте документы и подтвердите согласие.'), {documents});
   }
   if (!response.ok) throw Object.assign(Error('Не удалось получить данные.'), { status: response.status });
+  // A denial from another concurrent request also invalidates bodies already
+  // received but not yet decoded, so they cannot restore cached private data.
+  for (const method of ['json', 'blob']) {
+    const read = response[method].bind(response);
+    response[method] = async () => { const value = await read(); current(); return value; };
+  }
   return response;
+}
+
+function clearAccess(error) {
+  accessFailure = error;
+  accessRevision++;
+  token = undefined;
+  clearR106Library();
+  window.R122SupportUser?.reset?.();
+  window.R124UserSections?.reset?.();
+  logoutButton.hidden = true;
+  sessionStorage.removeItem('miniapp.user.session');
+  worksRevision++; balanceRevision++; cardRevision++; ownerSupportRevision++; adminRequest++;
+  referralFinanceRequest++;
+  closePreview();
+  window.R117StudiosUser?.reset?.();
+  window.R118ReferralsUser?.reset?.();
+  referralLoaded = false;
+  referralRequest = null;
+  pendingSupport = null;
+  catalogueEntries = [];
+  history.replaceState({...history.state, jobId: null}, '');
+  for (const id of ['works', 'jobs', 'models', 'profile-documents', 'admin-report', 'stars-history',
+    'owner-support-list', 'owner-support-history', 'referral-finances-history']) {
+    document.getElementById(id).replaceChildren();
+  }
+  resetR119Topup();
+  for (const id of ['referral-code', 'referral-link', 'referrer-status', 'referral-copy-status',
+    'referral-finances-summary', 'job-id', 'job-status', 'invoice-notice']) document.getElementById(id).textContent = '';
+  document.querySelector('#owner-support-text').value = '';
+  document.querySelector('#profile-status').textContent = '';
+  document.querySelector('#admin-status').textContent = '';
+  document.querySelector('#available').textContent = document.querySelector('#reserved').textContent = '—';
+  const headerBalance = document.getElementById('fb-header-balance');
+  if (headerBalance) headerBalance.textContent = '—';
+  const supportBadge = document.getElementById('fb-support-badge');
+  if (supportBadge) { supportBadge.hidden = true; supportBadge.textContent = ''; }
+  document.querySelector('#job-card').hidden = true;
+  document.querySelector('#library-overview').hidden = false;
+  for (const id of ['buy-stars', 'stars-pack', 'job-result', 'cancel-job', 'retry-startup']) document.getElementById(id).hidden = true;
+  document.querySelector('#job-result').onclick = null;
+  document.querySelectorAll('main button:not([data-panel]):not([data-nav-panel]):not(.fb-back-btn), main input, main select, main textarea')
+    .forEach(control => { control.disabled = true; });
+  showError(error);
 }
 
 function listItem(text) {
@@ -47,15 +196,491 @@ const paymentStates = {pending: 'Ожидает оплаты', succeeded: 'Оп�
 let paymentPage = 0;
 let balanceRevision = 0;
 
+const r119TopupStates = {
+  new: 'Готов к оплате', creating: 'Создание платежа', unknown: 'Проверяем исход создания',
+  pending: 'Ожидает оплаты', paid: 'Оплачено', partially_refunded: 'Частичный возврат',
+  cancelled: 'Отменён', expired: 'Срок оплаты истёк', error: 'Ошибка',
+  review: 'Требуется сверка', refunded: 'Возвращён',
+};
+const r119AccountDeniedCodes = new Set(['AUTH_REQUIRED', 'SESSION_EXPIRED', 'ADMISSION_DENIED', 'ADMISSION_REVOKED', 'CONSENT_REQUIRED']);
+let r119GatewaysData = null;
+let r119SelectedGatewayId = null;
+let r119TopupOrder = null;
+let r119TopupPending = false;
+let r119TopupOp = null;
+let r119TopupStatusText = '';
+let r119TopupStatusError = false;
+let r119CustomDraftValue = '';
+
+function resetR119Topup() {
+  r119GatewaysData = null;
+  r119SelectedGatewayId = null;
+  r119TopupOrder = null;
+  r119TopupPending = false;
+  r119TopupOp = null;
+  r119TopupStatusText = '';
+  r119TopupStatusError = false;
+  r119CustomDraftValue = '';
+  const box = document.getElementById('r119-topup-box');
+  if (box) {
+    box.replaceChildren();
+    box.hidden = true;
+  }
+}
+
+function r119FormatMinor(minor, currency) {
+  const raw = String(minor ?? '').trim();
+  const cur = String(currency || '').toUpperCase();
+  if (!/^\d+$/.test(raw)) return `${raw || 'н/д'}${cur ? ' ' + cur : ''}`;
+  if (cur === 'XTR') return `${raw} XTR`;
+  const padded = raw.padStart(3, '0');
+  const whole = padded.slice(0, -2);
+  const frac = padded.slice(-2);
+  const formatted = frac === '00' ? whole : `${whole}.${frac}`;
+  return cur === 'RUB' ? `${formatted} ₽` : `${formatted}${cur ? ' ' + cur : ''}`;
+}
+
+function r119ParseCustomMinor(text, currency) {
+  const trimmed = String(text ?? '').trim();
+  const cur = String(currency || '').toUpperCase();
+  if (cur === 'XTR') {
+    if (!/^[1-9]\d{0,9}$/.test(trimmed)) return null;
+    const val = Number(trimmed);
+    return Number.isSafeInteger(val) && val > 0 ? val : null;
+  }
+  const m = trimmed.match(/^(\d{1,8})(?:[.,](\d{1,2}))?$/);
+  if (!m) return null;
+  const minorStr = (m[1] + (m[2] ?? '').padEnd(2, '0')).replace(/^0+/, '') || '0';
+  const val = Number(minorStr);
+  return Number.isSafeInteger(val) && val > 0 ? val : null;
+}
+
+async function r119TopupRequest(path, options = {}) {
+  if (accessFailure) throw accessFailure;
+  const revision = accessRevision;
+  const current = () => { if (revision !== accessRevision) throw accessFailure; };
+  let response;
+  try {
+    response = await fetch(path, {
+      ...options,
+      headers: {
+        'X-Contract-Version': 'r1',
+        'X-Request-ID': (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') ? crypto.randomUUID() : String(Date.now()),
+        ...(options.headers ?? {}),
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    throw Object.assign(Error('Нет связи с сервером. Проверьте подключение.'), { networkError: true });
+  }
+  current();
+  let body = null;
+  const raw = await response.text();
+  current();
+  if (raw) {
+    try { body = JSON.parse(raw); } catch { body = null; }
+  }
+  if (response.status === 428) {
+    let docs = body?.data ?? body;
+    if (!docs?.documents) {
+      const res = await fetch('/api/v1/legal');
+      if (!res.ok) throw Error('Актуальные документы недоступны. Повторите позже.');
+      const val = await res.json();
+      docs = val.data ?? val;
+    }
+    offerConsent(docs);
+    throw Object.assign(Error('Прочитайте документы и подтвердите согласие.'), { status: 428, documents: docs });
+  }
+  const code = body?.error?.code ?? body?.code ?? (raw && /^[A-Z0-9_]+$/.test(raw.trim()) ? raw.trim() : undefined);
+  if (response.status === 401 || (response.status === 403 && r119AccountDeniedCodes.has(code))) {
+    const err = Object.assign(Error(response.status === 401
+      ? 'Откройте приложение заново из Telegram.'
+      : 'Откройте бот и проверьте доступ к аккаунту.'), { status: response.status, code });
+    clearAccess(err);
+    throw err;
+  }
+  if (!response.ok) {
+    const serverMsg = body?.error?.message ?? body?.message;
+    const msg = serverMsg || (response.status === 403 ? 'Операция недоступна для текущего шлюза или суммы.'
+      : response.status === 409 ? 'Параметры пополнения изменились. Обновите баланс.'
+      : response.status === 422 ? 'Проверьте выбранную сумму или валюту.'
+      : 'Не удалось выполнить операцию пополнения.');
+    throw Object.assign(Error(msg), { status: response.status, code });
+  }
+  return body?.data ?? body;
+}
+
+async function fetchR119PaymentGateways() {
+  try {
+    return await r119TopupRequest('/api/v1/payment-gateways');
+  } catch (error) {
+    if (error?.status === 404) return null;
+    if (accessFailure) throw error;
+    return { _error: error?.message || 'Пополнение временно недоступно.' };
+  }
+}
+
+function r119TopupTargetHost(panel = activePanel) {
+  if (panel === 'account') {
+    const accountSlot = document.getElementById('fb-account-topup-slot');
+    if (accountSlot) return accountSlot;
+  }
+  const balanceHost = document.getElementById('fb-balance-topup-host');
+  if (balanceHost) return balanceHost;
+  return document.querySelector('#balance');
+}
+
+function mountR119TopupBox(panel = activePanel) {
+  const box = document.getElementById('r119-topup-box');
+  if (!box) return;
+  const target = r119TopupTargetHost(panel);
+  if (target && box.parentNode !== target && typeof target.append === 'function') {
+    target.append(box);
+  }
+}
+
+async function ensureR119TopupForAccount() {
+  if (!token || accessFailure) return;
+  if (!r119GatewaysData) {
+    r119GatewaysData = await fetchR119PaymentGateways();
+    if (accessFailure) return;
+  }
+  renderR119TopupBox();
+  mountR119TopupBox('account');
+}
+
+function ensureR119TopupBox() {
+  let box = document.getElementById('r119-topup-box');
+  if (box && typeof box.append === 'function') {
+    mountR119TopupBox(activePanel);
+    return box;
+  }
+  const host = r119TopupTargetHost(activePanel);
+  if (!host || typeof host.append !== 'function') return null;
+  box = document.createElement('div');
+  box.id = 'r119-topup-box';
+  box.className = 'card fb-card';
+  box.hidden = true;
+  host.append(box);
+  return box;
+}
+
+function renderR119OrderNode() {
+  if (!r119TopupOrder) return null;
+  const order = r119TopupOrder;
+  const wrap = document.createElement('div');
+  wrap.id = 'r119-topup-order';
+  wrap.className = 'r114-preview-box';
+  const orderId = order.payment_id ?? order.id ?? '';
+  const rawState = order.state ?? order.status;
+  const stateLabel = r119TopupStates[rawState] ?? rawState ?? 'неизвестно';
+  const title = document.createElement('h3');
+  title.textContent = `Заявка на пополнение (${stateLabel})`;
+  wrap.append(title);
+  const amtLine = document.createElement('p');
+  const orderCredits = order.credit_units ?? order.credits;
+  const creditsPart = orderCredits !== undefined && orderCredits !== null
+    ? ` → ${orderCredits} ${order.unit || 'токенов'}`
+    : '';
+  amtLine.textContent = `Сумма: ${r119FormatMinor(order.amount_minor ?? order.amount, order.currency)}${creditsPart}`;
+  wrap.append(amtLine);
+  if (orderId) {
+    const idLine = document.createElement('p');
+    idLine.className = 'muted';
+    idLine.textContent = `ID платежа: ${orderId}`;
+    wrap.append(idLine);
+  }
+  if (order.expires_at) {
+    const expLine = document.createElement('p');
+    expLine.className = 'muted';
+    expLine.textContent = `Действует до: ${order.expires_at}`;
+    wrap.append(expLine);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  if (typeof order.checkout_url === 'string' && /^https:\/\//i.test(order.checkout_url)) {
+    const link = document.createElement('a');
+    link.href = order.checkout_url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Перейти к оплате';
+    actions.append(link);
+  }
+  if (orderId) {
+    const checkBtn = document.createElement('button');
+    checkBtn.id = 'r119-check-order';
+    checkBtn.type = 'button';
+    checkBtn.disabled = r119TopupPending || !!accessFailure;
+    checkBtn.textContent = 'Проверить статус';
+    checkBtn.onclick = () => void refreshR119Order(orderId);
+    actions.append(checkBtn);
+  }
+  if (actions.childNodes.length) wrap.append(actions);
+  return wrap;
+}
+
+function renderR119TopupBox() {
+  const box = ensureR119TopupBox();
+  if (!box) return;
+  if (!r119GatewaysData) {
+    box.replaceChildren();
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  box.replaceChildren();
+  const heading = document.createElement('h2');
+  heading.textContent = 'Пополнение баланса';
+  box.append(heading);
+
+  if (r119GatewaysData._error) {
+    const errP = document.createElement('p');
+    errP.id = 'r119-topup-status';
+    errP.className = 'notice';
+    errP.dataset.error = 'true';
+    errP.setAttribute('role', 'status');
+    errP.textContent = r119GatewaysData._error;
+    box.append(errP);
+    const ord = renderR119OrderNode();
+    if (ord) box.append(ord);
+    return;
+  }
+
+  const gateways = Array.isArray(r119GatewaysData.gateways) ? r119GatewaysData.gateways : [];
+  const presets = Array.isArray(r119GatewaysData.presets) ? r119GatewaysData.presets : [];
+  const readyGateways = gateways.filter(g => g && g.enabled !== false && (g.availability ? g.availability === 'ready' : g.deployment_available !== false));
+
+  if (!readyGateways.length) {
+    const msgP = document.createElement('p');
+    msgP.id = 'r119-topup-message';
+    msgP.className = 'notice';
+    msgP.textContent = r119GatewaysData.message || 'На данный момент пополнения не принимаются';
+    box.append(msgP);
+    if (r119TopupStatusText) {
+      const st = document.createElement('p');
+      st.id = 'r119-topup-status';
+      st.className = 'notice';
+      st.dataset.error = r119TopupStatusError ? 'true' : 'false';
+      st.setAttribute('role', 'status');
+      st.textContent = r119TopupStatusText;
+      box.append(st);
+    }
+    const ord = renderR119OrderNode();
+    if (ord) box.append(ord);
+    return;
+  }
+
+  if (r119GatewaysData.message) {
+    const msgP = document.createElement('p');
+    msgP.id = 'r119-topup-message';
+    msgP.className = 'notice';
+    msgP.textContent = r119GatewaysData.message;
+    box.append(msgP);
+  }
+
+  const selectedGateway = readyGateways.find(g => g.id === r119SelectedGatewayId) ?? readyGateways[0];
+  r119SelectedGatewayId = selectedGateway.id;
+
+  const gwRow = document.createElement('div');
+  gwRow.id = 'r119-gateway-buttons';
+  gwRow.className = 'actions';
+  for (const gw of readyGateways) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.gatewayId = gw.id;
+    btn.disabled = r119TopupPending || !!accessFailure;
+    btn.textContent = `${gw.display_name || gw.id} (${gw.currency})`;
+    if (gw.id === selectedGateway.id) {
+      btn.className = 'primary';
+      btn.setAttribute('aria-pressed', 'true');
+    } else {
+      btn.setAttribute('aria-pressed', 'false');
+    }
+    btn.onclick = () => {
+      if (r119SelectedGatewayId === gw.id) return;
+      r119SelectedGatewayId = gw.id;
+      r119TopupStatusText = '';
+      r119TopupStatusError = false;
+      renderR119TopupBox();
+    };
+    gwRow.append(btn);
+  }
+  box.append(gwRow);
+
+  const gwPresets = presets
+    .filter(p => p && p.gateway_id === selectedGateway.id && (p.enabled ?? p.active ?? true))
+    .sort((a, b) => ((a.position ?? a.order ?? 0) - (b.position ?? b.order ?? 0)) || String(a.id).localeCompare(String(b.id)));
+
+  const presetRow = document.createElement('div');
+  presetRow.id = 'r119-preset-buttons';
+  presetRow.className = 'actions';
+  if (!gwPresets.length && !selectedGateway.custom_enabled) {
+    const emptyP = document.createElement('p');
+    emptyP.className = 'muted';
+    emptyP.textContent = 'Доступных сумм для выбранного шлюза пока нет.';
+    box.append(emptyP);
+  } else {
+    for (const p of gwPresets) {
+      const minor = p.amount_minor ?? p.minor_amount ?? p.amount;
+      const cur = p.currency || selectedGateway.currency;
+      const pBtn = document.createElement('button');
+      pBtn.type = 'button';
+      pBtn.dataset.presetId = p.id;
+      pBtn.disabled = r119TopupPending || !!accessFailure;
+      const creditsText = p.credit_units !== undefined && p.credit_units !== null
+        ? ` · ${p.credit_units} ${p.unit || 'токенов'}`
+        : '';
+      pBtn.textContent = `${r119FormatMinor(minor, cur)}${creditsText}`;
+      pBtn.onclick = () => void submitR119Topup({ gateway: selectedGateway, preset: p });
+      presetRow.append(pBtn);
+    }
+    if (gwPresets.length) box.append(presetRow);
+  }
+
+  if (selectedGateway.custom_enabled) {
+    const form = document.createElement('form');
+    form.id = 'r119-custom-form';
+    form.className = 'form-field';
+    const lbl = document.createElement('label');
+    lbl.htmlFor = 'r119-custom-amount';
+    const curLabel = selectedGateway.currency === 'RUB' ? '₽' : selectedGateway.currency;
+    lbl.textContent = `Своя сумма (${curLabel}, от ${r119FormatMinor(selectedGateway.minimum_minor, selectedGateway.currency)} до ${r119FormatMinor(selectedGateway.maximum_minor, selectedGateway.currency)})`;
+    const inp = document.createElement('input');
+    inp.id = 'r119-custom-amount';
+    inp.type = 'text';
+    inp.inputMode = selectedGateway.currency === 'XTR' ? 'numeric' : 'decimal';
+    inp.autocomplete = 'off';
+    inp.disabled = r119TopupPending || !!accessFailure;
+    inp.value = r119CustomDraftValue;
+    inp.oninput = () => { r119CustomDraftValue = inp.value; };
+    const submitBtn = document.createElement('button');
+    submitBtn.id = 'r119-custom-submit';
+    submitBtn.type = 'submit';
+    submitBtn.className = 'primary';
+    submitBtn.disabled = r119TopupPending || !!accessFailure;
+    submitBtn.textContent = 'Пополнить на свою сумму';
+    form.onsubmit = event => {
+      event.preventDefault();
+      const parsedMinor = r119ParseCustomMinor(inp.value, selectedGateway.currency);
+      if (!parsedMinor) {
+        r119TopupStatusText = selectedGateway.currency === 'XTR'
+          ? 'Введите целое положительное число XTR.'
+          : 'Введите положительную сумму (до 2 знаков после запятой).';
+        r119TopupStatusError = true;
+        renderR119TopupBox();
+        return;
+      }
+      void submitR119Topup({ gateway: selectedGateway, amountMinor: parsedMinor });
+    };
+    form.append(lbl, inp, submitBtn);
+    box.append(form);
+  }
+
+  const st = document.createElement('p');
+  st.id = 'r119-topup-status';
+  st.className = 'notice';
+  st.dataset.error = r119TopupStatusError ? 'true' : 'false';
+  st.setAttribute('role', 'status');
+  st.setAttribute('aria-live', 'polite');
+  st.textContent = r119TopupStatusText;
+  box.append(st);
+
+  const ord = renderR119OrderNode();
+  if (ord) box.append(ord);
+}
+
+async function submitR119Topup({ gateway, preset = null, amountMinor = null }) {
+  if (r119TopupPending || !token || accessFailure) return;
+  const payload = {
+    gateway_id: gateway.id,
+    currency: gateway.currency,
+    ...(gateway.revision !== undefined && gateway.revision !== null ? { expected_revision: String(gateway.revision) } : {}),
+    ...(preset ? { preset_id: preset.id } : { amount_minor: amountMinor }),
+  };
+  const serialized = JSON.stringify(payload);
+  if (!r119TopupOp || r119TopupOp.payload !== serialized) {
+    r119TopupOp = { payload: serialized, key: crypto.randomUUID() };
+  }
+  const currentOp = r119TopupOp;
+  r119TopupPending = true;
+  r119TopupStatusText = 'Создание заявки на пополнение…';
+  r119TopupStatusError = false;
+  renderR119TopupBox();
+  try {
+    const order = await r119TopupRequest('/api/v1/topups', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': currentOp.key,
+      },
+      body: serialized,
+    });
+    if (accessFailure) return;
+    r119TopupOp = null;
+    r119TopupOrder = order;
+    const rawState = order.state ?? order.status;
+    r119TopupStatusText = `Счёт сформирован: ${r119TopupStates[rawState] ?? rawState ?? 'принят'}.`;
+    r119TopupStatusError = false;
+  } catch (error) {
+    if (accessFailure) return;
+    const codePart = error?.code ? ` (${error.code})` : '';
+    r119TopupStatusText = `${error?.message || 'Не удалось создать пополнение.'}${codePart}`;
+    r119TopupStatusError = true;
+  } finally {
+    r119TopupPending = false;
+    if (!accessFailure) renderR119TopupBox();
+  }
+}
+
+async function refreshR119Order(orderId) {
+  if (r119TopupPending || !token || accessFailure) return;
+  r119TopupPending = true;
+  r119TopupStatusText = 'Проверка статуса платежа…';
+  r119TopupStatusError = false;
+  renderR119TopupBox();
+  try {
+    const order = await r119TopupRequest('/api/v1/topups/' + encodeURIComponent(orderId));
+    if (accessFailure) return;
+    r119TopupOrder = order;
+    const rawState = order.state ?? order.status;
+    r119TopupStatusText = `Статус платежа: ${r119TopupStates[rawState] ?? rawState ?? 'неизвестно'}.`;
+    r119TopupStatusError = false;
+  } catch (error) {
+    if (accessFailure) return;
+    const codePart = error?.code ? ` (${error.code})` : '';
+    r119TopupStatusText = `${error?.message || 'Не удалось проверить статус платежа.'}${codePart}`;
+    r119TopupStatusError = true;
+  } finally {
+    r119TopupPending = false;
+    if (!accessFailure) renderR119TopupBox();
+  }
+}
+
 async function showBalance(target = 0) {
   const revision = ++balanceRevision;
-  const [wallet, history] = await Promise.all([
-    request('/api/v1/wallet').then(r => r.json()),
+  const walletPromise = request('/api/v1/wallet').then(r => r.json()).catch(error => {
+    if (!accessFailure) {
+      const av = document.querySelector('#available');
+      const rs = document.querySelector('#reserved');
+      if (av) av.textContent = 'Не удалось загрузить';
+      if (rs) rs.textContent = 'Не удалось загрузить';
+      window.R124UserSections?.updateWalletError?.(error);
+    }
+    throw error;
+  });
+  const [wallet, history, gatewaysPayload] = await Promise.all([
+    walletPromise,
     request('/api/v1/stars/payments?page=' + target).then(r => r.json()),
+    fetchR119PaymentGateways(),
   ]);
   if (revision !== balanceRevision) return;
-  document.querySelector('#available').textContent = wallet.available;
-  document.querySelector('#reserved').textContent = wallet.reserved;
+  const w = wallet?.data ?? wallet;
+  document.querySelector('#available').textContent = w?.available ?? 'Не удалось загрузить';
+  document.querySelector('#reserved').textContent = w?.reserved ?? 'Не удалось загрузить';
+  window.R124UserSections?.updateWallet?.(w);
+  r119GatewaysData = gatewaysPayload;
+  renderR119TopupBox();
   buyStars.hidden = !history.checkout_enabled || !telegram?.openInvoice || !telegram.isVersionAtLeast('6.1');
   document.querySelector('#stars-pack').hidden = buyStars.hidden;
   document.querySelector('#stars-history').replaceChildren(...(history.payments.length
@@ -76,11 +701,11 @@ buyStars.onclick = async () => {
     telegram.openInvoice(invoice.url, async outcome => {
       invoiceNotice.textContent = outcome === 'cancelled' ? 'Окно оплаты закрыто.' : '';
       try { await showBalance(); } catch (error) { showError(error); }
-      finally { buyStars.disabled = false; }
+      finally { buyStars.disabled = !!accessFailure; }
     });
   } catch (error) {
     invoiceNotice.textContent = 'Не удалось открыть счёт. ' + error.message;
-    buyStars.disabled = false;
+    buyStars.disabled = !!accessFailure;
   }
 };
 document.querySelector('#stars-prev').onclick = () => showBalance(paymentPage - 1).catch(showError);
@@ -88,8 +713,8 @@ document.querySelector('#stars-next').onclick = () => showBalance(paymentPage + 
 document.querySelector('#stars-refresh').onclick = () => showBalance().catch(showError);
 
 function showError(error) {
-  status.dataset.error = 'true';
-  status.textContent = error.message;
+  status.dataset.error = userSignedOut ? 'false' : 'true';
+  status.textContent = (accessFailure ?? error).message;
 }
 
 async function download(work) {
@@ -167,9 +792,10 @@ async function showWorks(target) {
   const revision = ++worksRevision;
   closePreview();
   works.replaceChildren();
-  const data = await (await request('/api/v1/works?page=' + target)).json();
+  const data = await (await request('/api/v1/works?page=' + Math.floor(target / 2))).json();
   if (revision !== worksRevision) return;
-  for (const work of data.works) {
+  const visibleWorks = data.works.slice((target % 2) * 5, (target % 2) * 5 + 5);
+  for (const work of visibleWorks) {
     const kinds = { image: 'Изображение', video: 'Видео', audio: 'Аудио', chat: 'Текст', music: 'Музыка' };
     const states = { queued: 'В очереди', dispatching: 'Выполняется', succeeded: 'Готово',
       failed: 'Ошибка', cancelled: 'Отменено', uncertain: 'Требует проверки' };
@@ -213,10 +839,10 @@ async function showWorks(target) {
     }
     works.append(item);
   }
-  if (!data.works.length) works.append(listItem('Работ пока нет.'));
+  if (!visibleWorks.length) works.append(listItem('Работ пока нет.'));
   page = target;
   document.querySelector('#previous').disabled = !page;
-  document.querySelector('#next').disabled = data.works.length < 10;
+  document.querySelector('#next').disabled = target % 2 === 0 ? data.works.length <= 5 : data.works.length < 10;
 }
 
 function generationForm(model, operation, voices) {
@@ -320,6 +946,19 @@ const consentAccept = document.querySelector('#accept-consent');
 const navigation = document.querySelector('nav');
 let presentedTerms;
 
+function offerConsent(docs) {
+  presentedTerms = docs;
+  selectPanel('consent'); navigation.hidden = true; consentPanel.hidden = false;
+  showDocuments(document.querySelector('#consent-documents'),docs);
+  document.querySelector('#consent-terms-read').checked = false;
+  document.querySelector('#consent-privacy-read').checked = false;
+  consentAccept.disabled = true;
+  status.textContent = 'Прочитайте оба документа и подтвердите актуальное согласие.';
+}
+for (const id of ['consent-terms-read','consent-privacy-read']) document.querySelector('#'+id).onchange = () => {
+  consentAccept.disabled = !document.querySelector('#consent-terms-read').checked || !document.querySelector('#consent-privacy-read').checked;
+};
+
 function showDocuments(container, docs) {
   const version = document.createElement('p');
   version.textContent = 'Версия документов ' + docs.version + (docs.test_only ? ' · Тестовые документы' : '');
@@ -327,52 +966,71 @@ function showDocuments(container, docs) {
   for (const [field, label] of [['terms', 'Условия использования'], ['privacy', 'Обработка данных']]) {
     const details = document.createElement('details');
     const title = document.createElement('summary');
-    const text = document.createElement('pre');
+    const text = document.createElement('div'); text.className='legal-copy';
     title.textContent = label;
-    text.textContent = docs[field];
+    const meta = docs.documents?.find(d => d.kind === field);
+    if (window.renderLegal) window.renderLegal(text,{...meta,markdown:docs[field]}); else text.textContent = docs[field];
+    if (meta) { const hash = document.createElement('p'); hash.textContent = 'Версия '+meta.version_id+' · SHA-256 '+meta.hash; details.append(hash); }
     details.append(title, text);
     container.append(details);
   }
 }
 
 async function showProfile() {
+  const session = token;
   const notice = document.querySelector('#profile-status');
   const docs = document.querySelector('#profile-documents');
   notice.textContent = 'Загружаем профиль…';
   docs.replaceChildren();
   try {
-    const profile = await (await request('/api/v1/profile')).json();
-    notice.textContent = 'Telegram ID: ' + profile.telegram_id + ' · Условия приняты';
-    showDocuments(docs, profile.documents);
+    const raw = await (await request('/api/v1/profile')).json();
+    if (token !== session || accessFailure) return;
+    const profile = raw?.data ?? raw;
+    notice.textContent = 'Telegram ID: ' + profile.telegram_id +
+      (profile.terms_accepted === false ? ' · Требуется согласие' : ' · Условия приняты');
+    window.R124UserSections?.renderProfileMeta?.(profile);
+    if (profile.documents) showDocuments(docs, profile.documents);
   } catch (error) {
     notice.textContent = error.message;
+    if (token === session && !accessFailure) {
+      window.R124UserSections?.renderProfileError?.(error);
+    }
   }
 }
 
 document.querySelector('#reload-profile').onclick = () => { if (token) void showProfile(); };
 
 async function start(termsVersion) {
+  if (logoutPending || accessFailure) return;
   telegram?.ready();
   if (!telegram?.initData) {
-    const hint = telegram?.sendData
-      ? 'Для входа закройте окно, отправьте /miniapp и нажмите «Открыть каталог».'
-      : 'Для входа отправьте /miniapp в личном чате с ботом и нажмите «Открыть каталог».';
-    status.textContent = hint;
+    status.textContent = 'Откройте приложение кнопкой «Приложение» в сообщении бота Telegram.';
     return;
   }
   // initData is single-use. Resume only the session for this launch in this tab.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(telegram.initData));
   const launch = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-  const saved = JSON.parse(sessionStorage.getItem('miniapp.session'));
+  userLaunch = launch;
+  if (sessionStorage.getItem('miniapp.user.logout') === launch) {
+    userSignedOut = true;
+    clearAccess(Error(logoutMessage));
+    status.dataset.error = 'false';
+    return;
+  }
+  sessionStorage.removeItem('miniapp.user.logout');
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem('miniapp.user.session')); } catch { sessionStorage.removeItem('miniapp.user.session'); }
   if (saved?.launch === launch) token = saved.token;
   if (!token) {
     history.replaceState({ ...history.state, jobId: null }, '');
     try {
       const session = await request('/api/v1/session', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({initData: telegram.initData, terms_version: termsVersion ?? null}),
+        body: JSON.stringify({initData: telegram.initData, requested_scope: 'user', origin: location.origin, terms_version: termsVersion?.version ?? termsVersion ?? null, ...(termsVersion?.documents ? {documents:termsVersion.documents.map(({kind,version_id,hash})=>({kind,version_id,hash}))} : {})}),
       });
-      token = (await session.json()).token;
+      const identity = await session.json();
+      if (accessFailure) throw accessFailure;
+      token = identity.token;
     } catch (error) {
       if (!error.documents) throw error;
       selectPanel('consent');
@@ -380,33 +1038,79 @@ async function start(termsVersion) {
       status.textContent = error.message;
       consentPanel.hidden = false;
       showDocuments(document.querySelector('#consent-documents'), error.documents);
-      presentedTerms = error.documents.version;
+      offerConsent(error.documents);
       return;
     }
-    sessionStorage.setItem('miniapp.session', JSON.stringify({ launch, token }));
+    sessionStorage.setItem('miniapp.user.session', JSON.stringify({ launch, token }));
   }
   if (activePanel === 'consent') {
     consentPanel.hidden = true;
     navigation.hidden = false;
-    selectPanel('catalogue');
+    selectPanel('home');
   }
   // The user may select a panel while authentication is still pending.
-  if (activePanel === 'support') void showSupport();
+  window.R117StudiosUser?.init?.({
+    request,
+    getToken: () => token,
+    onAuthFailure: clearAccess,
+    navigate,
+    selectPanel,
+    refreshWallet: () => showBalance().catch(() => {}),
+  });
+  window.R124UserSections?.init?.({
+    request,
+    getToken: () => token,
+    isAuthenticated: () => Boolean(token && !accessFailure),
+    navigate,
+    selectPanel,
+    offerConsent,
+    clearAccess,
+    applyTheme: t => { wantedTheme = t; applyTheme(t); return saveTheme(); },
+    getTheme: () => document?.documentElement?.dataset?.theme || 'dark',
+    showError,
+    refreshTopup: ensureR119TopupForAccount,
+  });
+  if (activePanel === 'support') { if (window.R122SupportUser) window.R122SupportUser.load(); else void showSupport(); }
   if (activePanel === 'profile') void showProfile();
-  if (activePanel === 'referral') void showReferral();
+  if (activePanel === 'account') { window.R124UserSections?.loadAccount?.(); void ensureR119TopupForAccount(); }
+  if (activePanel === 'history') window.R124UserSections?.loadHistory?.({ preserveState: false });
+  if (activePanel === 'information') window.R124UserSections?.renderInformation?.();
+  if (activePanel === 'help') window.R124UserSections?.loadHelp?.();
+  if (activePanel === 'referral') { if (window.R118ReferralsUser) window.R118ReferralsUser.load(); else void showReferral(); }
+  if (activePanel === 'studio') window.R117StudiosUser?.renderStudiosHub?.();
+  if (activePanel === 'work-library') window.R117StudiosUser?.openLibrary?.({ preserveState: true });
   if (activePanel === 'administration') void showAdministration();
   const [wallet, catalogue, settings] = await Promise.all([
-    request('/api/v1/wallet').then(response => response.json()),
+    request('/api/v1/wallet').then(response => response.json()).catch(error => {
+      if (!accessFailure) {
+        const av = document.querySelector('#available');
+        const rs = document.querySelector('#reserved');
+        if (av) av.textContent = 'Не удалось загрузить';
+        if (rs) rs.textContent = 'Не удалось загрузить';
+        window.R124UserSections?.updateWalletError?.(error);
+      }
+      throw error;
+    }),
     request('/api/v1/catalogue').then(response => response.json()),
     request('/api/v1/settings').then(response => response.json()),
     showWorks(0),
   ]);
-  document.querySelector('#available').textContent = wallet.available;
-  document.querySelector('#reserved').textContent = wallet.reserved;
+  if (accessFailure) throw accessFailure;
+  const w = wallet?.data ?? wallet;
+  document.querySelector('#available').textContent = w?.available ?? 'Не удалось загрузить';
+  document.querySelector('#reserved').textContent = w?.reserved ?? 'Не удалось загрузить';
+  window.R124UserSections?.updateWallet?.(w);
+  window.R124UserSections?.loadHomeRecent?.();
+  window.R122SupportUser?.refreshBadge?.();
   applyTheme(settings.theme);
-  themeInputs.forEach(input => input.disabled = false);
+  window.R124UserSections?.updateThemeState?.(settings.theme);
+  themeInputs.forEach(input => input.disabled = !!accessFailure);
   renderCatalogue(catalogue);
-  status.textContent = '';
+  status.dataset.error = 'false';
+  status.textContent = 'Подключено';
+  logoutButton.hidden = false;
+  logoutButton.disabled = false;
+  document.querySelectorAll('[data-library-kind]').forEach(button => { button.disabled = false; });
   if (!document.querySelector('#balance').hidden) await showBalance();
   if (history.state?.jobId) {
     selectPanel('library');
@@ -421,8 +1125,10 @@ let catalogueEntries = [];
 function filterStudios() {
   const studio = studioSelect.value || '';
   let visible = 0;
-  for (const {item, operation} of catalogueEntries) {
-    item.hidden = Boolean(studio) && operation !== studio;
+  for (const {item, operation, unavailable} of catalogueEntries) {
+    // Provider availability has no studio attribution. Keep uncertainty visible
+    // across filters rather than presenting an unavailable catalogue as empty.
+    item.hidden = !unavailable && Boolean(studio) && operation !== studio;
     if (!item.hidden) visible++;
   }
   catalogueEmpty.hidden = visible > 0;
@@ -479,7 +1185,7 @@ function renderCatalogue(catalogue) {
     if (!available) {
       const item = listItem(name + ' · каталог временно недоступен');
       models.append(item);
-      catalogueEntries.push({item});
+      catalogueEntries.push({item, unavailable: true});
     }
   }
   studioSelect.disabled = false;
@@ -503,12 +1209,15 @@ async function saveTheme() {
       body: JSON.stringify({ theme: wantedTheme }),
     });
     themeStatus.textContent = 'Тема сохранена.';
+    window.R124UserSections?.updateThemeState?.(wantedTheme);
+    return true;
   } catch (error) {
     themeStatus.dataset.error = 'true';
     themeStatus.textContent = 'Не удалось сохранить тему. ' + error.message;
     retryTheme.hidden = false;
+    return false;
   } finally {
-    themeInputs.forEach(input => input.disabled = false);
+    themeInputs.forEach(input => input.disabled = !!accessFailure);
   }
 }
 
@@ -519,7 +1228,246 @@ for (const input of themeInputs) input.onchange = () => {
 };
 retryTheme.onclick = saveTheme;
 
-const tabs = [...document.querySelectorAll('nav [data-panel]')];
+// R1-06 library. Legacy showWorks/job workflows remain separate.
+const r106Titles = {image:'Фото',video:'Видео',audio:'Озвучка текста',music:'Музыка'};
+function r106Element(id) { return document.getElementById(id); }
+function r106Price(price) {
+  if (!price) return 'Цена неизвестна';
+  const amount = typeof price.amount === 'string' ? price.amount : null;
+  const exact = amount === null ? '' : amount + (price.unit ? ' ' + price.unit : '');
+  if (price.funding === 'grant') return exact ? exact + ' · Грант' : 'Грант · Цена неизвестна';
+  if (price.funding === 'free') return exact ? exact + ' · Бесплатно' : 'Бесплатно';
+  if (amount === null) return 'Цена неизвестна';
+  if (price.funding === 'unknown') return exact + ' · Источник финансирования неизвестен';
+  return exact + (price.funding === 'mixed' ? ' · Смешанная оплата' : ' · Оплачено');
+}
+function clearR106Media() {
+  r106Element('work-media-preview').replaceChildren();
+  for (const url of r106URLs) URL.revokeObjectURL(url);
+  r106URLs.clear();
+}
+function clearR106Library() {
+  r106Revision++;
+  clearR106Media();
+  r106Pages = []; r106Kind = undefined; r106Work = undefined;
+  r106Draft = undefined; r106Quote = undefined; r106Index = 0; r106ListScroll = 0;
+  for (const id of ['work-list-items','work-draft-warnings']) r106Element(id).replaceChildren();
+  for (const id of ['work-list-status','work-detail-status','work-detail-meta','work-detail-price',
+    'work-detail-prompt','work-detail-inputs','work-media-status','work-draft-status','work-new-price']) r106Element(id).textContent = '';
+  for (const id of ['work-draft-prompt','work-draft-params']) r106Element(id).value = '';
+  for (const id of ['work-detail-body','work-draft-form','work-new-quote','work-list-prev','work-list-next','work-list-retry']) r106Element(id).hidden = true;
+}
+function r106Switch(panel) {
+  r106Revision++;
+  clearR106Media();
+  closePreview();
+  selectPanel(panel);
+}
+function r106Current(revision, session, panel) {
+  return revision === r106Revision && session === token && !!token && !accessFailure && activePanel === panel;
+}
+function r106Path(work) {
+  return '/api/v1/works/' + encodeURIComponent(work.kind) + '/' + encodeURIComponent(work.id);
+}
+function r106Failure(error) {
+  if (error.status === 410) return 'Файл больше недоступен. История работы сохранена.';
+  if (error.status === 404) return 'Работа не найдена или недоступна.';
+  return error.message;
+}
+function r106RenderList() {
+  const result = r106Pages[r106Index]?.data;
+  const list = r106Element('work-list-items');
+  list.replaceChildren();
+  if (!result) return;
+  for (const work of result.items.slice(0,5)) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.workId = work.id;
+    button.textContent = (work.excerpt || 'Без промпта') + ' | ' + r106Price(work.price);
+    button.onclick = () => { void r106OpenWork(work); };
+    item.append(button); list.append(item);
+  }
+  r106Element('work-list-status').textContent = result.items.length ? 'Страница ' + (r106Index+1) : 'Работ пока нет.';
+  r106Element('work-list-prev').hidden = r106Index === 0;
+  r106Element('work-list-next').hidden = !result.next_cursor;
+  r106Element('work-list-retry').hidden = true;
+}
+async function r106LoadPage(index, cursor = null) {
+  if (!token || accessFailure) return;
+  r106Switch('work-list');
+  const revision = r106Revision, session = token;
+  r106Index = index;
+  r106Element('work-list-title').textContent = 'Моя библиотека · ' + r106Titles[r106Kind];
+  r106Element('work-list-items').replaceChildren();
+  r106Element('work-list-status').textContent = 'Загружаем работы…';
+  for (const id of ['work-list-prev','work-list-next','work-list-retry']) r106Element(id).hidden = true;
+  try {
+    if (!r106Pages[index]) {
+      const query = new URLSearchParams({kind:r106Kind,limit:'5'});
+      if (cursor) query.set('cursor', cursor);
+      const data = await (await request('/api/v1/works?' + query)).json();
+      if (!r106Current(revision,session,'work-list')) return;
+      if (!Array.isArray(data.items)) throw Error('Некорректный ответ библиотеки.');
+      r106Pages[index] = {data,cursor};
+    }
+    if (r106Current(revision,session,'work-list')) r106RenderList();
+  } catch (error) {
+    if (r106Current(revision,session,'work-list')) {
+      r106Element('work-list-status').textContent = r106Failure(error);
+      r106Element('work-list-retry').hidden = false;
+    }
+  }
+}
+async function r106OpenWork(reference, restore = false) {
+  if (!token || accessFailure) return;
+  if (!restore) r106ListScroll = window.scrollY;
+  r106Switch('work-detail');
+  const revision = r106Revision, session = token;
+  r106Work = undefined;
+  r106Element('work-detail-body').hidden = true;
+  r106Element('work-detail-status').textContent = 'Загружаем карточку…';
+  try {
+    const work = await (await request(r106Path(reference) + '/metadata')).json();
+    if (!r106Current(revision,session,'work-detail')) return;
+    r106Work = work;
+    r106Element('work-detail-meta').textContent = [r106Titles[work.kind], work.created_at,
+      work.model?.title || work.model?.model_id, work.status].filter(Boolean).join(' · ');
+    const priceSource = {quote:'Исходный расчёт',ledger:'История расчётов',legacy_unknown:'Нет подтверждённых данных'};
+    r106Element('work-detail-price').textContent = 'Историческая цена: ' + r106Price(work.price) +
+      ' · ' + (priceSource[work.price?.source] || 'Нет подтверждённых данных');
+    r106Element('work-detail-prompt').textContent = work.prompt || '';
+    r106Element('work-detail-inputs').textContent = JSON.stringify(work.inputs,null,2);
+    r106Element('work-media-status').textContent = work.media?.state === 'available' ? '' : 'Файл недоступен; история сохранена.';
+    for (const id of ['work-view','work-download']) r106Element(id).disabled = work.media?.state !== 'available';
+    r106Element('work-repeat').disabled = false;
+    r106Element('work-detail-status').textContent = '';
+    r106Element('work-detail-body').hidden = false;
+  } catch (error) {
+    if (r106Current(revision,session,'work-detail')) r106Element('work-detail-status').textContent = r106Failure(error);
+  }
+}
+async function r106Deliver(downloadFile) {
+  if (!r106Work || !token || accessFailure) return;
+  clearR106Media();
+  const revision = ++r106Revision, session = token, work = r106Work;
+  const current = () => r106Current(revision,session,'work-detail');
+  r106Element('work-media-status').textContent = 'Загружаем файл…';
+  try {
+    const response = await request(r106Path(work));
+    const blob = await response.blob();
+    if (!current()) return;
+    const url = URL.createObjectURL(blob);
+    r106URLs.add(url);
+    if (downloadFile) {
+      const link = document.createElement('a'); link.href = url;
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+      link.download = encodedName ? decodeURIComponent(encodedName) : disposition.match(/filename="([^"]+)"/)?.[1] || 'work';
+      link.click();
+    } else {
+      const tag = work.kind === 'image' ? 'img' : work.kind === 'video' ? 'video' : 'audio';
+      const media = document.createElement(tag);
+      if (tag === 'img') media.alt = 'Результат работы';
+      else { media.controls = true; if (tag === 'video') media.playsInline = true; }
+      media.style.maxWidth = '100%'; media.src = url;
+      media.onerror = () => { if (current()) r106Element('work-media-status').textContent = 'Результат можно скачать для просмотра.'; };
+      r106Element('work-media-preview').replaceChildren(media);
+    }
+    r106Element('work-media-status').textContent = downloadFile ? 'Файл отправлен на скачивание.' : 'Результат загружен.';
+  } catch (error) { if (current()) r106Element('work-media-status').textContent = r106Failure(error); }
+}
+function r106ClearQuote() {
+  r106Quote = undefined;
+  r106Element('work-new-quote').hidden = true;
+  r106Element('work-new-price').textContent = '';
+}
+async function r106Repeat() {
+  if (!r106Work || !token || accessFailure) return;
+  const work = r106Work;
+  r106Switch('work-draft');
+  r106Draft = undefined; r106ClearQuote();
+  const revision = r106Revision, session = token;
+  r106Element('work-draft-form').hidden = true;
+  r106Element('work-draft-prompt').value = r106Element('work-draft-params').value = '';
+  r106Element('work-draft-warnings').replaceChildren();
+  r106Element('work-draft-status').textContent = 'Готовим новый черновик…';
+  try {
+    const result = await (await request(r106Path(work) + '/repeat', {method:'POST'})).json();
+    if (!r106Current(revision,session,'work-draft')) return;
+    r106Draft = structuredClone(result.draft);
+    const {prompt, ...params} = r106Draft.inputs;
+    r106Element('work-draft-prompt').value = prompt ?? '';
+    r106Element('work-draft-params').value = JSON.stringify(params,null,2);
+    r106Element('work-draft-warnings').replaceChildren(...(result.warnings || []).map(text => listItem(text)));
+    r106Element('work-draft-form').hidden = false;
+    r106Element('work-recalculate').disabled = false;
+    r106Element('work-draft-status').textContent = 'Новый черновик готов. Запуск и списание не выполнены.';
+  } catch (error) { if (r106Current(revision,session,'work-draft')) r106Element('work-draft-status').textContent = r106Failure(error); }
+}
+async function r106Recalculate(event) {
+  event.preventDefault();
+  if (!r106Draft || !r106Work || !token || accessFailure) return;
+  r106ClearQuote();
+  let draft;
+  try {
+    const params = JSON.parse(r106Element('work-draft-params').value);
+    if (!params || typeof params !== 'object' || Array.isArray(params) || Object.hasOwn(params,'prompt')) throw Error();
+    draft = {...structuredClone(r106Draft), inputs:{...params,prompt:r106Element('work-draft-prompt').value}};
+  } catch {
+    r106Element('work-draft-status').textContent = 'Параметры должны быть JSON-объектом. Промпт изменяется в отдельном поле.';
+    return;
+  }
+  const revision = ++r106Revision, session = token;
+  const current = () => r106Current(revision,session,'work-draft');
+  r106Element('work-recalculate').disabled = true;
+  r106Element('work-draft-status').textContent = 'Рассчитываем новую цену…';
+  try {
+    const response = await request(r106Path(r106Work) + '/repeat/quote', {
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft)});
+    const result = await response.json();
+    if (!current()) return;
+    if (response.status !== 201 || !result.quote_id || !result.price) throw Error('Некорректный ответ нового расчёта.');
+    r106Quote = result;
+    r106Element('work-new-price').textContent = JSON.stringify(result.price,null,2);
+    r106Element('work-new-quote').hidden = false;
+    r106Element('work-draft-status').textContent = 'Новая цена рассчитана. Генерация и резервирование не выполнены.';
+  } catch (error) {
+    if (current()) r106Element('work-draft-status').textContent = 'Не удалось рассчитать: ' +
+      ([409,422].includes(error.status) ? 'Модель или параметры больше не поддерживаются.' : r106Failure(error)) + ' Черновик сохранён.';
+  } finally { if (current()) r106Element('work-recalculate').disabled = false; }
+}
+function r106Back() {
+  if (activePanel === 'work-draft' && r106Work) { void r106OpenWork(r106Work,true); return true; }
+  if (activePanel === 'work-detail') {
+    const selected = r106Work?.id;
+    r106Switch('work-list'); r106RenderList();
+    window.scrollTo(0,r106ListScroll);
+    [...r106Element('work-list-items').querySelectorAll('button')].find(button => button.dataset.workId === selected)?.focus({preventScroll:true});
+    return true;
+  }
+  if (activePanel === 'work-list') { r106Switch('work-library'); return true; }
+  return false;
+}
+for (const button of document.querySelectorAll('[data-library-kind]')) button.onclick = () => {
+  if (!token || accessFailure) return;
+  r106Kind = button.dataset.libraryKind; r106Pages = []; r106Work = undefined;
+  r106Draft = undefined; r106ClearQuote();
+  void r106LoadPage(0);
+};
+r106Element('work-list-prev').onclick = () => { void r106LoadPage(r106Index-1); };
+r106Element('work-list-next').onclick = () => { void r106LoadPage(r106Index+1,r106Pages[r106Index].data.next_cursor); };
+r106Element('work-list-retry').onclick = () => { void r106LoadPage(r106Index,r106Pages[r106Index-1]?.data.next_cursor); };
+r106Element('work-view').onclick = () => { void r106Deliver(false); };
+r106Element('work-download').onclick = () => { void r106Deliver(true); };
+r106Element('work-repeat').onclick = () => { void r106Repeat(); };
+r106Element('work-draft-form').onsubmit = r106Recalculate;
+for (const id of ['work-draft-prompt','work-draft-params']) r106Element(id).oninput = () => {
+  r106Revision++; r106ClearQuote();
+  r106Element('work-draft-status').textContent = 'Черновик изменён. Нужен новый расчёт.';
+  r106Element('work-recalculate').disabled = !token || !!accessFailure;
+};
+
+const tabs = [...document.querySelectorAll('[data-panel]')];
 const card = document.querySelector('#job-card');
 const overview = document.querySelector('#library-overview');
 const jobStatus = document.querySelector('#job-status');
@@ -533,15 +1481,83 @@ const states = {
 };
 let cardRevision = 0;
 
-function selectPanel(panel) {
-  activePanel = panel;
-  for (const button of tabs) {
-    const selected = button.dataset.panel === panel;
-    document.getElementById(button.dataset.panel).hidden = !selected;
-    if (selected) button.setAttribute('aria-current', 'page');
-    else button.removeAttribute('aria-current');
+const shellParents = {studio:'home', catalogue:'studio',library:'studio','work-library':'studio','work-list':'work-library','work-detail':'work-list','work-draft':'work-detail',account:'home',balance:'account',history:'account','history-detail':'history',profile:'account',settings:'account',referral:'home',support:'home',information:'home','legal-doc':'information',help:'information',unavailable:'home',consent:'home'};
+const navGroupForPanel = {
+  studio: 'studio',
+  catalogue: 'studio',
+  'work-library': 'work-library',
+  library: 'work-library',
+  'work-list': 'work-library',
+  'work-detail': 'work-library',
+  'work-draft': 'work-library',
+  support: 'support',
+  information: 'information',
+  'legal-doc': 'information',
+  help: 'information',
+};
+const accountGroupPanels = new Set(['account', 'balance', 'history', 'history-detail', 'profile', 'settings', 'referral']);
+
+function shellBack() {
+  const r117Back = window.R117StudiosUser?.handleBack?.(activePanel);
+  if (r117Back === true) return;
+  if (typeof r117Back === 'string') { navigate(r117Back); return; }
+  const r122Back = window.R122SupportUser?.handleBack?.(activePanel);
+  if (r122Back === true) return;
+  if (typeof r122Back === 'string') { navigate(r122Back); return; }
+  if (!r106Back()) {
+    const r124Back = window.R124UserSections?.handleBack?.(activePanel);
+    if (r124Back === true) return;
+    navigate(typeof r124Back === 'string' ? r124Back : (shellParents[activePanel] ?? 'home'));
   }
 }
+function selectPanel(panel) {
+  if (!Object.hasOwn(shellParents, panel) && panel !== 'home') return;
+  if (['studio', 'work-library', 'library'].includes(activePanel)
+      && !['studio', 'work-library', 'library'].includes(panel)) {
+    window.R117StudiosUser?.suspend?.();
+  }
+  activePanel = panel;
+  for (const section of document.querySelectorAll('main > section')) section.hidden = section.id !== panel;
+  const allNavButtons = [
+    ...document.querySelectorAll('[data-panel]'),
+    ...document.querySelectorAll('[data-nav-panel]'),
+  ];
+  for (const button of allNavButtons) {
+    const targetPanel = button.dataset?.panel || button.dataset?.navPanel;
+    if (button.classList?.contains?.('fb-nav-tab')) {
+      const isActiveTab = navGroupForPanel[panel] === targetPanel;
+      if (isActiveTab) {
+        button.setAttribute('aria-current', 'page');
+        button.dataset.navActive = 'true';
+      } else {
+        button.removeAttribute('aria-current');
+        if (button.dataset) delete button.dataset.navActive;
+      }
+    } else if (button.classList?.contains?.('fb-account-pill')) {
+      const isAccount = accountGroupPanels.has(panel);
+      if (isAccount) {
+        button.setAttribute('aria-current', 'page');
+        button.dataset.active = 'true';
+      } else {
+        button.removeAttribute('aria-current');
+        if (button.dataset) delete button.dataset.active;
+      }
+    } else if (targetPanel === panel) {
+      button.setAttribute('aria-current', 'page');
+    } else {
+      button.removeAttribute('aria-current');
+    }
+  }
+  document.querySelector('#shell-back').hidden = panel === 'home' || panel === 'consent';
+  if (panel === 'home' || panel === 'consent') telegram?.BackButton?.hide();
+  else telegram?.BackButton?.show();
+  mountR119TopupBox(panel);
+  const heading = document.querySelector('#' + panel + ' h1');
+  if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
+  window.scrollTo(0,0);
+}
+document.querySelector('#shell-back').onclick = shellBack;
+telegram?.BackButton?.onClick(shellBack);
 
 async function showReferral() {
   if (referralLoaded) return;
@@ -557,6 +1573,7 @@ async function showReferral() {
     try {
       const response = await request('/api/v1/referral');
       const referral = await response.json();
+      if (accessFailure) return;
       document.querySelector('#referral-code').textContent = referral.code;
       const link = document.querySelector('#referral-link');
       link.textContent = referral.link ?? '';
@@ -571,7 +1588,7 @@ async function showReferral() {
       status.textContent = `Не удалось загрузить приглашения. ${error.message}`;
       retry.hidden = false;
     } finally {
-      retry.disabled = false;
+      retry.disabled = !!accessFailure;
       if (referralRequest === pending) referralRequest = null;
     }
   })();
@@ -635,6 +1652,7 @@ document.querySelector('#retry-referral').onclick = () => { void showReferral();
 
 async function showJobs() {
   const { jobs } = await (await request('/api/v1/jobs')).json();
+  if (accessFailure) return;
   document.querySelector('#jobs-title').hidden = jobs.length === 0;
   document.querySelector('#jobs').replaceChildren(...jobs.map(job => {
     const item = listItem(job.model + ' · ' + (states[job.state] ?? job.state));
@@ -1323,27 +2341,70 @@ ownerSupportCreate.onclick = async () => {
   } catch (error) {
     if (token === session && activePanel === 'support') ownerSupportStatus.textContent = error.message;
   } finally {
-    ownerSupportCreate.disabled = false;
-    ownerSupportDraft.disabled = false;
+    ownerSupportCreate.disabled = !!accessFailure;
+    ownerSupportDraft.disabled = !!accessFailure;
   }
 };
 
 function navigate(panel) {
+  r106Revision++;
+  clearR106Media();
   cardRevision++;
   if (panel !== 'library') closePreview();
   history.replaceState({ ...history.state, jobId: null }, '');
   overview.hidden = false;
   card.hidden = true;
   selectPanel(panel);
-  if (panel === 'support' && token) void showSupport();
+  if (panel === 'home' && token) window.R124UserSections?.loadHomeRecent?.();
+  if (panel === 'support' && token) { if (window.R122SupportUser) window.R122SupportUser.load(); else void showSupport(); }
   if (panel === 'profile' && token) void showProfile();
-  if (panel === 'referral' && token) void showReferral();
+  if (panel === 'account' && token) {
+    window.R124UserSections?.loadAccount?.();
+    void ensureR119TopupForAccount();
+  }
+  if (panel === 'history' && token) window.R124UserSections?.loadHistory?.({ preserveState: false });
+  if (panel === 'information') window.R124UserSections?.renderInformation?.();
+  if (panel === 'help') window.R124UserSections?.loadHelp?.();
+  if (panel === 'referral' && token) { if (window.R118ReferralsUser) window.R118ReferralsUser.load(); else void showReferral(); }
+  if (panel === 'studio' && token) {
+    window.R117StudiosUser?.init?.({
+      request,
+      getToken: () => token,
+      onAuthFailure: clearAccess,
+      navigate,
+      selectPanel,
+      refreshWallet: () => showBalance().catch(() => {}),
+    });
+    window.R117StudiosUser?.renderStudiosHub?.();
+  }
+  if (panel === 'work-library' && token) {
+    window.R117StudiosUser?.openLibrary?.({ preserveState: true });
+  }
   if (panel === 'administration' && token) void showAdministration();
   if (panel === 'balance' && token) showBalance().catch(showError);
   if (panel === 'library' && token) return Promise.all([showJobs(), showWorks(0)]).catch(showError);
 }
 
-for (const tab of tabs) tab.onclick = () => navigate(tab.dataset.panel);
+for (const tab of [...tabs, ...document.querySelectorAll('[data-nav-panel]')]) {
+  tab.onclick = () => navigate(tab.dataset?.panel || tab.dataset?.navPanel);
+}
+
+if (typeof document.addEventListener === 'function') {
+  document.addEventListener('click', event => {
+    const target = event.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const backBtn = target.closest('.fb-back-btn');
+    if (backBtn && !backBtn.disabled) {
+      shellBack();
+      return;
+    }
+    const navBtn = target.closest('[data-panel], [data-nav-panel]');
+    const navTarget = navBtn?.dataset?.panel || navBtn?.dataset?.navPanel;
+    if (navBtn && typeof navBtn.onclick !== 'function' && !navBtn.disabled && navTarget) {
+      navigate(navTarget);
+    }
+  });
+}
 cancelJob.onclick = () => openJob(history.state.jobId, true);
 reloadJob.onclick = () => openJob(history.state.jobId);
 document.querySelector('#back-to-works').onclick = () => navigate('library');
@@ -1353,16 +2414,39 @@ document.querySelector('#next').onclick = () => showWorks(page + 1).catch(showEr
 const retryStartup = document.querySelector('#retry-startup');
 retryStartup.onclick = () => location.reload();
 consentAccept.onclick = async () => {
-  if (!presentedTerms || consentAccept.disabled) return;
+  if (!presentedTerms || consentAccept.disabled || !document.querySelector('#consent-terms-read').checked || !document.querySelector('#consent-privacy-read').checked) return;
   consentAccept.disabled = true;
   try {
+    if (token) await request('/api/v1/consents',{method:'POST',headers:{'Content-Type':'application/json','X-Request-ID':crypto.randomUUID()},body:JSON.stringify({documents:presentedTerms.documents.map(({kind,version_id,hash})=>({kind,version_id,hash}))})});
     await start(presentedTerms);
   } catch (error) {
     showError(error);
   } finally {
-    consentAccept.disabled = false;
+    consentAccept.disabled = !document.querySelector('#consent-terms-read').checked || !document.querySelector('#consent-privacy-read').checked;
   }
 };
+window.__r122UserHost = { getToken: () => token, isAuthenticated: () => Boolean(token && !accessFailure), getActivePanel: () => activePanel, clearAccess, offerConsent };
+window.R117StudiosUser?.init?.({
+  request,
+  getToken: () => token,
+  onAuthFailure: clearAccess,
+  navigate,
+  selectPanel,
+  refreshWallet: () => showBalance().catch(() => {}),
+});
+window.R124UserSections?.init?.({
+  request,
+  getToken: () => token,
+  isAuthenticated: () => Boolean(token && !accessFailure),
+  navigate,
+  selectPanel,
+  offerConsent,
+  clearAccess,
+  applyTheme: t => { wantedTheme = t; applyTheme(t); return saveTheme(); },
+  getTheme: () => document?.documentElement?.dataset?.theme || 'dark',
+  showError,
+  refreshTopup: ensureR119TopupForAccount,
+});
 start().catch(error => {
   showError(error);
   // Reload resumes the signed-in session and fetches the screens again.

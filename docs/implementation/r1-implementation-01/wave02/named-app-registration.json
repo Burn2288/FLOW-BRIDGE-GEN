@@ -1,0 +1,13 @@
+{
+  "classification": "OWNER_PROVIDED_PUBLIC_NAMED_LINKS_PENDING_NATIVE_VALIDATION",
+  "date": "2026-12-03",
+  "owner_reported_two_apps_created": true,
+  "user_link": "https://t.me/FLOW_BRIDGE_GEN_BOT/GEN",
+  "admin_link": "https://t.me/FLOW_BRIDGE_GEN_BOT/ADMIN",
+  "expected_user_origin": "https://flowgen.jcmir.ru",
+  "expected_admin_origin": "https://admin.flowgen.jcmir.ru",
+  "direct_named_native_result": "NOT_RUN_AT_RECEIPT",
+  "reply_transition_native_result": "NOT_RUN_AT_RECEIPT",
+  "one_click_accepted": false,
+  "lx07_accepted": false
+}

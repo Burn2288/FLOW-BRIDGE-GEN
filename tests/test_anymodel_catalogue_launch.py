@@ -1,3 +1,4 @@
+from test_aggregate import callback, telegram_context
 from base64 import b64encode
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
@@ -80,37 +81,37 @@ async def test_catalogue_new_id_launches_once(funded_env,tmp_path,video,kind,sec
         app.anymodel_speech=SpeechPilot(pool,cfg,api=api)
         app.anymodel_video=AnyModelVideoPilot(pool,cfg,api=api)
         await api.refresh(model_store(cfg))
-        await app.callback(user,100,f'amsection:{section}')
+        await callback(app,user,100,f'amsection:{section}')
         assert title not in routes(bot)
         listed=True
         await api.refresh(model_store(cfg))
-        await app.callback(user,100,f'amsection:{section}')
+        await callback(app,user,100,f'amsection:{section}')
         assert title not in routes(bot)
         operation={'image':'images.generate','video':'video','tts':'audio.speech'}[kind]
-        await app.models.command(user,100,'/admit',['anymodel',model,operation])
+        await telegram_context(app,100,app.models.command(user,100,'/admit',['anymodel',model,operation]))
         assert title in bot.sent[-1][0]
-        await app.callback(user,100,f'amsection:{section}')
-        await app.callback(user,100,routes(bot)[title])
-        await app.callback(user,100,routes(bot)['Рассчитать стоимость'])
+        await callback(app,user,100,f'amsection:{section}')
+        await callback(app,user,100,routes(bot)[title])
+        await callback(app,user,100,routes(bot)['Рассчитать стоимость'])
         if kind=='video':
-            await app.callback(user,100,routes(bot)['Параметры'])
-            await app.callback(user,100,routes(bot)['Секунды · 6'])
-            await app.callback(user,100,routes(bot)['Разрешение · 720p'])
+            await callback(app,user,100,routes(bot)['Параметры'])
+            await callback(app,user,100,routes(bot)['Секунды · 6'])
+            await callback(app,user,100,routes(bot)['Разрешение · 720p'])
         await app.handle(event(TEXT))
         assert not posts
         assert str(expected) in bot.sent[-1][0]
         confirm=routes(bot)['Генерировать']
-        await app.callback(user,100,confirm,request_id=2)
+        await callback(app,user,100,confirm,request_id=2)
         with pytest.raises(Rejected):
-            await app.callback(user,100,confirm,request_id=3)
+            await callback(app,user,100,confirm,request_id=3)
         assert len(posts)==1
         if kind=='video':
             assert await app.anymodel_video.poll_one(bot)
             assert title in bot.send_video.await_args.kwargs['caption']
         elif kind=='image':
             assert await app.anymodel_images.poll_one(bot)
-        await app.callback(user,100,'history:0')
-        await app.callback(user,100,routes(bot)['Открыть работу №1'])
+        await callback(app,user,100,'history:0')
+        await callback(app,user,100,routes(bot)['Открыть работу №1'])
         if kind=='video':
             assert bot.send_video.await_count==2 and bot.send_video.await_args.args[1].data==video
             assert title in bot.send_video.await_args.kwargs['caption']
@@ -138,48 +139,48 @@ async def test_anyvoice_all_pages_refresh_and_atomic_bulk_tariff(env):
         bot=Bot()
         app=TelegramApp(pool,cfg,bot)
         app.anymodel_speech=SpeechPilot(pool,cfg,api=AnyModelProvider(cfg.anymodel_key,client=http))
-        await app.callback(user,100,'amspeech:anyvoice')
-        await app.callback(user,100,routes(bot)['Назначить тариф голосам'])
+        await callback(app,user,100,'amspeech:anyvoice')
+        await callback(app,user,100,routes(bot)['Назначить тариф голосам'])
         seen=set()
         for page in range(7):
             current=routes(bot)
             seen.update(callback.rsplit(':',1)[-1] for callback in current.values() if callback.startswith('amvpick:'))
             if page<6:
-                await app.callback(user,100,current['Далее →'])
+                await callback(app,user,100,current['Далее →'])
         assert seen=={voice_key(model) for model in ids}
         ids.append(new)
         await pool.execute("INSERT INTO approved_models VALUES('anymodel',$1,'audio.speech','Custom')",new)
-        await app.callback(user,100,'amvoices:0')
-        await app.callback(user,100,routes(bot)['Voice 64'])
+        await callback(app,user,100,'amvoices:0')
+        await callback(app,user,100,routes(bot)['Voice 64'])
         assert new in bot.sent[-1][0]
-        await app.callback(user,100,'amvprices:0')
-        await app.callback(user,100,routes(bot)['Voice 0'])
-        await app.callback(user,100,'amvprices:6')
-        await app.callback(user,100,routes(bot)['Voice 64'])
-        await app.callback(user,100,routes(bot)['Продолжить · 2'])
+        await callback(app,user,100,'amvprices:0')
+        await callback(app,user,100,routes(bot)['Voice 0'])
+        await callback(app,user,100,'amvprices:6')
+        await callback(app,user,100,routes(bot)['Voice 64'])
+        await callback(app,user,100,routes(bot)['Продолжить · 2'])
         code=(await app.svc.aggregate_context(user))['tariff_code']
         expiry=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()
         args=[code,'test','utf16','anymodel_balance_token','10',expiry,'fixture-source']
         ids.remove(new)
         with pytest.raises(Rejected):
-            await app.anyvoice_save_tariff(user,100,args)
+            await telegram_context(app,100,app.anyvoice_save_tariff(user,100,args))
         assert not await pool.fetchval('SELECT count(*) FROM task_manual_tariffs')
         ids.append(new)
-        await app.anyvoice_save_tariff(user,100,args)
+        await telegram_context(app,100,app.anyvoice_save_tariff(user,100,args))
         assert all(model in bot.sent[-1][0] for model in (russian[0],new))
         assert 'Предпросмотр' in bot.sent[-1][0] and not await pool.fetchval('SELECT count(*) FROM task_manual_tariffs')
         save=routes(bot)['Сохранить ставки']
         ids.remove(new)
         with pytest.raises(Rejected):
-            await app.callback(user,100,save)
+            await callback(app,user,100,save)
         assert not await pool.fetchval('SELECT count(*) FROM task_manual_tariffs')
         ids.append(new)
-        await app.callback(user,100,save)
+        await callback(app,user,100,save)
         rows=await pool.fetch('SELECT model_id,basis,amount,evidence FROM task_manual_tariffs ORDER BY model_id')
         assert {row['model_id'] for row in rows}=={russian[0],new}
         assert all((row['basis'],row['amount'],row['evidence'])==('utf16',10,'fixture-source') for row in rows)
         with pytest.raises(Rejected):
-            await app.anyvoice_save_tariff(user,100,args)
+            await telegram_context(app,100,app.anyvoice_save_tariff(user,100,args))
         assert not await pool.fetchval('SELECT count(*) FROM interaction_attempts')
 
 

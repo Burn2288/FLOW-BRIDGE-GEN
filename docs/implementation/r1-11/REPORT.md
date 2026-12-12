@@ -1,0 +1,39 @@
+# R1-11 — FUNCTIONAL_TEST
+
+Owner order and separate permission: [OWNER_ORDER](OWNER_ORDER.md). Permanent [behavior contract](../../engineering/FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT.md).
+
+**READY_FOR_R1_11_FUNCTIONAL_TEST_AUDIT** for the implemented isolated-delivery scope, effective only after final exact-head CI success recorded in the [PR119 delivery receipt](https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119). Engineering5/5,100%; achieved_level null. Two independent audits and owner-authorized merge remain required. No real Telegram messages or native observations claimed. Final repository HEAD/TREE/CI are authoritative in that receipt, avoiding a self-referential commit hash.
+
+## Five criteria
+
+| Criterion | Weight | Implemented and functionally qualified |
+| --- | --- | --- |
+| R1-11.01 | 20% | ADMIN editor: text/typed UTF16 Telegram entities, owned image/video library, ordered media/album, stable inline buttons, save/reopen/edit and immutable content versions. Unsafe HTML/URLs rejected. |
+| R1-11.02 | 20% | Safe exact preview of media/caption/entities/buttons and separate companion; saved R109 segment/revision, unique audience and consent exclusions. Explicit confirmation; stale content/audience invalidates preview. |
+| R1-11.03 | 20% | Actual SDK SendMediaGroup/InputMedia objects and separate keyboard message through isolated factory. Same existing queue/claim/fence/retry budget; stage ledger has no own claims/leases. Accepted album never replayed on companion429/restart; next-stage stop/consent/admission recheck; ambiguous outcome unknown. |
+| R1-11.04 | 20% | Opaque saved destinations, explicit landing and existing USER-session proof for attributed events. GET-only visits separate; distinct events increase total, unique recipients remain deduplicated; per-button totals/unique/CTR. Read/block observations unavailable. |
+| R1-11.05 | 20% | ADMIN history/date/audience/state, delivery and stage counters/errors, partial outcomes, stop and explicit due-only continuation. No reset of accepted/unknown, retry_at or retry budget. Previous functions preserved by focused and existing CI regression. |
+
+Supported prototype: text4096 UTF16 units, media caption1024; owned PNG/JPEG≤10MiB or MP4≤50MiB; album2–10;≤8 buttons/≤2 per row, labels≤32 graphemes. URL hosts only the existing canonical flowgen.jcmir.ru/admin.flowgen.jcmir.ru over HTTPS; no arbitrary fetch/file path/redirect. Editor reuses existing library bytes, pins SHA256/size and rechecks ownership/availability/hash. No new media store, CMS, segmenter or delivery queue. [Official sendMediaGroup](https://core.telegram.org/bots/api#sendmediagroup) and [MessageEntity](https://core.telegram.org/bots/api#messageentity) checked. SDK request models validate payloads in the non-network factory; no Bot/client created. Runtime test batches do not retain raw media call history; preview blob URLs are revoked on completion/error/logout.
+
+Shared campaign routes support poll/broadcast kinds while retaining R110 operations. [OpenAPI](../../../miniapp/openapi.json) inventories typed drafts, preview/test/stop/stages/due-retry and opaque click resolve/proof capture. Only campaign draft POST/PUT has bounded128KiB JSON envelope; session/other existing12KiB limits stay intact. The landing never bootstraps authentication or shares ADMIN sessions. Without existing verified USER proof, a redirect is only an unverified visit, excluded from verified clicks/CTR. Target is saved and revalidated server-side; caller target/query rejected. CTR denominator is recipients with all required isolated stages accepted; test acceptance is not Telegram acceptance/read. No industrial recovery/scaling/marketing framework or real sending enabled.
+
+## Evidence
+
+- S3 core3cd9d169e875989f549666a034624cbbb5a31a58:12 passed/14.23s, PostgreSQL16.15, no warnings/skips. Covers text/photo/video/album, ownership/expiry, companion retry/restart/crash, stop/withdrawal, shared retry budget, click dedup/counts and static runtime role.
+- Integrated66c68251312a4a1077c2bcab469f7b072e89b3ac/TREE714ac832598a4d9cf51378a48efd61890936ea54:67 passed/1 failed/62.09s. GET redirect lost Location through existing error envelope; new handler returns a redirect response. Fixture uses existing allowed test.png; no file/URL policy relaxed. Minimal fixb555dd2b5ba58836276e998f759874755f292e72:3 R111 integration tests passed/7.00s; real loopback HTTP/disposable-PG browser54 assertions PASS. Two prior aiohttp warnings/no skips. Overlapping counts are not summed into a fictitious68-pass run. Disposable schemas/roles/DB/container cleaned, HTTP fixture stopped.
+- R1 workflow on deployed codeb705902:452 passed+51 subtests; real HTTP/PG browser54 assertions PASS. New synthetic editor/landing browser cases passed, including existing USER proof, ADMIN isolation, draft versions/media/buttons, confirmation and denial cleanup. Existing R110 UI and inline-launch UX251 assertions passed. Preview and390 layout visually inspected. These are HTTP/PG/SDK/browser fixtures, not native evidence. Final exact-head102-check/90-workflow authority is the PR119 receipt, not prior-head results. No test/check removed or relaxed.
+
+## Checkpoint and runtime
+
+BASE_HEAD `5af49ec014833990b5614fe8ececd28013cc8ebf`; BASE_TREE `46de739ae063f430cb7d9112a36e5ea08ef49c0e`; baseline102/102 checks and90/90 workflows verified SUCCESS. R1-10 first-auditor PASS_FOR_R1_10_IMPLEMENTED_SCOPE recorded from this order; prior accepted work not repeated.
+
+Cutover2026-12-04T22:29:06Z: RUNTIME_HEAD `b7059023113c2c43a77b571d7a227059ab308d43`, RUNTIME_TREE `fd1ab6bfc25da20b38c829be1c5d99c21f3a8eda`, image `sha256:c67e0b563ede4963ffda981bc5f132d90fdff5153d417a841040fa668ada3331`, archive SHA256 `cee5ac44e3f141477a50d48a5122994275f5dec47be7755acad9d9fe9d94c9f1`. Build guard verified4359942144 free bytes against4294967296 required before build. Private backup; all115 prior table/column sets and114 non-manifest rowsets exactly preserved. Only075 applied, previous migration receipts retained,8 new tables empty:123 total. Environment bytes unchanged, no Global_admin bootstrap or research expiry renewal. Three services source-attested, no source mounts, Running/restarts0; previous2eb8a61 retained for rollback.
+
+Postcheck2026-12-04T22:30:33Z: both HTTPS health PASS; broadcast API without auth401; invalid opaque resolve/landing404; new click asset200; original synthetic13KB session413. Runtime-role SELECT/INSERT and narrow stage UPDATE allowed, immutable DELETE/head-owner UPDATE denied. All8 R111 tables0; original published legal hashes unchanged, legacy consent evidence3/new consents0. Generation/payments disabled. Free3685089280 bytes; future4GiB/backup guard remains enforced and would block another build at this free space. No image cleanup in R111 and no reuse of prior deletion permissions; DB/volumes/backups/current/needed rollback preserved. Subsequent delivery commits change only report/register, not deployed product source.
+
+## Disposition
+
+Full R109 acceptance and R1-07.05/R1-09.05 are not auto-closed. R110 actual poll source and R121 published-hash/current-consent first-auditor results preserved. Existing [LX07/applicable EC03/EC06/independent-user-pair blockers](../r1-implementation-01/final-qualification/REMAINING_BLOCKERS.md) remain in their own register; excluded custom enrollment remains superseded. No new accounts/devices/secrets/private proof requests.
+
+Only existing S3 implemented core and qualified integration; S1/S2/S4/S5 not artificially activated. Latest S3 IDLE; final five-chat snapshots and exact HEAD/TREE/CI in delivery receipt. Active0/5, subagents0, new AI chats0, DeepSeek IDLE; Stream2 old1 read-only untouched. Main/frozen118 unchanged, PR119 Draft/unmerged. No real messages/money/paid generation/mass sends or R1-12/STANDARD/HIGH_PRODUCTION. Stop after final PR119 receipt awaiting auditor disposition.

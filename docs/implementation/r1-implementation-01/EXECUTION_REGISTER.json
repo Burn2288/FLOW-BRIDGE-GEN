@@ -1,0 +1,3757 @@
+{
+  "batch_id": "R1-IMPLEMENTATION-01",
+  "phase": "FUNCTIONAL_FINAL_QUALIFICATION_02",
+  "status": "PARTIAL_WITH_EXPLICIT_FUNCTIONAL_BLOCKERS",
+  "active_completion_level": "FUNCTIONAL_TEST",
+  "implementation_authorized": true,
+  "launch_experiment_authorized": true,
+  "merge_authorized": false,
+  "vds_modification_authorized": true,
+  "product_baseline": {
+    "head": "2f57ef221f765a61ee13f725582d05451b282b1a",
+    "tree": "022df97bd738a50597f156d227d815de3ee617fc",
+    "remote_main_checked": "2026-12-02"
+  },
+  "frozen_documentation": {
+    "head": "71098478c252841f37e304ebec866be21c4eb4df",
+    "tree": "feff76b8e7c669d04efc58c74d519af505c9b208",
+    "pr": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/118",
+    "accepted": true,
+    "checkpoint_source": "Owner-provided FINAL AUDITOR CHECKPOINT in this task conversation; referenced by OWNER_IMPLEMENTATION_ORDER §1–4"
+  },
+  "owner_order": {
+    "source": "sources/OWNER_IMPLEMENTATION_ORDER.txt",
+    "sha256": "4ab64eca2fa2e6520b52db0fee41ff195ca933774c8f7bb1d29c1d21b3333d62"
+  },
+  "prerequisites": [
+    {
+      "task_id": "R1-01.05",
+      "status": "PASS",
+      "scope": "Documentation freeze accepted and this first-batch implementation explicitly authorized; native experiment/merge/VDS not authorized",
+      "evidence": [
+        "sources/OWNER_IMPLEMENTATION_ORDER.txt",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/commit/71098478c252841f37e304ebec866be21c4eb4df"
+      ]
+    }
+  ],
+  "status_vocabulary": [
+    "NOT_STARTED",
+    "IN_PROGRESS",
+    "IMPLEMENTED_PENDING_TEST",
+    "PASS",
+    "FAIL",
+    "BLOCKED"
+  ],
+  "denominator": 25,
+  "tasks": [
+    {
+      "task_id": "R1-02.01",
+      "parent_id": "R1-02",
+      "dependency_ids": [
+        "R1-01.05"
+      ],
+      "criterion": "Протокол LX01–LX12 и согласованные native клиенты без выполнения сейчас; критерий: LX01–LX12 имеют реальные client/version и negative expected, исполнения сейчас нет.",
+      "status": "BLOCKED",
+      "implementation_status": "IMPLEMENTED_PENDING_TEST",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+      ],
+      "blockers": [
+        "NATIVE_LX01_LX12"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "effective_criterion": "LX01–LX12 qualify supported ordinary inline web_app entry; record actual clients/versions/prompts and negative expected outcomes. Missing native coverage remains unaccepted.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
+    },
+    {
+      "task_id": "R1-02.02",
+      "parent_id": "R1-02",
+      "dependency_ids": [
+        "R1-02.01"
+      ],
+      "criterion": "Доказательство signed identity реального reply launch обоих приложений; критерий: ровно один reply tap авторизует signed user; forwarded URL не авторизует.",
+      "status": "BLOCKED",
+      "implementation_status": "BLOCKED",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+      ],
+      "blockers": [
+        "NATIVE_LX01_LX12"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "BLOCKED",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "effective_criterion": "One ordinary inline launch tap opens the selected USER/ADMIN origin with signed own identity and correct scope; count initial Telegram consent separately. Forwarded URL must not authorize; no credential/identity URL.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
+    },
+    {
+      "task_id": "R1-02.03",
+      "parent_id": "R1-02",
+      "dependency_ids": [
+        "R1-02.02"
+      ],
+      "criterion": "Раздельный user/admin session scope, expiry, logout и revoke; критерий: user scope не открывает admin API; expired/revoked session даёт отказ.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+      ],
+      "blockers": [
+        "NATIVE_LX01_LX12"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "effective_criterion": "Existing independent USER/ADMIN session scopes, expiry, logout and current-role/admission revoke remain mandatory; user scope cannot open admin API; old invalid sessions are denied.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
+    },
+    {
+      "task_id": "R1-02.04",
+      "parent_id": "R1-02",
+      "dependency_ids": [
+        "R1-02.03"
+      ],
+      "criterion": "Trusted onboarding без обязательной команды /start; критерий: новый signed user создаётся без /start, unsigned user ID отвергается.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+      ],
+      "blockers": [
+        "NATIVE_LX01_LX12"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "effective_criterion": "Existing trusted Telegram identity, admission and consent gates remain; ordinary inline launch requires no manual token, fabricated identity, custom enrollment or obligatory /start.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
+    },
+    {
+      "task_id": "R1-02.05",
+      "parent_id": "R1-02",
+      "dependency_ids": [
+        "R1-02.04"
+      ],
+      "criterion": "Native replay/forward/cross-origin отказ и честный итог launch gate; критерий: replay/cross-origin отказ; недоступный безопасный mode даёт BLOCKED, не PASS.",
+      "status": "BLOCKED",
+      "implementation_status": "IMPLEMENTED_PENDING_TEST",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119"
+      ],
+      "blockers": [
+        "NATIVE_LX01_LX12"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED_PENDING_TEST",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "effective_criterion": "Native-derived tampering, replay, copied proof before/after consumption and cross-origin/scope refusal remain required. Supported inline entry alone does not close copied-proof first-presenter risk.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
+    },
+    {
+      "task_id": "R1-03.01",
+      "parent_id": "R1-03",
+      "dependency_ids": [
+        "R1-01.05"
+      ],
+      "criterion": "Подтверждённый migration roster и additive схема единой ADMIN; критерий: ограниченные legacy роли не получают ADMIN вне утверждённого roster.",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-03.02",
+      "parent_id": "R1-03",
+      "dependency_ids": [
+        "R1-03.01"
+      ],
+      "criterion": "Идемпотентный bootstrap защищённого Global_admin; критерий: второй запуск не меняет protected owner; изменение env не переносит его.",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-03.03",
+      "parent_id": "R1-03",
+      "dependency_ids": [
+        "R1-03.02"
+      ],
+      "criterion": "Текущая PostgreSQL authority и fail-closed на всех старых и новых путях; критерий: DB outage и старый парольный route не дают admin actions.",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-03.04",
+      "parent_id": "R1-03",
+      "dependency_ids": [
+        "R1-03.03"
+      ],
+      "criterion": "CRUD администраторов с CAS, аудитом и немедленным revoke; критерий: stale expected revision отвергается; отозванный admin теряет доступ сразу.",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-03.05",
+      "parent_id": "R1-03",
+      "dependency_ids": [
+        "R1-03.04"
+      ],
+      "criterion": "Upgrade/restart и конкурентная защита владельца без env resurrection; критерий: SQL/UI/API и две гоняющиеся операции не снимают Global_admin.",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-04.01",
+      "parent_id": "R1-04",
+      "dependency_ids": [
+        "R1-03.05"
+      ],
+      "criterion": "Однократный импорт pilot membership отдельно от admin role; критерий: pilot membership не создаёт admin role; повтор import не воскрешает удалённого.",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-04.02",
+      "parent_id": "R1-04",
+      "dependency_ids": [
+        "R1-04.01"
+      ],
+      "criterion": "DB CRUD тестировщиков с current authority и аудитом; критерий: invalid/duplicate numeric ID не создаёт вторую membership; audit actor сохранён.",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-04.03",
+      "parent_id": "R1-04",
+      "dependency_ids": [
+        "R1-04.02"
+      ],
+      "criterion": "Переключение всех admission readers без env resurrection; критерий: удалённый из DB tester не возвращается из прежней env allowlist.",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-04.04",
+      "parent_id": "R1-04",
+      "dependency_ids": [
+        "R1-04.03"
+      ],
+      "criterion": "Admin UI списков, поиска, подтверждения ID и ошибок; критерий: поиск показывает подтверждаемый numeric ID; ошибка не рисует успешное добавление.",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-04.05",
+      "parent_id": "R1-04",
+      "dependency_ids": [
+        "R1-04.04"
+      ],
+      "criterion": "Revoke в двух клиентах без удаления кошельков, работ и истории; критерий: старый callback и HTTP session denied, wallet/jobs/media hashes сохранены.",
+      "status": "PASS",
+      "implementation_status": "PASS",
+      "acceptance_status": "PASS",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "PASS",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-05.01",
+      "parent_id": "R1-05",
+      "dependency_ids": [
+        "R1-02.05",
+        "R1-03.05"
+      ],
+      "criterion": "Пять главных inline разделов и вложенные студия/библиотека; критерий: ровно пять top-level пунктов, библиотека только внутри студии.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [
+        "R1-02.05 mandatory predecessor"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      },
+      "effective_criterion": "Home inline controls in exact order: Открыть студию, Личный кабинет, Рефералы, Поддержка, Информация, Приложение; current ADMIN/Global_admin additionally Админ панель last. Last two are launch entrypoints, five domain sections retained.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
+    },
+    {
+      "task_id": "R1-05.02",
+      "parent_id": "R1-05",
+      "dependency_ids": [
+        "R1-05.01"
+      ],
+      "criterion": "Сохранение согласованной анимации и brand asset identity; критерий: согласованный hash/identity анимации сохранён; новый случайный GIF не принят.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [
+        "R1-02.05 mandatory predecessor"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-05.03",
+      "parent_id": "R1-05",
+      "dependency_ids": [
+        "R1-05.02"
+      ],
+      "criterion": "Кнопки success/primary/danger с текстовым fallback; критерий: supported style сериализуется; unsupported client видит понятный text fallback.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [
+        "R1-02.05 mandatory predecessor"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-05.04",
+      "parent_id": "R1-05",
+      "dependency_ids": [
+        "R1-05.03"
+      ],
+      "criterion": "Reply клавиатура Приложение и Админ панель по текущей роли; критерий: C видит одну reply кнопку, A/B две; revoke удаляет admin entry.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [
+        "R1-02.05 mandatory predecessor"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      },
+      "effective_criterion": "Completely remove all user-facing reply keyboards, including existing persistent keyboards. Ordinary/current ADMIN home has six/seven inline controls; role refresh and immediate backend denial for stale admin controls/session remain mandatory.",
+      "criterion_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md"
+    },
+    {
+      "task_id": "R1-05.05",
+      "parent_id": "R1-05",
+      "dependency_ids": [
+        "R1-05.04"
+      ],
+      "criterion": "Все parent/page Back, stale callbacks и GIF↔текст переходы; критерий: Back возвращает category/page, stale message не выполняет действие с прежними правами.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [
+        "R1-02.05 mandatory predecessor"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-07.01",
+      "parent_id": "R1-07",
+      "dependency_ids": [
+        "R1-02.05",
+        "R1-03.05"
+      ],
+      "criterion": "Общие design tokens, компоненты и состояния из референса; критерий: palette/type/spacing/components едины; числа макета помечены демонстрационными.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [
+        "R1-02.05 mandatory predecessor"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-07.02",
+      "parent_id": "R1-07",
+      "dependency_ids": [
+        "R1-07.01"
+      ],
+      "criterion": "Отдельные user/admin origins и shell при одном backend; критерий: user entry не предоставляет admin scope, оба клиента используют общую DB identity.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [
+        "R1-02.05 mandatory predecessor"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-07.03",
+      "parent_id": "R1-07",
+      "dependency_ids": [
+        "R1-07.02"
+      ],
+      "criterion": "Admin главная FLOW BRIDGE и пять разделов без demo-метрик; критерий: FLOW BRIDGE и пять разделов, нет @ITHRONIC и reference fake metrics.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [
+        "R1-02.05 mandatory predecessor"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-07.04",
+      "parent_id": "R1-07",
+      "dependency_ids": [
+        "R1-07.03"
+      ],
+      "criterion": "User главная с пятью разделами и вложенной библиотекой; критерий: пять главных пунктов, четыре студии и вложенная библиотека reachable.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [
+        "R1-02.05 mandatory predecessor"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    },
+    {
+      "task_id": "R1-07.05",
+      "parent_id": "R1-07",
+      "dependency_ids": [
+        "R1-07.04"
+      ],
+      "criterion": "Responsive 320/360/390/430/Desktop, safe areas, focus и BackButton; критерий: на 320/360/390/430/Desktop нет horizontal scroll; focus/Back/safe-area работают.",
+      "status": "BLOCKED",
+      "implementation_status": "PASS",
+      "acceptance_status": "BLOCKED",
+      "evidence": [
+        "REPORT.md",
+        "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119",
+        "corrections/CORRECTION_R1_REPORT.md"
+      ],
+      "blockers": [
+        "R1-02.05 mandatory predecessor"
+      ],
+      "scope": "Synthetic/disposable code verification; does not close target-environment external conditions.",
+      "readiness": {
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "PASS",
+        "verification_status": {
+          "legacy_strict_status": "BLOCKED",
+          "scope": "existing isolated acceptance, not native or final product acceptance",
+          "native": "NOT_ACCEPTED",
+          "base_ci": "102/102 at26b476c; source evidence only"
+        },
+        "audit_1": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "audit_2": "NOT_PROVEN_FOR_FINAL_PRODUCT_LEVEL",
+        "merge_status": "NOT_MERGED"
+      },
+      "wave04_evidence": {
+        "report": "wave04/REPORT.md",
+        "classification": "SOURCE_FOCUSED_AND_SYNTHETIC_BROWSER_NOT_NATIVE",
+        "acceptance_promoted": false
+      }
+    }
+  ],
+  "acceptance_scope": "Engineering verification of isolated criteria only:10/25. Not independent audit or native/target-deployment acceptance. All25 remain in denominator; final exact-head CI in PR119 metadata.",
+  "global_gates": [
+    {
+      "id": "NATIVE_LX01_LX12",
+      "status": "BLOCKED",
+      "reason": "Native experiment authorized by OWNER_NATIVE_CLOSURE_ORDER.md; LX01-LX12 still NOT_RUN. Product signed one-click launch, pre-consumption copied-proof binding and multi-user/native evidence remain unqualified."
+    },
+    {
+      "id": "API06_PENDING_REVOKE_CONTRACT",
+      "status": "PASS",
+      "reason": "API139 v1.0 explicitly authorized; API06 UUID transport retained. API139/replay/current authority/upgrade/race and dependent admission checks passed: integrated140 tests, synthetic153 browser assertions, real loopbackHTTP/PG29. Final exact-head CI is recorded in PR119; native gate remains blocked."
+    },
+    {
+      "id": "GLOBAL_REGRESSION_LOCAL",
+      "status": "PASS",
+      "reason": "Full local pytest HEAD6280fea35373529933064c33277f77e741c3d34d TREEb9dedcb61b527bfff4595a9f555b3c235b0e9bdd:764PASS+6subtests,0FAIL/0SKIP. Live exact-head GitHub CI remains a separate mandatory check recorded in PR119 metadata; this result does not close native/contract gates."
+    }
+  ],
+  "confirmed_acceptance_count": 10,
+  "confirmed_acceptance_denominator": 25,
+  "confirmed_acceptance_percent": 40,
+  "independent_code_verified_count": 22,
+  "independent_code_percent": 88,
+  "external_conditions": {
+    "source_frozen": "../../planning/ftl1-manual-acceptance-r1/CHANGE_MAP.md",
+    "status": "F04-EXT-01–12 preserved; EXT10 partially closed only for this code and isolated tests; all other operations need explicit authorization"
+  },
+  "current_correction": "R1-IMPLEMENTATION-01-CORRECTION-R1",
+  "correction_order": {
+    "source": "sources/OWNER_CORRECTION_R1_ORDER.txt",
+    "sha256": "50f855cbabc6588a4a81f0ae971c16fdd55b5c6debd28d61a21f6872b42f7311",
+    "base_head": "87a40548ad196b32c74ae7d2f95f523c61d3280a",
+    "base_tree": "6becb569bac8197bb8d88ec06236ccc135feb550",
+    "api06_correction_authorized": true,
+    "api139_contract": "corrections/API139_V1.md"
+  },
+  "correction_status": "READY_FOR_CORRECTION_AUDIT_WITH_NATIVE_GATE",
+  "correction_audit_verdict": "PASS_FOR_CORRECTION_SCOPE",
+  "api139_audit_status": "ACCEPTED",
+  "vds_qualification": {
+    "order_source": "vds/OWNER_VDS_ORDER_REDACTED.md",
+    "original_order_sha256": "b8dda7c22e48bda32b96d9a2300aa549ce3d0778d95d762cf653c4dca2990683",
+    "requested_runtime_head": "c04968956aa3e42665e9ed957be6b53bc53b91ba",
+    "requested_runtime_tree": "71fefacd9bd0f4c47ef1194c0465c69239ee868a",
+    "test_vds_administration_authorized": true,
+    "test_vds_deployment_authorized": true,
+    "test_vds_configuration_authorized": true,
+    "test_vds_migration_authorized": true,
+    "test_vds_smoke_authorized": true,
+    "test_vds_redeploy_authorized": true,
+    "native_experiment_preparation_authorized": true,
+    "native_launch_experiment_authorized": false,
+    "real_payments_authorized": false,
+    "paid_generation_authorized": false,
+    "mass_broadcast_authorized": false,
+    "host_fingerprint_confirmation": "CONFIRMED_BY_OWNER_VIA_TRUSTED_HOSTING_CONSOLE",
+    "executor": "WINDOWS_LOCAL",
+    "windows_local_execution": "PASS",
+    "ssh_connection_from_codex": "PASS_OWNER_APPROVED_EXACT_FQDN",
+    "deployed_head": "d392088e62dd5225c26ef1e40093acca4a069c45",
+    "deployed_tree": "2abb129eaa4a29a9bd2a520e729e81bf256040b1",
+    "vds_runtime_inventory": "PASS",
+    "migrations": "PASS_67_TO_70_FILES_065_066_067",
+    "runtime_acl": "PASS_ACTUAL_PRINCIPAL_PLUS_5_ROLLED_BACK_SCRATCH_DENIALS",
+    "backup_restore": "PASS_PRIVATE_DB_MEDIA_CONFIG_ISOLATED_RESTORE_75_TABLES",
+    "actual_financial_preservation": "PASS_74_EXISTING_DATA_TABLES_EQUAL_BEFORE_AFTER",
+    "public_dns": "BOTH_A_ADDRESSES_MATCH_OWNER_TARGET",
+    "public_http": "BOTH_ROOT200_HEALTH200_SESSION_GET401;ANONYMOUS_PRIVATE_API_DENIED",
+    "public_acme": "PASS_DIRECT_LETS_ENCRYPT_BOTH_HOSTS",
+    "public_ui_screenshots": "PASS_ANONYMOUS_10_WIDTH_ORIGIN_CASES_NO_HORIZONTAL_OVERFLOW;NOT_AUTHENTICATED_OR_NATIVE",
+    "local_source_package": "TRANSFERRED_HASH_VERIFIED_IMAGE_SOURCE_173_FILES_VERIFIED",
+    "native_cases": {
+      "LX01": "NOT_RUN",
+      "LX02": "NOT_RUN",
+      "LX03": "NOT_RUN",
+      "LX04": "NOT_RUN",
+      "LX05": "NOT_RUN",
+      "LX06": "NOT_RUN",
+      "LX07": "NOT_RUN",
+      "LX08": "NOT_RUN",
+      "LX09": "NOT_RUN",
+      "LX10": "NOT_RUN",
+      "LX11": "NOT_RUN",
+      "LX12": "NOT_RUN"
+    },
+    "report": "vds/VDS_QUALIFICATION_REPORT.md",
+    "local_coordinator_task": "vds/LOCAL_COORDINATOR_TASK.md",
+    "owner_bootstrap": "PASS_EXISTING_VERIFIED_OWNER_ONLY",
+    "additional_admins_pilots_required_for_bootstrap": false,
+    "bot_worker_state": "HEALTHY_RESTARTS_0; EXACT_D392_IMAGE",
+    "deployed_sha_ci": "PASS_102_OF_102_CHECKS; 45_OF_45_PUSH_RUNS",
+    "runtime_evidence": "vds/evidence/windows-local/runtime-checks.json",
+    "autonomous_engineering": {
+      "native_scope_automatically_authorized": false,
+      "routine_owner_confirmation_required": false,
+      "order_source": "sources/OWNER_AUTONOMOUS_ENGINEERING_ORDER.md",
+      "frozen_contracts_unchanged": true,
+      "authorized": true
+    },
+    "status": "VDS_READY_WITH_NATIVE_GATE",
+    "owner_runtime_evidence": "vds/evidence/windows-local/owner-bootstrap-runtime.json",
+    "private_test_bot_binding": "PASS_GETME_CONFIG_MATCH_NO_WEBHOOK_NO_PENDING_UPDATES",
+    "native_launch_code": "KNOWN_FAIL_CLOSED_GATE_NOT_IMPLEMENTED; NATIVE_SCOPE_NOT_AUTHORIZED",
+    "checkpoint_scope": "Historical VDS qualification at d392; current native runtime and authorization are in native_closure and top-level flags. Historical fields below are not current authorization denials."
+  },
+  "native_closure": {
+    "authorization": "sources/OWNER_NATIVE_CLOSURE_ORDER.md",
+    "organization": "one local chief + five existing cloud Stream 1-5; no subagents",
+    "status": "PARTIAL_WITH_NATIVE_LAUNCH_GATE",
+    "report": "vds/NATIVE_CLOSURE_REPORT.md",
+    "native_acceptance_promoted": false,
+    "deployed_head": "eafb0a60a17519a0b8867d1734a0b4fd34d057f7",
+    "deployed_tree": "61e228844622dd5a187281b998bb3a7fbcc620f6",
+    "deployed_image": "sha256:6789cce843d063792fd52c079b0c91d7886a07b8f0ffaef72d4bc49d813dd4f6",
+    "evidence_fix_head": "903d5cb7cc51d96d579250d9f0186f13f9d80718",
+    "evidence_fix_tree": "f4228219f495378a2013a6e3a5b32fde073ad420",
+    "local_fixture_tests": "31 PASS; 2 AppKey warnings; NOT_NATIVE",
+    "preserved_tables": 85,
+    "owner_protected_capabilities": 5,
+    "approved_control_recipients": 1,
+    "native_events_observed": 4,
+    "main_miniapp_configured": false,
+    "ci": "eafb0a6 102/102 checks and90/90 workflow runs SUCCESS; exact final evidence-head CI in PR119 final receipt",
+    "native_control": "WAVE02: prior named first-use controls needed Launch confirmation; four final research reply launches on already consenting A/Desktop created signed scoped sessions in one tap, source bootstrap closed and target stayed connected; first-use/LX07/multi-actor acceptance open",
+    "main_window_input": "PASS_ACTUAL_RESEARCH_REPLY_TRANSITION_AND_CLEANUP_2026_12_03",
+    "ready_for_final_audit": false,
+    "context_recovery": {
+      "date": "2026-12-03",
+      "status": "ENGINEERING_CONTEXT_RESTORED",
+      "report": "CONTEXT_RECOVERY_20261203.md",
+      "swarm_order": "sources/OWNER_SWARM_ORDER.md",
+      "streams_available": 5,
+      "stream_read_only_reports_received": 5,
+      "subagents": 0,
+      "reviewed_candidate_head": "196894432e42406bba3e1562590e4d9978530f8c",
+      "reviewed_candidate_tree": "a6f102b682c2f989a2f66ae0c7af7e57944996f9",
+      "reviewed_candidate_ci": {
+        "total": 102,
+        "success": 102
+      },
+      "reviewed_runtime_ci": {
+        "total": 102,
+        "success": 102
+      },
+      "vds_health_observed_at": "2026-12-03T10:55:37Z",
+      "vds_health": "bot/worker/db healthy; backend running; restarts/error counters 0; owner five capabilities; admins 1/pilots 0; four financial diagnostics 0",
+      "telegram_main_window": "Capture and input PASS; reply user/admin observer missing signed initData; inline controls create actual standard user/admin A sessions; no native acceptance promoted",
+      "native_control_evidence": "vds/evidence/native-closure/native-controls-20261203.json",
+      "main_miniapp_configured": false,
+      "auditor_verdict": "PASS_FOR_CONTEXT_RECOVERY_AND_SWARM_COORDINATION",
+      "auditor_accepted_head": "98a2f243959851557d2b1b209da95f21baae2415"
+    },
+    "native_events_observed_scope": "Final eafb0a6 runtime four owner-only standard session events at12:37-12:38Z, matched actual Desktop UI; not cumulative and no LX acceptance",
+    "wave02": {
+      "owner_order": "sources/OWNER_SWARM_WAVE02_ORDER.md",
+      "status": "IMPLEMENTED_AND_DEPLOYED_PARTIAL_NATIVE_OWNER_DESKTOP_OBSERVED",
+      "report": "wave02/REPORT.md",
+      "final_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7377185094",
+      "cloud_results_published": 5,
+      "active_cloud_assignments": 0,
+      "subagents": 0,
+      "source_commits": {
+        "S1": "0ab9fcd64c18a1d47bf0a1057fa2f9ae7c52d491",
+        "S2": "2649eb8c86e26a04c70905dd0798d21073c38bee",
+        "S3": "46aca2cbe413f9b4ef6aa7e550a564a68377224f",
+        "S4": "3c48a426acd9b8b2ce5e31f9223267eae3fb29e9",
+        "S5": "f37883d9531a4f744c6fd098bcdd4b20f4455eea",
+        "S4_cleanup": "87ba79c18a0e0e50ed92006cd8f01b9d5a9d051c"
+      },
+      "local_integrated_python": {
+        "passed": 102,
+        "subtests_passed": 24,
+        "classification": "SYNTHETIC_LOOPBACK_NOT_NATIVE"
+      },
+      "local_integrated_session_inventory_passed": 11,
+      "local_node_vm_passed": 36,
+      "botfather_action": "OWNER_REPORTED_TWO_APPS_CREATED_AND_PROVIDED_ACTUAL_PUBLIC_LINKS",
+      "transition_live_enabled": true,
+      "native_acceptance_promoted": false,
+      "local_integrated_app_route_tests_passed": 2,
+      "named_links_receipt": "wave02/named-app-registration.json",
+      "transition_expiry_utc": "2026-12-04T12:34:57+00:00",
+      "local_node_browser_passed": 1,
+      "local_cleanup_python_passed": 60,
+      "actual_owner_desktop_reply_launches_final_runtime": 4,
+      "first_use_named_confirmation_required": true,
+      "bootstrap_cleanup_actual": "PASS_OWNER_DESKTOP_AFTER_PRIOR_CONSENT_ONLY",
+      "runtime_evidence": "wave02/evidence/runtime-eafb0a6.json",
+      "native_evidence": "wave02/evidence/native-trial-eafb0a6.json",
+      "browser_evidence": "wave02/evidence/anonymous-browser-eafb0a6.json",
+      "owner_decision": "wave02/OWNER_DECISION_REQUIRED.md",
+      "evidence_revision": "Git revision containing this register; exact evidence HEAD/TREE/CI in final_receipt; application runtime remains separately attested",
+      "supplemental_S3_integrated_tests": {
+        "head": "75c037217a3b52bfd0a2f091e1cf5b80806f9b4a",
+        "passed": 66,
+        "failed": 0,
+        "skipped": 0,
+        "classification": "DISPOSABLE_PG_HTTP_NOT_NATIVE"
+      },
+      "auditor_verdict": "PASS_FOR_WAVE02_ENGINEERING_SCOPE",
+      "auditor_verdict_source": "sources/OWNER_SWARM_WAVE03_ORDER.md sections1-3; owner-provided independent chief-auditor decision,204/204 two-head checks, intermediate scope only",
+      "auditor_accepted_evidence_head": "66c1e91e0a3860c8b246e82f656d82e511a79283"
+    },
+    "local_fixture_tests_scope": "Historical903d5cb evidence-fix checkpoint; current WAVE02 targeted tests are separately recorded below",
+    "wave03": {
+      "owner_order": "sources/OWNER_SWARM_WAVE03_ORDER.md",
+      "status": "CONTRACT_REVIEW_CORRECTION_REQUIRED",
+      "status_scope": "DOCUMENTARY_CONTRACT_AUDIT_ENTRY_ONLY; exact final candidate CI in final_receipt; no protocol approval or implementation authorization",
+      "contract": "wave03/ENROLLMENT_CONTRACT.md",
+      "report": "wave03/REPORT.md",
+      "qualification_matrix": "wave03/qualification-matrix.json",
+      "native_preservation": "wave03/evidence/panel-preservation-eafb0a6.json",
+      "final_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7380263898",
+      "auth_protocol_implementation_authorized": false,
+      "independent_contract_audit": "CONTRACT_REVIEW_CORRECTION_REQUIRED",
+      "frozen_modified": false,
+      "acceptance_promoted": false,
+      "cloud_results_published": 5,
+      "active_cloud_assignments": 0,
+      "subagents": 0,
+      "source_commits": {
+        "S1": "e4f0b95efa46c81a1b4a1cdf4c4acb949de75059",
+        "S2": "c932903f667a76424e0b1857dce4c07ec9219a78",
+        "S3": "f508ba2a82d1c6bd8e9454309b68af26e2594135",
+        "S4": "9ddc22a35a5a3ae894d3cf9238a50bb678f553b8",
+        "S5": "ff6f85132d0f1723715f409567ef837574513ec2"
+      },
+      "proposed_architecture_choices": 8,
+      "documentary_entry_checks": 10,
+      "chief_model_structural_passed": 51,
+      "chief_model_subtests_passed": 25,
+      "chief_browser_assertions_passed": 829,
+      "source_access_regression_passed": 42,
+      "evidence_classes_separate": true,
+      "fresh_preservation_smoke_cases": 2,
+      "vds_deployed_this_wave": false,
+      "bootstrap_repeated": false,
+      "infrastructure_qualification_repeated": false,
+      "audit_choices": [
+        "Own-panel deliberate code-transfer intention assumption, not resistance to active code-transfer deception",
+        "UX-SCOPE-01: multi-gesture one-time ceremony per origin/security context"
+      ],
+      "existing_runtime_unchanged": true,
+      "review_source": "sources/OWNER_WAVE03_CONTRACT_CORRECTION_R1.md",
+      "reviewed_engineering_head": "d4ed4302fe9f65b7670a94cac15c6461fe2d7a8e",
+      "current_contract": "wave03/correction-r1/CORRECTED_CONTRACT.md",
+      "correction_r1": {
+        "status": "PARTIAL_EC03_EC06_PLATFORM_BLOCKED",
+        "target": "READY_FOR_ENROLLMENT_CONTRACT_REAUDIT",
+        "target_achieved": false,
+        "proposal_coverage": {
+          "proposed": 5,
+          "denominator": 7,
+          "percent": 71.4
+        },
+        "open_items": [
+          "EC03",
+          "EC06"
+        ],
+        "report": "wave03/correction-r1/REPORT.md",
+        "closure_matrix": "wave03/correction-r1/ec-closure-matrix.json",
+        "execution_limit": "wave03/correction-r1/EXECUTION_LIMITS.md",
+        "protocol_approved": false,
+        "implementation_authorized": false,
+        "active_cloud_assignments": 0,
+        "subagents": 0,
+        "source_commits": {
+          "S1": "dda45774a0c59803de4d3361855622b8c6d0af3b",
+          "S3": "0924c6ad539feaba52c7a042778f2a0324c89b31",
+          "S4": "e0a2e4aca5134e161e2600a7ba4dc004f45dd693",
+          "S5": "23ef943352f1241817581d289c6954a4640aad47",
+          "new_S2_inventory_only": "70485c07e7e714e43ac5cde0748f50a568a8a1da"
+        },
+        "old_s2_review_attempts_blocked": 2,
+        "old_s2_now_read_only": true,
+        "new_s2_architecture_review_delivered": false,
+        "runtime_unchanged": true,
+        "research_expiry_unchanged": "2026-12-04T12:34:57Z",
+        "automatic_research_renewal": false,
+        "native_or_infrastructure_studies_repeated": false,
+        "acceptance_promoted": false,
+        "final_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7381835701"
+      }
+    }
+  },
+  "scope_realignment": {
+    "task_id": "R1-FUNCTIONAL-SCOPE-REALIGNMENT-01",
+    "status": "PASS_FOR_FUNCTIONAL_SCOPE_REALIGNMENT",
+    "owner_order": "sources/OWNER_FUNCTIONAL_SCOPE_REALIGNMENT_01.md",
+    "base_head": "26b476c2b255717410e4f220e7d977764878ed46",
+    "base_tree": "be0de1a511c7e1dc9b0ede03aa7b10afaf880b91",
+    "report": "scope-realignment/REPORT.md",
+    "matrix": "scope-realignment/FUNCTIONAL_TEST_SCOPE_MATRIX.json",
+    "readiness_levels": {
+      "FUNCTIONAL_TEST": {
+        "definition": "Working prototype, basic operation, agreed visual quality and minimum necessary qualification",
+        "achievement_gate": "criteria plus two independent same-candidate audits plus authorized main merge"
+      },
+      "STANDARD": {
+        "definition": "Basic operational readiness, ordinary errors and surface weaknesses",
+        "achievement_gate": "criteria plus two independent same-candidate audits plus authorized main merge"
+      },
+      "HIGH_PRODUCTION": {
+        "definition": "Full production readiness and deep extended qualification",
+        "status": "OUT_OF_SCOPE_NOT_ASSESSED"
+      }
+    },
+    "current_target": "FUNCTIONAL_TEST",
+    "historical_81_acceptance_preserved": true,
+    "scope_reduction_authorized": false,
+    "runtime_change_authorized_for_this_task": false,
+    "ec_documentary": 5,
+    "ec_closed": 0,
+    "stop_after_report_until_auditor_decision": true,
+    "audit_decision_source": "sources/OWNER_FUNCTIONAL_CLOSURE_WAVE04.md"
+  },
+  "wave04": {
+    "task_id": "R1-FUNCTIONAL-CLOSURE-WAVE04",
+    "status": "PARTIAL_WITH_LAUNCH_BLOCKER",
+    "owner_order": "sources/OWNER_FUNCTIONAL_CLOSURE_WAVE04.md",
+    "base_head": "e8251403cce7d377638a00a2b7d739ae0cda052b",
+    "base_tree": "04472b41f9cb26eeb30ba3f0639dd13b98863576",
+    "base_ci": {
+      "checks_success": 102,
+      "workflow_runs_success": 90
+    },
+    "report": "wave04/REPORT.md",
+    "code_candidate_head": "595b19c2ffcb8441e1e1c4cd2f222089f13708f0",
+    "code_candidate_tree": "fd94a23cd1a9ea7ec8581b8fcdd6c5599e3bbbe3",
+    "source_changes": [
+      "roster read-only lookup/details/profile/history",
+      "original Telegram home animation",
+      "Mini App unavailable/empty distinction",
+      "owner admin subtitle"
+    ],
+    "launch_implementation": "BLOCKED",
+    "launch_product_decision": "PROPOSED_INLINE_ENTRY_NOT_OWNER_APPROVED",
+    "ec03": "OPEN",
+    "ec06": "OPEN",
+    "external_specialist": "IDLE",
+    "subagents": 0,
+    "native_acceptance_promoted": false,
+    "strict_acceptance_promoted": false,
+    "research_expiry_unchanged": "2026-12-04T12:34:57Z",
+    "runtime_qualification": {
+      "status": "FIXED_SOURCE_DEPLOYED_ATTESTED",
+      "head": "595b19c2ffcb8441e1e1c4cd2f222089f13708f0",
+      "tree": "fd94a23cd1a9ea7ec8581b8fcdd6c5599e3bbbe3",
+      "image": "sha256:1298ec530004770993124311e8cc6e45ac510fe940a7b9b0e32e24cb1931b959",
+      "observed_at": "2026-12-03T18:16:16Z",
+      "preserved_tables": 85,
+      "source_hashes_services": [
+        "bot",
+        "worker",
+        "miniapp"
+      ],
+      "configuration_bytes_preserved": true,
+      "schema_change": false,
+      "auth_protocol_change": false,
+      "anonymous_roster_status": 401,
+      "native_acceptance_promoted": false,
+      "prior_attempt": "INITIAL_DEPLOYMENT_AND_CI_REGRESSION_RETAINED_IN_REPORT"
+    },
+    "runtime_trials": [
+      {
+        "status": "DEPLOYED_SOURCE_ATTESTATION_AND_ANONYMOUS_HTTPS_PASS",
+        "head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
+        "tree": "326d5f1c756e247df2b65eb342a44d558f325189",
+        "image": "sha256:6b6c8713e5379c6a11ff428e1f642164555e064f38f601327814873bf49c5856",
+        "observed_at": "2026-12-03T17:53:09Z",
+        "preserved_tables": 85,
+        "source_hashes_services": [
+          "bot",
+          "worker",
+          "miniapp"
+        ],
+        "configuration_bytes_preserved": true,
+        "schema_change": false,
+        "auth_protocol_change": false,
+        "anonymous_roster_status": 401,
+        "native_acceptance_promoted": false,
+        "prior_attempt": "FAILED_SOURCE_MODES_AUTOMATIC_ROLLBACK_TO_EAFB0A6"
+      }
+    ],
+    "initial_code_candidate_head": "a42846abf770ad8ebc035fe34ebd193c47f9c3a4",
+    "ci_regression": {
+      "initial_head": "3c58171c5d41e1b451ed7e7fd6453f52e9dd6f17",
+      "test": "tests/test_aggregator_menu.py::test_admin_aggregator_menu_routes_and_permissions",
+      "cause": "animated R1 home inherited legacy main slot",
+      "source_fix_head": "55079b99448502efe88d78db527cd372c9aa8502",
+      "source_focused_pass": 53,
+      "chief_home_tests_pass": 5,
+      "assertion_weakened": false,
+      "final_ci": "REFER_TO_PR_RECEIPT"
+    }
+  },
+  "current_runtime": {
+    "head": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "tree": "7f062ba26553e9c33ab07a49a41c049b3b88b793",
+    "image": "sha256:f99281d778ae78a7e18691138a0b58440643aaf788749e9d9f59c1f73b703f34",
+    "attested_at": "2026-12-05T17:44:22Z",
+    "preserved_tables_at_cutover": 130,
+    "new_empty_tables": 7,
+    "r114_studio_route_heads_seeded_rows": 4,
+    "total_tables": 138,
+    "new_columns": [
+      "approved_models.binding_id",
+      "model_capability_versions.field_specs_json",
+      "model_capability_versions.field_schema_version",
+      "model_capability_versions.incompatible_fields_json"
+    ],
+    "configuration_bytes_preserved": true,
+    "schema_change": true,
+    "new_migration": "078_r114_routing_capabilities.sql",
+    "previous_rollback_head": "a31b406eb5fd699f6782b4947bf55d6c718a7f91",
+    "pre_cutover_backup": {
+      "path": "/root/flowbridge-qualification/r114-pre-1497c2b534bb-20261205T174404Z/database.dump",
+      "size_bytes": 488353,
+      "sha256": "794b38398a147349d92b6552d2d14e742cd10230186ff5f418d232669efbcf9a"
+    },
+    "post_deploy_free_bytes": 4580515840,
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ],
+    "evidence": "../r1-14/REPORT.md",
+    "note": "R1-14 test runtime deployed cleanly under DUAL-WAVE-01 after minimal TEST_VDS_RELEASE_ROTATION and verified backup/disk guard. R1-15 and R1-19 are NOT deployed without a separate owner deploy order."
+  },
+  "previous_r113_runtime": {
+    "head": "a31b406eb5fd699f6782b4947bf55d6c718a7f91",
+    "tree": "d25697eaa94d357f5ee918e3a729ba2e59f56e28",
+    "image": "sha256:2fab4bb86a6a0b63928120110eadca3c998ac5b1272bf7de97a63da8123da039",
+    "attested_at": "2026-12-05T12:50:24Z",
+    "preserved_tables_at_cutover": 129,
+    "new_empty_tables": 1,
+    "new_columns": [
+      "provider_registry_heads.catalog_revision"
+    ],
+    "total_tables": 130,
+    "configuration_bytes_preserved": true,
+    "schema_change": true,
+    "new_migration": "077_r113_provider_catalog.sql",
+    "previous_rollback_head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ],
+    "evidence": "../r1-13/REPORT.md",
+    "note": "Preserved as mandatory previous_rollback on Test VDS after R1-14 cutover."
+  },
+  "previous_r112_runtime": {
+    "head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
+    "tree": "32869f84f481a8cb1590b83bc896b3d2d0f6ca67",
+    "image": "sha256:e47f63a30c3f6b918b2d533bafb265ec9c64a85a514570cb7b641433b886ed19",
+    "attested_at": "2026-12-05T00:01:32Z",
+    "preserved_tables_at_cutover": 123,
+    "new_empty_tables": 6,
+    "total_tables": 129,
+    "configuration_bytes_preserved": true,
+    "schema_change": true,
+    "new_migration": "076_r112_providers.sql",
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ],
+    "evidence": "../r1-12/REPORT.md",
+    "note": "Preserved historical R1-12 runtime checkpoint and current previous_rollback image on Test VDS."
+  },
+  "effective_criteria_authority": "inline-launch/REQUIREMENTS_ADDENDUM.md",
+  "criterion_field_semantics": "criterion retains frozen historical wording; effective_criterion, when present, is the current owner-approved surface delta; all other guarantees persist.",
+  "inline_launch_closure": {
+    "owner_decision": "OPTION_B_APPROVED",
+    "status": "PARTIAL_INLINE_LAUNCH_DESKTOP_VERIFIED",
+    "requirements": "inline-launch/REQUIREMENTS_ADDENDUM.md",
+    "ec_applicability": "inline-launch/EC_APPLICABILITY.md",
+    "native_evidence": "inline-launch/native-desktop.json",
+    "report": "inline-launch/REPORT.md",
+    "full_native_lx_accepted": 0,
+    "remaining": [
+      "Android/iOS client evidence",
+      "Retained native LX negative guarantees including copied-proof before first consumption",
+      "Independent auditor disposition of surviving EC obligations"
+    ],
+    "achieved_level": null,
+    "subagents": 0,
+    "ci_evidence": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7389336127"
+  },
+  "final_qualification": {
+    "task_id": "R1-FUNCTIONAL-FINAL-QUALIFICATION-01",
+    "status": "PARTIAL_WITH_EXPLICIT_FUNCTIONAL_BLOCKERS",
+    "owner_order": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md",
+    "subsequent_client_actor_authority": "sources/OWNER_DESKTOP_ONLY_QUALIFICATION.md",
+    "matrix": "final-qualification/FINAL_ACCEPTANCE_MATRIX.json",
+    "lx_matrix": "final-qualification/LX_EVIDENCE_MATRIX.json",
+    "report": "final-qualification/REPORT.md",
+    "blockers": "final-qualification/REMAINING_BLOCKERS.md",
+    "current_run_clients": [
+      "Desktop current PC"
+    ],
+    "android": "NOT_RUN_BY_OWNER_DECISION",
+    "actors_available": [
+      "A",
+      "X"
+    ],
+    "accepted_custom_device_only_exclusions": [
+      {
+        "ec_context": "EC01",
+        "specific_clause": "panel→bot custom enrollment code ceremony/action budget",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC01 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. Telegram consent/legal and ordinary action count still apply.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC02",
+        "specific_clause": "custom per-origin device-key registration journey",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC02 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. Actual separate origins/session scopes/current ADMIN still apply.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC03",
+        "specific_clause": "custom key PoP/transcript/new request-signature review",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC03 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. No architectural clearance or waiver of copied-proof/first-presenter guarantees.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC04",
+        "specific_clause": "CryptoKey/IndexedDB device-key continuity/enrollment storage matrix",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC04 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. Required Desktop/Android/iOS-if-available and ordinary UI/session handling survive.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC05",
+        "specific_clause": "custom device generation/replacement/recovery roots/enrollment cancel",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC05 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. Existing logout/expiry/revoke/isolation/data guarantees survive.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC06",
+        "specific_clause": "custom nonce/key-signature session cutover/device-aware migration",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC06 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. No such protocol deployed; existing API03/API06/API139/session guards apply.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      },
+      {
+        "ec_context": "EC07",
+        "specific_clause": "abandoned custom enrollment wire/schema/state-machine consistency",
+        "status": "SUPERSEDED_BY_OPTION_B",
+        "specific_ref": {
+          "evidence_ref": "EC_PRIOR",
+          "section": "EC07 exclusively-old-option column"
+        },
+        "authority": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_01.md section4; specific clause only, not whole EC PASS",
+        "rationale": "The named mechanism is exclusive to the abandoned unimplemented device option; ordinary native inline uses existing sessions. Current effective criteria/provenance/accounting remain applicable.",
+        "whole_ec_status": "UNCHANGED_NOT_EC_PASS"
+      }
+    ],
+    "achieved_level": null,
+    "ci_evidence": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7391746945",
+    "code_strict_native_counts": "Historical22/25,10/25,0/12 retained; partial live observations separate",
+    "subagents": 0
+  },
+  "final_qualification_02": {
+    "task_id": "R1-FUNCTIONAL-FINAL-QUALIFICATION-02",
+    "previous_audit": "PASS_FOR_FINAL_QUALIFICATION_IMPLEMENTED_SCOPE",
+    "owner_order": "sources/OWNER_FUNCTIONAL_FINAL_QUALIFICATION_02.md",
+    "status": "MINIMAL_EXECUTION_COMPLETED_PENDING_FINAL_CI_AND_AUDITOR",
+    "report": "final-qualification/REPORT.md",
+    "matrix": "final-qualification/FINAL_ACCEPTANCE_MATRIX.json",
+    "lx_matrix": "final-qualification/LX_EVIDENCE_MATRIX.json",
+    "new_native_evidence": "final-qualification/NATIVE_LOGOUT_EVIDENCE.json",
+    "base_head": "f2aa0ef87230f6fb97de48b2af43f82bfa43b50b",
+    "base_tree": "71ac897d1bdba0a03619fb9b1aecc7198b7c8131",
+    "sufficient_intrinsic_proposals": 22,
+    "partial_intrinsic_proposals": 3,
+    "lx_supported_desktop_proposals": 8,
+    "lx_partial_proposals": 3,
+    "lx_open": [
+      "LX07"
+    ],
+    "proposals_not_final_pass": true,
+    "mandatory_methodology_changed": false,
+    "existing_task_statuses_dependencies_achieved_levels_changed": false,
+    "actors_available": [
+      "A",
+      "X"
+    ],
+    "new_native_actor": "A",
+    "android": "NOT_RUN",
+    "ios": "NOT_RUN",
+    "additional_private_auth_material_extracted": false,
+    "ci_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7393385254"
+  },
+  "active_engineering_task": "DUAL-WAVE-06",
+  "roadmap_summary_130": {
+    "source": "../../planning/ftl1-manual-acceptance-r1/ROADMAP.md",
+    "total_child_tasks": 130,
+    "documentation_freeze_r1_01": 5,
+    "dw05_baseline": {
+      "engineering": "110/130 (84.6154%)",
+      "software": "105/125 (84.0000%)",
+      "reconciled_breakdown": "5 docs (R1-01, in 130 only and excluded from 125) + 105 software criteria (R1-03..R1-08, R1-10..R1-24); identical 20 remaining criteria in both denominators: R1-02 (5) + R1-09 (5) + R1-25 (5) + R1-26 (5)."
+    },
+    "dw06_pending_audit": {
+      "added_criteria": 15,
+      "added_packages": [
+        "R1-09 (5, closed via R1-09+R1-10+R1-21 stand integration)",
+        "R1-02 (5, owner-authorized limited FUNCTIONAL_TEST stand disposition; Android excluded, iOS/LX07 DEFERRED_TO_STANDARD)",
+        "R1-25 (5, minimum sufficient FUNCTIONAL_TEST stand completion; destructive live VDS wipe/HA DEFERRED_TO_STANDARD/HIGH_PRODUCTION)"
+      ],
+      "engineering_implemented_total": 125,
+      "engineering_progress_percent": 96.1538,
+      "software_implemented_total": 120,
+      "software_denominator": 125,
+      "software_progress_percent": 96.0,
+      "remaining_not_started": 5,
+      "remaining_packages": [
+        "R1-26 (5, final regression matrix, owner manual acceptance, Audit 1, Audit 2, merge gate)"
+      ]
+    },
+    "formal_achieved_level_count": 0,
+    "merge_status": "NOT_MERGED",
+    "separate_historical_synthetic_baseline": {
+      "source": "../../planning/completion-level-register.json",
+      "tasks": 81,
+      "included_in_130": false
+    },
+    "note": "Reconciled without double-counting R1-01 or phantom inflation: R1-01 (5) is counted inside 130 and excluded from 125. DW05 verified baseline: 110/130 (84.6154%) Engineering / 105/125 (84%) Software; DW06 closes R1-09 (5), limited R1-02 (5), and stand-level R1-25 (5) -> 125/130 (96.1538%) Engineering / 120/125 (96.0%) Software pending Audit 1 & Audit 2, with R1-26 (5) remaining at 0/5."
+  },
+  "r1_06": {
+    "task_id": "R1-06-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-06/OWNER_ORDER.md",
+    "behavior_contract": "../../engineering/FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT.md",
+    "base_head": "6755d91611ca614d1ccc64de57decdb97702e9ef",
+    "base_tree": "edbcb6695b850bb071f504a0a563cf51271313f1",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "IMPLEMENTED_DESKTOP_DEMONSTRATED_AWAITING_AUDITOR_DISPOSITION",
+    "implementation_authorized": true,
+    "merge_authorized": false,
+    "previous_package_unchanged": true,
+    "denominator": 5,
+    "tasks": [
+      {
+        "task_id": "R1-06.01",
+        "dependency_ids": [
+          "R1-01.05"
+        ],
+        "criterion": "Единая projection четырёх категорий без нового media store; критерий: image/video/audio/music раздельны, исходные media IDs не меняются.",
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
+        "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-06.02",
+        "dependency_ids": [
+          "R1-06.01"
+        ],
+        "criterion": "Pagination 5 newest-first с устойчивым ID и возвратом страницы; критерий: 0/1/5/6/10/11, максимум 5, tie-break ID стабилен и Back сохраняет страницу.",
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
+        "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-06.03",
+        "dependency_ids": [
+          "R1-06.02"
+        ],
+        "criterion": "Label из prompt и исторической цены с Unicode-графемами; критерий: excerpt не разрывает графему; missing price показывает Цена неизвестна, не 0.",
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
+        "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-06.04",
+        "dependency_ids": [
+          "R1-06.03"
+        ],
+        "criterion": "Полная карточка, owned download и repeat через новую quote; критерий: чужой download denied, просмотр не создаёт job; repeat требует новую quote.",
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
+        "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-06.05",
+        "dependency_ids": [
+          "R1-06.04"
+        ],
+        "criterion": "Settlement/funding новых работ и честная неизвестная цена legacy; критерий: новая работа хранит settled price/funding, старый unknown не заполняется выдуманной ценой.",
+        "target_level": "FUNCTIONAL_TEST",
+        "achieved_level": null,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE",
+        "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "report": "../r1-06/REPORT.md",
+    "scope": "Four-category library over existing records/media/quote/settlement; R1-16/17 parity excluded; existing auth obligations remain open, no new protocol.",
+    "runtime_head": "30d0665b881f04512844c05cf48900c9968470f3",
+    "runtime_tree": "946ec37f6604db040f2211c14656560a19c8292e",
+    "native": "DESKTOP_R1_06_OBSERVED_WITH_LABELED_SYNTHETIC_MEDIA",
+    "evidence_classifications": [
+      "DISPOSABLE_PG_HTTP_SYNTHETIC_ACTORS",
+      "SYNTHETIC_TELEGRAM_TRANSPORT",
+      "SYNTHETIC_HTTP_SDK_BROWSER",
+      "DEPLOYED_SERVICE_PG_WITH_LABELED_FIXTURES",
+      "NATIVE_TELEGRAM_DESKTOP_A_LABELED_FIXTURES",
+      "NATIVE_USER_MINIAPP_DESKTOP_A_LABELED_FIXTURES"
+    ],
+    "native_surfaces": [
+      "TELEGRAM_DESKTOP",
+      "USER_MINIAPP_IN_TELEGRAM_DESKTOP"
+    ],
+    "native_actor": "A",
+    "ci_result_authority": "PR119 final exact-RESULT_HEAD R1-06 receipt; baseline CI is not evidence for the new result",
+    "subagents": 0,
+    "active_streams": 0,
+    "music_file_access": "Existing transport pilot capability retained; owned metadata remains visible with restricted media when unavailable",
+    "runtime_observed_at": "2026-12-04T10:55:45Z",
+    "native_music_note": "Synthetic non-pilot fixture: owned history retained, bytes restricted; not native pilot-proof expiry evidence",
+    "native_restricted_music_observation_window_utc": [
+      "2026-12-04T10:57:08Z",
+      "2026-12-04T11:00:02Z"
+    ],
+    "audit_1": "PASS_FOR_R1_06_FUNCTIONAL_TEST_SCOPE",
+    "audit_1_authority": "Owner/Chief Auditor R1-08 order; R1-06 scope only"
+  },
+  "r1_08": {
+    "task_id": "R1-08-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-08/OWNER_ORDER.md",
+    "report": "../r1-08/REPORT.md",
+    "base_head": "bcfe0c02e66ac2f506595fbc985b2d7b4c78a778",
+    "base_tree": "d6cda1b23cc6b48f4f6c3986cd91d22793479b31",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "IMPLEMENTATION_AND_DESKTOP_COMPLETE_FINAL_CI_DISPOSITION_IN_PR119_RECEIPT",
+    "subagents": 0,
+    "active_streams": 0,
+    "streams": {
+      "S1": "IDLE_CLOUD_UNAVAILABLE",
+      "S2": "IDLE_CLOUD_UNAVAILABLE",
+      "S3": "DELIVERED_IDLE",
+      "S4": "IDLE_CLOUD_UNAVAILABLE",
+      "S5": "IDLE_NOT_ACTIVATED"
+    },
+    "external_dependencies": {
+      "R1-03.05": "NOT_AUTOMATICALLY_ACCEPTED",
+      "R1-07.05": "NOT_AUTOMATICALLY_ACCEPTED",
+      "LX07": "OPEN",
+      "EC03": "OPEN_WHERE_APPLICABLE",
+      "EC06": "OPEN_WHERE_APPLICABLE",
+      "independent_ordinary_pair": "OPEN"
+    },
+    "tasks": [
+      {
+        "task_id": "R1-08.01",
+        "dependency_ids": [
+          "R1-03.05",
+          "R1-07.05"
+        ],
+        "implementation_status": "IMPLEMENTED",
+        "achieved_level": null,
+        "audit_1": "PASS_FOR_R1_08_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE"
+      },
+      {
+        "task_id": "R1-08.02",
+        "dependency_ids": [
+          "R1-08.01"
+        ],
+        "implementation_status": "IMPLEMENTED",
+        "achieved_level": null,
+        "audit_1": "PASS_FOR_R1_08_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE"
+      },
+      {
+        "task_id": "R1-08.03",
+        "dependency_ids": [
+          "R1-08.02"
+        ],
+        "implementation_status": "IMPLEMENTED",
+        "achieved_level": null,
+        "audit_1": "PASS_FOR_R1_08_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE"
+      },
+      {
+        "task_id": "R1-08.04",
+        "dependency_ids": [
+          "R1-08.03"
+        ],
+        "implementation_status": "IMPLEMENTED",
+        "achieved_level": null,
+        "audit_1": "PASS_FOR_R1_08_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE"
+      },
+      {
+        "task_id": "R1-08.05",
+        "dependency_ids": [
+          "R1-08.04"
+        ],
+        "implementation_status": "IMPLEMENTED",
+        "achieved_level": null,
+        "audit_1": "PASS_FOR_R1_08_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "merge_status": "NOT_MERGED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AND_AUDITS_SEPARATE"
+      }
+    ],
+    "runtime_head": "e321472075c6ebaac4a764b324e4ee22715469e8",
+    "runtime_tree": "6e9cd87946d80db7ead9df69f530c26f766ef487",
+    "runtime_image": "sha256:31de69439c190e8c2353f9bdc437a00462fc0cc7f31bf22aecad26f55e69a9da",
+    "runtime_observed_at": "2026-12-04T16:09:05Z",
+    "native": "NATIVE_ADMIN_MINIAPP_DESKTOP_A_OBSERVED_2026_12_04_1611_1614Z",
+    "ci_result_authority": "Final exact-RESULT_HEAD R1-08 receipt on PR119; baseline CI is not evidence for the new result",
+    "verification": {
+      "server": "39_PASS_DISPOSABLE_PG_SYNTHETIC_ACTORS",
+      "browser": "R108_PASS_SYNTHETIC_HTTP_SDK; ROSTER21_ACCESS39_INLINE7_PASS",
+      "runtime": "SOURCE_ATTESTATION_AND_84_OLD_ROWSETS_PRESERVED",
+      "native": "REAL_ADMIN_SESSION_CARDS_CHART_FOUR_PERIODS_BACK",
+      "primary_sql_activity": {
+        "union": 1,
+        "bot": 1,
+        "app": 1,
+        "events": 2
+      }
+    },
+    "audit_1": "PASS_FOR_R1_08_FUNCTIONAL_TEST_SCOPE",
+    "audit_1_authority": "Owner/Chief Auditor R1-09 order"
+  },
+  "r1_09": {
+    "task_id": "R1-09-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-09/OWNER_ORDER.md",
+    "report": "../r1-09/REPORT.md",
+    "base_head": "83a16969814c11803019b0bc2f805e78ac1b0b7b",
+    "base_tree": "bf9223f193087752a7bfbdf5a902727bb9684b6e",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "PARTIAL_WITH_EXPLICIT_BLOCKERS",
+    "active_streams": 0,
+    "subagents": 0,
+    "tasks": [
+      {
+        "task_id": "R1-09.01",
+        "dependency_ids": [
+          "R1-03.05",
+          "R1-04.05",
+          "R1-21.05"
+        ],
+        "implementation_status": "PARTIAL_DEPENDENCY_BLOCKED",
+        "verification_status": "ISOLATED_HTTP_PG_BROWSER_PASS_DEPENDENCIES_REMAIN_OPEN",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-09.02",
+        "dependency_ids": [
+          "R1-09.01"
+        ],
+        "implementation_status": "IMPLEMENTED_INDEPENDENT_SCOPE",
+        "verification_status": "ISOLATED_HTTP_PG_BROWSER_PASS_DEPENDENCIES_REMAIN_OPEN",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-09.03",
+        "dependency_ids": [
+          "R1-09.02"
+        ],
+        "implementation_status": "PARTIAL_DEPENDENCY_BLOCKED",
+        "verification_status": "ISOLATED_HTTP_PG_BROWSER_PASS_DEPENDENCIES_REMAIN_OPEN",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-09.04",
+        "dependency_ids": [
+          "R1-09.03"
+        ],
+        "implementation_status": "IMPLEMENTED_INDEPENDENT_SCOPE",
+        "verification_status": "ISOLATED_HTTP_PG_BROWSER_PASS_DEPENDENCIES_REMAIN_OPEN",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-09.05",
+        "dependency_ids": [
+          "R1-09.04"
+        ],
+        "implementation_status": "IMPLEMENTED_INDEPENDENT_SCOPE",
+        "verification_status": "ISOLATED_HTTP_PG_BROWSER_PASS_DEPENDENCIES_REMAIN_OPEN",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "open_dependencies": {
+      "R1-03.05": "NOT_AUTOMATICALLY_ACCEPTED",
+      "R1-04.05": "NOT_AUTOMATICALLY_ACCEPTED",
+      "R1-21.05": "IMPLEMENTED_QUALIFIED_BY_R1_21_PENDING_AUDITOR_DISPOSITION",
+      "poll_sources": "FUTURE_R1_10_UNAVAILABLE_NOT_FABRICATED"
+    },
+    "preserved_blockers": [
+      "LX07",
+      "EC03_WHERE_APPLICABLE",
+      "EC06_WHERE_APPLICABLE",
+      "INDEPENDENT_ORDINARY_PAIR"
+    ],
+    "engineering_progress_estimate_percent": 90,
+    "weighted_progress": [
+      16,
+      15,
+      19,
+      15,
+      25
+    ],
+    "runtime_head": "baaad8aa5b3238da9fb49db8993c87300a0ea073",
+    "runtime_tree": "6f84f78d7c88552ed7db67f31849f8ea95112afc",
+    "runtime_image": "sha256:9f15b8172de7f23f401f0a289447810f149e257a0d7cdb7144487a5ea3750680",
+    "verification": {
+      "combined_pg_tests_passed": 27,
+      "combined_skipped": 0,
+      "postgresql": "16.15",
+      "runtime_preserved_old_data_rowsets": 87,
+      "runtime_preserved_old_tables": 88,
+      "new_tables": 8,
+      "ci_authority": "latest exact-head R1-09 receipt in PR119",
+      "native": "NOT_RUN_NOT_REQUIRED_BY_R1_09_ORDER"
+    },
+    "audit_1": "PASS_FOR_R1_09_INDEPENDENT_FUNCTIONAL_SCOPE",
+    "audit_1_authority": "Owner/Chief Auditor R1-21 order",
+    "legal_dependency_delta": "Exact DB pair authority/current consent/preview basis/fresh predispatch exclusion verified; R1-09 not automatically fully accepted, actual poll sources remain future R1-10"
+  },
+  "r1_21": {
+    "task_id": "R1-21-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-21/OWNER_ORDER.md",
+    "report": "../r1-21/REPORT.md",
+    "base_head": "82e0cbbf632c19160d41bcadad8f3b8ef3de5358",
+    "base_tree": "4d972bc8f41f775d9ff9e47a1cfda8fcdf787d4a",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_R1_21_FUNCTIONAL_TEST_AUDIT",
+    "active_streams": 0,
+    "subagents": 0,
+    "tasks": [
+      {
+        "task_id": "R1-21.01",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_21_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-21.02",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_21_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-21.03",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_21_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-21.04",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_21_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-21.05",
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_21_FUNCTIONAL_TEST_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "r1_09_legal_dependency": "IMPLEMENTED_QUALIFIED_PENDING_AUDITOR_DISPOSITION",
+    "poll_sources": "FUTURE_R1_10_UNAVAILABLE_NOT_FABRICATED",
+    "engineering_progress_percent": 100,
+    "runtime_head": "56562263a2ab3d6c65afead30abf61140e431df8",
+    "runtime_tree": "821e127c638ce23d7bbfb072e82887125aa2b9b4",
+    "runtime_image": "sha256:8986d55646d54837acc07d5eb90dd64d0767a7edabc2495006c3586887c2bf2a",
+    "verification": {
+      "authority": "exact-head PR119 delivery receipt for final CI",
+      "product_identical_prior_pg_passed": 40,
+      "upgrade_separate_passed": 1,
+      "runtime_extension_http_pg_passed": 2,
+      "http_pg_browser_assertions": 42,
+      "counts_overlap_not_added": true,
+      "postgresql": "16.15",
+      "runtime_preserved_old_data_rowsets": 95,
+      "runtime_preserved_old_tables": 96,
+      "new_tables": 8,
+      "legacy_unknown_hash_rows": 3,
+      "fabricated_consents": 0,
+      "native": "NOT_RUN_HTTP_PG_SCOPE",
+      "source_refresh_preserved_table_rowsets": 104,
+      "compatibility_regression_passed": 7,
+      "op01_body_limit_consent_tests_passed": 3,
+      "body_limit_legal_integration_tests_passed": 2,
+      "overlapping_counts_not_added": true,
+      "runtime_original_session_limit_http": 413
+    },
+    "audit_1": "PASS_FOR_R1_21_FUNCTIONAL_TEST_SCOPE",
+    "audit_source": "../r1-10/OWNER_ORDER.md"
+  },
+  "r1_10": {
+    "task_id": "R1-10-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-10/OWNER_ORDER.md",
+    "report": "../r1-10/REPORT.md",
+    "base_head": "2c04838eeb557a8d388ee59925644b75e6bbb5f9",
+    "base_tree": "9611139c28b5511919919b23974f5abb0e7488a1",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_R1_10_FUNCTIONAL_TEST_AUDIT",
+    "active_streams": 0,
+    "subagents": 0,
+    "deepseek": "IDLE",
+    "tasks": [
+      {
+        "task_id": "R1-10.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-10.02",
+        "weight_percent": 15,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-10.03",
+        "weight_percent": 25,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-10.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-10.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "preserved_dependencies": [
+      "R1-07.05",
+      "R1-09.05"
+    ],
+    "blockers": [],
+    "delivery_policy": "ISOLATED_ONLY_NO_APPROVED_REAL_ALLOWLIST",
+    "engineering_progress_percent": 100,
+    "cleanup_permission": "OWNER_EXPLICIT_ONLY_EA0927CCB490_AND_638A5040A8B3",
+    "runtime_head": "2eb8a616579993104570b62c3a2e31b4f2b894d8",
+    "final_ci_authority": "Final exact-head PR119 delivery receipt; status effective only on SUCCESS",
+    "runtime_tree": "e9334cac4a4fbdfd44dc52880ca171bde61039bd",
+    "runtime_image": "sha256:1dc2178c2db4e21e9a6770b774b7463addb763262bd7a56e52a2b82d3cdb12ff",
+    "r1_09_poll_source": "IMPLEMENTED_QUALIFIED_ACTUAL_VERSIONED_SOURCE_NO_REAL_VDS_POLLS",
+    "runtime_qualification": "PRESERVED_104_OLD_TABLES_11_NEW_EMPTY_TABLES_115_TOTAL_HTTPS_ACL_PASS",
+    "external_conditions": [
+      "Two independent functional audits and owner-authorized merge for achieved_level",
+      "Separately approved allowlist plus current consent before any real test delivery",
+      "Preserved R1-07.05/R1-09.05 and existing functional blocker registry not automatically closed"
+    ],
+    "audit_1": "PASS_FOR_R1_10_IMPLEMENTED_SCOPE",
+    "audit_source": "../r1-11/OWNER_ORDER.md"
+  },
+  "r1_11": {
+    "task_id": "R1-11-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-11/OWNER_ORDER.md",
+    "report": "../r1-11/REPORT.md",
+    "base_head": "5af49ec014833990b5614fe8ececd28013cc8ebf",
+    "base_tree": "46de739ae063f430cb7d9112a36e5ea08ef49c0e",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_R1_11_FUNCTIONAL_TEST_AUDIT",
+    "active_streams": 0,
+    "subagents": 0,
+    "deepseek": "IDLE",
+    "tasks": [
+      {
+        "task_id": "R1-11.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-11.02",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-11.03",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-11.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-11.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "preserved_dependencies": [
+      "R1-07.05",
+      "R1-09.05"
+    ],
+    "blockers": [],
+    "delivery_policy": "ISOLATED_ONLY_NO_REAL_MESSAGES",
+    "engineering_progress_percent": 100,
+    "runtime_head": "b7059023113c2c43a77b571d7a227059ab308d43",
+    "runtime_tree": "fd1ab6bfc25da20b38c829be1c5d99c21f3a8eda",
+    "runtime_image": "sha256:c67e0b563ede4963ffda981bc5f132d90fdff5153d417a841040fa668ada3331",
+    "final_ci_authority": "Final exact-head PR119 receipt; status effective only on SUCCESS",
+    "runtime_qualification": "PRESERVED_115_OLD_TABLES_8_NEW_EMPTY_TABLES_123_TOTAL_HTTPS_ACL_PASS",
+    "future_build_guard": "4_GIB_REQUIRED; POSTCHECK_FREE_3685089280_BYTES_NO_CLEANUP_AUTHORITY",
+    "external_conditions": [
+      "Two independent functional audits and owner-authorized merge for achieved_level",
+      "Isolated delivery only; no real messages authorized",
+      "Future authorized build requires >=4GiB plus backup budget; historical cleanup permissions not reusable",
+      "Preserved R1-07.05/R1-09.05 and existing functional blockers not automatically closed"
+    ],
+    "audit_1": "PASS_FOR_R1_11_IMPLEMENTED_SCOPE"
+  },
+  "r1_12": {
+    "task_id": "R1-12-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-12/OWNER_ORDER.md",
+    "report": "../r1-12/REPORT.md",
+    "base_head": "be9af231c8242388bd13dab569595e3acd59e2e6",
+    "base_tree": "5919e156ecc0b968e6742819abd80a441e4d8840",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
+    "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "active_streams": 0,
+    "subagents": 0,
+    "deepseek": "IDLE",
+    "tasks": [
+      {
+        "task_id": "R1-12.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-12.02",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-12.03",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-12.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-12.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_12_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "preserved_dependencies": [
+      "R1-01.05",
+      "R1-03.05"
+    ],
+    "blockers": [],
+    "engineering_progress_percent": 100,
+    "runtime_head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
+    "runtime_tree": "32869f84f481a8cb1590b83bc896b3d2d0f6ca67",
+    "delivery_policy": "OFFLINE_FIXTURE_NO_PAID_JOBS_NO_REAL_SECRETS_TO_TEST_SERVICES",
+    "image_cleanup_authorization": "Only flowbridge-vds-test:56562263a2ab explicitly approved and removed; no other deletion permission",
+    "free_after_approved_cleanup_bytes": 4336361472,
+    "runtime_image": "sha256:e47f63a30c3f6b918b2d533bafb265ec9c64a85a514570cb7b641433b886ed19",
+    "runtime_qualification": "PRESERVED_123_OLD_TABLES_6_NEW_EMPTY_TABLES_129_TOTAL_HTTPS_ACL_PASS",
+    "final_ci_authority": "Final exact-head PR119 receipt; status effective only on SUCCESS",
+    "code_ci": {
+      "checks_success": 102,
+      "workflow_runs_success": 90,
+      "one_infrastructure_retry_run": 47448521936,
+      "run_attempt": 2
+    },
+    "future_build_guard": "4_GIB_PLUS_BACKUP_REQUIRED; POSTCHECK_FREE_3642937344_BYTES_NO_NEW_CLEANUP_AUTHORITY",
+    "external_conditions": [
+      "Two independent functional audits and owner-authorized merge for achieved_level",
+      "Real provider endpoints/keys/live verification not supplied or exercised; no real balance endpoint invented",
+      "Future authorized build requires >=4GiB plus backup/build budget; historical cleanup permissions not reusable",
+      "Frozen dependencies and existing functional blockers not automatically closed"
+    ],
+    "qualification_correction": "Historical finance fixture pilot_grant timestamp set at insertion inside fixed cohort; amounts/provenance/no-write assertions and product/runtime unchanged. Final exact-head CI authority is PR119 receipt."
+  },
+  "r1_13": {
+    "task_id": "R1-13-FUNCTIONAL-IMPLEMENTATION",
+    "owner_order": "../r1-13/OWNER_ORDER.md",
+    "deploy_closure_order": "../r1-13/DEPLOY_CLOSURE_ORDER.md",
+    "report": "../r1-13/REPORT.md",
+    "contract_delta": "../r1-13/CONTRACT_DELTA.md",
+    "base_head": "a03ea6f76401f64d7b7b03828350e0eba3155d00",
+    "base_tree": "47170223f2a5554888f760b4c4f0405e7218effa",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "PASS_FOR_R1_13_FINAL_DISPOSITION_SCOPE",
+    "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
+    "audit_1_deploy": "PASS_FOR_R1_13_DEPLOY_IMPLEMENTED_SCOPE",
+    "swarm_v2_normative_audit": "PASS_FOR_SWARM_V2_NORMATIVE_SCOPE",
+    "audit_1_final_disposition": "PASS_FOR_R1_13_FINAL_DISPOSITION_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "swarm_version": "2.0",
+    "active_streams": 0,
+    "waiting_streams": [
+      "s1 (share parked from new writes)",
+      "s2 (read-only inherit)",
+      "s4 (share parked from new writes)"
+    ],
+    "subagents": 0,
+    "deepseek": "IDLE",
+    "tasks": [
+      {
+        "task_id": "R1-13.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-13.02",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-13.03",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-13.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-13.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "PASS_FOR_R1_13_IMPLEMENTED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "preserved_dependencies": [
+      "R1-07.05",
+      "R1-12.05"
+    ],
+    "blockers": [],
+    "engineering_progress_percent": 100,
+    "runtime_head": "a31b406eb5fd699f6782b4947bf55d6c718a7f91",
+    "runtime_tree": "d25697eaa94d357f5ee918e3a729ba2e59f56e28",
+    "runtime_image": "sha256:2fab4bb86a6a0b63928120110eadca3c998ac5b1272bf7de97a63da8123da039",
+    "previous_rollback_head": "0fb59346cb2e997fdcd3f9bc25faac5995f3d3be",
+    "runtime_qualification": "PRESERVED_128_OLD_ROWSETS_129_OLD_TABLES_1_NEW_EMPTY_TABLE_130_TOTAL_CATALOG_REVISION_COLUMN_077_VERIFIED_HTTPS_ACL_PASS",
+    "vds_rotation_policy": "APPROVED",
+    "vds_rotation_freed_bytes": 1536671744,
+    "vds_free_after_rotation_bytes": 5133250560,
+    "vds_stage_free_bytes": 5124624384,
+    "vds_free_after_deploy_bytes": 3557511168,
+    "vds_required_min_bytes": 4294967296,
+    "pg_dump_evidence": {
+      "path": "/root/flowbridge-qualification/r113-pre-a31b406eb5fd-20261205T125006Z/database.dump",
+      "bytes": 483023,
+      "sha256": "20e6621b1883cce2bd65a21150a80e00c087d11c9a89f690082abfa23fefc756",
+      "pg_restore_list_exit": 0,
+      "pg_restore_toc_entries": 1049,
+      "trial_restore_drill": "NOT_RUN",
+      "limitation": "Created in custom format (-Fc), non-zero size verified before migration 077, and read-only pg_restore -l TOC verified on 2026-12-05; full trial restore into an isolated database was not executed to avoid altering DB or consuming disk."
+    },
+    "vds_budget_breakdown": {
+      "image_size_bytes": 1070552599,
+      "db_size_bytes": 14842903,
+      "archive_size_bytes": 8595457,
+      "computed_stage_budget_bytes": 3795405429,
+      "stage_budget_formula": "3*image_size + 2*db_size + 2*archive_size + 536870912",
+      "effective_stage_guard_bytes": 4294967296,
+      "cutover_backup_guard_bytes": 566556718,
+      "cutover_backup_formula": "2*db_size + 536870912",
+      "stage_free_bytes": 5124624384,
+      "post_deploy_free_bytes": 3557511168
+    },
+    "final_ci_authority": "Final exact-head PR119 receipt; status effective only on SUCCESS",
+    "external_conditions": [
+      "Two independent functional audits and owner-authorized merge for achieved_level",
+      "Future authorized build requires rotation under approved TEST_VDS_RELEASE_ROTATION (>=4 GiB plus backup/build budget); post-deploy free is 3557511168 bytes",
+      "Real balance endpoint not established; synthetic balances never persisted as real observations",
+      "Formal dependencies R1-07.05/R1-12.05 and prior functional blockers not automatically closed"
+    ]
+  },
+  "r1_14": {
+    "task_id": "R1-14-FUNCTIONAL-IMPLEMENTATION",
+    "correction_round": "R1-14-CORRECTION-R1",
+    "owner_order": "../r1-14/OWNER_ORDER.md",
+    "contract_delta": "../r1-14/CONTRACT_DELTA.md",
+    "report": "../r1-14/REPORT.md",
+    "base_head": "f9807ae1fd71bb9cc0a1eea69e2bc25be1d05854",
+    "base_tree": "72fe9eb1796b779571770680da881e7027f8719a",
+    "initial_base_head": "a5526048929938f146fe53ef3d1731fd46e1da51",
+    "initial_base_tree": "d362c4fa778a440a53a9a473759623db87f91314",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "PASS_FOR_R1_14_DEPLOY_REPORTED_SCOPE",
+    "audit_1": "CORRECTION_REQUIRED",
+    "reaudit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
+    "deploy_audit_1": "PASS_FOR_R1_14_DEPLOY_REPORTED_SCOPE",
+    "deploy_evidence_limits": {
+      "authorized_admin_smoke": "NOT_RUN",
+      "trial_restore_drill": "NOT_RUN"
+    },
+    "swarm_v3_normative_audit": "PASS",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "swarm_version": "3.0",
+    "max_level1_workers": 10,
+    "max_parallel_roadmap_packages": 2,
+    "active_streams": 0,
+    "waiting_streams": [
+      "s1 (parked/read-only, waiting)",
+      "s2 (read-only inherit, waiting)",
+      "s3 (clean git worktree dw01-r1-wt-s3, waiting)",
+      "s4 (parked/read-only, waiting)",
+      "s5 (parked/read-only, waiting)",
+      "s6 (parked/read-only, waiting)",
+      "s8 (clean git worktree dw01-r1-wt-s8, waiting)",
+      "s9 (parked/read-only, waiting)"
+    ],
+    "uncreated_slots": [
+      "s7",
+      "s10"
+    ],
+    "subagents": 0,
+    "deepseek": "IDLE",
+    "correction_items": [
+      "R114-01: TaskLaunch.dispatch consumes load_pinned_execution_context (r114_job_snapshots + historical provider_config_versions) for active/deferred jobs across N+1 mutations and N+2 rollback",
+      "R114-02: Real TelegramApp.handle + Mini App POST /api/v1/quotes (optional params in image_commands.py + openapi.json) client parity through Pricing.quote -> validate_submission_inputs; multi-step studio forms deferred to R1-16/R1-17",
+      "R114-03: UnknownOutcome transitions to uncertain with single synthetic dispatch, zero second paid POST, zero backup fallback, reserve retained across settle_task_tokens, and read_operations_report reconciliation",
+      "SWARM V3.0: Consolidated ANTIGRAVITY_SWARM_CONTRACT.md, FUNCTIONAL_LEVEL_BEHAVIOR_CONTRACT.md, AGENTS.md, CONTRIBUTING.md"
+    ],
+    "tasks": [
+      {
+        "task_id": "R1-14.01",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_AND_TEST_VDS_DEPLOYED",
+        "audit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-14.02",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_AND_TEST_VDS_DEPLOYED",
+        "audit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-14.03",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_AND_TEST_VDS_DEPLOYED",
+        "audit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-14.04",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_AND_TEST_VDS_DEPLOYED",
+        "audit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-14.05",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "FOCUSED_FUNCTIONAL_PASS_AND_TEST_VDS_DEPLOYED",
+        "audit_1": "PASS_FOR_R1_14_CORRECTED_FUNCTIONAL_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "preserved_dependencies": [
+      "R1-12.05"
+    ],
+    "blockers": [],
+    "engineering_progress_percent": 100,
+    "runtime_head": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "runtime_tree": "7f062ba26553e9c33ab07a49a41c049b3b88b793",
+    "runtime_image": "sha256:f99281d778ae78a7e18691138a0b58440643aaf788749e9d9f59c1f73b703f34",
+    "vds_deploy_status": "PASS_FOR_R1_14_DEPLOY_REPORTED_SCOPE",
+    "vds_free_bytes": 4580515840,
+    "vds_required_min_bytes": 4294967296,
+    "final_ci_authority": "Test VDS cutover attested for candidate 1497c2b534bb59f180b79d4aaab0886366b1863b; final dual-wave CI authority on PR119 RESULT_HEAD",
+    "external_conditions": [
+      "Two independent functional audits and owner-authorized merge for achieved_level",
+      "Previous R1-13 runtime a31b406eb5fd699f6782b4947bf55d6c718a7f91 preserved as mandatory previous_rollback on Test VDS",
+      "Synthetic provider fixtures only; real paid generation and unapproved paid fallback strictly disabled",
+      "Formal dependency R1-12.05 and prior functional blockers not automatically closed"
+    ]
+  },
+  "dual_wave_01": {
+    "task_id": "DUAL-WAVE-01",
+    "correction_round": "DUAL-WAVE-01-CORRECTION-R1",
+    "owner_authorization_at": "2026-12-05T17:28:14Z",
+    "target_level": "FUNCTIONAL_TEST",
+    "swarm_version": "3.0",
+    "max_level1_workers": 10,
+    "max_parallel_roadmap_packages": 2,
+    "coordinators": 1,
+    "recursive_subagents": 0,
+    "deepseek": "IDLE",
+    "tracks": {
+      "track_1_r114_deploy": "PASS_FOR_R1_14_DEPLOY_REPORTED_SCOPE",
+      "group_a_r115": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+      "group_b_r119": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE"
+    },
+    "combined_status": "PASS_FOR_DUAL_WAVE_01_REAUDIT_SCOPE",
+    "legacy_01": "PASS_FOR_LEGACY_PREDEPLOY_SCOPE",
+    "r115_r119_vds_deployed": true,
+    "runtime_head": "215defa833103872b50c7f172b8480e2dda1d422",
+    "runtime_tree": "ac09500a43a7a2e97222fa6649086007c722f6c8",
+    "runtime_image": "sha256:70652c7a2a9a2f285e6e41493064c3c68d14c5c6778778573246d5c21e555946",
+    "previous_rollback": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "backup_sha256": "b1906e9ffee410b4211cc1fe8979bce133056226f8ab0c628d819ce225c2a2df",
+    "total_tables": 149,
+    "vds_free_bytes": 2988707840
+  },
+  "dual_wave_02": {
+    "task_id": "DUAL-WAVE-02",
+    "owner_authorization_at": "2026-12-05T20:31:25Z",
+    "base_head": "633c56076fb49195a5d42baeb9921068ce782a8a",
+    "base_tree": "4eb0c2d583527176342daccccb335e6b53c8bd22",
+    "target_level": "FUNCTIONAL_TEST",
+    "swarm_version": "3.0",
+    "max_level1_workers": 10,
+    "max_parallel_roadmap_packages": 2,
+    "coordinators": 1,
+    "recursive_subagents": 0,
+    "deepseek": "IDLE",
+    "tracks": {
+      "track_1_legacy_01": "PASS_FOR_LEGACY_PREDEPLOY_SCOPE",
+      "track_2_r115_r119_deploy": "READY_FOR_R1_15_R1_19_DEPLOY_CLOSURE_AUDIT",
+      "group_a_r116": "READY_FOR_R1_16_FUNCTIONAL_TEST_AUDIT",
+      "group_b_r122": "READY_FOR_R1_22_FUNCTIONAL_TEST_AUDIT"
+    },
+    "combined_status": "READY_FOR_DUAL_WAVE_02_AUDIT",
+    "r116_r122_vds_deployed": false
+  },
+  "r1_15": {
+    "task_id": "R1-15",
+    "correction_round": "DUAL-WAVE-01-CORRECTION-R1",
+    "wave": "DUAL-WAVE-01 (Group A)",
+    "owner_order": "../r1-15/OWNER_ORDER.md",
+    "contract_delta": "../r1-15/CONTRACT_DELTA.md",
+    "report": "../r1-15/REPORT.md",
+    "base_head": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "base_tree": "7f062ba26553e9c33ab07a49a41c049b3b88b793",
+    "correction_base_head": "e58c8fc6d73dbe8c9ed19bd0be127a354d486f06",
+    "correction_base_tree": "6fb55deb1b30a1ed00c54b0f12e19ab6dcb014b7",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_R1_15_R1_19_DEPLOY_CLOSURE_AUDIT",
+    "audit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+    "reaudit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": true,
+    "vds_deploy_status": "READY_FOR_R1_15_R1_19_DEPLOY_CLOSURE_AUDIT",
+    "runtime_head": "215defa833103872b50c7f172b8480e2dda1d422",
+    "runtime_tree": "ac09500a43a7a2e97222fa6649086007c722f6c8",
+    "runtime_image": "sha256:70652c7a2a9a2f285e6e41493064c3c68d14c5c6778778573246d5c21e555946",
+    "previous_rollback": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "backup_sha256": "b1906e9ffee410b4211cc1fe8979bce133056226f8ab0c628d819ce225c2a2df",
+    "total_tables": 149,
+    "vds_free_bytes": 2988707840,
+    "engineering_progress_percent": 100,
+    "preserved_dependencies": [
+      "R1-14.05"
+    ],
+    "correction_items": [
+      "DW01-A01",
+      "DW01-A02",
+      "DW01-A03",
+      "DW01-A04",
+      "DW01-DOC01"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-15.01",
+        "roadmap_title": "Целочисленные unit/currency/FX/markup/rounding правила; критерий: unit/currency/FX и ceil дают утверждённые integer примеры без float.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_215DEFA8",
+        "audit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+        "reaudit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-15.02",
+        "roadmap_title": "Versioned editor per-model base cost и markup bounds; критерий: unknown cost, overflow и markup вне bounds denied до publish.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_215DEFA8",
+        "audit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+        "reaudit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-15.03",
+        "roadmap_title": "Server quote с immutable route/input/price snapshot; критерий: tampered client total игнорируется; immutable route/input/price version сохранены.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_215DEFA8",
+        "audit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+        "reaudit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-15.04",
+        "roadmap_title": "Confirm reserve/capture/release/refund с idempotency; критерий: duplicate confirm создаёт один reserve/capture; failure release/refund не удваивается.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_215DEFA8",
+        "audit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+        "reaudit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-15.05",
+        "roadmap_title": "Legacy quote и library price неизменны после publish/rollback; критерий: old unexpired quote и library settled price прежние после нового тарифа/rollback.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_215DEFA8",
+        "audit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+        "reaudit_1": "PASS_FOR_R1_15_CORRECTED_FUNCTIONAL_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
+  },
+  "r1_19": {
+    "task_id": "R1-19",
+    "correction_round": "DUAL-WAVE-01-CORRECTION-R1",
+    "wave": "DUAL-WAVE-01 (Group B)",
+    "owner_order": "../r1-19/OWNER_ORDER.md",
+    "contract_delta": "../r1-19/CONTRACT_DELTA.md",
+    "report": "../r1-19/REPORT.md",
+    "base_head": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "base_tree": "7f062ba26553e9c33ab07a49a41c049b3b88b793",
+    "correction_base_head": "e58c8fc6d73dbe8c9ed19bd0be127a354d486f06",
+    "correction_base_tree": "6fb55deb1b30a1ed00c54b0f12e19ab6dcb014b7",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_R1_15_R1_19_DEPLOY_CLOSURE_AUDIT",
+    "audit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+    "reaudit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+    "legacy_01": "PASS_FOR_LEGACY_PREDEPLOY_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": true,
+    "vds_deploy_status": "READY_FOR_R1_15_R1_19_DEPLOY_CLOSURE_AUDIT",
+    "runtime_head": "215defa833103872b50c7f172b8480e2dda1d422",
+    "runtime_tree": "ac09500a43a7a2e97222fa6649086007c722f6c8",
+    "runtime_image": "sha256:70652c7a2a9a2f285e6e41493064c3c68d14c5c6778778573246d5c21e555946",
+    "previous_rollback": "1497c2b534bb59f180b79d4aaab0886366b1863b",
+    "backup_sha256": "b1906e9ffee410b4211cc1fe8979bce133056226f8ab0c628d819ce225c2a2df",
+    "total_tables": 149,
+    "vds_free_bytes": 2988707840,
+    "engineering_progress_percent": 100,
+    "preserved_dependencies": [
+      "R1-03.05",
+      "R1-07.05"
+    ],
+    "correction_items": [
+      "DW01-B01",
+      "DW01-B02",
+      "DW01-DOC01",
+      "LEGACY-01"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-19.01",
+        "roadmap_title": "Versioned gateway/currency presets с preview и audit; критерий: positive minor units, no duplicates, gateway/currency scope и order сохранены.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_215DEFA8",
+        "audit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+        "reaudit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-19.02",
+        "roadmap_title": "Enable/disable с deployment gates и masked credentials; критерий: UI enable не обходит deployment gate; secret только masked.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_215DEFA8",
+        "audit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+        "reaudit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-19.03",
+        "roadmap_title": "Ноль gateways: точный текст отказа и backend deny new invoice; критерий: точный текст На данный момент пополнения не принимаются и API deny new invoice.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_215DEFA8",
+        "audit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+        "reaudit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-19.04",
+        "roadmap_title": "Reconciliation прежних invoices после disable и webhook replay; критерий: старый pending после disable подтверждается один раз, refund/webhook продолжаются.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_215DEFA8",
+        "audit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+        "reaudit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-19.05",
+        "roadmap_title": "Parity двух клиентов, stale buttons и immutable pending invoice; критерий: stale button не создаёт invoice по выключенному gateway; старый snapshot неизменен.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_215DEFA8",
+        "audit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+        "reaudit_1": "PASS_FOR_R1_19_CORRECTED_MANAGED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
+  },
+  "r1_16": {
+    "task_id": "R1-16",
+    "wave": "DUAL-WAVE-02-CORRECTION-R1 (Group A)",
+    "owner_order": "../r1-16/OWNER_ORDER.md",
+    "contract_delta": "../r1-16/CONTRACT_DELTA.md",
+    "report": "../r1-16/REPORT.md",
+    "base_head": "0d2ecc9bee416cfee4fd2d3f000b9a4ceb1705a4",
+    "base_tree": "86595f7d0918abeb6229e957aa7bf5e3382b6ecf",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "PASS_FOR_R1_16_R1_22_DEPLOY_REPORTED_SCOPE",
+    "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": true,
+    "engineering_progress_percent": 100,
+    "correction_items": [
+      "DW02-A01",
+      "DW02-A02",
+      "DW02-A03"
+    ],
+    "preserved_dependencies": [
+      "R1-05.05",
+      "R1-14.05",
+      "R1-15.05"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-16.01",
+        "roadmap_title": "Четыре category→model Telegram студии без обязательного агрегатора; критерий: каждая из четырёх категорий открывает модели без обязательного aggregator step.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-16.02",
+        "roadmap_title": "Динамические inputs и upload по общей server schema; критерий: required file/voice/ratio/duration validated сервером; unsupported combination denied.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-16.03",
+        "roadmap_title": "Server quote, цена/баланс и confirm/cancel до оплаты; критерий: до confirm видны model/unit/price/balance; cancel не резервирует деньги.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-16.04",
+        "roadmap_title": "Job status/result/download с safe failure/unknown; критерий: provider unknown не показывается success, result download требует ownership.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-16.05",
+        "roadmap_title": "Четыре полных прохода, duplicate submit и библиотека без лишнего списания; критерий: image/video/speech/music дают одну работу и одно списание при duplicate callback.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "reaudit_1": "PASS_FOR_REVIEWED_SCOPE",
+    "deploy_verdict": "PASS_FOR_R1_16_R1_22_DEPLOY_REPORTED_SCOPE",
+    "deployed_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
+    "deployed_tree": "9266e772277af7d70e7fd13dd5c3b3b2d6eb531b",
+    "deployed_image": "sha256:32b0d38bb29a4bae47c14a41262703b37ff6a3347e9dc89d71b211ef5a08bac8",
+    "migrations_applied": [
+      "082_r116_telegram_studios.sql",
+      "083_r122_support_system.sql"
+    ],
+    "table_count": 163,
+    "previous_rollback_head": "215defa833103872b50c7f172b8480e2dda1d422",
+    "trial_restore_drill": "NOT_RUN",
+    "post_deploy_free_bytes": 4474896384,
+    "post_deploy_observed_at": "2026-12-06T06:24:54Z",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7452968940"
+  },
+  "r1_22": {
+    "task_id": "R1-22",
+    "wave": "DUAL-WAVE-02-CORRECTION-R1 (Group B)",
+    "owner_order": "../r1-22/OWNER_ORDER.md",
+    "contract_delta": "../r1-22/CONTRACT_DELTA.md",
+    "report": "../r1-22/REPORT.md",
+    "base_head": "0d2ecc9bee416cfee4fd2d3f000b9a4ceb1705a4",
+    "base_tree": "86595f7d0918abeb6229e957aa7bf5e3382b6ecf",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "PASS_FOR_R1_16_R1_22_DEPLOY_REPORTED_SCOPE",
+    "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": true,
+    "engineering_progress_percent": 100,
+    "correction_items": [
+      "DW02-B01",
+      "DW02-B02",
+      "DW02-B03",
+      "DW02-B04"
+    ],
+    "preserved_dependencies": [
+      "R1-03.05",
+      "R1-07.05",
+      "R1-21.05"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-22.01",
+        "roadmap_title": "Общий atomic cooldown new report и retry-after двух клиентов; критерий: bot и Mini App create одновременно дают один новый ticket и retry-after.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-22.02",
+        "roadmap_title": "Report-only ban/unban с actor/reason/audit; критерий: report-ban блокирует лишь new create, unban/audit доступны текущему admin.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-22.03",
+        "roadmap_title": "Owned text/image storage по утверждённым MIME/size/count; критерий: утверждённые MIME/size/count соблюдены; чужой owned URL denied.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-22.04",
+        "roadmap_title": "Operator inbox/reply/history в обоих клиентах во время report-ban; критерий: забаненный на reports читает историю и ответ оператора в обоих клиентах.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-22.05",
+        "roadmap_title": "Concurrent create/replay/IDOR и сохранение денег/генераций при бане; критерий: duplicate request не создаёт второй ticket; ban не меняет wallet/jobs.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_AND_DEPLOYED_VDS_DA2E104",
+        "audit_1": "PASS_FOR_REVIEWED_SCOPE",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ],
+    "reaudit_1": "PASS_FOR_REVIEWED_SCOPE",
+    "deploy_verdict": "PASS_FOR_R1_16_R1_22_DEPLOY_REPORTED_SCOPE",
+    "deployed_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
+    "deployed_tree": "9266e772277af7d70e7fd13dd5c3b3b2d6eb531b",
+    "deployed_image": "sha256:32b0d38bb29a4bae47c14a41262703b37ff6a3347e9dc89d71b211ef5a08bac8",
+    "migrations_applied": [
+      "082_r116_telegram_studios.sql",
+      "083_r122_support_system.sql"
+    ],
+    "table_count": 163,
+    "previous_rollback_head": "215defa833103872b50c7f172b8480e2dda1d422",
+    "trial_restore_drill": "NOT_RUN",
+    "post_deploy_free_bytes": 4474896384,
+    "post_deploy_observed_at": "2026-12-06T06:24:54Z",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7452968940"
+  },
+  "historical_functional_checkpoint_runtime": {
+    "head": "d97f50bc55983cc4a0b9b550b085974f2a1c5cba",
+    "tree": "7a2bc815b300912f579b441f1b4b0dbbd55ba162",
+    "image": "sha256:07ce5019aa8fac7e6ad3492ae49ed13dfff521418e3a6aee45e3c46d30727954",
+    "attested_at": "2026-12-03T21:54:14Z",
+    "preserved_tables_at_cutover": 85,
+    "configuration_bytes_preserved": true,
+    "schema_change": false,
+    "source_hashes_services": [
+      "bot",
+      "worker",
+      "miniapp"
+    ],
+    "evidence": "final-qualification/NATIVE_LOGOUT_EVIDENCE.json",
+    "note": "Later final publication changes docs/evidence and two Node test fixtures only; deployed production source unchanged."
+  },
+  "r1_17": {
+    "task_id": "R1-17",
+    "wave": "DUAL-WAVE-03-CORRECTION-R2 (Group A)",
+    "owner_order": "../r1-17/OWNER_ORDER.md",
+    "contract_delta": "../r1-17/CONTRACT_DELTA.md",
+    "report": "../r1-17/REPORT.md",
+    "base_head": "04e8f737eb46610ef354b680e40883e5218ab441",
+    "base_tree": "04da3934d6c1183b08b89bb340604d2867a5d3d6",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_R1_17_R1_18_DEPLOY_CLOSURE_AUDIT",
+    "audit_1": "PASS_FOR_R1_17_CORRECTED_FUNCTIONAL_SCOPE",
+    "deploy_audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": true,
+    "deployed_head": "9da2663b1293a3620e9b8f7dd781f1ed482d1790",
+    "deployed_tree": "d6b1b6b3c40f7ee5769e713b4360af0ad65a0d60",
+    "deployed_image": "sha256:c3ab7ece860003bd79f99d42332348247c92633c02c671cb191f1f5ccb7cee9c",
+    "migrations_applied": [
+      "084_r118_referral_topup_v2.sql"
+    ],
+    "table_count": 171,
+    "previous_rollback_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
+    "trial_restore_drill": "NOT_RUN",
+    "post_deploy_free_bytes": 5292544000,
+    "post_deploy_observed_at": "2026-12-06T15:19:19Z",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7459767329",
+    "engineering_progress_percent": 100,
+    "correction_items": [
+      "DW03-A01",
+      "DW03-A02",
+      "DW03-A02-R2",
+      "DW03-A03"
+    ],
+    "preserved_dependencies": [
+      "R1-02.05",
+      "R1-06.05",
+      "R1-07.05",
+      "R1-14.05",
+      "R1-15.05",
+      "R1-16.05"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-17.01",
+        "dependency_ids": [
+          "R1-02.05",
+          "R1-06.05",
+          "R1-07.05",
+          "R1-14.05",
+          "R1-15.05"
+        ],
+        "roadmap_title": "User Mini App четыре студии и parity capability renderer; критерий: четыре формы используют server schema, а не отдельные frontend price rules.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-17.02",
+        "dependency_ids": [
+          "R1-17.01"
+        ],
+        "roadmap_title": "Owned upload/form/back/retry с сохранением контекста; критерий: Back/retry сохраняет допустимый draft, invalid upload не отправляется.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-17.03",
+        "dependency_ids": [
+          "R1-17.02"
+        ],
+        "roadmap_title": "Общие server quote/confirm и обработка expired session; критерий: expiry не подтверждает старую форму; tampered quote/user ID denied.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-17.04",
+        "dependency_ids": [
+          "R1-17.03"
+        ],
+        "roadmap_title": "Status/result/download и библиотека с pagination 5; критерий: максимум пять, owned result/download; чужой media ID denied.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-17.05",
+        "dependency_ids": [
+          "R1-17.04",
+          "R1-16.05"
+        ],
+        "roadmap_title": "Четыре parity прохода и tampered user/quote/job/media отказ; критерий: те же inputs дают ту же цену и общий job; API outage не рисует fake balance.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
+  },
+  "r1_18": {
+    "task_id": "R1-18",
+    "wave": "DUAL-WAVE-03-CORRECTION-R1 (Group B)",
+    "owner_order": "../r1-18/OWNER_ORDER.md",
+    "contract_delta": "../r1-18/CONTRACT_DELTA.md",
+    "report": "../r1-18/REPORT.md",
+    "base_head": "679e936160f768013d64ab840f79f0d3ed1efbfa",
+    "base_tree": "5aaeea54fa0f4d73c4a2c265cb6a94cc49d93784",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "PASS_FOR_R1_18_CORRECTED_FUNCTIONAL_SCOPE",
+    "audit_1": "PASS_FOR_R1_18_CORRECTED_FUNCTIONAL_SCOPE",
+    "deploy_audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": true,
+    "deployed_head": "9da2663b1293a3620e9b8f7dd781f1ed482d1790",
+    "deployed_tree": "d6b1b6b3c40f7ee5769e713b4360af0ad65a0d60",
+    "deployed_image": "sha256:c3ab7ece860003bd79f99d42332348247c92633c02c671cb191f1f5ccb7cee9c",
+    "migrations_applied": [
+      "084_r118_referral_topup_v2.sql"
+    ],
+    "table_count": 171,
+    "previous_rollback_head": "da2e104eadcc638d85cc02de2ff01f31a5235203",
+    "trial_restore_drill": "NOT_RUN",
+    "post_deploy_free_bytes": 5292544000,
+    "post_deploy_observed_at": "2026-12-06T15:19:19Z",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7459767329",
+    "live_topup_v2_activated": false,
+    "engineering_progress_percent": 100,
+    "correction_items": [
+      "DW03-B01",
+      "DW03-B02",
+      "DW03-B03",
+      "DW03-B04"
+    ],
+    "preserved_dependencies": [
+      "R1-01.05",
+      "R1-03.05",
+      "R1-19.05"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-18.01",
+        "dependency_ids": [
+          "R1-01.05",
+          "R1-03.05",
+          "R1-19.05"
+        ],
+        "roadmap_title": "Policy T0 и lineage CAPTURE_V1/TOPUP_V2/UNKNOWN_LEGACY; критерий: unknown legacy не становится eligible PAID; pre-T0 lineage и debt сохранены.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-18.02",
+        "dependency_ids": [
+          "R1-18.01"
+        ],
+        "roadmap_title": "Атомарный eligible confirmed credit reward с rate/basis snapshot; критерий: repeated webhook даёт одну reward по original basis/rate snapshot.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-18.03",
+        "dependency_ids": [
+          "R1-18.02"
+        ],
+        "roadmap_title": "Запрет capture reward для TOPUP_V2 и mixed-source settlement; критерий: TOPUP_V2 capture не награждается снова; V1 часть сохраняет прежнюю policy.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-18.04",
+        "dependency_ids": [
+          "R1-18.03"
+        ],
+        "roadmap_title": "Full/partial refund reversal, rounding и debt без снятия bought funds; критерий: cumulative partial reversal не превышает original reward; bought funds не снимаются произвольно.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-18.05",
+        "dependency_ids": [
+          "R1-18.04"
+        ],
+        "roadmap_title": "Cutoff/pending invoice/replay/rollback и клиентские условия/история; критерий: pending invoice учитывает durable credit boundary; rollback не делает V2 capture-eligible.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "AUDIT_FOCUSED_PASS_FINAL_CI_AUTHORITY_PR119_RECEIPT",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
+  },
+  "r1_20": {
+    "task_id": "R1-20",
+    "wave": "DUAL-WAVE-04 (Group A)",
+    "owner_order": "../r1-20/OWNER_ORDER.md",
+    "contract_delta": "../r1-20/CONTRACT_DELTA.md",
+    "report": "../r1-20/REPORT.md",
+    "base_head": "9ac9367cd226febab01c7ece6179b478a158cda2",
+    "base_tree": "162ee142400b26015060f2a01755acec8c1bfbf3",
+    "predeploy_head": "9da2663b1293a3620e9b8f7dd781f1ed482d1790",
+    "predeploy_tree": "d6b1b6b3c40f7ee5769e713b4360af0ad65a0d60",
+    "source_result_head": "23cb14a40450446653192d9f80b7adaf3a229831",
+    "source_result_tree": "a0ee3f3b1af97e708a86626d70a4b4398d9e1852",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_DUAL_WAVE_04_AUDIT_CONTINUATION",
+    "audit_1": "PASS_FOR_R1_20_REVIEWED_FUNCTIONAL_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": true,
+    "deploy_head": "905e5f21bda880e73e11f9e61fb098eedb6a6eac",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7469434497",
+    "engineering_progress_percent": 100,
+    "preserved_dependencies": [
+      "R1-03.05",
+      "R1-19.05"
+    ],
+    "blockers": [],
+    "tasks": [
+      {
+        "task_id": "R1-20.01",
+        "dependency_ids": ["R1-03.05", "R1-19.05"],
+        "roadmap_title": "Поиск существующего account по ID/username с подтверждением ID; критерий: unknown/ambiguous username не выбирает произвольный account; confirm numeric ID обязателен.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_IN_CI_AT_23CB14A4_PENDING_AUDIT",
+        "ci_evidence": "90/90 workflows SUCCESS (45 push, 45 pull_request), MAX_ATTEMPT=1, 102/102 PR #119 checks SUCCESS; R1 first implementation package 47689816278 / 47689822488",
+        "test_refs": [
+          "tests/test_r120_manual_credit.py::test_r120_00_pure_input_validation_and_secret_scrubbing",
+          "tests/test_r120_manual_credit.py::test_r120_01_resolve_target_auth_and_ambiguity",
+          "tests/test_dual_wave_04_integration.py::test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories",
+          "miniapp/frontend/tests/r120-manual-credit.spec.cjs"
+        ],
+        "open_formal_limitations": "Synthetic/disposable PG & Playwright verification only; audit_1=NOT_RUN, audit_2=NOT_RUN; not deployed to Test VDS; preserves R1-03.05/R1-19.05 and R1-D07.",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-20.02",
+        "dependency_ids": ["R1-20.01"],
+        "roadmap_title": "Preview amount/unit/reason и before/after с утверждённым лимитом; критерий: 0/negative/limit+1 denied; preview before/after вычислен сервером.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_IN_CI_AT_23CB14A4_PENDING_AUDIT",
+        "ci_evidence": "90/90 workflows SUCCESS (45 push, 45 pull_request), MAX_ATTEMPT=1, 102/102 PR #119 checks SUCCESS; R1 first implementation package 47689816278 / 47689822488",
+        "test_refs": [
+          "tests/test_r120_manual_credit.py::test_r120_02_preview_validation_fe06_ttl_and_staleness",
+          "tests/test_dual_wave_04_integration.py::test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories",
+          "miniapp/frontend/tests/r120-manual-credit.spec.cjs"
+        ],
+        "open_formal_limitations": "Synthetic/disposable PG & Playwright verification only; audit_1=NOT_RUN, audit_2=NOT_RUN; not deployed to Test VDS.",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-20.03",
+        "dependency_ids": ["R1-20.02"],
+        "roadmap_title": "Атомарный idempotent manual/promotional ledger posting; критерий: replay key создаёт одну manual/promotional ledger запись без UPDATE balance.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_IN_CI_AT_23CB14A4_PENDING_AUDIT",
+        "ci_evidence": "90/90 workflows SUCCESS (45 push, 45 pull_request), MAX_ATTEMPT=1, 102/102 PR #119 checks SUCCESS; R1 first implementation package 47689816278 / 47689822488",
+        "test_refs": [
+          "tests/test_r120_manual_credit.py::test_r120_03_04_atomic_confirm_provenance_no_referral_notifications_audit",
+          "tests/test_dual_wave_04_integration.py::test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories"
+        ],
+        "open_formal_limitations": "Synthetic/disposable PG verification only; audit_1=NOT_RUN, audit_2=NOT_RUN; not deployed to Test VDS.",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-20.04",
+        "dependency_ids": ["R1-20.03"],
+        "roadmap_title": "Receipt/notification/audit без PAID и referral eligibility; критерий: manual credit не PAID/referral basis; receipt содержит actor/target/reason.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_IN_CI_AT_23CB14A4_PENDING_AUDIT",
+        "ci_evidence": "90/90 workflows SUCCESS (45 push, 45 pull_request), MAX_ATTEMPT=1, 102/102 PR #119 checks SUCCESS; R1 first implementation package 47689816278 / 47689822488",
+        "test_refs": [
+          "tests/test_r120_manual_credit.py::test_r120_03_04_atomic_confirm_provenance_no_referral_notifications_audit",
+          "tests/test_dual_wave_04_integration.py::test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories"
+        ],
+        "open_formal_limitations": "Synthetic user_direct sender only; no live Telegram DM test-send; audit_1=NOT_RUN, audit_2=NOT_RUN; not deployed to Test VDS.",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-20.05",
+        "dependency_ids": ["R1-20.04"],
+        "roadmap_title": "Replay/concurrent revoke/unknown account и границы 0/negative/limit+1; критерий: роль отозвана между preview/confirm — отказ без проводки; restart/replay не удваивает.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_IN_CI_AT_23CB14A4_PENDING_AUDIT",
+        "ci_evidence": "90/90 workflows SUCCESS (45 push, 45 pull_request), MAX_ATTEMPT=1, 102/102 PR #119 checks SUCCESS; R1 first implementation package 47689816278 / 47689822488",
+        "test_refs": [
+          "tests/test_r120_manual_credit.py::test_r120_05_revoke_concurrency_fault_trigger_and_http",
+          "miniapp/frontend/tests/r120-manual-credit.spec.cjs"
+        ],
+        "open_formal_limitations": "Synthetic/disposable PG & Playwright verification only; audit_1=NOT_RUN, audit_2=NOT_RUN; not deployed to Test VDS.",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
+  },
+  "r1_23": {
+    "task_id": "R1-23",
+    "wave": "DUAL-WAVE-04-CORRECTION-R1 (Group B)",
+    "owner_order": "../r1-23/OWNER_ORDER.md",
+    "contract_delta": "../r1-23/CONTRACT_DELTA.md",
+    "report": "../r1-23/REPORT.md",
+    "base_head": "72f1806c3355be34f2fd3c0126e4aa4653688890",
+    "base_tree": "16ed1b7edae839a8ed873732ad387fe74ba06936",
+    "doc_closure_head": "72f1806c3355be34f2fd3c0126e4aa4653688890",
+    "doc_closure_tree": "16ed1b7edae839a8ed873732ad387fe74ba06936",
+    "predeploy_head": "9da2663b1293a3620e9b8f7dd781f1ed482d1790",
+    "predeploy_tree": "d6b1b6b3c40f7ee5769e713b4360af0ad65a0d60",
+    "source_result_head": "23cb14a40450446653192d9f80b7adaf3a229831",
+    "source_result_tree": "a0ee3f3b1af97e708a86626d70a4b4398d9e1852",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "READY_FOR_DUAL_WAVE_04_REAUDIT",
+    "audit_1": "PASS_FOR_R1_23_CORRECTED_FUNCTIONAL_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": true,
+    "deploy_head": "905e5f21bda880e73e11f9e61fb098eedb6a6eac",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7469434497",
+    "external_notification_qualification": "NOT_RUN",
+    "correction_items": [
+      "DW04-B01",
+      "DW04-B02"
+    ],
+    "engineering_progress_percent": 100,
+    "preserved_dependencies": [
+      "R1-03.05",
+      "R1-16.05",
+      "R1-17.05",
+      "R1-19.05",
+      "R1-22.05"
+    ],
+    "blockers": [
+      "EXTERNAL_NOTIFICATION_QUALIFICATION_NOT_RUN"
+    ],
+    "tasks": [
+      {
+        "task_id": "R1-23.01",
+        "dependency_ids": ["R1-03.05", "R1-19.05", "R1-22.05"],
+        "roadmap_title": "DB default/override/disable routes шести типов событий; критерий: default/override/disable определены для top-up, четырёх studios и report.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_IN_CI_AT_23CB14A4_PENDING_AUDIT",
+        "ci_evidence": "90/90 workflows SUCCESS (45 push, 45 pull_request), MAX_ATTEMPT=1, 102/102 PR #119 checks SUCCESS; R1 first implementation package 47689816278 / 47689822488",
+        "test_refs": [
+          "tests/test_r123_notifications.py::test_r123_01_pure_sanitization_and_selector_validation",
+          "tests/test_r123_notifications.py::test_r123_02_route_policy_precedence_validation_cas_and_authority",
+          "tests/test_dual_wave_04_integration.py::test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories",
+          "miniapp/frontend/tests/r123-notifications.spec.cjs"
+        ],
+        "open_formal_limitations": "Synthetic/disposable PG & Playwright verification only; no live group/topic IDs seeded; audit_1=NOT_RUN, audit_2=NOT_RUN; not deployed to Test VDS.",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-23.02",
+        "dependency_ids": ["R1-23.01"],
+        "roadmap_title": "Transactional outbox из committed top-up/job/report событий; критерий: rollback business txn не публикует event; committed event имеет unique dedup key.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_IN_CI_AT_RESULT_HEAD_PENDING_REAUDIT",
+        "ci_evidence": "Full CI matrix on DW04-CORRECTION-R1 RESULT_HEAD, MAX_ATTEMPT=1",
+        "test_refs": [
+          "tests/test_r123_notifications.py::test_r123_03_canonical_events_normalization_rollback_and_pinned_route",
+          "tests/test_r123_notifications.py::test_r123_dw04_b02_atomic_worker_settlement_and_transactional_outbox",
+          "tests/test_dual_wave_04_integration.py::test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories"
+        ],
+        "open_formal_limitations": "Synthetic/disposable PG verification only; real business producers wired and tested in CI with mocked providers/senders; audit_1=NOT_RUN, audit_2=NOT_RUN; not deployed to Test VDS.",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-23.03",
+        "dependency_ids": ["R1-23.02"],
+        "roadmap_title": "Разрешённый group/topic test-send и проверка прав; критерий: invalid group/thread/missing rights дают явную ошибку, чужой test target запрещён.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_IN_CI_AT_RESULT_HEAD_PENDING_REAUDIT",
+        "ci_evidence": "Full CI matrix on DW04-CORRECTION-R1 RESULT_HEAD, MAX_ATTEMPT=1",
+        "test_refs": [
+          "tests/test_r123_notifications.py::test_r123_04_approved_test_targets_and_synthetic_api113",
+          "tests/test_r123_notifications.py::test_r123_06_commit_isolation_and_http_api111_to_114_and_125",
+          "tests/test_dual_wave_04_integration.py::test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories",
+          "miniapp/frontend/tests/r123-notifications.spec.cjs"
+        ],
+        "open_formal_limitations": "external_notification_qualification=NOT_RUN (live Telegram chat/thread permissions not tested; notification_approved_test_targets empty by default); audit_1=NOT_RUN, audit_2=NOT_RUN; not deployed to Test VDS.",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-23.04",
+        "dependency_ids": ["R1-23.03"],
+        "roadmap_title": "Delivery status/retry/dedup/unknown после restart; критерий: restart не повторяет known success; unknown outcome не скрывается как delivered.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_IN_CI_AT_RESULT_HEAD_PENDING_REAUDIT",
+        "ci_evidence": "Full CI matrix on DW04-CORRECTION-R1 RESULT_HEAD, MAX_ATTEMPT=1",
+        "test_refs": [
+          "tests/test_r123_notifications.py::test_r123_05_delivery_lifecycle_fencing_backoff_unknown_and_reconcile",
+          "tests/test_r123_notifications.py::test_r123_06_commit_isolation_and_http_api111_to_114_and_125",
+          "tests/test_r123_notifications.py::test_r123_dw04_b01_api125_authoritative_evidence_authority",
+          "tests/test_dual_wave_04_integration.py::test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories",
+          "miniapp/frontend/tests/r123-notifications.spec.cjs"
+        ],
+        "open_formal_limitations": "Mocked Telegram sender transport; isolated synthetic evidence records allowed under DW04-B01; external_notification_qualification=NOT_RUN; audit_1=NOT_RUN, audit_2=NOT_RUN; not deployed to Test VDS.",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-23.05",
+        "dependency_ids": ["R1-23.04", "R1-16.05", "R1-17.05"],
+        "roadmap_title": "Safe payload без secrets/private URL/prompt и независимость business commit; критерий: нет secret/private URL/prompt; send error не откатывает ledger/job/report.",
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "verification_status": "PASS_IN_CI_AT_RESULT_HEAD_PENDING_REAUDIT",
+        "ci_evidence": "Full CI matrix on DW04-CORRECTION-R1 RESULT_HEAD, MAX_ATTEMPT=1",
+        "test_refs": [
+          "tests/test_r123_notifications.py::test_r123_01_pure_sanitization_and_selector_validation",
+          "tests/test_r123_notifications.py::test_r123_06_commit_isolation_and_http_api111_to_114_and_125",
+          "tests/test_r123_notifications.py::test_r123_dw04_b02_atomic_worker_settlement_and_transactional_outbox",
+          "tests/test_dual_wave_04_integration.py::test_dual_wave_04_16_step_r120_r123_and_all_6_notification_categories",
+          "miniapp/frontend/tests/r123-notifications.spec.cjs"
+        ],
+        "open_formal_limitations": "Synthetic/disposable PG & Playwright verification only; preserves R1-16.05/R1-17.05 and external_notification_qualification=NOT_RUN; audit_1=NOT_RUN, audit_2=NOT_RUN; deployed on Test VDS at 905e5f21 (pending deploy closure audit).",
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
+  },
+  "dual_wave_05_r120_r123_deploy": {
+    "wave": "DUAL-WAVE-05 Track 0",
+    "status": "READY_FOR_R1_20_R1_23_DEPLOY_CLOSURE_AUDIT",
+    "deployed_head": "905e5f21bda880e73e11f9e61fb098eedb6a6eac",
+    "deployed_tree": "8caaf9b694df1c6251307dd9d6dcf001346f5d26",
+    "predeploy_gates_head": "b0afc17e2dc90960629237424c3294d82efe2c4d",
+    "previous_rollback": "9da2663b1293a3620e9b8f7dd781f1ed482d1790",
+    "migrations_applied": [
+      "085_r123_domain_events_notifications.sql",
+      "086_r120_manual_credit.sql"
+    ],
+    "table_count_before": 171,
+    "table_count_after": 183,
+    "topup_v2_active": false,
+    "referral_policy": "CAPTURE_V1 (revision=0)",
+    "dw05_pre04_route_heads_revision": 0,
+    "dw05_pre04_app_delete_grants": 0,
+    "receipt_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7469434497",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "achieved_level": null
+  },
+  "r1_24": {
+    "task_id": "R1-24",
+    "wave": "DUAL-WAVE-05 (Group A)",
+    "owner_order": "../r1-24/OWNER_ORDER.md",
+    "contract_delta": "../r1-24/CONTRACT_DELTA.md",
+    "report": "../r1-24/REPORT.md",
+    "base_head": "905e5f21bda880e73e11f9e61fb098eedb6a6eac",
+    "base_tree": "8caaf9b694df1c6251307dd9d6dcf001346f5d26",
+    "target_level": "FUNCTIONAL_TEST",
+    "achieved_level": null,
+    "status": "PASS_FOR_REVIEWED_FUNCTIONAL_SCOPE",
+    "audit_1": "PASS_FOR_REVIEWED_FUNCTIONAL_SCOPE",
+    "audit_2": "NOT_RUN",
+    "merge_status": "NOT_MERGED",
+    "deployed": true,
+    "deployed_head": "bfacd321accfff891435a2f39f5c387596cc800b",
+    "deploy_receipt": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7477504122",
+    "engineering_progress_percent": 100,
+    "software_progress_summary": "105/125 (84.0000%) implemented; Engineering 110/130 (84.6154%)",
+    "tasks": [
+      {
+        "task_id": "R1-24.01",
+        "dependency_ids": ["R1-05.05", "R1-06.05", "R1-07.05", "R1-18.05", "R1-19.05", "R1-20.05", "R1-21.05", "R1-22.05"],
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "test_refs": [
+          "tests/test_r124_user_sections_parity.py::test_r124_00_wallet_history_labels_coverage_and_safe_derivation",
+          "tests/test_r124_user_sections_parity.py::test_r124_01_cabinet_wallet_history_profile_settings_and_idor",
+          "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep",
+          "miniapp/frontend/tests/r124-user-sections.spec.cjs"
+        ],
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-24.02",
+        "dependency_ids": ["R1-24.01", "R1-06.05"],
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "test_refs": [
+          "tests/test_r124_user_sections_parity.py::test_r124_02_zero_gateways_and_referral_terms_parity",
+          "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep",
+          "miniapp/frontend/tests/r124-user-sections.spec.cjs"
+        ],
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-24.03",
+        "dependency_ids": ["R1-24.02"],
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "test_refs": [
+          "tests/test_r124_user_sections_parity.py::test_r124_03_support_ban_reply_and_legal_reconsent_parity",
+          "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep",
+          "miniapp/frontend/tests/r124-user-sections.spec.cjs"
+        ],
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-24.04",
+        "dependency_ids": ["R1-24.03"],
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "test_refs": [
+          "tests/test_r124_user_sections_parity.py::test_r124_00_navigation_exact_five_sections_and_nested_library",
+          "tests/test_r124_user_sections_parity.py::test_r124_04_05_menu_isolation_revoke_no_miniapp_bypass_and_reconcile",
+          "tests/test_r1_telegram_navigation.py"
+        ],
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      },
+      {
+        "task_id": "R1-24.05",
+        "dependency_ids": ["R1-24.04"],
+        "weight_percent": 20,
+        "implementation_status": "IMPLEMENTED",
+        "test_refs": [
+          "tests/test_r124_user_sections_parity.py::test_r124_04_05_menu_isolation_revoke_no_miniapp_bypass_and_reconcile",
+          "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep",
+          "miniapp/frontend/tests/r124-user-sections.spec.cjs"
+        ],
+        "audit_1": "NOT_RUN",
+        "audit_2": "NOT_RUN",
+        "achieved_level": null,
+        "merge_status": "NOT_MERGED"
+      }
+    ]
+  },
+  "r1_25": {
+    "task_id": "R1-25",
+    "wave": "DUAL-WAVE-06 (Group B, FUNCTIONAL_TEST stand completion)",
+    "prep_report": "../r1-25/PREP_REPORT.md",
+    "report": "../r1-25/REPORT.md",
+    "owner_guide": "../../operations/TEST_STAND_OWNER_GUIDE.md",
+    "deployment_runbook": "../../operations/DEPLOYMENT.md#завершение-готовности-стенда-r1-25-и-руководство-владельца-dual-wave-06",
+    "status": "READY_FOR_DUAL_WAVE_06_AUDIT",
+    "prep_audit": "PASS_FOR_PREP_SCOPE",
+    "synthetic_restore_drill": "PASS",
+    "destructive_live_vds_wipe_restore_drill": "DEFERRED_TO_STANDARD",
+    "live_vds_nondestructive_checks": [
+      "pg_dump -Fc + pg_restore -l before cutover",
+      "r125-preflight.py validation",
+      "routine docker compose restart bot worker miniapp with data preservation"
+    ],
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "achieved_level": null,
+    "merge_status": "NOT_MERGED",
+    "test_refs": [
+      "tests/test_r125_vds_prep.py",
+      "tests/test_dual_wave_05_integration.py::test_dual_wave_05_cross_package_r124_and_r125_prep",
+      "tests/test_dual_wave_06_stand_completion.py::test_r125_disposable_guard_rejects_live_vds_dsn"
+    ]
+  },
+  "dual_wave_06": {
+    "wave": "DUAL-WAVE-06 (FUNCTIONAL_TEST_STAND_COMPLETION)",
+    "owner_authorization": "2026-12-07 (WORKING FUNCTIONAL TEST STAND, SWARM V3.0)",
+    "base_head": "bfacd321accfff891435a2f39f5c387596cc800b",
+    "base_tree": "9be5819ffeaa0966074c638b19a389680660f075",
+    "report": "../dual-wave-06/REPORT.md",
+    "owner_guide": "../../operations/TEST_STAND_OWNER_GUIDE.md",
+    "track_0_r124_deploy": {
+      "deployed_head": "bfacd321accfff891435a2f39f5c387596cc800b",
+      "previous_rollback": "905e5f21bda880e73e11f9e61fb098eedb6a6eac",
+      "migrations_added": 0,
+      "preserved_tables": 183,
+      "topup_v2_active": false,
+      "receipt_url": "https://github.com/Burn2288/FLOW-BRIDGE-GEN/pull/119#issuecomment-7477504122"
+    },
+    "group_a": {
+      "packages": ["R1-02 (limited FUNCTIONAL_TEST stand disposition)", "R1-04 (pilot stand verification)", "R1-09 (R1-09+R1-10+R1-21 closure)"],
+      "test_file": "tests/test_dual_wave_06_stand_completion.py",
+      "r124_doc_typos_fixed": true
+    },
+    "group_b": {
+      "package": "R1-25 (FUNCTIONAL_TEST stand completion)",
+      "artifacts": ["docs/operations/TEST_STAND_OWNER_GUIDE.md", "docs/implementation/r1-25/REPORT.md", "docs/implementation/dual-wave-06/REPORT.md", "docs/operations/DEPLOYMENT.md"]
+    },
+    "deferred_boundaries": {
+      "DEFERRED_TO_STANDARD": [
+        "Live PSP payments, TOPUP_V2 activation, paid external AI API calls",
+        "Cross-device mobile Telegram qualification (Android excluded by owner, iOS, LX07 cross-actor first-presenter)",
+        "Destructive full wipe/restore drill directly on live Test VDS DB"
+      ],
+      "DEFERRED_TO_HIGH_PRODUCTION": [
+        "HA clustering, multi-node Postgres replication, 100+ RPS load qualification, deep security hardening"
+      ]
+    },
+    "reconciled_progress_pending_audit": {
+      "engineering": "125/130 (96.1538%)",
+      "software": "120/125 (96.0000%)",
+      "remaining": ["R1-26.01..05 (0/5)"]
+    },
+    "status": "READY_FOR_DUAL_WAVE_06_AUDIT",
+    "audit_1": "NOT_RUN",
+    "audit_2": "NOT_RUN",
+    "achieved_level": null,
+    "merge_status": "NOT_MERGED"
+  }
+}

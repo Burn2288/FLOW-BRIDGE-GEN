@@ -12,7 +12,7 @@ test('closing either Stars invoice refreshes the wallet and payment history from
     });
     return elements.get(selector);
   }
-  const document = {querySelector: element, querySelectorAll: () => [], createElement: () => ({})};
+  const document = {querySelector: element, getElementById: element, querySelectorAll: () => [], createElement: () => ({})};
   const invoices = [];
   const reads = [];
   let paid = false;
@@ -33,6 +33,8 @@ test('closing either Stars invoice refreshes the wallet and payment history from
     } else if (url === '/api/v1/wallet') {
       reads.push('wallet');
       data = {available: paid ? '10000' : '0', reserved: '0'};
+    } else if (url === '/api/v1/payment-gateways') {
+      data = {gateways: [], available: false, message: 'На данный момент пополнения не принимаются'};
     } else {
       assert.equal(url, '/api/v1/stars/payments?page=0');
       reads.push('history');
@@ -40,7 +42,7 @@ test('closing either Stars invoice refreshes the wallet and payment history from
         ...p, status: paid && p.id === '2' ? 'succeeded' : 'pending',
       }))};
     }
-    return {ok: true, json: async () => data};
+    return new Response(JSON.stringify(data), {headers: {'Content-Type': 'application/json'}});
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/app.js'), 'utf8'),
     {window: {Telegram: {WebApp: telegram}}, document, fetch});

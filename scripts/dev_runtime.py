@@ -29,7 +29,7 @@ def dev_config():
     cfg = Config.env()
     return replace(
         cfg, access_mode='private', mode='clodex', cost_per_char=1, budget=None,
-        admin_ids=(100, 102, 103, SEED_ADMIN), pilot_user_ids=(101, 104),
+        Global_admin=100, admin_ids=(100, 102, 103, SEED_ADMIN), pilot_user_ids=(101, 104),
         admin_password='fixture-password', bot_username='FlowBridgeFixtureBot',
         catalogue_path=str(cfg.storage.parent / 'catalogue' / 'models.json'),
         clodex_key=KEY, economy_verified=True, clodex_model=SPEECH_MODEL,
@@ -84,6 +84,9 @@ def offline_clients():
 async def seed(pool, cfg):
     from elevenbot.consent import CURRENT_VERSION
     from elevenbot.telegram import TelegramApp
+    from elevenbot.core import Service
+    from elevenbot.admin_authority import bootstrap_authority, mutate_admin
+    from elevenbot.admission_store import import_pilots
 
     rows = [('flux-schnell', 'FLUX Schnell', 'images.generate', ['image-generation']),
             (VIDEO_MODEL, 'Veo 3.1', 'video', ['openai-video']),
@@ -99,6 +102,27 @@ async def seed(pool, cfg):
 
     app = TelegramApp(pool, cfg, None)
     try:
+        # Explicit synthetic provisioning belongs only to this offline launcher.
+        # Config/env allowlists and retired OWNER_ADMIN events grant no R1 rights.
+        async with pool.acquire() as conn, conn.transaction():
+            await conn.execute('LOCK TABLE r1_authority_state IN EXCLUSIVE MODE')
+            initial = not await conn.fetchval('SELECT EXISTS(SELECT 1 FROM r1_authority_state)')
+            if initial:
+                provisioning = Service(pool, replace(cfg, access_mode='public'))
+                for external in (100, 101, 102, SEED_ADMIN):
+                    await provisioning.identity(external, connection=conn)
+            await bootstrap_authority(conn, 100, [102, SEED_ADMIN],
+                                      approval='isolated DEV synthetic bootstrap')
+            owner = await conn.fetchval(
+                "SELECT user_id FROM identities WHERE platform='telegram' AND external_id=100")
+            await import_pilots(conn, actor=owner, telegram_ids=[101, 104],
+                                approval='isolated DEV synthetic pilot roster')
+            if initial:
+                # Keep 103 absent until its referral-bearing first /start. The
+                # approved pending membership materializes with that identity.
+                await mutate_admin(conn, actor=owner, telegram_id=103, enabled=True,
+                                   expected_revision=0, operation_id=uuid4(),
+                                   reason='isolated DEV synthetic pending administrator')
         admin = await app.svc.identity(SEED_ADMIN)
         async with pool.acquire() as conn:
             consent_current = await app.svc.has_current_consent(conn, admin)
@@ -108,13 +132,6 @@ async def seed(pool, cfg):
             user = await app.svc.identity(external)
             async with pool.acquire() as conn, conn.transaction():
                 await app.svc.movement(conn, user, 'live', f'dev-studio-{external}', 'pilot_grant', 3000, 0)
-                if external == 100:
-                    await conn.execute('LOCK TABLE http_admin_role_events IN SHARE ROW EXCLUSIVE MODE')
-                    await conn.execute("""
-                        INSERT INTO http_admin_role_events(subject_id,actor_id,role,reason)
-                        SELECT $1,$1,'OWNER_ADMIN','synthetic DEV operator'
-                        WHERE NOT EXISTS(SELECT 1 FROM http_admin_role_events)
-                    """, user)
         for model, operation, params, basis in (
             ('flux-schnell', 'images.generate', {'n': 1}, 'request'),
             (SPEECH_MODEL, 'audio.speech', {'voice': VOICE}, 'utf16'),

@@ -17,7 +17,7 @@ test('a late library response does not replace a newer page', async () => {
   }
   let resolveOld;
   const old = new Promise(resolve => { resolveOld = resolve; });
-  const response = data => ({ok: true, json: async () => data});
+  const response = data => new Response(JSON.stringify(data), {headers: {'Content-Type': 'application/json'}});
   const document = {
     querySelector: element, querySelectorAll: () => [], getElementById: element,
     createElement: () => ({children: [], textContent: '', append(...items) { this.children.push(...items); }}),
@@ -28,7 +28,9 @@ test('a late library response does not replace a newer page', async () => {
     ]}))});
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../frontend/app.js'), 'utf8'), context);
   const first = vm.runInContext('showWorks(0)', context);
-  await vm.runInContext('showWorks(1)', context);
+  // The R1 UI displays five works per page over legacy ten-item HTTP pages.
+  // Logical UI page2 requests HTTP page1, retaining the original old/new race.
+  await vm.runInContext('showWorks(2)', context);
   resolveOld(response({works: [{kind: 'image', model: 'old-page', status: 'succeeded', price: null, available: false}]}));
   await first;
   assert.match(element('#works').children[0].textContent, /new-page/);

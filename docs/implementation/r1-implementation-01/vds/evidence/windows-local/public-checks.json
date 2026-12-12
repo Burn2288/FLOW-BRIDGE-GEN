@@ -1,0 +1,350 @@
+{
+  "classification": "VDS_REAL_HTTP",
+  "observed_at": "2026-12-02T20:22:30.959Z",
+  "tls": [
+    {
+      "host": "flowgen.jcmir.ru",
+      "authorized": true,
+      "subject": {
+        "CN": "flowgen.jcmir.ru"
+      },
+      "issuer": {
+        "C": "US",
+        "O": "Let's Encrypt",
+        "CN": "YE2"
+      },
+      "valid_from": "Nov 29 13:07:09 2026 GMT",
+      "valid_to": "Feb 27 13:07:08 2027 GMT",
+      "fingerprint256": "A5:99:1D:13:80:2B:AD:77:3C:90:6D:0F:7F:5D:C5:90:21:1E:2D:48:3E:5A:53:10:C6:A3:B8:BA:FB:4C:32:B2"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "authorized": true,
+      "subject": {
+        "CN": "admin.flowgen.jcmir.ru"
+      },
+      "issuer": {
+        "C": "US",
+        "O": "Let's Encrypt",
+        "CN": "YE2"
+      },
+      "valid_from": "Dec  2 17:59:24 2026 GMT",
+      "valid_to": "Mar  2 17:59:23 2027 GMT",
+      "fingerprint256": "DF:5F:F5:B6:DF:D9:B6:DC:B0:38:8D:E2:EC:2D:B3:9C:DD:5F:D9:87:43:3B:44:2B:2A:99:78:4B:15:F4:BE:D7"
+    }
+  ],
+  "http": [
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/",
+      "status": 200,
+      "bytes": 10706,
+      "sha256": "459e53a4e440030ae7844d3cf80ac81c083a62ee42060368396d83ebaf017bdd"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/healthz",
+      "status": 200,
+      "bytes": 16,
+      "sha256": "08e2c358ce13cb67f94ebb35b0f67c8763190a857c0db68da6eb196dfe9da46a"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 401,
+      "bytes": 211,
+      "sha256": "05c5fc3e4b5e1624f9ca7193e2218c1f3a444c84a9edc5eb4e0b4dc929a75746"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/wallet",
+      "status": 401,
+      "bytes": 17,
+      "sha256": "f0068aba2b4eae4279792874bfbda556f26cb93b4954c93d2803c66ac23d9063"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/profile",
+      "status": 401,
+      "bytes": 17,
+      "sha256": "f0068aba2b4eae4279792874bfbda556f26cb93b4954c93d2803c66ac23d9063"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/admin/capabilities",
+      "status": 403,
+      "bytes": 12,
+      "sha256": "d1fbd335f8ffe8bffa5c4765c20dd74831ae6c04fa3da715a99514328aec27c9"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/assets/admin.js",
+      "status": 404,
+      "bytes": 14,
+      "sha256": "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 403,
+      "bytes": 211,
+      "sha256": "28066dfe5d03c0c0afa98b895fc6c6b8d7b364130ca1b23670822bb1ecd4e0ec",
+      "probe": "cross_origin_denied"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/",
+      "status": 200,
+      "bytes": 6656,
+      "sha256": "4bb7ac31b2db086916829c787ec4d7e5a25c2c9f6f1e8c95b746043ca0e60cf5"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/healthz",
+      "status": 200,
+      "bytes": 16,
+      "sha256": "08e2c358ce13cb67f94ebb35b0f67c8763190a857c0db68da6eb196dfe9da46a"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 401,
+      "bytes": 211,
+      "sha256": "dfee158a81dda1f45d6ac2aba2dd9881d4dea4348a84cb21ce6336ba43d16d6b"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/wallet",
+      "status": 401,
+      "bytes": 17,
+      "sha256": "f0068aba2b4eae4279792874bfbda556f26cb93b4954c93d2803c66ac23d9063"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/profile",
+      "status": 401,
+      "bytes": 17,
+      "sha256": "f0068aba2b4eae4279792874bfbda556f26cb93b4954c93d2803c66ac23d9063"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/admin/capabilities",
+      "status": 401,
+      "bytes": 17,
+      "sha256": "f0068aba2b4eae4279792874bfbda556f26cb93b4954c93d2803c66ac23d9063"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/assets/admin.js",
+      "status": 200,
+      "bytes": 17208,
+      "sha256": "a748805af207fe7bbccda458e49b1acad5143c894d850b0c02b525dbd6200912"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "path": "/api/v1/session",
+      "status": 403,
+      "bytes": 211,
+      "sha256": "8cb09d87d6c4cccf40d3fa802f6b66f8087f30aba9105135a8ef598cd67ddd93",
+      "probe": "cross_origin_denied"
+    }
+  ],
+  "browser": [
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 320,
+      "http": 200,
+      "title": "FLOW BRIDGE — Студия",
+      "status": "Безопасный вход через Telegram пока недоступен. Проверка запуска ещё не завершена.",
+      "viewport": 320,
+      "scrollWidth": 320,
+      "disabledButtons": 3,
+      "visibleSections": [
+        "home"
+      ],
+      "errors": [],
+      "failures": [],
+      "navigation": [],
+      "screenshot": "user-320.png"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 360,
+      "http": 200,
+      "title": "FLOW BRIDGE — Студия",
+      "status": "Безопасный вход через Telegram пока недоступен. Проверка запуска ещё не завершена.",
+      "viewport": 360,
+      "scrollWidth": 360,
+      "disabledButtons": 3,
+      "visibleSections": [
+        "home"
+      ],
+      "errors": [],
+      "failures": [],
+      "navigation": [],
+      "screenshot": "user-360.png"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 390,
+      "http": 200,
+      "title": "FLOW BRIDGE — Студия",
+      "status": "Безопасный вход через Telegram пока недоступен. Проверка запуска ещё не завершена.",
+      "viewport": 390,
+      "scrollWidth": 390,
+      "disabledButtons": 3,
+      "visibleSections": [
+        "home"
+      ],
+      "errors": [],
+      "failures": [],
+      "navigation": [
+        {
+          "selector": "[data-panel=\"studio\"]",
+          "visibleSections": [
+            "studio"
+          ]
+        },
+        {
+          "selector": "[data-panel=\"catalogue\"]",
+          "visibleSections": [
+            "catalogue"
+          ]
+        }
+      ],
+      "screenshot": "user-390.png"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 430,
+      "http": 200,
+      "title": "FLOW BRIDGE — Студия",
+      "status": "Безопасный вход через Telegram пока недоступен. Проверка запуска ещё не завершена.",
+      "viewport": 430,
+      "scrollWidth": 430,
+      "disabledButtons": 3,
+      "visibleSections": [
+        "home"
+      ],
+      "errors": [],
+      "failures": [],
+      "navigation": [],
+      "screenshot": "user-430.png"
+    },
+    {
+      "host": "flowgen.jcmir.ru",
+      "width": 1280,
+      "http": 200,
+      "title": "FLOW BRIDGE — Студия",
+      "status": "Безопасный вход через Telegram пока недоступен. Проверка запуска ещё не завершена.",
+      "viewport": 1280,
+      "scrollWidth": 1280,
+      "disabledButtons": 3,
+      "visibleSections": [
+        "home"
+      ],
+      "errors": [],
+      "failures": [],
+      "navigation": [],
+      "screenshot": "user-1280.png"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 320,
+      "http": 200,
+      "title": "FLOW BRIDGE — Администратор",
+      "status": "Откройте административное приложение из личного чата с ботом. Вход доступен только на административном домене.",
+      "viewport": 320,
+      "scrollWidth": 320,
+      "disabledButtons": 8,
+      "visibleSections": [
+        "admin-home"
+      ],
+      "errors": [],
+      "failures": [],
+      "navigation": [],
+      "screenshot": "admin-320.png"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 360,
+      "http": 200,
+      "title": "FLOW BRIDGE — Администратор",
+      "status": "Откройте административное приложение из личного чата с ботом. Вход доступен только на административном домене.",
+      "viewport": 360,
+      "scrollWidth": 360,
+      "disabledButtons": 8,
+      "visibleSections": [
+        "admin-home"
+      ],
+      "errors": [],
+      "failures": [],
+      "navigation": [],
+      "screenshot": "admin-360.png"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 390,
+      "http": 200,
+      "title": "FLOW BRIDGE — Администратор",
+      "status": "Откройте административное приложение из личного чата с ботом. Вход доступен только на административном домене.",
+      "viewport": 390,
+      "scrollWidth": 390,
+      "disabledButtons": 8,
+      "visibleSections": [
+        "admin-home"
+      ],
+      "errors": [],
+      "failures": [],
+      "navigation": [
+        {
+          "selector": "[data-route=\"access\"]",
+          "visibleSections": [
+            "admin-access"
+          ]
+        },
+        {
+          "selector": "[data-route=\"administrators\"]",
+          "visibleSections": [
+            "admin-roster"
+          ]
+        }
+      ],
+      "screenshot": "admin-390.png"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 430,
+      "http": 200,
+      "title": "FLOW BRIDGE — Администратор",
+      "status": "Откройте административное приложение из личного чата с ботом. Вход доступен только на административном домене.",
+      "viewport": 430,
+      "scrollWidth": 430,
+      "disabledButtons": 8,
+      "visibleSections": [
+        "admin-home"
+      ],
+      "errors": [],
+      "failures": [],
+      "navigation": [],
+      "screenshot": "admin-430.png"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "width": 1280,
+      "http": 200,
+      "title": "FLOW BRIDGE — Администратор",
+      "status": "Откройте административное приложение из личного чата с ботом. Вход доступен только на административном домене.",
+      "viewport": 1280,
+      "scrollWidth": 1280,
+      "disabledButtons": 8,
+      "visibleSections": [
+        "admin-home"
+      ],
+      "errors": [],
+      "failures": [],
+      "navigation": [],
+      "screenshot": "admin-1280.png"
+    }
+  ]
+}

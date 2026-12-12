@@ -60,7 +60,7 @@ async def test_timeline_http_respects_ownership(env):
     await service.accept(other)
     image = await service.save_image_work(owner, 83312, 'mock', 'fixture',
                                          SimpleNamespace(image=MOCK_IMAGE, filename='test.png'))
-    async with TestClient(TestServer(create_app(pool, replace(cfg, token='fixture')))) as client:
+    async with TestClient(TestServer(create_app(pool, replace(cfg, token='fixture'))), headers={'Host':'flowgen.jcmir.ru','Origin':'https://flowgen.jcmir.ru'}) as client:
         owner_response = await client.post('/api/v1/session', json={'initData': signed('fixture', 100)})
         other_response = await client.post('/api/v1/session', json={'initData': signed('fixture', 101)})
         assert owner_response.status == other_response.status == 200

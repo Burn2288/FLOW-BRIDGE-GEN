@@ -1,0 +1,4207 @@
+{
+  "scope": "DOC-FINALIZATION-03 S4 documentation review; no runtime execution; recommendations pending owner approval",
+  "functions": [
+    {
+      "function_id": "FC01",
+      "bc_ids": [
+        "BC06"
+      ],
+      "api_ids": [
+        "API47"
+      ],
+      "dm_ids": [
+        "DM13",
+        "DM14",
+        "DM12"
+      ],
+      "acceptance_ids": [
+        "AC15"
+      ],
+      "persistence": "DM13; DM14; DM12; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC02",
+      "bc_ids": [
+        "BC06",
+        "BC07"
+      ],
+      "api_ids": [
+        "API52"
+      ],
+      "dm_ids": [
+        "DM03",
+        "DM04",
+        "DM13",
+        "DM15"
+      ],
+      "acceptance_ids": [
+        "AC15",
+        "AC16"
+      ],
+      "persistence": "DM03; DM04; DM13; DM15; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC03",
+      "bc_ids": [
+        "BC06"
+      ],
+      "api_ids": [
+        "API49"
+      ],
+      "dm_ids": [
+        "DM13"
+      ],
+      "acceptance_ids": [
+        "AC15"
+      ],
+      "persistence": "DM13; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC04",
+      "bc_ids": [
+        "BC07"
+      ],
+      "api_ids": [],
+      "dm_ids": [
+        "DM03",
+        "DM04",
+        "DM15",
+        "DM16",
+        "DM32"
+      ],
+      "acceptance_ids": [
+        "AC15",
+        "AC18"
+      ],
+      "persistence": "DM03; DM04; DM15; DM16; DM32; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "Internal fenced worker/reconciliation command; no public mutation endpoint; invoked by durable domain workflow",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC05",
+      "bc_ids": [
+        "BC07"
+      ],
+      "api_ids": [],
+      "dm_ids": [
+        "DM03",
+        "DM04",
+        "DM15",
+        "DM16",
+        "DM32"
+      ],
+      "acceptance_ids": [
+        "AC15",
+        "AC18"
+      ],
+      "persistence": "DM03; DM04; DM15; DM16; DM32; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "Internal fenced worker/reconciliation command; no public mutation endpoint; invoked by durable domain workflow",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC06",
+      "bc_ids": [
+        "BC07"
+      ],
+      "api_ids": [],
+      "dm_ids": [
+        "DM03",
+        "DM04",
+        "DM15",
+        "DM16",
+        "DM32"
+      ],
+      "acceptance_ids": [
+        "AC15",
+        "AC18"
+      ],
+      "persistence": "DM03; DM04; DM15; DM16; DM32; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "Internal fenced worker/reconciliation command; no public mutation endpoint; invoked by durable domain workflow",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC07",
+      "bc_ids": [
+        "BC06",
+        "BC18"
+      ],
+      "api_ids": [
+        "API51",
+        "API59",
+        "API60"
+      ],
+      "dm_ids": [
+        "DM14",
+        "DM42",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC15"
+      ],
+      "persistence": "DM14; DM42; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC08",
+      "bc_ids": [
+        "BC13"
+      ],
+      "api_ids": [
+        "API86",
+        "API87"
+      ],
+      "dm_ids": [
+        "DM01",
+        "DM02",
+        "DM29",
+        "DM42"
+      ],
+      "acceptance_ids": [
+        "AC20"
+      ],
+      "persistence": "DM01; DM02; DM29; DM42; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC09",
+      "bc_ids": [
+        "BC13"
+      ],
+      "api_ids": [
+        "API88"
+      ],
+      "dm_ids": [
+        "DM03",
+        "DM04",
+        "DM29",
+        "DM42",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC20"
+      ],
+      "persistence": "DM03; DM04; DM29; DM42; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC10",
+      "bc_ids": [
+        "BC12"
+      ],
+      "api_ids": [
+        "API84"
+      ],
+      "dm_ids": [
+        "DM26",
+        "DM27",
+        "DM28",
+        "DM42"
+      ],
+      "acceptance_ids": [
+        "AC19"
+      ],
+      "persistence": "DM26; DM27; DM28; DM42; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC11",
+      "bc_ids": [
+        "BC12",
+        "BC14"
+      ],
+      "api_ids": [
+        "API106"
+      ],
+      "dm_ids": [
+        "DM03",
+        "DM04",
+        "DM28",
+        "DM30",
+        "DM31",
+        "DM32"
+      ],
+      "acceptance_ids": [
+        "AC18",
+        "AC19"
+      ],
+      "persistence": "DM03; DM04; DM28; DM30; DM31; DM32; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC12",
+      "bc_ids": [
+        "BC12",
+        "BC14"
+      ],
+      "api_ids": [
+        "API106"
+      ],
+      "dm_ids": [
+        "DM03",
+        "DM04",
+        "DM28",
+        "DM31",
+        "DM32"
+      ],
+      "acceptance_ids": [
+        "AC18",
+        "AC19"
+      ],
+      "persistence": "DM03; DM04; DM28; DM31; DM32; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC13",
+      "bc_ids": [
+        "BC14"
+      ],
+      "api_ids": [
+        "API92",
+        "API93"
+      ],
+      "dm_ids": [
+        "DM31",
+        "DM42",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC18"
+      ],
+      "persistence": "DM31; DM42; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "FC14",
+      "bc_ids": [
+        "BC12",
+        "BC18"
+      ],
+      "api_ids": [
+        "API80",
+        "API82"
+      ],
+      "dm_ids": [
+        "DM26",
+        "DM27",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC19"
+      ],
+      "persistence": "DM26; DM27; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд"
+    },
+    {
+      "function_id": "PT-F01",
+      "bc_ids": [
+        "BC05"
+      ],
+      "api_ids": [
+        "API19",
+        "API20"
+      ],
+      "dm_ids": [
+        "DM10",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC12"
+      ],
+      "persistence": "DM10; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-08-реестр-предметных-функций"
+    },
+    {
+      "function_id": "PT-F02",
+      "bc_ids": [
+        "BC05"
+      ],
+      "api_ids": [
+        "API21",
+        "API22",
+        "API23"
+      ],
+      "dm_ids": [
+        "DM10",
+        "DM42"
+      ],
+      "acceptance_ids": [
+        "AC12"
+      ],
+      "persistence": "DM10; DM42; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-08-реестр-предметных-функций"
+    },
+    {
+      "function_id": "PT-F03",
+      "bc_ids": [
+        "BC05"
+      ],
+      "api_ids": [
+        "API24",
+        "API25",
+        "API26",
+        "API27"
+      ],
+      "dm_ids": [
+        "DM10",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC12",
+        "AC13"
+      ],
+      "persistence": "DM10; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-08-реестр-предметных-функций"
+    },
+    {
+      "function_id": "PT-F04",
+      "bc_ids": [
+        "BC05"
+      ],
+      "api_ids": [
+        "API31"
+      ],
+      "dm_ids": [
+        "DM10",
+        "DM11"
+      ],
+      "acceptance_ids": [
+        "AC13"
+      ],
+      "persistence": "DM10; DM11; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-08-реестр-предметных-функций"
+    },
+    {
+      "function_id": "PT-F05",
+      "bc_ids": [
+        "BC05"
+      ],
+      "api_ids": [
+        "API29",
+        "API30"
+      ],
+      "dm_ids": [
+        "DM10",
+        "DM11"
+      ],
+      "acceptance_ids": [
+        "AC13"
+      ],
+      "persistence": "DM10; DM11; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-08-реестр-предметных-функций"
+    },
+    {
+      "function_id": "PT-F06",
+      "bc_ids": [
+        "BC04",
+        "BC05",
+        "BC06"
+      ],
+      "api_ids": [
+        "API47"
+      ],
+      "dm_ids": [
+        "DM08",
+        "DM09",
+        "DM10",
+        "DM12",
+        "DM13",
+        "DM14"
+      ],
+      "acceptance_ids": [
+        "AC14",
+        "AC15"
+      ],
+      "persistence": "DM08; DM09; DM10; DM12; DM13; DM14; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-08-реестр-предметных-функций"
+    },
+    {
+      "function_id": "PT-F07",
+      "bc_ids": [
+        "BC07"
+      ],
+      "api_ids": [],
+      "dm_ids": [
+        "DM10",
+        "DM12",
+        "DM15",
+        "DM16"
+      ],
+      "acceptance_ids": [
+        "AC12",
+        "AC16"
+      ],
+      "persistence": "DM10; DM12; DM15; DM16; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "Internal fenced worker/reconciliation command; no public mutation endpoint; invoked by durable domain workflow",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-08-реестр-предметных-функций"
+    },
+    {
+      "function_id": "PT-F08",
+      "bc_ids": [
+        "BC07"
+      ],
+      "api_ids": [],
+      "dm_ids": [
+        "DM10",
+        "DM15",
+        "DM16",
+        "DM17"
+      ],
+      "acceptance_ids": [
+        "AC12",
+        "AC16"
+      ],
+      "persistence": "DM10; DM15; DM16; DM17; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "Internal fenced worker/reconciliation command; no public mutation endpoint; invoked by durable domain workflow",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-08-реестр-предметных-функций"
+    },
+    {
+      "function_id": "PT-F09",
+      "bc_ids": [
+        "BC05"
+      ],
+      "api_ids": [
+        "API126"
+      ],
+      "dm_ids": [
+        "DM10",
+        "DM42",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC12"
+      ],
+      "persistence": "DM10; DM42; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-08-реестр-предметных-функций"
+    },
+    {
+      "function_id": "CM-F01",
+      "bc_ids": [
+        "BC10"
+      ],
+      "api_ids": [
+        "API66",
+        "API67"
+      ],
+      "dm_ids": [
+        "DM20",
+        "DM42"
+      ],
+      "acceptance_ids": [
+        "AC09"
+      ],
+      "persistence": "DM20; DM42; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций"
+    },
+    {
+      "function_id": "CM-F02",
+      "bc_ids": [
+        "BC11"
+      ],
+      "api_ids": [
+        "API69",
+        "API70",
+        "API71"
+      ],
+      "dm_ids": [
+        "DM20",
+        "DM21",
+        "DM38"
+      ],
+      "acceptance_ids": [
+        "AC11"
+      ],
+      "persistence": "DM20; DM21; DM38; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций"
+    },
+    {
+      "function_id": "CM-F03",
+      "bc_ids": [
+        "BC11"
+      ],
+      "api_ids": [
+        "API72"
+      ],
+      "dm_ids": [
+        "DM21",
+        "DM22"
+      ],
+      "acceptance_ids": [
+        "AC09",
+        "AC11"
+      ],
+      "persistence": "DM21; DM22; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций"
+    },
+    {
+      "function_id": "CM-F04",
+      "bc_ids": [
+        "BC10",
+        "BC11"
+      ],
+      "api_ids": [
+        "API73"
+      ],
+      "dm_ids": [
+        "DM20",
+        "DM21",
+        "DM22",
+        "DM42"
+      ],
+      "acceptance_ids": [
+        "AC09",
+        "AC11"
+      ],
+      "persistence": "DM20; DM21; DM22; DM42; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций"
+    },
+    {
+      "function_id": "CM-F05",
+      "bc_ids": [
+        "BC11"
+      ],
+      "api_ids": [],
+      "dm_ids": [
+        "DM21",
+        "DM22",
+        "DM34"
+      ],
+      "acceptance_ids": [
+        "AC09",
+        "AC11"
+      ],
+      "persistence": "DM21; DM22; DM34; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "Internal fenced worker/reconciliation command; no public mutation endpoint; invoked by durable domain workflow",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций"
+    },
+    {
+      "function_id": "CM-F06",
+      "bc_ids": [
+        "BC11"
+      ],
+      "api_ids": [
+        "API74"
+      ],
+      "dm_ids": [
+        "DM21",
+        "DM22",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC09",
+        "AC11"
+      ],
+      "persistence": "DM21; DM22; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций"
+    },
+    {
+      "function_id": "CM-F07",
+      "bc_ids": [
+        "BC11"
+      ],
+      "api_ids": [],
+      "dm_ids": [
+        "DM23",
+        "DM24"
+      ],
+      "acceptance_ids": [
+        "AC10"
+      ],
+      "persistence": "DM23; DM24; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "Verified Telegram poll_answer transport update, not a new HTTP operation",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций"
+    },
+    {
+      "function_id": "CM-F08",
+      "bc_ids": [
+        "BC11"
+      ],
+      "api_ids": [
+        "API124"
+      ],
+      "dm_ids": [
+        "DM23"
+      ],
+      "acceptance_ids": [
+        "AC10"
+      ],
+      "persistence": "DM23; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций"
+    },
+    {
+      "function_id": "CM-F09",
+      "bc_ids": [
+        "BC11"
+      ],
+      "api_ids": [
+        "API105"
+      ],
+      "dm_ids": [
+        "DM25"
+      ],
+      "acceptance_ids": [
+        "AC11"
+      ],
+      "persistence": "DM25; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций"
+    },
+    {
+      "function_id": "CM-F10",
+      "bc_ids": [
+        "BC09",
+        "BC11"
+      ],
+      "api_ids": [
+        "API64",
+        "API68",
+        "API75",
+        "API76",
+        "API77",
+        "API131"
+      ],
+      "dm_ids": [
+        "DM19",
+        "DM21",
+        "DM22",
+        "DM23",
+        "DM24",
+        "DM25"
+      ],
+      "acceptance_ids": [
+        "AC08",
+        "AC10",
+        "AC11"
+      ],
+      "persistence": "DM19; DM21; DM22; DM23; DM24; DM25; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций"
+    },
+    {
+      "function_id": "OS-F01",
+      "bc_ids": [
+        "BC15"
+      ],
+      "api_ids": [
+        "API95",
+        "API96"
+      ],
+      "dm_ids": [
+        "DM33",
+        "DM42"
+      ],
+      "acceptance_ids": [
+        "AC21"
+      ],
+      "persistence": "DM33; DM42; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F02",
+      "bc_ids": [
+        "BC15"
+      ],
+      "api_ids": [
+        "API97",
+        "API98"
+      ],
+      "dm_ids": [
+        "DM33",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC21"
+      ],
+      "persistence": "DM33; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F03",
+      "bc_ids": [
+        "BC15"
+      ],
+      "api_ids": [
+        "API94",
+        "API116"
+      ],
+      "dm_ids": [
+        "DM33"
+      ],
+      "acceptance_ids": [
+        "AC21"
+      ],
+      "persistence": "DM33; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F04",
+      "bc_ids": [
+        "BC15"
+      ],
+      "api_ids": [
+        "API115"
+      ],
+      "dm_ids": [
+        "DM33",
+        "DM34"
+      ],
+      "acceptance_ids": [
+        "AC21"
+      ],
+      "persistence": "DM33; DM34; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F05",
+      "bc_ids": [
+        "BC16"
+      ],
+      "api_ids": [
+        "API108"
+      ],
+      "dm_ids": [
+        "DM36",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC22"
+      ],
+      "persistence": "DM36; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F06",
+      "bc_ids": [
+        "BC16"
+      ],
+      "api_ids": [
+        "API100"
+      ],
+      "dm_ids": [
+        "DM01",
+        "DM35",
+        "DM36",
+        "DM37",
+        "DM38",
+        "DM40",
+        "DM41"
+      ],
+      "acceptance_ids": [
+        "AC22"
+      ],
+      "persistence": "DM01; DM35; DM36; DM37; DM38; DM40; DM41; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F07",
+      "bc_ids": [
+        "BC16"
+      ],
+      "api_ids": [
+        "API99",
+        "API101",
+        "API102",
+        "API132",
+        "API133"
+      ],
+      "dm_ids": [
+        "DM35",
+        "DM38"
+      ],
+      "acceptance_ids": [
+        "AC22"
+      ],
+      "persistence": "DM35; DM38; writes follow source function transaction, reads do not add a competing authority; new message only if current ticket open under shared lock; closed rejects409 TICKET_CLOSED without writes/outbox; only separate current ADMIN API132 may reopen",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F08",
+      "bc_ids": [
+        "BC16"
+      ],
+      "api_ids": [
+        "API104"
+      ],
+      "dm_ids": [
+        "DM35",
+        "DM40",
+        "DM41",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC22"
+      ],
+      "persistence": "DM35; DM40; DM41; DM43; writes follow source function transaction, reads do not add a competing authority; new message only if current ticket open under shared lock; closed rejects409 TICKET_CLOSED without writes/outbox; only separate current ADMIN API132 may reopen",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F09",
+      "bc_ids": [
+        "BC16"
+      ],
+      "api_ids": [
+        "API109",
+        "API110"
+      ],
+      "dm_ids": [
+        "DM37",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC22"
+      ],
+      "persistence": "DM37; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F10",
+      "bc_ids": [
+        "BC17"
+      ],
+      "api_ids": [
+        "API112"
+      ],
+      "dm_ids": [
+        "DM39",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC23"
+      ],
+      "persistence": "DM39; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F11",
+      "bc_ids": [
+        "BC17"
+      ],
+      "api_ids": [
+        "API113"
+      ],
+      "dm_ids": [
+        "DM39",
+        "DM41"
+      ],
+      "acceptance_ids": [
+        "AC23"
+      ],
+      "persistence": "DM39; DM41; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F12",
+      "bc_ids": [
+        "BC17"
+      ],
+      "api_ids": [],
+      "dm_ids": [
+        "DM40",
+        "DM41"
+      ],
+      "acceptance_ids": [
+        "AC23"
+      ],
+      "persistence": "DM40; DM41; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "Internal fenced worker/reconciliation command; no public mutation endpoint; invoked by durable domain workflow",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    },
+    {
+      "function_id": "OS-F13",
+      "bc_ids": [
+        "BC17"
+      ],
+      "api_ids": [
+        "API114",
+        "API125"
+      ],
+      "dm_ids": [
+        "DM41",
+        "DM43"
+      ],
+      "acceptance_ids": [
+        "AC23"
+      ],
+      "persistence": "DM41; DM43; writes follow source function transaction, reads do not add a competing authority",
+      "na_reason": "",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций"
+    }
+  ],
+  "lifecycles": [
+    {
+      "lifecycle_id": "LC-FIN-QUOTE",
+      "states": [
+        "pending",
+        "accepted",
+        "cancelled",
+        "expired"
+      ],
+      "transitions": [
+        {
+          "initiator": "owner/FC02",
+          "guard": "unexpired; route enabled; authority/admission; available>=total; no payment debt/review",
+          "side_effect": "one job+reserve+allocations atomically",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.reserved"
+          ],
+          "from": "pending",
+          "to": "accepted"
+        },
+        {
+          "initiator": "owner/FC03",
+          "guard": "CAS; not accepted",
+          "side_effect": "no ledger",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.quote.cancelled"
+          ],
+          "from": "pending",
+          "to": "cancelled"
+        },
+        {
+          "initiator": "server clock/FC01",
+          "guard": "now>=expires_at",
+          "side_effect": "replacement requires new ID and explicit confirm",
+          "recovery": "No reserve; accepted quote never expires retroactively",
+          "event_ids": [],
+          "from": "pending",
+          "to": "expired"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-FIN-SETTLEMENT",
+      "states": [
+        "reserved",
+        "captured",
+        "released",
+        "refunded"
+      ],
+      "transitions": [
+        {
+          "initiator": "fenced worker/FC04",
+          "guard": "durable success/result evidence; original family",
+          "side_effect": "reserved -= total; V1 reward only V1 allocations",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.captured"
+          ],
+          "from": "reserved",
+          "to": "captured"
+        },
+        {
+          "initiator": "fenced worker/FC05",
+          "guard": "proven unbilled/cancel; never uncertain",
+          "side_effect": "available += total; reserved -= total; original lot restore; referral repay",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.released"
+          ],
+          "from": "reserved",
+          "to": "released"
+        },
+        {
+          "initiator": "reconciliation/FC06",
+          "guard": "verified matching full provider refund only",
+          "side_effect": "available += total; original lot restore; V1 reversal and restored referral repay",
+          "recovery": "partial/unknown receipt remains reconciliation; no automatic credit",
+          "event_ids": [
+            "finance.generation.refunded"
+          ],
+          "from": "captured",
+          "to": "refunded"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-FIN-PAYMENT",
+      "states": [
+        "new",
+        "creating",
+        "pending",
+        "unknown",
+        "error",
+        "paid",
+        "partially_refunded",
+        "refunded",
+        "review",
+        "cancelled",
+        "expired"
+      ],
+      "transitions": [
+        {
+          "initiator": "owner/FC10",
+          "guard": "approved gateway/currency/selectors/limits; durable order claim",
+          "side_effect": "external create outside tx",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "new",
+          "to": "creating"
+        },
+        {
+          "initiator": "gateway adapter",
+          "guard": "known accepted create",
+          "side_effect": "save canonical remote identity",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.topup.created"
+          ],
+          "from": "creating",
+          "to": "pending"
+        },
+        {
+          "initiator": "gateway adapter",
+          "guard": "timeout/crash after possible create",
+          "side_effect": "preserve original identity; no blind create",
+          "recovery": "canonical lookup of original order only",
+          "event_ids": [],
+          "from": "creating",
+          "to": "unknown"
+        },
+        {
+          "initiator": "gateway adapter",
+          "guard": "proven not accepted rejection",
+          "side_effect": "safe error; no credit",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "creating",
+          "to": "error"
+        },
+        {
+          "initiator": "gateway worker/FC11",
+          "guard": "authenticated canonical merchant/order/amount/currency; policy fence",
+          "side_effect": "one credit+debt repayment+eligible V2 obligation atomically",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.topup.credited",
+            "finance.referral.recognized"
+          ],
+          "from": "pending",
+          "to": "paid"
+        },
+        {
+          "initiator": "gateway worker/FC11",
+          "guard": "same canonical verification and economic uniqueness as pending",
+          "side_effect": "recover original credit exactly once",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.topup.credited",
+            "finance.referral.recognized"
+          ],
+          "from": "unknown",
+          "to": "paid"
+        },
+        {
+          "initiator": "reconciliation/FC12",
+          "guard": "monotonic partial cumulative refund; approved immutable mapping",
+          "side_effect": "payment reversal/debt and V2 reversal/referral debt atomically",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.topup.reversed",
+            "finance.referral.reversed"
+          ],
+          "from": "paid",
+          "to": "partially_refunded"
+        },
+        {
+          "initiator": "reconciliation/FC12",
+          "guard": "increased cumulative partial; delta only",
+          "side_effect": "no double reversal",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.topup.reversed",
+            "finance.referral.reversed"
+          ],
+          "from": "partially_refunded",
+          "to": "partially_refunded"
+        },
+        {
+          "initiator": "reconciliation/FC12",
+          "guard": "verified full cumulative amount",
+          "side_effect": "full remaining delta reversal",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.topup.reversed",
+            "finance.referral.reversed"
+          ],
+          "from": "paid",
+          "to": "refunded"
+        },
+        {
+          "initiator": "reconciliation/FC12",
+          "guard": "verified full cumulative amount",
+          "side_effect": "remaining delta only",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.topup.reversed",
+            "finance.referral.reversed"
+          ],
+          "from": "partially_refunded",
+          "to": "refunded"
+        },
+        {
+          "initiator": "gateway reconciliation",
+          "guard": "authenticated mismatch",
+          "side_effect": "safe evidence; no credit",
+          "recovery": "owner/reconciler resolves evidence; no invented paid status",
+          "event_ids": [],
+          "from": "pending",
+          "to": "review"
+        },
+        {
+          "initiator": "reconciliation/FC12",
+          "guard": "missing/unapproved refund mapping",
+          "side_effect": "no fake refund success",
+          "recovery": "approve mapping then re-evaluate canonical cumulative evidence",
+          "event_ids": [],
+          "from": "paid",
+          "to": "review"
+        },
+        {
+          "initiator": "gateway adapter",
+          "guard": "canonical confirmed cancellation",
+          "side_effect": "no credit",
+          "recovery": "later contradictory paid evidence requires reconciliation",
+          "event_ids": [],
+          "from": "pending",
+          "to": "cancelled"
+        },
+        {
+          "initiator": "gateway adapter",
+          "guard": "canonical expiry",
+          "side_effect": "no credit",
+          "recovery": "late paid evidence must be verified; local clock alone is insufficient",
+          "event_ids": [],
+          "from": "pending",
+          "to": "expired"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-REFERRAL-OBLIGATION",
+      "states": [
+        "recognized",
+        "reversed",
+        "debt",
+        "repaid"
+      ],
+      "transitions": [
+        {
+          "initiator": "FC12",
+          "guard": "original policy/rate; cumulative desired<=original reward",
+          "side_effect": "available referral debit only; shortfall separate debt",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.referral.reversed"
+          ],
+          "from": "recognized",
+          "to": "reversed"
+        },
+        {
+          "initiator": "FC12",
+          "guard": "shortfall>0",
+          "side_effect": "record linked referral debt; purchased funds unchanged",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "reversed",
+          "to": "debt"
+        },
+        {
+          "initiator": "FC11/FC05/FC06",
+          "guard": "new reward or restored REFERRAL; referral fence",
+          "side_effect": "min(available source,debt) repay; net remainder credited",
+          "recovery": "partial repayment retains outstanding debt; original debt history immutable",
+          "event_ids": [],
+          "from": "debt",
+          "to": "repaid"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-PROVIDER-CONFIG",
+      "states": [
+        "draft",
+        "validated",
+        "published",
+        "superseded",
+        "disabled",
+        "archived"
+      ],
+      "transitions": [
+        {
+          "initiator": "ADMIN/PT-F02",
+          "guard": "closed DSL schema; secrets reference; safe endpoints",
+          "side_effect": "offline findings only",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "provider.validation_completed"
+          ],
+          "from": "draft",
+          "to": "validated"
+        },
+        {
+          "initiator": "ADMIN/PT-F03",
+          "guard": "current role/CAS; secret_ref; valid tested fingerprint; preview+fixture milestones refer to same immutable fingerprint",
+          "side_effect": "active pointer+audit+event",
+          "recovery": "rollback makes new revision",
+          "event_ids": [
+            "provider.published"
+          ],
+          "from": "validated",
+          "to": "published"
+        },
+        {
+          "initiator": "ADMIN/PT-F03",
+          "guard": "new approved publication",
+          "side_effect": "historical pins remain",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "published",
+          "to": "superseded"
+        },
+        {
+          "initiator": "ADMIN/PT-F03",
+          "guard": "CAS",
+          "side_effect": "block new quotes; accepted jobs pinned polls only",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "provider.disabled"
+          ],
+          "from": "published",
+          "to": "disabled"
+        },
+        {
+          "initiator": "ADMIN/PT-F03",
+          "guard": "no delete of referenced history",
+          "side_effect": "archival marker; preserve snapshots",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "disabled",
+          "to": "archived"
+        }
+      ],
+      "milestones": [
+        "previewed",
+        "fixture-tested (offline evidence, not persisted V.state)"
+      ]
+    },
+    {
+      "lifecycle_id": "LC-PROVIDER-JOB",
+      "states": [
+        "queued",
+        "dispatching",
+        "pending",
+        "running",
+        "uncertain",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ],
+      "transitions": [
+        {
+          "initiator": "service/PT-F07",
+          "guard": "committed reserve; fence; original versions",
+          "side_effect": "durable dispatch identity before network",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "queued",
+          "to": "dispatching"
+        },
+        {
+          "initiator": "owner/BC07",
+          "guard": "proven not sent",
+          "side_effect": "release once",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.released"
+          ],
+          "from": "queued",
+          "to": "cancelled"
+        },
+        {
+          "initiator": "adapter/PT-F07",
+          "guard": "known accepted async create with request ID",
+          "side_effect": "save ID",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "provider.dispatch_recorded"
+          ],
+          "from": "dispatching",
+          "to": "pending"
+        },
+        {
+          "initiator": "adapter/PT-F07",
+          "guard": "possible send then timeout/crash/invalid response",
+          "side_effect": "hold; never blind fallback/create",
+          "recovery": "canonical evidence/read-only lookup of original request",
+          "event_ids": [
+            "provider.dispatch_recorded"
+          ],
+          "from": "dispatching",
+          "to": "uncertain"
+        },
+        {
+          "initiator": "worker/PT-F08",
+          "guard": "known original request; bounded safe poll",
+          "side_effect": "observation CAS",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "provider.result_observed"
+          ],
+          "from": "pending",
+          "to": "running"
+        },
+        {
+          "initiator": "worker/PT-F08",
+          "guard": "validated outputs materialized; proven success",
+          "side_effect": "terminal CAS; capture once; library item once",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "provider.result_observed",
+            "finance.captured"
+          ],
+          "from": "running",
+          "to": "succeeded"
+        },
+        {
+          "initiator": "sync adapter/PT-F07",
+          "guard": "valid sync output and durable result",
+          "side_effect": "capture once",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "provider.dispatch_recorded",
+            "finance.captured"
+          ],
+          "from": "dispatching",
+          "to": "succeeded"
+        },
+        {
+          "initiator": "worker/PT-F08",
+          "guard": "validated terminal success",
+          "side_effect": "capture once",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "provider.result_observed",
+            "finance.captured"
+          ],
+          "from": "pending",
+          "to": "succeeded"
+        },
+        {
+          "initiator": "adapter",
+          "guard": "proven rejected/unbilled",
+          "side_effect": "release only with unbilled evidence",
+          "recovery": "billed or unknown evidence stays uncertain",
+          "event_ids": [
+            "provider.dispatch_recorded"
+          ],
+          "from": "dispatching",
+          "to": "failed"
+        },
+        {
+          "initiator": "worker",
+          "guard": "verified terminal failure",
+          "side_effect": "financial settlement follows separate evidence, not state label",
+          "recovery": "unknown billing preserves hold",
+          "event_ids": [
+            "provider.result_observed"
+          ],
+          "from": "running",
+          "to": "failed"
+        },
+        {
+          "initiator": "worker",
+          "guard": "poll budget exhausted without definitive result",
+          "side_effect": "no failed/release",
+          "recovery": "bounded reconciliation; no repeated create",
+          "event_ids": [],
+          "from": "pending",
+          "to": "uncertain"
+        },
+        {
+          "initiator": "reconciler",
+          "guard": "proven original success + durable outputs",
+          "side_effect": "one capture; no new create",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "finance.captured"
+          ],
+          "from": "uncertain",
+          "to": "succeeded"
+        },
+        {
+          "initiator": "reconciler",
+          "guard": "definitive original result and billing evidence",
+          "side_effect": "release only if unbilled; otherwise review",
+          "recovery": "unknown remains uncertain",
+          "event_ids": [],
+          "from": "uncertain",
+          "to": "failed"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-CREDENTIAL",
+      "states": [
+        "staged",
+        "draft-bound",
+        "pinned",
+        "retired"
+      ],
+      "transitions": [
+        {
+          "initiator": "ADMIN/PT-F09",
+          "guard": "successful encrypted store write+CAS; keyed HMAC dedup",
+          "side_effect": "reference only; no plaintext in output",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "provider.credential_staged"
+          ],
+          "from": "staged",
+          "to": "draft-bound"
+        },
+        {
+          "initiator": "ADMIN/PT-F03",
+          "guard": "explicit config publish",
+          "side_effect": "future jobs pin version; old jobs keep old pin",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "draft-bound",
+          "to": "pinned"
+        },
+        {
+          "initiator": "credential operator",
+          "guard": "no accepted job requires version; approved revoke procedure",
+          "side_effect": "revoke version; audit",
+          "recovery": "compromise triggers stop/reconciliation, not fallback",
+          "event_ids": [],
+          "from": "pinned",
+          "to": "retired"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-CAMPAIGN",
+      "states": [
+        "draft",
+        "validated",
+        "test-sent",
+        "confirmed",
+        "queued",
+        "sending",
+        "completed",
+        "partial",
+        "stopped",
+        "cancelled"
+      ],
+      "transitions": [
+        {
+          "initiator": "ADMIN/CM-F02",
+          "guard": "valid content/media/buttons",
+          "side_effect": "preview exact stages",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "campaign.validated"
+          ],
+          "from": "draft",
+          "to": "validated"
+        },
+        {
+          "initiator": "ADMIN/CM-F03",
+          "guard": "approved test recipient+Eligible; same payload",
+          "side_effect": "isolated test queue; no production counts",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "campaign.test_sent"
+          ],
+          "from": "validated",
+          "to": "test-sent"
+        },
+        {
+          "initiator": "ADMIN/CM-F04",
+          "guard": "current role; unexpired fingerprint/count/revisions",
+          "side_effect": "freeze unique recipient snapshot",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "campaign.confirmed"
+          ],
+          "from": "test-sent",
+          "to": "confirmed"
+        },
+        {
+          "initiator": "CM-F04 transaction",
+          "guard": "same atomic confirm",
+          "side_effect": "durable stages; no externally visible unqueued confirmed commit",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "confirmed",
+          "to": "queued"
+        },
+        {
+          "initiator": "service/CM-F05",
+          "guard": "fenced claim; eligibility rechecked",
+          "side_effect": "send outside tx",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "queued",
+          "to": "sending"
+        },
+        {
+          "initiator": "service",
+          "guard": "all required known successful stages or zero snapshot",
+          "side_effect": "durable final counters; empty_audience if zero",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "sending",
+          "to": "completed"
+        },
+        {
+          "initiator": "service",
+          "guard": "terminal errors/unknown/suppressed remain",
+          "side_effect": "report categories separately; no read metric",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "sending",
+          "to": "partial"
+        },
+        {
+          "initiator": "ADMIN/CM-F06",
+          "guard": "current role/CAS",
+          "side_effect": "prevent future claims",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "campaign.stopped"
+          ],
+          "from": "queued",
+          "to": "stopped"
+        },
+        {
+          "initiator": "ADMIN/CM-F06",
+          "guard": "current role/CAS",
+          "side_effect": "inflight outcome still recorded",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "campaign.stopped"
+          ],
+          "from": "sending",
+          "to": "stopped"
+        },
+        {
+          "initiator": "ADMIN",
+          "guard": "editable draft",
+          "side_effect": "no sends",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "draft",
+          "to": "cancelled"
+        },
+        {
+          "initiator": "ADMIN",
+          "guard": "not confirmed",
+          "side_effect": "no sends",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "validated",
+          "to": "cancelled"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-CAMPAIGN-STAGE",
+      "states": [
+        "pending",
+        "claimed",
+        "sending",
+        "sent",
+        "unavailable",
+        "error",
+        "unknown",
+        "suppressed",
+        "stopped"
+      ],
+      "transitions": [
+        {
+          "initiator": "worker",
+          "guard": "fenced lease; not stopped",
+          "side_effect": "claim durable",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "pending",
+          "to": "claimed"
+        },
+        {
+          "initiator": "worker",
+          "guard": "current Eligible; lease valid",
+          "side_effect": "persist dispatch marker before network",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "claimed",
+          "to": "sending"
+        },
+        {
+          "initiator": "worker",
+          "guard": "consent/admission/reachability revoked",
+          "side_effect": "no send",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "claimed",
+          "to": "suppressed"
+        },
+        {
+          "initiator": "stop command",
+          "guard": "campaign stopped",
+          "side_effect": "no new claim",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "pending",
+          "to": "stopped"
+        },
+        {
+          "initiator": "worker",
+          "guard": "known API success",
+          "side_effect": "store message IDs; no resend album for companion retry",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "campaign.stage_outcome"
+          ],
+          "from": "sending",
+          "to": "sent"
+        },
+        {
+          "initiator": "worker",
+          "guard": "known blocked/forbidden",
+          "side_effect": "reachability observation",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "campaign.stage_outcome"
+          ],
+          "from": "sending",
+          "to": "unavailable"
+        },
+        {
+          "initiator": "worker",
+          "guard": "known permanent payload error",
+          "side_effect": "terminal safe code",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "campaign.stage_outcome"
+          ],
+          "from": "sending",
+          "to": "error"
+        },
+        {
+          "initiator": "worker/restart",
+          "guard": "timeout/crash after possible acceptance",
+          "side_effect": "no automatic replay",
+          "recovery": "separate deliberate new attempt identity with duplicate risk, not automatic retry",
+          "event_ids": [
+            "campaign.stage_outcome"
+          ],
+          "from": "sending",
+          "to": "unknown"
+        },
+        {
+          "initiator": "worker",
+          "guard": "proven not accepted transient; retry budget/deadline",
+          "side_effect": "retry_at; same economic stage",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "campaign.stage_outcome"
+          ],
+          "from": "sending",
+          "to": "pending"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-POLL",
+      "states": [
+        "open",
+        "close_requested",
+        "partial",
+        "closed"
+      ],
+      "transitions": [
+        {
+          "initiator": "ADMIN/CM-F08",
+          "guard": "poll campaign; current role/CAS",
+          "side_effect": "durable per-native-poll close tasks",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "poll.closed_requested"
+          ],
+          "from": "open",
+          "to": "close_requested"
+        },
+        {
+          "initiator": "worker",
+          "guard": "some close outcomes unknown/error",
+          "side_effect": "counts and per-message outcomes durable",
+          "recovery": "bounded safe reconciliation; never claim all closed",
+          "event_ids": [],
+          "from": "close_requested",
+          "to": "partial"
+        },
+        {
+          "initiator": "worker",
+          "guard": "all native polls definitively closed",
+          "side_effect": "closure time only when known",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "close_requested",
+          "to": "closed"
+        },
+        {
+          "initiator": "worker/reconciler",
+          "guard": "remaining closures proven",
+          "side_effect": "retain earlier unknown history",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "partial",
+          "to": "closed"
+        }
+      ],
+      "wire_mapping": {
+        "close_requested": "pending",
+        "partial": "partial",
+        "closed": "closed"
+      }
+    },
+    {
+      "lifecycle_id": "LC-LEGAL",
+      "states": [
+        "draft",
+        "published",
+        "superseded"
+      ],
+      "transitions": [
+        {
+          "initiator": "ADMIN/OS-F02",
+          "guard": "same safe preview/hash/revision; effective_at<=now",
+          "side_effect": "new immutable version+active pointer+audit",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "legal.published"
+          ],
+          "from": "draft",
+          "to": "published"
+        },
+        {
+          "initiator": "ADMIN/OS-F02",
+          "guard": "new published version/rollback",
+          "side_effect": "old consent/history retained; rollback creates new version",
+          "recovery": "no draft consent; stale hash accept 409",
+          "event_ids": [],
+          "from": "published",
+          "to": "superseded"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-CONSENT",
+      "states": [
+        "unknown",
+        "current",
+        "stale"
+      ],
+      "transitions": [
+        {
+          "initiator": "own authenticated user/OS-F04",
+          "guard": "exact current published pair hashes; atomic compare+insert",
+          "side_effect": "append acceptance",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "consent.accepted"
+          ],
+          "from": "unknown",
+          "to": "current"
+        },
+        {
+          "initiator": "legal publication",
+          "guard": "active pair hash changed under proposed any-hash policy",
+          "side_effect": "protected user actions gated; trusted callbacks/reconciliation continue",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "current",
+          "to": "stale"
+        },
+        {
+          "initiator": "own authenticated user/OS-F04",
+          "guard": "exact displayed current hashes",
+          "side_effect": "append new consent; history retained",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "consent.accepted"
+          ],
+          "from": "stale",
+          "to": "current"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-SUPPORT",
+      "states": [
+        "open",
+        "closed"
+      ],
+      "transitions": [
+        {
+          "from": "open",
+          "to": "closed",
+          "initiator": "current ADMIN/API132",
+          "guard": "current role; expected revision CAS; explicit status + reason",
+          "side_effect": "append immutable support_ticket_status_events + audit/event; no UPDATE baseline open",
+          "recovery": "same key/hash receipt; stale revision conflict; no delivery-based status change",
+          "event_ids": [
+            "support.ticket_status_changed"
+          ]
+        },
+        {
+          "from": "closed",
+          "to": "open",
+          "initiator": "current ADMIN/API132",
+          "guard": "current role; expected revision CAS; explicit status + reason; separate explicit reopen command only, never message send; no simultaneous implicit reply",
+          "side_effect": "append immutable support_ticket_status_events + audit/event; no UPDATE baseline open",
+          "recovery": "same key/hash receipt; stale revision conflict; no delivery-based status change",
+          "event_ids": [
+            "support.ticket_status_changed"
+          ]
+        }
+      ],
+      "ui_indicator_note": "answered is computed from durable operator replies; not canonical persisted ticket status; reply/append do not close/reopen; owner-approved D08: all new owner/operator messages require open under ticket/authority lock; closed→409 TICKET_CLOSED with zero new message/attachment/outbox/status rows; no send-driven reopen; history remains readable"
+    },
+    {
+      "lifecycle_id": "LC-REPORT-BAN",
+      "states": [
+        "inactive",
+        "active"
+      ],
+      "transitions": [
+        {
+          "initiator": "ADMIN/OS-F09",
+          "guard": "stable existing UUID/current role/CAS",
+          "side_effect": "scope report_create only; no service ban",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "support.report_ban_changed"
+          ],
+          "from": "inactive",
+          "to": "active"
+        },
+        {
+          "initiator": "ADMIN/OS-F09",
+          "guard": "explicit unban/CAS",
+          "side_effect": "preserve cooldown/tickets/ban audit",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "support.report_ban_changed"
+          ],
+          "from": "active",
+          "to": "inactive"
+        }
+      ]
+    },
+    {
+      "lifecycle_id": "LC-NOTIFICATION",
+      "states": [
+        "pending",
+        "claimed",
+        "sending",
+        "sent",
+        "retry_wait",
+        "unavailable",
+        "failed",
+        "unknown",
+        "suppressed"
+      ],
+      "transitions": [
+        {
+          "initiator": "service/OS-F12",
+          "guard": "fenced lease",
+          "side_effect": "persist claim",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "pending",
+          "to": "claimed"
+        },
+        {
+          "initiator": "service",
+          "guard": "pinned route revision enabled/valid",
+          "side_effect": "network outside tx",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "claimed",
+          "to": "sending"
+        },
+        {
+          "initiator": "router",
+          "guard": "disabled override or no default",
+          "side_effect": "reason no_route; no random fallback",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "pending",
+          "to": "suppressed"
+        },
+        {
+          "initiator": "worker",
+          "guard": "known success",
+          "side_effect": "persist message ID",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "notification.delivery_outcome"
+          ],
+          "from": "sending",
+          "to": "sent"
+        },
+        {
+          "initiator": "worker",
+          "guard": "known not accepted transient; budget remains",
+          "side_effect": "RetryAfter/backoff",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "notification.delivery_outcome"
+          ],
+          "from": "sending",
+          "to": "retry_wait"
+        },
+        {
+          "initiator": "worker",
+          "guard": "retry_at reached; budget/deadline remains",
+          "side_effect": "new fenced claim",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [],
+          "from": "retry_wait",
+          "to": "claimed"
+        },
+        {
+          "initiator": "worker",
+          "guard": "known forbidden/topic unavailable",
+          "side_effect": "safe code; durable inbox retained",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "notification.delivery_outcome"
+          ],
+          "from": "sending",
+          "to": "unavailable"
+        },
+        {
+          "initiator": "worker",
+          "guard": "permanent error/budget exhausted",
+          "side_effect": "nonrecursive diagnostic",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "notification.delivery_outcome"
+          ],
+          "from": "sending",
+          "to": "failed"
+        },
+        {
+          "initiator": "worker/restart",
+          "guard": "possible send then timeout/crash",
+          "side_effect": "no blind resend",
+          "recovery": "API125 only evidence-backed sent/not_sent resolution",
+          "event_ids": [
+            "notification.delivery_outcome"
+          ],
+          "from": "sending",
+          "to": "unknown"
+        },
+        {
+          "initiator": "ADMIN/API125",
+          "guard": "durable evidence confirmed sent; CAS",
+          "side_effect": "reconcile without send",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "notification.retry_requested"
+          ],
+          "from": "unknown",
+          "to": "sent"
+        },
+        {
+          "initiator": "ADMIN/API125",
+          "guard": "durable evidence confirmed not_sent; CAS",
+          "side_effect": "safe retry state; no force-send",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "notification.retry_requested"
+          ],
+          "from": "unknown",
+          "to": "retry_wait"
+        },
+        {
+          "initiator": "ADMIN/API125",
+          "guard": "confirmed not_sent but retry budget exhausted",
+          "side_effect": "terminal safe failure; no send",
+          "recovery": "Повтор того же ключа возвращает receipt; другой payload конфликтует",
+          "event_ids": [
+            "notification.retry_requested"
+          ],
+          "from": "unknown",
+          "to": "failed"
+        }
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "parameter_id": "RP-S4-001",
+      "decision_id": "R1-D04",
+      "name": "percent markup bounds",
+      "recommended_value": "0..100000",
+      "unit": "bps",
+      "rationale": "Protect erroneous entry; negative markup disabled",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-002",
+      "decision_id": "R1-D04",
+      "name": "fixed markup bounds",
+      "recommended_value": "0..1000000",
+      "unit": "darkflow_token",
+      "rationale": "Compatibility with existing fixed pricing",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-003",
+      "decision_id": "R1-D04",
+      "name": "retail quote maximum",
+      "recommended_value": "1000000",
+      "unit": "darkflow_token",
+      "rationale": "Finite technical bound, not commercial limit",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-004",
+      "decision_id": "R1-D04",
+      "name": "quote TTL",
+      "recommended_value": "10",
+      "unit": "minutes",
+      "rationale": "Explicit reconfirm after expiry",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-005",
+      "decision_id": "R1-D04",
+      "name": "provider cost freshness default",
+      "recommended_value": "15",
+      "unit": "minutes",
+      "rationale": "Unknown/stale observations fail closed; explicit contractual valid_until may replace default",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-006",
+      "decision_id": "R1-D04",
+      "name": "FX publication",
+      "recommended_value": "confirmed source + explicit expiry; owner-supplied values",
+      "unit": "policy",
+      "rationale": "No invented commercial FX",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual commercial FX values, confirmed source and expiry",
+          "status": "EXTERNAL_INPUT_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / finance operator",
+          "resolution_stage": "before publishing a real FX revision",
+          "dependent_tasks": [
+            "R1-15",
+            "R1-19"
+          ],
+          "closure_criteria": "Provide confirmed dated conversion values and expiry; no inferred conversion",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-007",
+      "decision_id": "R1-D04",
+      "name": "zero cost",
+      "recommended_value": "paid retail=0 denied; separate explicitly approved free route only",
+      "unit": "policy",
+      "rationale": "Unknown is not free",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-008",
+      "decision_id": "R1-D04",
+      "name": "quote binding",
+      "recommended_value": "immutable cost and route until expiry; disabled/revoked route fails before reserve",
+      "unit": "policy",
+      "rationale": "Tariff publication never silently reprices accepted quote",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-009",
+      "decision_id": "R1-D04",
+      "name": "source conversion precision",
+      "recommended_value": "at most12 decimal digits for ProviderCost",
+      "unit": "decimal places",
+      "rationale": "Exact rational arithmetic and bounded transport",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-010",
+      "decision_id": "R1-D04",
+      "name": "DB transaction retry",
+      "recommended_value": "3 with bounded jitter, whole DB tx same key; no external-create retry",
+      "unit": "attempts",
+      "rationale": "Deadlock recovery without duplicate payment",
+      "source": "FINANCE_CONTRACT.md#3-цены-fx-наценка-и-quote",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-011",
+      "decision_id": "R1-D04",
+      "name": "active presets maximum",
+      "recommended_value": "12 per gateway/currency",
+      "unit": "count",
+      "rationale": "Bounded menus",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-012",
+      "decision_id": "R1-D04",
+      "name": "preset/gateway order range",
+      "recommended_value": "0..9999; UUID tie-break",
+      "unit": "integer",
+      "rationale": "Deterministic order",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-013",
+      "decision_id": "R1-D04",
+      "name": "preset uniqueness",
+      "recommended_value": "gateway+currency+amount unique",
+      "unit": "policy",
+      "rationale": "No ambiguous duplicate amount",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-014",
+      "decision_id": "R1-D04",
+      "name": "custom topup",
+      "recommended_value": "preserve existing custom flow; allow_custom and min/max owner-supplied; preset XOR custom",
+      "unit": "policy",
+      "rationale": "No invented new commercial limits/default",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual allow_custom and commercial min/max",
+          "status": "EXTERNAL_INPUT_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / finance operator",
+          "resolution_stage": "before enabling new custom top-up configuration",
+          "dependent_tasks": [
+            "R1-19"
+          ],
+          "closure_criteria": "Provide explicit commercial configuration; preserve existing flow meanwhile",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-015",
+      "decision_id": "R1-D04",
+      "name": "XTR conversion",
+      "recommended_value": "new XTR presets blocked pending separate owner conversion/refund/limits approval",
+      "unit": "policy",
+      "rationale": "XTR precision0 is not RUB",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D04",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "new XTR conversion/refund/limits policy",
+          "status": "PRODUCT_POLICY_APPROVAL_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner",
+          "resolution_stage": "before enabling new XTR presets",
+          "dependent_tasks": [
+            "R1-19"
+          ],
+          "closure_criteria": "Separate explicit commercial conversion/refund/limits approval",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs",
+          "applicability": "Disabled conditional extension, not a missing approval of R1-D01–R1-D09 and not required for the bounded R1 path. Do not enable this extension, retain beyond its bound, or execute automatic deletion until its separate policy/operation approval exists."
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-016",
+      "decision_id": "R1-D05",
+      "name": "V2 test reward rate",
+      "recommended_value": "500",
+      "unit": "bps",
+      "rationale": "Concrete test recommendation, not active commercial rate",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-017",
+      "decision_id": "R1-D05",
+      "name": "referral editable rate range",
+      "recommended_value": "0..10000;0 future awards off",
+      "unit": "bps",
+      "rationale": "No historical recalculation",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-018",
+      "decision_id": "R1-D05",
+      "name": "cutoff",
+      "recommended_value": "durable serialized DB T0 revision; confirmed credit determines V1/V2",
+      "unit": "policy",
+      "rationale": "No process-clock race",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-019",
+      "decision_id": "R1-D05",
+      "name": "pending invoice treatment",
+      "recommended_value": "invoice before T0, confirmed credit after T0 => TOPUP_V2",
+      "unit": "policy",
+      "rationale": "One deterministic boundary; separately owner-approved",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-020",
+      "decision_id": "R1-D05",
+      "name": "legacy eligibility",
+      "recommended_value": "proven PAID lineage remains CAPTURE_V1; UNKNOWN stays unknown",
+      "unit": "policy",
+      "rationale": "No invented eligible history",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-021",
+      "decision_id": "R1-D05",
+      "name": "paid lot ordering",
+      "recommended_value": "existing lot-id order within PAID; no V1/V2 preference",
+      "unit": "policy",
+      "rationale": "Cutoff does not change spend order",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-022",
+      "decision_id": "R1-D05",
+      "name": "V2 reward basis",
+      "recommended_value": "original confirmed purchased internal credit, before payment-debt repayment; exclude fees/test/manual/promo/referral",
+      "unit": "policy",
+      "rationale": "Immutable proven basis",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-023",
+      "decision_id": "R1-D05",
+      "name": "reward/reversal rounding",
+      "recommended_value": "floor(basis*bps/10000); cumulative reversal=original-floor((basis-returned)*original_bps/10000)",
+      "unit": "formula",
+      "rationale": "Original rate snapshot and capped monotonic delta",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-024",
+      "decision_id": "R1-D05",
+      "name": "debt recovery",
+      "recommended_value": "referral funds only, separate shortfall debt; new rewards and restored REFERRAL repay-first",
+      "unit": "policy",
+      "rationale": "Do not debit purchased funds arbitrarily",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-025",
+      "decision_id": "R1-D05",
+      "name": "rollback",
+      "recommended_value": "new future-credit policy revision; V2 lots never become capture eligible; fence old writers",
+      "unit": "policy",
+      "rationale": "No double V1+V2 award",
+      "source": "FINANCE_CONTRACT.md#7-точная-линия-перехода-capture_v1--topup_v2",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-026",
+      "decision_id": "R1-D05",
+      "name": "RUB cumulative refund mapping",
+      "recommended_value": "ceil(original credits * cumulative returned minor / original minor), immutable gateway revision",
+      "unit": "formula",
+      "rationale": "Preserve existing Platega mapping; small partials may recover disproportionately early; XTR mapping unapproved",
+      "source": "FINANCE_CONTRACT.md#8-платёжные-шлюзы-и-пресеты",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D05",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization; technical accounting semantics implementing D05 refunds/no-duplicate awards, not a new commercial FX or reward rate"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-027",
+      "decision_id": "R1-D07",
+      "name": "manual credit maximum",
+      "recommended_value": "100000",
+      "unit": "darkflow_token/command",
+      "rationale": "Finite test bound",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-028",
+      "decision_id": "R1-D07",
+      "name": "manual reason length",
+      "recommended_value": "5..500",
+      "unit": "Unicode characters",
+      "rationale": "Reviewable purpose",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-029",
+      "decision_id": "R1-D07",
+      "name": "manual preview TTL",
+      "recommended_value": "5",
+      "unit": "minutes",
+      "rationale": "Reduce wrong-target confirmation",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-030",
+      "decision_id": "R1-D07",
+      "name": "manual funding classification",
+      "recommended_value": "PROMOTIONAL, source_kind MANUAL; no payment or referral reward",
+      "unit": "policy",
+      "rationale": "Preserve provenance",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-031",
+      "decision_id": "R1-D07",
+      "name": "manual preview stale balance",
+      "recommended_value": "require new preview if before balance/revision or selector binding changed",
+      "unit": "policy",
+      "rationale": "Confirm exactly shown target and resulting balance",
+      "source": "FINANCE_CONTRACT.md#5-реестр-финансовых-команд",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D07",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-032",
+      "decision_id": "R1-D06",
+      "name": "segment DSL",
+      "recommended_value": "flat ALL/ANY; mandatory Eligible always AND; empty requires explicit all-eligible",
+      "unit": "policy",
+      "rationale": "No accidental whole-base send",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-033",
+      "decision_id": "R1-D06",
+      "name": "predicate maximum",
+      "recommended_value": "20",
+      "unit": "count",
+      "rationale": "Bounded evaluation",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-034",
+      "decision_id": "R1-D06",
+      "name": "raw event window",
+      "recommended_value": "366",
+      "unit": "days",
+      "rationale": "All-time uses bounded aggregates",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-035",
+      "decision_id": "R1-D06",
+      "name": "audience preview TTL",
+      "recommended_value": "10",
+      "unit": "minutes",
+      "rationale": "Avoid stale confirm",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-036",
+      "decision_id": "R1-D06",
+      "name": "masked preview sample",
+      "recommended_value": "10 maximum",
+      "unit": "users",
+      "rationale": "Minimize disclosure",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-037",
+      "decision_id": "R1-D06",
+      "name": "audience snapshot",
+      "recommended_value": "freeze unique users on confirm; changed fingerprint/count requires new preview; recheck eligibility each send",
+      "unit": "policy",
+      "rationale": "No surprise audience expansion",
+      "source": "COMMUNICATION_CONTRACT.md#cm-02-сегмент-и-обязательные-предикаты",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-038",
+      "decision_id": "R1-D06",
+      "name": "broadcast media scope",
+      "recommended_value": "text or single photo/video/audio/document; album2..10 photo/video; capability-gated existing single types preserved",
+      "unit": "policy",
+      "rationale": "Supported transport only",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-039",
+      "decision_id": "R1-D06",
+      "name": "button limits",
+      "recommended_value": "8 maximum,2 per row,label32 graphemes",
+      "unit": "count/row/graphemes",
+      "rationale": "Bounded preview",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-040",
+      "decision_id": "R1-D06",
+      "name": "button actions",
+      "recommended_value": "HTTPS allowlist or allowlisted callback; opaque tracking; no raw identity",
+      "unit": "policy",
+      "rationale": "No open redirect/admin action injection",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-041",
+      "decision_id": "R1-D06",
+      "name": "album companion",
+      "recommended_value": "separate stage only when buttons; text «Действия к сообщению выше»",
+      "unit": "policy",
+      "rationale": "sendMediaGroup has no inline keyboard",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-042",
+      "decision_id": "R1-D06",
+      "name": "test recipient",
+      "recommended_value": "one explicitly approved Eligible target per API72 request; tests excluded production counts",
+      "unit": "policy",
+      "rationale": "No hidden broadcast",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual approved Eligible test recipient and permission to send",
+          "status": "SEPARATE_OPERATION_AUTHORIZATION_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / current ADMIN",
+          "resolution_stage": "before any real API72 test send",
+          "dependent_tasks": [
+            "R1-11"
+          ],
+          "closure_criteria": "Privately identify one approved recipient and authorize that test send",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-043",
+      "decision_id": "R1-D06",
+      "name": "content change",
+      "recommended_value": "invalidate previous test and preview, require reconfirm",
+      "unit": "policy",
+      "rationale": "Send only reviewed payload",
+      "source": "COMMUNICATION_CONTRACT.md#cm-03-конструктор-и-preview",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-044",
+      "decision_id": "R1-D06",
+      "name": "poll mode",
+      "recommended_value": "nonanonymous personal regular single/multiple choice; change/withdraw intended; quiz excluded; verify SDK/API capabilities",
+      "unit": "policy",
+      "rationale": "Only observable answers may enter segments",
+      "source": "COMMUNICATION_CONTRACT.md#cm-04-опрос-изменение-ответа-и-история",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual Telegram SDK/API change/withdraw and attribution capability",
+          "status": "EXTERNAL_TECHNICAL_GATE",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Telegram integration engineer",
+          "resolution_stage": "during separately authorized integration validation",
+          "dependent_tasks": [
+            "R1-10"
+          ],
+          "closure_criteria": "Record versioned observed capability evidence; unsupported capability stays blocked",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-045",
+      "decision_id": "R1-D06",
+      "name": "poll history retention",
+      "recommended_value": "90; aggregates longer only approved legal policy",
+      "unit": "days",
+      "rationale": "Personal data minimization; no deletion authorized now",
+      "source": "COMMUNICATION_CONTRACT.md#cm-04-опрос-изменение-ответа-и-история",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "retention extension beyond proposed 90-day technical window",
+          "status": "PRODUCT_POLICY_APPROVAL_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / legal policy owner",
+          "resolution_stage": "before retaining aggregates longer or enabling automatic deletion",
+          "dependent_tasks": [
+            "R1-10",
+            "R1-21"
+          ],
+          "closure_criteria": "Approve legal retention/deletion policy; 90 days is a technical bound, no deletion permission",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs",
+          "applicability": "Disabled conditional extension, not a missing approval of R1-D01–R1-D09 and not required for the bounded R1 path. Do not enable this extension, retain beyond its bound, or execute automatic deletion until its separate policy/operation approval exists."
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-046",
+      "decision_id": "R1-D06",
+      "name": "poll answer order",
+      "recommended_value": "dedup and order by verified transport update identity; preserve withdrawal/history; unknown attribution quarantined",
+      "unit": "policy",
+      "rationale": "No replay count inflation",
+      "source": "COMMUNICATION_CONTRACT.md#cm-04-опрос-изменение-ответа-и-история",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-047",
+      "decision_id": "R1-D06",
+      "name": "bot rate",
+      "recommended_value": "20 maximum",
+      "unit": "requests/second",
+      "rationale": "Conservative proposal, not platform guaranteed quota",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-048",
+      "decision_id": "R1-D06",
+      "name": "private-chat rate",
+      "recommended_value": "1 maximum",
+      "unit": "request/second/chat",
+      "rationale": "Conservative shared limiter",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-049",
+      "decision_id": "R1-D06",
+      "name": "send concurrency",
+      "recommended_value": "5",
+      "unit": "inflight requests",
+      "rationale": "Bound resource use",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-050",
+      "decision_id": "R1-D06",
+      "name": "known-not-accepted retry maximum",
+      "recommended_value": "3",
+      "unit": "retries",
+      "rationale": "Never blind retry unknown",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-051",
+      "decision_id": "R1-D06",
+      "name": "retry deadline",
+      "recommended_value": "24",
+      "unit": "hours",
+      "rationale": "Finite delivery lifetime; platform RetryAfter wins within deadline",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-052",
+      "decision_id": "R1-D06",
+      "name": "paid broadcasts",
+      "recommended_value": "disabled until separate Stars budget/cost approval",
+      "unit": "policy",
+      "rationale": "No paid delivery implicitly enabled",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "paid Stars broadcast budget/cost authorization",
+          "status": "PRODUCT_POLICY_APPROVAL_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner",
+          "resolution_stage": "before enabling paid broadcasts",
+          "dependent_tasks": [
+            "R1-09",
+            "R1-11"
+          ],
+          "closure_criteria": "Separate explicit paid broadcast budget and cost approval; disabled until then",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs",
+          "applicability": "Disabled conditional extension, not a missing approval of R1-D01–R1-D09 and not required for the bounded R1 path. Do not enable this extension, retain beyond its bound, or execute automatic deletion until its separate policy/operation approval exists."
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-053",
+      "decision_id": "R1-D06",
+      "name": "proposed poll bounds",
+      "recommended_value": "question200 characters;2..10 options; option100 characters",
+      "unit": "characters/count",
+      "rationale": "Product subset, check pinned Bot API",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-054",
+      "decision_id": "R1-D06",
+      "name": "unknown send policy",
+      "recommended_value": "no automatic replay; deliberate new attempt identity with duplicate-risk acknowledgement only",
+      "unit": "policy",
+      "rationale": "Bot API lacks general exactly-once",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-055",
+      "decision_id": "R1-D06",
+      "name": "limiter priority",
+      "recommended_value": "one limiter shared with transactional bot replies; prioritize user replies",
+      "unit": "policy",
+      "rationale": "Campaign does not starve user actions",
+      "source": "COMMUNICATION_CONTRACT.md#cm-05-доставка-и-пределы-гарантий",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-056",
+      "decision_id": "R1-D06",
+      "name": "click attribution",
+      "recommended_value": "attributed only authenticated callback/landing proof; redirect-only GET unverified visit; unique campaign/button/window user IDs",
+      "unit": "policy",
+      "rationale": "Do not claim preview bots are humans",
+      "source": "COMMUNICATION_CONTRACT.md#cm-06-метрики-и-клики",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-057",
+      "decision_id": "R1-D06",
+      "name": "CTR",
+      "recommended_value": "unique attributed clicking recipients / delivered recipients; denominator0 => null",
+      "unit": "formula",
+      "rationale": "No fake zero/read metric",
+      "source": "COMMUNICATION_CONTRACT.md#cm-06-метрики-и-клики",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-058",
+      "decision_id": "R1-D06",
+      "name": "statistics periods",
+      "recommended_value": "24h/7d/30d/all; UTC boundaries with explicit display timezone; block observations24h/7d noncausal",
+      "unit": "periods",
+      "rationale": "Carry existing D06 choices; timezone/meaningful/paid definitions owner pending",
+      "source": "COMMUNICATION_CONTRACT.md#cm-06-метрики-и-клики",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-059",
+      "decision_id": "R1-D08",
+      "name": "legal locale",
+      "recommended_value": "ru only",
+      "unit": "locale",
+      "rationale": "Initial bounded implementation",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-060",
+      "decision_id": "R1-D08",
+      "name": "legal document maximum",
+      "recommended_value": "100",
+      "unit": "KiB UTF-8",
+      "rationale": "Bound safe renderer",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-061",
+      "decision_id": "R1-D08",
+      "name": "legal canonical hash",
+      "recommended_value": "SHA-256 of UTF-8, LF, no BOM; whitespace not trimmed; save normalization version",
+      "unit": "policy",
+      "rationale": "Exact bot/web consent identity",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-062",
+      "decision_id": "R1-D08",
+      "name": "legal authority",
+      "recommended_value": "DB after idempotent MD bootstrap import; MD export/bootstrap only",
+      "unit": "policy",
+      "rationale": "No competing live writer",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-063",
+      "decision_id": "R1-D08",
+      "name": "legal effective publish",
+      "recommended_value": "immediate effective_at<=now only; future scheduling denied",
+      "unit": "policy",
+      "rationale": "No hidden active hash change",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-064",
+      "decision_id": "R1-D08",
+      "name": "reconsent",
+      "recommended_value": "every changed active hash; no automatic materiality classification",
+      "unit": "policy",
+      "rationale": "Explicit current text agreement; callbacks and accepted obligations still recover",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-02-юридический-редактор-и-версия-согласия",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-065",
+      "decision_id": "R1-D08",
+      "name": "report text length",
+      "recommended_value": "1..2000 after trim; LF/TAB only allowed controls",
+      "unit": "Unicode code points",
+      "rationale": "Bounded safe report",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-066",
+      "decision_id": "R1-D08",
+      "name": "report attachments",
+      "recommended_value": "1..3 images; optional text when image exists; JPEG/PNG/WebP only; no animation/SVG/GIF/HEIC/PDF/video/audio",
+      "unit": "policy",
+      "rationale": "Finite safe MVP",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-067",
+      "decision_id": "R1-D08",
+      "name": "report file size",
+      "recommended_value": "5 each,15 request",
+      "unit": "MiB",
+      "rationale": "Bound memory/storage",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-068",
+      "decision_id": "R1-D08",
+      "name": "report resolution",
+      "recommended_value": "20 maximum per image",
+      "unit": "megapixels",
+      "rationale": "Decoder budget",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-069",
+      "decision_id": "R1-D08",
+      "name": "attachment handling",
+      "recommended_value": "signature/decode/ownership validation; EXIF stripped in derivative; quarantined uploads cannot attach",
+      "unit": "policy",
+      "rationale": "Untrusted filenames do not establish format",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-070",
+      "decision_id": "R1-D08",
+      "name": "cooldown default",
+      "recommended_value": "300",
+      "unit": "seconds",
+      "rationale": "Five-minute recommendation",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "OWNER_APPROVED_PRODUCT",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "project owner 2026-12-02, approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-071",
+      "decision_id": "R1-D08",
+      "name": "cooldown bounds",
+      "recommended_value": "0..86400 step60; API minutes0..1440 exact ×60",
+      "unit": "seconds",
+      "rationale": "0 disables cooldown only",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-072",
+      "decision_id": "R1-D08",
+      "name": "cooldown scope",
+      "recommended_value": "user UUID across transports; DB time; last_successful_create+current policy; replay before cooldown",
+      "unit": "policy",
+      "rationale": "Concurrent requests cannot bypass period",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-073",
+      "decision_id": "R1-D08",
+      "name": "report ban",
+      "recommended_value": "report_create only; indefinite until explicit unban; no global user ban",
+      "unit": "policy",
+      "rationale": "Funds/generation/history unaffected",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-074",
+      "decision_id": "R1-D08",
+      "name": "append under report ban",
+      "recommended_value": "allow user append to existing open ticket, independent rate limit",
+      "unit": "policy",
+      "rationale": "Do not cut off ongoing support; owner pending",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-075",
+      "decision_id": "R1-D08",
+      "name": "support image retention",
+      "recommended_value": "90",
+      "unit": "days",
+      "rationale": "Pending legal policy; no automatic deletion now",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-03-репорт-cooldown-и-scoped-ban",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "legal approval and operational permission for image deletion",
+          "status": "PRODUCT_POLICY_APPROVAL_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / legal policy owner",
+          "resolution_stage": "before enabling automatic retention deletion",
+          "dependent_tasks": [
+            "R1-21",
+            "R1-22"
+          ],
+          "closure_criteria": "Approve retention/deletion policy; proposed 90 days alone does not authorize deletion",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs",
+          "applicability": "Disabled conditional extension, not a missing approval of R1-D01–R1-D09 and not required for the bounded R1 path. Do not enable this extension, retain beyond its bound, or execute automatic deletion until its separate policy/operation approval exists."
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-076",
+      "decision_id": "R1-D08",
+      "name": "notification routes",
+      "recommended_value": "event_family+kind selector; image/video/audio/music; disabled override suppresses; no_route suppresses",
+      "unit": "policy",
+      "rationale": "No cross-studio or random fallback",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-077",
+      "decision_id": "R1-D08",
+      "name": "event allowlist",
+      "recommended_value": "finance.topup.credited; payment.failed/reconciliation_required; generation.succeeded/failed/uncertain + kind; support.ticket_created/reply_recorded; operations.delivery_failed",
+      "unit": "policy",
+      "rationale": "Versioned safe canonical events",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-078",
+      "decision_id": "R1-D08",
+      "name": "queued route revision",
+      "recommended_value": "pin target and revision; retarget only explicit audited admin action",
+      "unit": "policy",
+      "rationale": "Retry does not move to new group",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-079",
+      "decision_id": "R1-D08",
+      "name": "notification known-safe attempts",
+      "recommended_value": "5 maximum",
+      "unit": "attempts",
+      "rationale": "Finite bounded retries",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-080",
+      "decision_id": "R1-D08",
+      "name": "notification deadline",
+      "recommended_value": "24 maximum",
+      "unit": "hours",
+      "rationale": "Finite queue",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-081",
+      "decision_id": "R1-D08",
+      "name": "notification backoff",
+      "recommended_value": "10s/1min/5min/30min plus bounded jitter; RetryAfter priority",
+      "unit": "duration sequence",
+      "rationale": "Conservative retry schedule",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-082",
+      "decision_id": "R1-D08",
+      "name": "notification unknown recovery",
+      "recommended_value": "API125 ADMIN+CAS+durable sent/not_sent evidence only; not_sent retry_wait within budget otherwise failed",
+      "unit": "policy",
+      "rationale": "No blind force-send",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-083",
+      "decision_id": "R1-D08",
+      "name": "payload minimization",
+      "recommended_value": "no credentials/launch URLs/tokens/raw webhook/full prompt/private media/report body; diagnostic nonrecursive",
+      "unit": "policy",
+      "rationale": "Groups are not admin authority",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-084",
+      "decision_id": "R1-D08",
+      "name": "test targets",
+      "recommended_value": "explicit preapproved target and current ADMIN action; no implicit real group verification",
+      "unit": "policy",
+      "rationale": "No unauthorized send",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-04-группы-темы-и-события-уведомлений",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "private Telegram group/topic test targets and test-send permission",
+          "status": "SEPARATE_OPERATION_AUTHORIZATION_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / current ADMIN",
+          "resolution_stage": "before any real group/topic test send",
+          "dependent_tasks": [
+            "R1-23"
+          ],
+          "closure_criteria": "Provide preapproved private target IDs and authorize bounded test action",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-085",
+      "decision_id": "R1-D09",
+      "name": "template types",
+      "recommended_value": "sync_json/async_json/multipart; schema_version2; existing adapters retained until cutover",
+      "unit": "policy",
+      "rationale": "Initial declarative scope",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-086",
+      "decision_id": "R1-D09",
+      "name": "mapping language",
+      "recommended_value": "closed schema, bounded field paths/enum-map/decimal scale/list projection; no code/env/files/SQL",
+      "unit": "policy",
+      "rationale": "No arbitrary execution",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-087",
+      "decision_id": "R1-D09",
+      "name": "provider auth",
+      "recommended_value": "server bearer/header API key or trusted adapter only; custom OAuth/signing needs adapter",
+      "unit": "policy",
+      "rationale": "No plaintext in client/template config",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual provider API credentials",
+          "status": "EXTERNAL_INPUT_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Provider account owner / deployment operator",
+          "resolution_stage": "before authenticated provider integration",
+          "dependent_tasks": [
+            "R1-12",
+            "R1-13"
+          ],
+          "closure_criteria": "Securely provision valid scoped credentials; retain only masked reference in evidence",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-088",
+      "decision_id": "R1-D09",
+      "name": "variable pricing",
+      "recommended_value": "known upper bound and explicitly approved settlement policy before quote",
+      "unit": "policy",
+      "rationale": "No unbounded unknown final charge",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-02-dsl-и-разрешённые-преобразования",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual variable-price upper bound and settlement commercial policy",
+          "status": "PRODUCT_POLICY_APPROVAL_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Project owner / provider account owner",
+          "resolution_stage": "before quoting variable-price provider operation",
+          "dependent_tasks": [
+            "R1-12",
+            "R1-15"
+          ],
+          "closure_criteria": "Confirm cost upper bound and explicitly approve settlement policy; unknown cost blocks order",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs",
+          "applicability": "Disabled conditional extension, not a missing approval of R1-D01–R1-D09 and not required for the bounded R1 path. Do not enable this extension, retain beyond its bound, or execute automatic deletion until its separate policy/operation approval exists."
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-089",
+      "decision_id": "R1-D09",
+      "name": "balance UI freshness",
+      "recommended_value": "60",
+      "unit": "seconds",
+      "rationale": "Explicit observed state",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-04-каталог-баланс-и-себестоимость",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-090",
+      "decision_id": "R1-D09",
+      "name": "balance stale warning",
+      "recommended_value": "5",
+      "unit": "minutes",
+      "rationale": "Null unavailable is not zero",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-04-каталог-баланс-и-себестоимость",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-091",
+      "decision_id": "R1-D09",
+      "name": "discovery publication",
+      "recommended_value": "catalogue never auto-publishes model/capability/price",
+      "unit": "policy",
+      "rationale": "No unreviewed route/price",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-04-каталог-баланс-и-себестоимость",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-092",
+      "decision_id": "R1-D09",
+      "name": "route selection",
+      "recommended_value": "deterministic priority then stable binding ID; provider choice only shown compatible capability",
+      "unit": "policy",
+      "rationale": "No hidden paid fallback",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-06-маршрут-версии-disable",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-093",
+      "decision_id": "R1-D09",
+      "name": "disable semantics",
+      "recommended_value": "no new quote/job before reserve; accepted jobs keep pinned config/secret; compromise stop/reconcile",
+      "unit": "policy",
+      "rationale": "No automatic paid retry/fallback",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-06-маршрут-версии-disable",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-094",
+      "decision_id": "R1-D09",
+      "name": "secret storage",
+      "recommended_value": "server encrypted versioned store; master key outside DB/Git; mask/reference only; staged write then separate publish",
+      "unit": "policy",
+      "rationale": "No secret plaintext receipt/audit/log; keyed HMAC dedup",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual master-key placement and deployed encrypted store",
+          "status": "EXTERNAL_INPUT_REQUIRED",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Deployment operator / security owner",
+          "resolution_stage": "before provisioning operational credentials",
+          "dependent_tasks": [
+            "R1-12",
+            "R1-25"
+          ],
+          "closure_criteria": "Document and privately provision target key placement outside DB/Git; verify access separation",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-095",
+      "decision_id": "R1-D09",
+      "name": "secret retention/recovery",
+      "recommended_value": "retain old key only for accepted jobs; revoke after last pin by explicit procedure; master-key recovery pending",
+      "unit": "policy",
+      "rationale": "Do not break accepted async jobs",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "APPROVED_WITH_EXTERNAL_INPUTS",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      },
+      "component_statuses": [
+        {
+          "component": "specified technical rule / bounded recommendation only",
+          "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+          "basis": "Delegation in sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца; does not supply external facts or approve new commercial/legal policy"
+        },
+        {
+          "component": "actual master-key recovery procedure and target-environment proof",
+          "status": "EXTERNAL_TECHNICAL_GATE",
+          "basis": "Explicit unresolved condition preserved in original recommended_value/rationale; DOC_OWNER_CLOSURE_04 S2/S4",
+          "responsible_owner": "Deployment operator / security owner",
+          "resolution_stage": "before operational secret cutover and recovery acceptance",
+          "dependent_tasks": [
+            "R1-12",
+            "R1-25"
+          ],
+          "closure_criteria": "Provide explicit recovery procedure and separately authorized recovery evidence; no invented recovery mechanism",
+          "safe_transfer": "Secret manager or private authenticated operator channel; GitHub contains only redacted references and non-secret evidence, never credentials or private IDs"
+        }
+      ]
+    },
+    {
+      "parameter_id": "RP-S4-096",
+      "decision_id": "R1-D09",
+      "name": "egress",
+      "recommended_value": "HTTPS allowlist canonical host/port, default443; reject all private/metadata/IP literals; verify DNS/CNAME/all A+AAAA and peer; pin address",
+      "unit": "policy",
+      "rationale": "SSRF/DNS rebinding protection",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-097",
+      "decision_id": "R1-D09",
+      "name": "redirect policy",
+      "recommended_value": "0 default; exception max2 with full hop checks and no cross-origin auth",
+      "unit": "redirects",
+      "rationale": "No inherited media URL trust",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-098",
+      "decision_id": "R1-D09",
+      "name": "connect/read/sync-total",
+      "recommended_value": "5/30/60",
+      "unit": "seconds",
+      "rationale": "Finite network time",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-099",
+      "decision_id": "R1-D09",
+      "name": "JSON body maximum",
+      "recommended_value": "2 decompressed",
+      "unit": "MiB",
+      "rationale": "Bound memory",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-100",
+      "decision_id": "R1-D09",
+      "name": "outputs maximum",
+      "recommended_value": "10",
+      "unit": "count",
+      "rationale": "Bound materialization",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-101",
+      "decision_id": "R1-D09",
+      "name": "media object/job maximum",
+      "recommended_value": "50/100",
+      "unit": "MiB",
+      "rationale": "Bound storage",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-102",
+      "decision_id": "R1-D09",
+      "name": "poll interval minimum",
+      "recommended_value": "2",
+      "unit": "seconds",
+      "rationale": "Avoid unbounded poll traffic",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-103",
+      "decision_id": "R1-D09",
+      "name": "poll budget",
+      "recommended_value": "60 polls/10 minutes then pending reconciliation",
+      "unit": "count/duration",
+      "rationale": "Exhaustion never automatic failed/release",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-104",
+      "decision_id": "R1-D09",
+      "name": "catalog budget",
+      "recommended_value": "10 pages ×100",
+      "unit": "pages/models",
+      "rationale": "Finite discovery",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-105",
+      "decision_id": "R1-D09",
+      "name": "balance probe budget",
+      "recommended_value": "1",
+      "unit": "request",
+      "rationale": "Finite read-only observation",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-106",
+      "decision_id": "R1-D09",
+      "name": "read-only retry",
+      "recommended_value": "3 maximum, backoff1/3/10s+jitter; RetryAfter within total deadline",
+      "unit": "retries/duration",
+      "rationale": "Only safe reads",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-107",
+      "decision_id": "R1-D09",
+      "name": "paid create default",
+      "recommended_value": "1",
+      "unit": "attempt",
+      "rationale": "Unknown create never blindly repeated",
+      "source": "PROVIDER_TEMPLATE_CONTRACT.md#pt-07-безопасность-сети-и-секретов",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D09",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-108",
+      "decision_id": "R1-D06",
+      "name": "communication history page bound",
+      "recommended_value": "1..50",
+      "unit": "records/page",
+      "rationale": "Bounded reads",
+      "source": "COMMUNICATION_CONTRACT.md#cm-07-реестр-функций",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D06",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    },
+    {
+      "parameter_id": "RP-S4-109",
+      "decision_id": "R1-D08",
+      "name": "operations page bound",
+      "recommended_value": "1..50",
+      "unit": "records/page",
+      "rationale": "Bounded reads",
+      "source": "OPERATIONS_SETTINGS_CONTRACT.md#os-05-реестр-предметных-функций",
+      "status": "CHIEF_AUDITOR_APPROVED_TECHNICAL",
+      "previous_status": "RECOMMENDED_PENDING_OWNER_APPROVAL",
+      "approval_basis": {
+        "source": "sources/DOC_OWNER_CLOSURE_04.md#4-оригинальные-решения-владельца",
+        "decision_id": "R1-D08",
+        "authority": "chief auditor 2026-12-02, delegated recommended technical parameters within approved product policy",
+        "scope": "documentation only; no implementation, experiment, external operation or merge authorization"
+      }
+    }
+  ],
+  "review": {
+    "baseline_head": "648f1833aa91922040bb6a685bdaf57165c8206f",
+    "reviewer_scope": "fresh-context S4 subject-document reviewer; not a claim of independent global acceptance",
+    "checked_function_count": 46,
+    "arithmetic_examples": 14,
+    "runtime_tests": "NOT_RUN",
+    "external_requests": "NOT_RUN",
+    "policy_approval": "RECOMMENDED_PENDING_OWNER_APPROVAL"
+  }
+}

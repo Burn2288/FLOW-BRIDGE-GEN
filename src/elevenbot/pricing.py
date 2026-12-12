@@ -163,6 +163,7 @@ class Request:
     params: dict = field(default_factory=dict)
     history: list = field(default_factory=list)
     model_version: dict | None = None
+    routing_snapshot: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -277,7 +278,158 @@ class Pricing:
                 ON CONFLICT(provider,model_id) DO UPDATE SET mode=excluded.mode
                 """,provider,model,mode)
 
+    async def _resolve_r115_tariff(self, conn, request):
+        try:
+            from . import r115_pricing as r115
+        except ImportError:
+            return None, None
+        from .model_policy import canonical
+        rs = getattr(request, 'routing_snapshot', None)
+        binding_id = rs.get('binding_id') if isinstance(rs, dict) else None
+        if binding_id is None:
+            canon = canonical(request.provider, request.model, request.operation)
+            try:
+                binding_id = await conn.fetchval(
+                    'SELECT binding_id FROM approved_models WHERE provider=$1 AND model_id=$2 AND operation=$3',
+                    request.provider, canon, request.operation,
+                )
+            except Exception:
+                return None, None
+        if binding_id is None:
+            return None, None
+        try:
+            if hasattr(conn, 'is_in_transaction') and conn.is_in_transaction():
+                async with conn.transaction():
+                    tariff = await r115.resolve_published_tariff(conn, binding_id)
+            else:
+                tariff = await r115.resolve_published_tariff(conn, binding_id)
+        except Exception as error:
+            if error.__class__.__name__ == 'UndefinedTableError':
+                return None, None
+            raise
+        if tariff is None:
+            return binding_id, None
+        return binding_id, tariff
+
+    async def _calculate_r115(self, conn, request, cost, binding_id, tariff):
+        from . import r115_pricing as r115
+        if cost is not None:
+            if cost.unit != tariff['source_unit']:
+                raise r115.PricingError('UNIT_MISMATCH', r115.UNKNOWN_PRICE_TEXT, 422)
+            cost_currency = getattr(cost, 'currency', None)
+            if cost_currency and cost_currency != tariff['source_currency']:
+                raise r115.PricingError('UNIT_MISMATCH', r115.UNKNOWN_PRICE_TEXT, 422)
+            provider_amount = cost.amount
+            source_unit = cost.unit
+            source_currency = cost_currency or tariff['source_currency']
+            source_label = cost.source
+            estimate = cost.estimate
+            details = cost.details
+        else:
+            raw_cost = tariff['source_cost']
+            if raw_cost is None:
+                provider_amount = None
+                details = '1 запрос'
+            else:
+                unit_cost = Decimal(str(raw_cost))
+                basis = tariff.get('basis', 'request') if isinstance(tariff, dict) else tariff['basis']
+                if basis == 'request':
+                    provider_amount, details = unit_cost, '1 запрос'
+                else:
+                    provider_amount, details = manual_amount(request, basis, unit_cost, unit_cost)
+            source_unit = tariff['source_unit']
+            source_currency = tariff['source_currency']
+            source_label = f"tariff:{tariff['id']}:rev{tariff['revision']}"
+            estimate = True
+
+        conv_num = Decimal(str(tariff['conversion_num']))
+        conv_den = Decimal(str(tariff['conversion_den']))
+        calc = r115.calculate_retail(
+            provider_amount=provider_amount,
+            source_unit=source_unit,
+            source_currency=source_currency,
+            conversion_num=conv_num,
+            conversion_den=conv_den,
+            markup_kind=tariff['markup_kind'],
+            markup_bps=tariff['markup_bps'],
+            markup_fixed=tariff['markup_fixed'],
+            free_route_approved=bool(tariff['free_route_approved']),
+            fx_source=tariff['fx_source'],
+            fx_expires_at=tariff['fx_expires_at'],
+            cost_observed_at=getattr(cost, 'observed_at', None) or tariff['cost_observed_at'],
+            cost_valid_until=getattr(cost, 'valid_until', None) or tariff['cost_valid_until'],
+            expected_source_unit=tariff['source_unit'],
+            expected_source_currency=tariff['source_currency'],
+        )
+        total = int(calc['retail_units'] if 'retail_units' in calc else calc['total'])
+        with localcontext() as context:
+            context.prec = 48
+            multiplier = conv_num / conv_den
+            base = Decimal(str(calc['base'])) if 'base' in calc else (Decimal(str(provider_amount)) * conv_num / conv_den)
+            if 'markup' in calc:
+                markup = Decimal(str(calc['markup']))
+            elif tariff['markup_kind'] == 'percent':
+                markup = base * Decimal(tariff['markup_bps']) / Decimal(10000)
+            else:
+                markup = Decimal(tariff['markup_fixed'])
+            rubles = await self.ruble_amount(conn, total)
+        rule_amount = (
+            str(Decimal(tariff['markup_bps']) / Decimal(100))
+            if tariff['markup_kind'] == 'percent'
+            else str(tariff['markup_fixed'])
+        )
+        return {
+            'provider_amount': str(provider_amount),
+            'provider_unit': source_unit,
+            'source': source_label,
+            'estimate': estimate,
+            'details': details,
+            'bot_unit': BOT_UNIT,
+            'unit': BOT_TOKEN,
+            'rate': str(multiplier),
+            'rate_revision': str(tariff['conversion_revision']),
+            'conversion_revision': str(tariff['conversion_revision']),
+            'rounding': 'CEILING',
+            'rate_source_amount': str(conv_den),
+            'rate_target_amount': str(conv_num),
+            'base': str(base),
+            'markup': str(markup),
+            'markup_kind': tariff['markup_kind'],
+            'markup_bps': tariff['markup_bps'],
+            'markup_fixed': tariff['markup_fixed'],
+            'total': str(total),
+            'retail_units': total,
+            'rubles': rubles,
+            'rule_revision': str(tariff['revision']),
+            'rule_kind': tariff['markup_kind'],
+            'rule_amount': rule_amount,
+            'rule_scope': [request.provider, request.model],
+            'binding_id': str(binding_id),
+            'tariff_version_id': str(tariff['id']),
+            'tariff_revision': str(tariff['revision']),
+            'source_cost': str(provider_amount),
+            'source_currency': source_currency,
+            'source_unit': source_unit,
+            'free_route_approved': bool(tariff['free_route_approved']),
+            'snapshot_schema_version': 1,
+        }
+
     async def calculate(self, conn, request, cost):
+        binding_id, tariff = await self._resolve_r115_tariff(conn, request)
+        if tariff is not None:
+            return await self._calculate_r115(conn, request, cost, binding_id, tariff)
+        if (request.provider == 'demo' and getattr(self.config, 'demo_studios_enabled', False)
+                and cost is not None and cost.unit == BOT_TOKEN):
+            total = int(cost.amount)
+            return {
+                'provider_amount': str(cost.amount), 'provider_unit': BOT_TOKEN, 'source': cost.source,
+                'estimate': cost.estimate, 'details': cost.details, 'bot_unit': BOT_UNIT,
+                'unit': BOT_TOKEN, 'demo': True,
+                'rate': '1', 'rate_revision': 0, 'rounding': 'ceiling',
+                'rate_source_amount': '1', 'rate_target_amount': '1',
+                'base': str(cost.amount), 'markup': '0', 'total': str(total), 'retail_units': total, 'rubles': None,
+                'rule_revision': None, 'rule_kind': 'fixed', 'rule_amount': '0', 'rule_scope': ['demo', request.model],
+            }
         if cost is None:
             cost = await self.manual_cost(conn, request)
         rate = await self.rate(conn,request.provider,cost.unit)
@@ -314,6 +466,37 @@ class Pricing:
 
     async def insert(self, conn, user, request, price):
         quote = Quote(uuid4(), request, price)
+        if price.get('snapshot_schema_version') == 1:
+            from . import r115_pricing as r115
+            rs = request.routing_snapshot if isinstance(request.routing_snapshot, dict) else {}
+            mv = request.model_version if isinstance(request.model_version, dict) else {}
+            binding_id = UUID(str(price.get('binding_id') or rs['binding_id'])) if (price.get('binding_id') or rs.get('binding_id')) else None
+            provider_version_id = UUID(str(rs['provider_config_version'])) if rs.get('provider_config_version') else None
+            route_version_id = UUID(str(rs['route_id'])) if rs.get('route_id') else None
+            capability_version = UUID(str(mv['version'])) if mv.get('version') else None
+            tariff_version_id = UUID(str(price['tariff_version_id'])) if price.get('tariff_version_id') else None
+            input_hash = r115.compute_input_hash(request)
+            retail_units = int(price['total'])
+            source_cost = Decimal(str(price['source_cost'])) if price.get('source_cost') is not None else None
+            ttl_minutes = getattr(r115, 'QUOTE_TTL_MINUTES', 10)
+            await conn.execute("""
+                INSERT INTO task_price_quotes(
+                    id,user_id,provider,model_id,operation,request,price,
+                    created_at,expires_at,binding_id,provider_version_id,route_version_id,
+                    capability_version,tariff_version_id,input_hash,retail_units,unit,
+                    source_cost,source_currency,source_unit,snapshot_schema_version
+                )
+                VALUES(
+                    $1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,
+                    now(),now()+($8::int * interval '1 minute'),$9,$10,$11,
+                    $12,$13,$14,$15,$16,$17,$18,$19,1
+                )
+                """, quote.id, user, request.provider, request.model, request.operation,
+                json.dumps(asdict(request)), json.dumps(price),
+                ttl_minutes, binding_id, provider_version_id, route_version_id,
+                capability_version, tariff_version_id, input_hash, retail_units, BOT_TOKEN,
+                source_cost, price.get('source_currency'), price.get('source_unit'))
+            return quote
         await conn.execute("""
             INSERT INTO task_price_quotes(id,user_id,provider,model_id,operation,request,price)
             VALUES($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb)
@@ -321,19 +504,36 @@ class Pricing:
             json.dumps(asdict(request)), json.dumps(price))
         return quote
 
+    async def _cost_for_quote(self, request, *, has_r115_tariff=False):
+        if has_r115_tariff and request.provider not in self.adapters:
+            return None
+        return await self.cost(request)
+
     async def quote(self, user, request):
         from .model_capabilities import snapshot
+        from .r114_routing import build_quote_routing_snapshot, enforce_launch_allowed
+        has_r115_tariff = False
         async with self.pool.acquire() as conn:
             await self.service.authorize(conn, user)
-            await snapshot(conn, request)  # Reject invalid input before any provider call.
-        cost = await self.cost(request)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(conn,user)
+            await enforce_launch_allowed(conn, request)
+            await snapshot(conn, request, user=user, cfg=self.config)  # Reject invalid input before any provider call.
+            _, tariff = await self._resolve_r115_tariff(conn, request)
+            has_r115_tariff = tariff is not None
+        cost = await self._cost_for_quote(request, has_r115_tariff=has_r115_tariff)
         async with self.pool.acquire() as conn, conn.transaction():
             await self.service.authorize(conn, user)
+            from .financial_review import require_economic_admission
+            await require_economic_admission(conn,user)
             await conn.execute('SELECT pg_advisory_xact_lock($1::bigint)', POLICY_LOCK)
-            request = replace(request, model_version=await snapshot(conn, request))
+            await enforce_launch_allowed(conn, request)
+            cap_snap = await snapshot(conn, request, user=user, cfg=self.config)
+            route_snap = await build_quote_routing_snapshot(conn, request)
+            request = replace(request, model_version=cap_snap, routing_snapshot=route_snap)
             await conn.execute("""
                 UPDATE task_price_quotes SET state='superseded' WHERE user_id=$1 AND state='pending'
-                AND provider=$2 AND model_id=$3 AND operation=$4
+                AND provider=$2 AND model_id=$3 AND operation=$4 AND snapshot_schema_version IS NULL
                 """, user, request.provider, request.model, request.operation)
             return await self.insert(conn, user, request, await self.calculate(conn, request, cost))
 
@@ -348,53 +548,118 @@ class Pricing:
         finally:
             self.confirming.discard(quote_id)
 
+    async def _fetch_pending_quote(self, conn, quote_id, user, *, for_update=False):
+        lock = ' FOR UPDATE' if for_update else ''
+        query = f"""
+            SELECT request::text, price::text, expires_at<=clock_timestamp() AS expired,
+                   snapshot_schema_version
+            FROM task_price_quotes WHERE id=$1 AND user_id=$2 AND state='pending'{lock}
+            """
+        try:
+            if hasattr(conn, 'is_in_transaction') and conn.is_in_transaction():
+                async with conn.transaction():
+                    return await conn.fetchrow(query, quote_id, user)
+            return await conn.fetchrow(query, quote_id, user)
+        except Exception as error:
+            if error.__class__.__name__ != 'UndefinedColumnError':
+                raise
+            row = await conn.fetchrow(f"""
+                SELECT request::text, price::text, expires_at<=clock_timestamp() AS expired
+                FROM task_price_quotes WHERE id=$1 AND user_id=$2 AND state='pending'{lock}
+                """, quote_id, user)
+            if row is None:
+                return None
+            prev = json.loads(row['price'])
+            return {**dict(row), 'snapshot_schema_version': prev.get('snapshot_schema_version')}
+
     async def confirm_once(self, user, quote_id, update_id, prepare, *, live_wallet, validate, track_interaction):
+        from .r114_routing import enforce_launch_allowed, pin_job_snapshot
+        has_r115_tariff = False
         async with self.pool.acquire() as conn:
             await self.service.authorize(conn, user)
-            raw = await conn.fetchval("""
-                SELECT request::text FROM task_price_quotes WHERE id=$1 AND user_id=$2 AND state='pending'
-                """, quote_id, user)
-            if not raw:
+            from .financial_review import require_economic_admission
+            await require_economic_admission(conn,user)
+            preview_row = await self._fetch_pending_quote(conn, quote_id, user, for_update=False)
+            if not preview_row:
                 raise Rejected('Оценка отменена или запрос уже принят.')
-            request = Request(**json.loads(raw))
+            request = Request(**json.loads(preview_row['request']))
+            await enforce_launch_allowed(conn, request)
             if validate is not None:
                 await validate(conn,request)
-        cost = await self.cost(request)
-        async with self.pool.acquire() as conn, conn.transaction():
-            await self.service.authorize(conn, user)
-            await conn.execute('SELECT pg_advisory_xact_lock($1::bigint)', POLICY_LOCK)
-            row = await conn.fetchrow("""
-                SELECT price::text,expires_at<=clock_timestamp() AS expired
-                FROM task_price_quotes WHERE id=$1 AND user_id=$2 AND state='pending' FOR UPDATE
-                """, quote_id, user)
-            if not row:
-                raise Rejected('Оценка отменена или запрос уже принят.')
-            if validate is not None:
-                await validate(conn,request)
-            price = await self.calculate(conn, request, cost)
-            previous = json.loads(row['price'])
-            # Publishing a replacement manual tariff prices future quotes. An
-            # unexpired offer remains binding while its rate and markup still apply.
-            replaced_tariff = (
-                cost is None and previous['source'].startswith('manual:')
-                and previous['source'] != price['source']
-                and previous['rate_revision'] == price['rate_revision']
-                and previous['rule_revision'] == price['rule_revision']
-                and previous['provider_unit'] == price['provider_unit']
-            )
-            if row['expired'] or (price['total'] != previous['total'] and not replaced_tariff):
-                await conn.execute("UPDATE task_price_quotes SET state='superseded' WHERE id=$1", quote_id)
-                return await self.insert(conn, user, request, price), False
-            quote = Quote(quote_id, request, previous)
-            if live_wallet:
-                await check_task_balance(conn,user,int(previous['total']))
-            if track_interaction and not await self.service.reserve_interaction_on(conn, user, update_id, unlimited=False):
-                raise Rejected('Запрос уже принят.')
-            await prepare(conn, quote)
-            await conn.execute("""
-                UPDATE task_price_quotes SET state='accepted',accepted_at=now(),update_id=$2 WHERE id=$1
-                """, quote_id, update_id)
-            return quote, True
+            pre_schema_ver = preview_row['snapshot_schema_version']
+            pre_expired = bool(preview_row['expired'])
+            _, tariff = await self._resolve_r115_tariff(conn, request)
+            has_r115_tariff = tariff is not None
+        need_cost = (pre_schema_ver != 1) or pre_expired
+        cost = await self._cost_for_quote(request, has_r115_tariff=has_r115_tariff) if need_cost else None
+        for attempt in range(2):
+            refetch_cost = False
+            async with self.pool.acquire() as conn, conn.transaction():
+                await self.service.authorize(conn, user)
+                from .financial_review import require_economic_admission
+                await require_economic_admission(conn,user)
+                await conn.execute('SELECT pg_advisory_xact_lock($1::bigint)', POLICY_LOCK)
+                row = await self._fetch_pending_quote(conn, quote_id, user, for_update=True)
+                if not row:
+                    raise Rejected('Оценка отменена или запрос уже принят.')
+                await enforce_launch_allowed(conn, request)
+                if validate is not None:
+                    await validate(conn,request)
+                previous = json.loads(row['price'])
+                snap_ver = row['snapshot_schema_version']
+                is_demo_task = (request.provider == 'demo' and getattr(self.config, 'demo_studios_enabled', False))
+                wallet_mode = 'demo' if is_demo_task else 'live'
+                if snap_ver == 1:
+                    if row['expired']:
+                        if not need_cost and attempt == 0:
+                            refetch_cost = True
+                        else:
+                            price = await self.calculate(conn, request, cost)
+                            await conn.execute("UPDATE task_price_quotes SET state='superseded' WHERE id=$1", quote_id)
+                            return await self.insert(conn, user, request, price), False
+                    else:
+                        # Unexpired R1-15 quote is strictly immutable; never reprice on confirm.
+                        quote = Quote(quote_id, request, previous)
+                        if live_wallet:
+                            await check_task_balance(conn, user, int(previous['total']), mode=wallet_mode)
+                        if track_interaction and not await self.service.reserve_interaction_on(conn, user, update_id, unlimited=is_demo_task):
+                            raise Rejected('Запрос уже принят.')
+                        await prepare(conn, quote)
+                        await conn.execute("""
+                            UPDATE task_price_quotes SET state='accepted',accepted_at=now(),update_id=$2 WHERE id=$1
+                            """, quote_id, update_id)
+                        await pin_job_snapshot(conn, quote)
+                        return quote, True
+                else:
+                    price = await self.calculate(conn, request, cost)
+                    # Publishing a replacement manual tariff prices future quotes. An
+                    # unexpired offer remains binding while its rate and markup still apply.
+                    replaced_tariff = (
+                        cost is None and previous['source'].startswith('manual:')
+                        and previous['source'] != price['source']
+                        and previous['rate_revision'] == price['rate_revision']
+                        and previous['rule_revision'] == price['rule_revision']
+                        and previous['provider_unit'] == price['provider_unit']
+                    )
+                    if row['expired'] or (price['total'] != previous['total'] and not replaced_tariff):
+                        await conn.execute("UPDATE task_price_quotes SET state='superseded' WHERE id=$1", quote_id)
+                        return await self.insert(conn, user, request, price), False
+                    quote = Quote(quote_id, request, previous)
+                    if live_wallet:
+                        await check_task_balance(conn,user,int(previous['total']),mode=wallet_mode)
+                    if track_interaction and not await self.service.reserve_interaction_on(conn, user, update_id, unlimited=is_demo_task):
+                        raise Rejected('Запрос уже принят.')
+                    await prepare(conn, quote)
+                    await conn.execute("""
+                        UPDATE task_price_quotes SET state='accepted',accepted_at=now(),update_id=$2 WHERE id=$1
+                        """, quote_id, update_id)
+                    await pin_job_snapshot(conn, quote)
+                    return quote, True
+            if refetch_cost:
+                need_cost = True
+                cost = await self._cost_for_quote(request, has_r115_tariff=has_r115_tariff)
+                continue
+            break
 
     async def invalidate(self, user, provider, model, operation):
         async with self.pool.acquire() as conn:
@@ -414,7 +679,8 @@ class Pricing:
                 """, quote_id,user,music,provider)
 
     async def admin(self, conn, user, external):
-        if external not in self.config.admin_ids:
+        from .admin_authority import current_capabilities
+        if await current_capabilities(conn,user) is None:
             raise Rejected('Действие доступно только администратору.')
         await self.service.authorize(conn, user)
         if not await conn.fetchval("""

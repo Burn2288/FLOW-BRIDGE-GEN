@@ -1,0 +1,317 @@
+{
+  "scope": "DOC-FINALIZATION-03 S4; exact independent recalculation of synthetic examples, not runtime tests or policy approval",
+  "examples": [
+    {
+      "example_id": "FE01",
+      "inputs": {
+        "cost": "0.125",
+        "ratio": "80",
+        "bps": 500
+      },
+      "formula": "base=cost*ratio; gross=base*10500/10000; quote=ceil(gross)",
+      "recomputed": {
+        "base": "10",
+        "gross": "21/2",
+        "quote": 11
+      },
+      "documented": {
+        "base": "10",
+        "gross": "21/2",
+        "quote": 11
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE02",
+      "inputs": {
+        "cost": "0.03",
+        "ratio": "10/3"
+      },
+      "formula": "ceil(cost*ratio)",
+      "recomputed": {
+        "base": "1/10",
+        "quote": 1
+      },
+      "documented": {
+        "base": "1/10",
+        "quote": 1
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE03",
+      "inputs": {
+        "base": 2,
+        "fixed": 1
+      },
+      "formula": "ceil(base+fixed)",
+      "recomputed": 3,
+      "documented": 3,
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE04",
+      "inputs": {
+        "A": 100,
+        "R": 0,
+        "quote": 11
+      },
+      "formula": "reserve(A-q,R+q); capture(A,R-q); alternative release(A+q,R-q)",
+      "recomputed": {
+        "reserve": [
+          89,
+          11
+        ],
+        "capture": [
+          89,
+          0
+        ],
+        "release": [
+          100,
+          0
+        ],
+        "retry_delta": 0
+      },
+      "documented": {
+        "reserve": [
+          89,
+          11
+        ],
+        "capture": [
+          89,
+          0
+        ],
+        "release": [
+          100,
+          0
+        ],
+        "retry_delta": 0
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE05",
+      "inputs": {
+        "capture": 11,
+        "partial_receipt": 5
+      },
+      "formula": "authorized full credit=capture; replay/partial credit=0",
+      "recomputed": {
+        "full_credit": 11,
+        "replay_credit": 0,
+        "partial_credit": 0
+      },
+      "documented": {
+        "full_credit": 11,
+        "replay_credit": 0,
+        "partial_credit": 0
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE06",
+      "inputs": {
+        "A": 30,
+        "amount": 100000,
+        "max": 100000
+      },
+      "formula": "A+amount; reject outside [1,max]",
+      "recomputed": {
+        "after": 100030,
+        "rejected": [
+          100001,
+          0,
+          -1
+        ]
+      },
+      "documented": {
+        "after": 100030,
+        "rejected": [
+          100001,
+          0,
+          -1
+        ]
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE07",
+      "inputs": {
+        "basis": 1001,
+        "bps": 500,
+        "later_bps": 1000
+      },
+      "formula": "floor(basis*original_bps/10000)",
+      "recomputed": 50,
+      "documented": 50,
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE08",
+      "inputs": {
+        "basis": 1001,
+        "returned": 201,
+        "bps": 500,
+        "original_reward": 50
+      },
+      "formula": "permitted=floor((basis-R)*bps/10000); reversal=reward-permitted",
+      "recomputed": {
+        "permitted": 40,
+        "reversal": 10,
+        "replay_delta": 0,
+        "full_reversal": 50
+      },
+      "documented": {
+        "permitted": 40,
+        "reversal": 10,
+        "replay_delta": 0,
+        "full_reversal": 50
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE09",
+      "inputs": {
+        "reversal": 10,
+        "referral": 4,
+        "purchased": 200,
+        "future_reward": 9
+      },
+      "formula": "debit=min(reversal,referral); debt=reversal-debit; future_net=reward-min(reward,debt)",
+      "recomputed": {
+        "debit": 4,
+        "debt": 6,
+        "purchased": 200,
+        "future_net": 3
+      },
+      "documented": {
+        "debit": 4,
+        "debt": 6,
+        "purchased": 200,
+        "future_net": 3
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE10",
+      "inputs": {
+        "V1": 60,
+        "V2": 40,
+        "bps": 500
+      },
+      "formula": "topup=floor(V2*bps/10000); capture=floor(V1*bps/10000); V2 capture=0",
+      "recomputed": {
+        "topup": 2,
+        "capture": 3,
+        "v2_capture": 0
+      },
+      "documented": {
+        "topup": 2,
+        "capture": 3,
+        "v2_capture": 0
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE11",
+      "inputs": {
+        "credit": 200,
+        "bps": 500,
+        "credit_after_boundary": true
+      },
+      "formula": "V2 reward=floor(credit*bps/10000); capture=0",
+      "recomputed": {
+        "topup": 10,
+        "capture": 0
+      },
+      "documented": {
+        "topup": 10,
+        "capture": 0
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE12",
+      "inputs": {
+        "minor": 10000,
+        "rate_units": 1000,
+        "rate_rubles": 100
+      },
+      "formula": "floor(minor*rate_units/(100*rate_rubles))",
+      "recomputed": 1000,
+      "documented": 1000,
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE13",
+      "inputs": {
+        "credit": 3,
+        "original_minor": 100,
+        "cumulative_refunds": [
+          1,
+          2,
+          100
+        ]
+      },
+      "formula": "ceil(credit*returned_minor/original_minor); deltas from previous cumulative",
+      "recomputed": {
+        "returned": [
+          1,
+          1,
+          3
+        ],
+        "deltas": [
+          1,
+          0,
+          2
+        ]
+      },
+      "documented": {
+        "returned": [
+          1,
+          1,
+          3
+        ],
+        "deltas": [
+          1,
+          0,
+          2
+        ]
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    },
+    {
+      "example_id": "FE14",
+      "inputs": {
+        "restore": 7,
+        "debt": 5
+      },
+      "formula": "repay=min(restore,debt); net=restore-repay",
+      "recomputed": {
+        "restore": 7,
+        "repay": -5,
+        "net": 2
+      },
+      "documented": {
+        "restore": 7,
+        "repay": -5,
+        "net": 2
+      },
+      "match": true,
+      "method": "Python fractions.Fraction; integer arithmetic; synthetic documentation arithmetic only, no runtime experiment"
+    }
+  ]
+}

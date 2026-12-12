@@ -1,4 +1,4 @@
-"""Shared test consent documents and version for Telegram and Mini App."""
+"""Package bootstrap/demo documents. Runtime authority is PostgreSQL R1-21."""
 from importlib.resources import files
 
 # Change together with both documents, after coordinating all direct SQL readers.
@@ -15,6 +15,4 @@ def documents():
 
 
 async def is_current(conn, user_id):
-    return bool(await conn.fetchval(
-        'SELECT EXISTS(SELECT 1 FROM identities WHERE user_id=$1 AND terms_version=$2 AND accepted_at IS NOT NULL)',
-        user_id, CURRENT_VERSION))
+    return bool(await conn.fetchval('SELECT r121_consent_current($1)',user_id))

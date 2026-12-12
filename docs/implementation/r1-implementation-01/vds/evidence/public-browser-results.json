@@ -1,0 +1,46 @@
+{
+  "observed_at": "2026-12-02T17:51:52.434Z",
+  "evidence": "REAL_PUBLIC_NETWORK_ORDINARY_BROWSER_NO_AUTH_NO_MUTATIONS_NOT_NATIVE",
+  "deployed_identity": "NOT_ESTABLISHED",
+  "results": [
+    {
+      "host": "flowgen.jcmir.ru",
+      "observed_at": "2026-12-02T17:51:51.950Z",
+      "transport": "CONFIGURED_HTTPS_PROXY_REAL_NETWORK_NO_MOCK",
+      "tls": "STRICT_BROWSER_DEFAULT_TRUST_NO_IGNORE",
+      "auth": "NONE",
+      "blocked_mutations": [],
+      "responses": [],
+      "failed_requests": [
+        {
+          "url": "https://flowgen.jcmir.ru/",
+          "error": "net::ERR_CERT_AUTHORITY_INVALID"
+        }
+      ],
+      "page_errors": [],
+      "widths": [],
+      "error": "page.goto: net::ERR_CERT_AUTHORITY_INVALID at https://flowgen.jcmir.ru/\nCall log:\n\u001b[2m  - navigating to \"https://flowgen.jcmir.ru/\", waiting until \"networkidle\"\u001b[22m\n",
+      "classification": "BLOCKED_BROWSER_NAVIGATION_OR_TLS"
+    },
+    {
+      "host": "admin.flowgen.jcmir.ru",
+      "observed_at": "2026-12-02T17:51:52.249Z",
+      "transport": "CONFIGURED_HTTPS_PROXY_REAL_NETWORK_NO_MOCK",
+      "tls": "STRICT_BROWSER_DEFAULT_TRUST_NO_IGNORE",
+      "auth": "NONE",
+      "blocked_mutations": [],
+      "responses": [],
+      "failed_requests": [
+        {
+          "url": "https://admin.flowgen.jcmir.ru/",
+          "error": "net::ERR_CERT_AUTHORITY_INVALID"
+        }
+      ],
+      "page_errors": [],
+      "widths": [],
+      "error": "page.goto: net::ERR_CERT_AUTHORITY_INVALID at https://admin.flowgen.jcmir.ru/\nCall log:\n\u001b[2m  - navigating to \"https://admin.flowgen.jcmir.ru/\", waiting until \"networkidle\"\u001b[22m\n",
+      "classification": "BLOCKED_BROWSER_NAVIGATION_OR_TLS"
+    }
+  ],
+  "redaction": "Internal proxy socket address/port omitted; HTTP/DNS/TLS outcomes retained."
+}

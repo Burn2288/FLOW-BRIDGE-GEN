@@ -138,20 +138,38 @@ async def post_task_rewards(conn, quote_id=None):
         FOR UPDATE OF c SKIP LOCKED
     """, quote_id)
     for row in rows:
-        sources = await conn.fetch("""
-            SELECT a.amount,f.origin,f.user_id,f.mode,l.kind,l.user_id AS credit_user,
-                   l.mode AS credit_mode,l.payment_id AS credit_payment,p.id AS payment_id,
-                   p.user_id AS payer,p.status,t.state,t.returned_minor
-            FROM wallet_funding_allocations a JOIN wallet_funding_lots f ON f.id=a.lot_id
-            LEFT JOIN ledger l ON l.id=f.credit_ledger_id
-            LEFT JOIN payments p ON p.id=f.payment_id
-            LEFT JOIN topup_orders t ON t.payment_id=p.id
-            WHERE a.debit_ledger_id=$1
-        """, row['reserve_ledger_id'])
+        try:
+            async with conn.transaction():
+                sources = await conn.fetch("""
+                    SELECT a.amount,f.origin,f.referral_policy_marker,f.user_id,f.mode,l.kind,
+                           l.user_id AS credit_user,l.mode AS credit_mode,
+                           l.payment_id AS credit_payment,p.id AS payment_id,
+                           p.user_id AS payer,p.status,t.state,t.returned_minor
+                    FROM wallet_funding_allocations a JOIN wallet_funding_lots f ON f.id=a.lot_id
+                    LEFT JOIN ledger l ON l.id=f.credit_ledger_id
+                    LEFT JOIN payments p ON p.id=f.payment_id
+                    LEFT JOIN topup_orders t ON t.payment_id=p.id
+                    WHERE a.debit_ledger_id=$1
+                """, row['reserve_ledger_id'])
+        except Exception as exc:
+            if type(exc).__name__ != 'UndefinedColumnError':
+                raise
+            sources = await conn.fetch("""
+                SELECT a.amount,f.origin,'CAPTURE_V1'::text AS referral_policy_marker,
+                       f.user_id,f.mode,l.kind,l.user_id AS credit_user,
+                       l.mode AS credit_mode,l.payment_id AS credit_payment,p.id AS payment_id,
+                       p.user_id AS payer,p.status,t.state,t.returned_minor
+                FROM wallet_funding_allocations a JOIN wallet_funding_lots f ON f.id=a.lot_id
+                LEFT JOIN ledger l ON l.id=f.credit_ledger_id
+                LEFT JOIN payments p ON p.id=f.payment_id
+                LEFT JOIN topup_orders t ON t.payment_id=p.id
+                WHERE a.debit_ledger_id=$1
+            """, row['reserve_ledger_id'])
         if sum(s['amount'] for s in sources) != -row['dr']:
             continue
         paid = sum(s['amount'] for s in sources if (
-            s['origin'] == 'PAID' and s['mode'] == s['credit_mode'] == 'live'
+            s['origin'] == 'PAID' and s['referral_policy_marker'] == 'CAPTURE_V1'
+            and s['mode'] == s['credit_mode'] == 'live'
             and s['user_id'] == s['credit_user'] == s['payer'] == row['user_id']
             and s['payment_id'] == s['credit_payment'] and s['kind'] in ('payment', 'topup')
             and s['status'] == 'succeeded'
