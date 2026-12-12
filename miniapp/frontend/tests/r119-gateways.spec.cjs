@@ -569,7 +569,7 @@ async function runUserBalanceTests(browser) {
   await page.waitForFunction(() => document.querySelector('#status').textContent === 'Подключено');
 
   // Open #account -> #balance (0 gateways)
-  await page.click('[data-panel=account]');
+  await page.click('.fb-header [data-nav-panel=account]');
   await page.click('[data-panel=balance]');
   await page.waitForSelector('#r119-topup-message');
   assert((await page.textContent('#r119-topup-message')).includes(ZERO_MSG), 'zero gateways shows exact Russian message');

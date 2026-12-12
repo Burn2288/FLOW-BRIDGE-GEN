@@ -57,12 +57,12 @@
       subtitle: 'Ваш помощник в творчестве на каждый день!',
     },
     {
-      title: 'Четыре AI-студии в одном окне',
-      subtitle: 'Фото, видео, озвучка текста и музыка с прозрачным расчётом.',
+      title: 'Воплощай идеи в жизнь',
+      subtitle: 'Превращай свои истории в яркое видео.',
     },
     {
-      title: 'Единая библиотека и история работ',
-      subtitle: 'Просматривайте, скачивайте и повторяйте удачные запуски.',
+      title: 'Твой звук. Твои правила.',
+      subtitle: 'Озвучивай идеи и создавай свою музыку.',
     },
   ];
 
@@ -526,7 +526,8 @@
       return;
     }
     const val = String(lastWallet.available);
-    span.textContent = lastWallet.mode === 'demo' ? `${val} DEMO` : val;
+    const unit = lastWallet.unit || DEFAULT_UNIT;
+    span.textContent = `${val} ${lastWallet.mode === 'demo' ? 'DEMO' : unit === DEFAULT_UNIT ? 'ток.' : unit === 'RUB' ? '₽' : unit}`;
   }
 
   function formatDebtText(wallet, unit) {
@@ -568,7 +569,7 @@
       p.dataset.error = 'true';
       left.append(p);
       const art = node('div', undefined, 'fb-wallet-art');
-      art.append(artSvg('coins3d'));
+      art.append(homeCoinArt());
       errWrap.append(left, art);
       const topupBtn = node('button', '+ Пополнить баланс ›', 'fb-cta-btn fb-full-cta');
       topupBtn.type = 'button';
@@ -577,7 +578,9 @@
       return;
     }
 
-    const unit = lastWallet.unit || DEFAULT_UNIT;
+    const serverUnit = lastWallet.unit || DEFAULT_UNIT;
+    const unit = lastWallet.mode === 'demo' ? 'DEMO' : serverUnit === DEFAULT_UNIT ? 'ток.' : serverUnit === 'RUB' ? '₽' : serverUnit;
+    box.title = `Единица учёта: ${serverUnit}${lastWallet.mode === 'demo' ? ' · DEMO — тестовые средства' : ''}`;
     const avail = String(lastWallet.available);
     const res = lastWallet.reserved !== undefined && lastWallet.reserved !== null ? String(lastWallet.reserved) : 'н/д';
     const isDemo = lastWallet.mode === 'demo';
@@ -594,14 +597,14 @@
       node('p', 'Творчество требует оплаты', 'muted'),
     );
     const art = node('div', undefined, 'fb-wallet-art');
-    art.append(artSvg('coins3d'));
+    art.append(homeCoinArt());
     top.append(infoCol, art);
 
     const grid = node('div', undefined, 'fb-balance-box');
 
     const cellAvail = node('div', undefined, 'fb-balance-cell');
     const coinBadge = node('span', undefined, 'fb-header-coins');
-    coinBadge.append(artSvg('coins3d'));
+    coinBadge.append(homeCoinArt());
     const availText = node('div');
     availText.append(
       node('span', 'Ваш баланс', 'fb-balance-label'),
@@ -637,25 +640,80 @@
     box.append(cta);
   }
 
+  function homeCoinArt() {
+    const spec = ART_TEMPLATES.coins3d;
+    const body = spec.body.replace(/<path[^>]+\/>/g, '');
+    const art = makeSvgNode(spec.vb, body);
+    const mark = document.querySelector('.fb-brand-logo path');
+    if (mark) {
+      const emblem = mark.cloneNode(true);
+      emblem.setAttribute('fill', '#DEC8FF');
+      emblem.setAttribute('transform', 'translate(36 53) scale(.63)');
+      art.append(emblem);
+    }
+    return art;
+  }
+
   /* ---------------- Home Recent Projects (01) ---------------- */
   function bindHeroCarousel() {
+    const banner = el('fb-home-banner-col');
+    if (!banner || banner.dataset.carouselBound === 'true') return;
+    banner.dataset.carouselBound = 'true';
     const titleEl = el('home-title');
     const subEl = el('fb-home-hero-sub');
-    const dots = document.querySelectorAll('#fb-home-banner-col .fb-carousel-dot');
+    const dots = banner.querySelectorAll('.fb-carousel-dot');
     const heroArt = el('fb-home-hero-art');
-    if (heroArt && !heroArt.childElementCount) heroArt.replaceChildren(artSvg('photo3d'));
-
+    const artNames = ['photo3d', 'video3d', 'speech3d'];
     const applySlide = idx => {
-      heroSlideIndex = Math.max(0, Math.min(HERO_SLIDES.length - 1, idx));
+      heroSlideIndex = (idx + HERO_SLIDES.length) % HERO_SLIDES.length;
       const slide = HERO_SLIDES[heroSlideIndex];
       if (titleEl) titleEl.textContent = slide.title;
       if (subEl) subEl.textContent = slide.subtitle;
-      dots.forEach((dot, i) => dot.setAttribute('aria-selected', i === heroSlideIndex ? 'true' : 'false'));
+      if (heroArt) {
+        const spec = ART_TEMPLATES[artNames[heroSlideIndex]];
+        const body = spec.body.replace('#21184B', '#6B2BD1').replace('#F5F3FC', '#DBBBFF').replace('#B093FF', '#B46AFF').replace('#483096', '#53259B');
+        const art = makeSvgNode(spec.vb, body);
+        if (heroSlideIndex === 1) {
+          const frames = makeSvgNode(spec.vb, '<g transform="rotate(9 90 70)" stroke="#AD73F7" stroke-width="1.5"><rect x="22" y="51" width="133" height="65" rx="9" fill="#4D228A"/><path d="M25 62H153M25 105H153"/><path d="M35 54V60M50 54V60M130 54V60M145 54V60M35 107V113M50 107V113M130 107V113M145 107V113" stroke-width="4"/></g>');
+          art.insertBefore(frames.firstElementChild, art.children[2] || null);
+        }
+        // Home artwork can evolve without changing Studio or Account artwork.
+        if (heroSlideIndex === 2) {
+          const headphones = makeSvgNode('0 0 180 140', '<path d="M24 79V61C24 26 49 9 90 9C131 9 156 26 156 61V79" stroke="#A16CFF" stroke-width="7"/><rect x="17" y="60" width="17" height="39" rx="8" fill="#8147DA" stroke="#D6BDFF"/><rect x="146" y="60" width="17" height="39" rx="8" fill="#8147DA" stroke="#D6BDFF"/>');
+          for (const child of [...headphones.children]) art.append(child);
+        }
+        art.dataset.theme = ['photo', 'video', 'sound'][heroSlideIndex];
+        heroArt.replaceChildren(art);
+      }
+      dots.forEach((dot, i) => {
+        dot.setAttribute('aria-selected', i === heroSlideIndex ? 'true' : 'false');
+        dot.tabIndex = i === heroSlideIndex ? 0 : -1;
+      });
     };
-
     dots.forEach((dot, idx) => {
       dot.onclick = () => applySlide(idx);
+      dot.onkeydown = event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        applySlide(event.key === 'Home' ? 0 : event.key === 'End' ? 2 : heroSlideIndex + (event.key === 'ArrowRight' ? 1 : -1));
+        dots[heroSlideIndex].focus();
+      };
     });
+    let touchStart = null;
+    banner.addEventListener('touchstart', event => {
+      touchStart = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+    }, { passive: true });
+    banner.addEventListener('touchend', event => {
+      if (!touchStart || event.touches.length || !event.changedTouches.length) { touchStart = null; return; }
+      const dx = event.changedTouches[0].clientX - touchStart.x;
+      const dy = event.changedTouches[0].clientY - touchStart.y;
+      touchStart = null;
+      if (Math.abs(dx) >= 35 && Math.abs(dx) > Math.abs(dy) * 1.4) applySlide(heroSlideIndex + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    banner.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
+    const workshop = el('fb-home-workshop');
+    if (workshop) workshop.onclick = () => showUnavailable({ code: 'WORKSHOP_UNAVAILABLE', origin: 'home' });
+    applySlide(heroSlideIndex);
   }
 
   function renderRecentItemsList(targetEl, items, { compact = false } = {}) {
@@ -675,6 +733,9 @@
       openBtn.type = 'button';
 
       const thumb = node('span', undefined, 'fb-recent-thumb');
+      thumb.setAttribute('role', 'img');
+      thumb.setAttribute('aria-label', 'Превью недоступно');
+      thumb.title = 'Превью недоступно';
       const kind = item.kind || 'image';
       const miniMap = { image: 'photo3d', video: 'video3d', audio: 'speech3d', music: 'music3d' };
       thumb.append(artSvg(miniMap[kind] || 'photo3d'));
@@ -683,8 +744,11 @@
       const titleText = item.excerpt || item.prompt || (item.model?.title) || `Работа (${kind})`;
       meta.append(
         node('span', String(titleText).slice(0, 42), 'fb-recent-title'),
-        node('span', formatRelativeStamp(item.created_at) || kind, 'fb-recent-date'),
+        node('span', targetEl.id === 'fb-home-recent-list' && item.created_at && !Number.isNaN(Date.parse(item.created_at))
+          ? new Date(item.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+          : formatRelativeStamp(item.created_at) || kind, 'fb-recent-date'),
       );
+      openBtn.title = `${titleText}${item.created_at ? ' · ' + formatRelativeStamp(item.created_at) : ''}`;
       openBtn.append(thumb, meta);
 
       const openTarget = () => {

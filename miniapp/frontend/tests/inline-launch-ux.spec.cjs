@@ -38,7 +38,7 @@ const root=process.env.S4_FRONTEND_ROOT||path.resolve(__dirname,'..');
    for(const width of [320,360,390,430,1280]){
     await page.setViewportSize({width,height:820});
     check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no overflow '+admin+'/'+mode+'/'+width);
-    check(await page.locator(home+' .section-card').count()===5,'five retained shell functions');
+    check(await page.locator(home+' .section-card').count()===(admin?5:2),'approved surface entry count');
     if(admin){
      check((await page.locator(home).textContent()).includes('Управление и аналитика'),'approved subtitle');
      check(await page.locator(home+' [data-route=provider-settings]').isEnabled(),'R112 settings entry enabled');
@@ -64,7 +64,7 @@ const root=process.env.S4_FRONTEND_ROOT||path.resolve(__dirname,'..');
      check(await page.locator('#admin-access h1').evaluate(e=>e===document.activeElement),'admin heading focus');
      await page.evaluate(()=>fixtureBack.callback());check(await page.locator(home).isVisible(),'admin Back home');
     }else{
-     await page.locator('[data-panel=studio]').click();await page.locator('#studio [data-panel=work-library]').click();
+     await page.locator('.fb-bottom-nav [data-nav-panel=studio]').click();await page.locator('#studio [data-panel=work-library]').click();
      check(await page.locator('#work-library').isVisible(),'nested user library');await page.evaluate(()=>fixtureBack.callback());
      check(await page.locator('#studio').isVisible(),'library Back parent');await page.evaluate(()=>fixtureBack.callback());
     }

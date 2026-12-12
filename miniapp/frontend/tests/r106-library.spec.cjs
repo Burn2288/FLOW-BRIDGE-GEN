@@ -71,7 +71,7 @@ const draft = {binding_id:'fixture:family:model:images.generate',category:'image
   });
   await page.goto('https://flowgen.jcmir.ru/');
   await page.waitForFunction(()=>document.querySelector('#status').textContent==='Подключено');
-  await page.getByRole('button',{name:'Открыть студию',exact:false}).first().click();
+  await page.locator('.fb-bottom-nav [data-nav-panel=studio]').click();
   await page.getByRole('button',{name:'Мои работы',exact:false}).click();
   return {page,context,state,errors};
  }

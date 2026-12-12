@@ -42,16 +42,16 @@ const sdk=`window.fixtureBack={visible:false,callback:null};window.Telegram={Web
    await p.getByText('Подключено',{exact:true}).waitFor();
    for(const width of [320,360,390,430,1280]){
     await p.setViewportSize({width,height:800});
-    check(await p.locator('#home .section-card').count()===5,'five user entry cards');
+    check(await p.locator('#home .section-card').count()===2,'two approved Home shortcuts');
     for(const panel of ['account','referral','support','information','studio']){
-     await p.locator('#home [data-panel='+panel+']').click();
+     await p.locator(panel==='referral' ? '#home [data-panel=referral]' : panel==='account' ? '.fb-header [data-nav-panel=account]' : '.fb-bottom-nav [data-nav-panel='+panel+']').click();
      check(await p.locator('#'+panel).isVisible(),'reachable '+panel);
      check(await p.locator('#'+panel+' h1').evaluate(e=>e===document.activeElement),'heading focus '+panel);
      check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no overflow '+panel+'/'+width);
      await p.evaluate(()=>fixtureBack.callback());
      check(await p.locator('#home').isVisible(),'parent Back '+panel);
     }
-    await p.locator('#home [data-panel=studio]').click();await p.locator('#studio [data-panel=catalogue]').click();
+    await p.locator('.fb-bottom-nav [data-nav-panel=studio]').click();await p.locator('#studio [data-panel=catalogue]').click();
     for(const operation of operations){
      await p.locator('#studio-select').selectOption(operation);
      if(mode==='ready'){

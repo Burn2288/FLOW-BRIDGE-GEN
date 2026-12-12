@@ -572,7 +572,7 @@ async function runUserTests(browser) {
   await page.waitForFunction(() => document.querySelector('#status').textContent === 'Подключено');
 
   // Open U31 Support Hub & U33 List
-  await page.click('[data-panel=support]');
+  await page.click('.fb-bottom-nav [data-nav-panel=support]');
   await page.waitForSelector('#r122-user-policy-banner');
   await page.waitForFunction(() => document.querySelectorAll('#owner-support-list li').length === 2);
   assert.equal(await page.locator('#owner-support-list li').count(), 2);

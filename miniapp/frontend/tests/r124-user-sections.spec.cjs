@@ -196,7 +196,7 @@ function startMockServer(state) {
       }
 
       if (p === '/api/v1/catalogue') return sendJson(200, { models: [], availability: {}, studios: [] });
-      if (p === '/api/v1/works') return sendJson(200, { works: [], items: [], next_cursor: null });
+      if (p === '/api/v1/works') return sendJson(200, { works: [], items: u.searchParams.get('kind') === 'image' ? state.recentItems || [] : [], next_cursor: null });
       if (p === '/api/v1/jobs') return sendJson(200, { jobs: [] });
       if (p === '/api/v1/support') return sendJson(200, { data: { items: [], next_cursor: null } });
       if (p === '/api/v1/referral') return sendJson(200, { code: 'REF-124', has_referrer: false });
@@ -319,7 +319,7 @@ async function runWalletOutageCheck(browser) {
     await page.reload();
     await page.waitForFunction(() => document.querySelector('#status').textContent === 'Подключено');
     state.walletOutage = true;
-    await page.click('#home [data-panel="account"]');
+    await page.click('.fb-header [data-nav-panel="account"]');
     await page.waitForFunction(() => document.querySelector('#r124-account-card').textContent.includes('Не удалось загрузить'));
     const acctAvail = await page.textContent('#r124-account-available');
     const acctRes = await page.textContent('#r124-account-reserved');
@@ -333,24 +333,71 @@ async function runWalletOutageCheck(browser) {
 }
 
 async function runFullWalkthrough(browser) {
-  const state = buildState();
+  const state = buildState({recentItems: [1,2,3].map(id => ({id,kind:'image',excerpt:'Synthetic project '+id,created_at:'2026-12-12T10:00:00Z'}))});
   const { server, baseUrl } = await startMockServer(state);
   try {
     const { context, page, errors } = await setupBrowserPage(browser, baseUrl);
     await page.waitForFunction(() => document.querySelector('#status').textContent === 'Подключено');
 
-    // Verify 5 top-level sections, zero admin controls, and nested library reachability
-    assert.equal(await page.locator('#home .section-card').count(), 5, '5 top-level sections on U03 home');
+    // Verify the approved two Home shortcuts, zero admin controls, and retained routes
+    assert.equal(await page.locator('#home .section-card').count(), 2, 'two approved Home shortcuts');
     assert.equal(await page.getByRole('button', { name: 'Администрирование', exact: true }).count(), 0, 'zero admin controls in user app');
     assert.equal(await page.locator('#administration:visible').count(), 0);
     await assertNoOverflow(page, 'home');
 
+    assert.deepEqual(await page.locator('#home .section-card strong').allTextContents(), ['Пригласить друга', 'Мастерская монтажа']);
+    assert((await page.textContent('#r124-home-wallet')).includes('1250 ток.'));
+    assert(!(await page.textContent('#r124-home-wallet')).includes('₽'), 'tokens must not become rubles');
+    await page.locator('[data-hero-slide="1"]').click();
+    assert.equal(await page.textContent('#home-title'), 'Воплощай идеи в жизнь');
+    assert.equal(await page.locator('#fb-home-hero-art svg').getAttribute('data-theme'), 'video');
+    async function swipe(dx, dy = 0) {
+      return page.locator('#fb-home-banner-col').evaluate((banner, {dx, dy}) => {
+        const start = new Touch({identifier:1,target:banner,clientX:150,clientY:100});
+        const end = new Touch({identifier:1,target:banner,clientX:150+dx,clientY:100+dy});
+        banner.dispatchEvent(new TouchEvent('touchstart',{touches:[start],bubbles:true}));
+        const event = new TouchEvent('touchend',{touches:[],changedTouches:[end],bubbles:true,cancelable:true});
+        banner.dispatchEvent(event);
+        return event.defaultPrevented;
+      }, {dx,dy});
+    }
+    assert.equal(await swipe(-80), false, 'swipe never cancels native scrolling');
+    assert.equal(await page.locator('#fb-home-hero-art svg').getAttribute('data-theme'), 'sound');
+    await swipe(80);
+    assert.equal(await page.locator('#fb-home-hero-art svg').getAttribute('data-theme'), 'video');
+    await swipe(40,100);
+    assert.equal(await page.locator('#fb-home-hero-art svg').getAttribute('data-theme'), 'video', 'vertical gesture does not change slide');
+    await page.locator('[data-hero-slide="0"]').click();
+    await page.locator('[data-hero-slide="0"]').press('ArrowLeft');
+    assert.equal(await page.locator('#fb-home-hero-art svg').getAttribute('data-theme'), 'sound', 'keyboard wraps');
+    await page.locator('[data-hero-slide="0"]').click();
+    await page.locator('#fb-home-workshop').click();
+    await page.waitForSelector('#unavailable:not([hidden])');
+    assert((await page.textContent('#r124-unavailable-card')).includes('ещё не реализована'));
+    await page.locator('#r124-unavailable-home').click();
+    await page.locator('#home [data-panel="referral"]').click();
+    await page.waitForSelector('#referral:not([hidden])');
+    await page.evaluate(() => fixtureBack.callback());
+
+    await page.setViewportSize({width:390,height:844});
+    const geometry = await page.locator('#fb-home-recent-list .fb-recent-open').evaluateAll(rows => rows.map(row => {
+      const thumb = row.querySelector('.fb-recent-thumb').getBoundingClientRect();
+      const meta = row.querySelector('.fb-recent-meta').getBoundingClientRect();
+      return {horizontal:meta.x >= thumb.right, height:row.getBoundingClientRect().height};
+    }));
+    assert.equal(geometry.length, 3);
+    assert(geometry.every(row => row.horizontal && row.height <= 52), 'three compact horizontal project rows');
+    const walletBottom = await page.locator('#r124-home-wallet').evaluate(el => el.getBoundingClientRect().bottom);
+    const navTop = await page.locator('.fb-bottom-nav').evaluate(el => el.getBoundingClientRect().top);
+    assert(walletBottom <= navTop, 'wallet visible above navigation at 390x844');
+    if (process.env.HOME_PREVIEW_PATH) await page.screenshot({path:process.env.HOME_PREVIEW_PATH,fullPage:true});
+
     // Keyboard focusable control check
-    await page.locator('#home [data-panel="account"]').focus();
-    assert(await page.evaluate(() => document.activeElement?.dataset?.panel === 'account'), 'home card focusable by keyboard');
+    await page.locator('.fb-header [data-nav-panel="account"]').focus();
+    assert(await page.evaluate(() => document.activeElement?.dataset?.navPanel === 'account'), 'home card focusable by keyboard');
 
     // Check nested library reachability + BackButton
-    await page.click('#home [data-panel="studio"]');
+    await page.click('.fb-bottom-nav [data-nav-panel="studio"]');
     assert(await page.evaluate(() => fixtureBack.visible), 'BackButton shown on studio');
     await page.click('#studio [data-panel="work-library"]');
     await page.waitForSelector('#work-library:not([hidden])');
@@ -361,7 +408,7 @@ async function runFullWalkthrough(browser) {
     assert(!(await page.evaluate(() => fixtureBack.visible)), 'BackButton hidden at home');
 
     // U20: Account card shows available, reserved, debt separately + consent + observed name
-    await page.click('#home [data-panel="account"]');
+    await page.click('.fb-header [data-nav-panel="account"]');
     await page.waitForSelector('#r124-account-available');
     const acctText = await page.textContent('#r124-account-card');
     assert(acctText.includes('1250 darkflow_token'), 'U20 available shown with darkflow_token');
@@ -440,7 +487,7 @@ async function runFullWalkthrough(browser) {
 
     // U36 Information -> U37 Legal (terms & privacy) -> U38 Help
     await page.click('[data-panel="home"]');
-    await page.click('#home [data-panel="information"]');
+    await page.click('.fb-bottom-nav [data-nav-panel="information"]');
     await page.waitForSelector('#r124-info-terms-btn');
     await assertNoOverflow(page, 'information');
 

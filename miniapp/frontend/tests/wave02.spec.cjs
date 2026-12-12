@@ -66,7 +66,7 @@ const sdk = `window.fixtureBack={visible:false,callback:null};window.fixtureEven
           check(await page.locator('#admin-access').isVisible(), 'Back returns access');
           await page.evaluate(() => fixtureBack.callback());
         } else {
-          await page.locator('[data-panel=studio]').click();
+          await page.locator('.fb-bottom-nav [data-nav-panel=studio]').click();
           await page.getByRole('button',{name:'Каталог моделей'}).click();
           await page.evaluate(() => fixtureBack.callback());
           check(await page.locator('#studio').isVisible(), 'Back restores studio');

@@ -425,7 +425,7 @@ function readReqBody(req) {
 
     // 1. Outage test (503) -> honest error + retry without fake zero balance
     catalogueOutage = true;
-    await page.locator('[data-panel="studio"]').click();
+    await page.locator('.fb-bottom-nav [data-nav-panel=studio]').click();
     await page.waitForFunction(() => document.querySelector('#r117-studios-host')?.textContent?.includes('Не удалось') || document.querySelector('#r117-studios-host')?.textContent?.includes('временно недоступен'));
     catalogueOutage = false;
     await page.locator('#r117-studios-host').getByRole('button', { name: 'Повторить' }).click();

@@ -171,7 +171,7 @@ const root = path.resolve(__dirname, '..');
     assert.equal(await f.page.locator('#access-confirm').evaluate(e => e.open),false);
     assert.equal(f.state.requests,before);
    } else {
-    await f.page.click('[data-panel=support]');
+    await f.page.click('.fb-bottom-nav [data-nav-panel=support]');
     await f.page.waitForFunction(() => document.querySelector('#support-status').textContent.includes('Обращений пока нет'));
     const before = f.state.requests; await f.page.click('#owner-support-create');
     assert.match(await f.page.textContent('#support-status'),/Введите текст/);

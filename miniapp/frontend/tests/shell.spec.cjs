@@ -73,7 +73,7 @@ check(body.telegram_id==='456' || u.pathname.endsWith('/revoke'),'ID preserved a
   check(f.errors.length===0,'no script errors: '+f.errors.join(','));
   check(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--telegram-safe-top').trim())==='16px','max safe inset adapter');
   if(!admin){
-   await p.getByRole('button',{name:'Открыть студию'}).click();check(await p.evaluate(()=>fixtureBack.visible),'native back adapter shows');
+   await p.locator('.fb-bottom-nav [data-nav-panel=studio]').click();check(await p.evaluate(()=>fixtureBack.visible),'native back adapter shows');
    await p.getByRole('button',{name:'Каталог моделей'}).click();check(await p.locator('#catalogue-empty').isVisible(),'empty catalogue');
    await p.evaluate(()=>fixtureBack.callback());check(await p.locator('#studio').isVisible(),'native back returns parent');
    await p.getByRole('button',{name:'Мои работы',exact:true}).click();check(await p.locator('#work-library [data-library-kind]').count()===4,'four library categories');
@@ -126,7 +126,7 @@ check(body.telegram_id==='456' || u.pathname.endsWith('/revoke'),'ID preserved a
 
  for(const count of [0,1,5,6,10,11]){
   const f=await setup(false,{works:count});const p=f.page;
-  await p.getByRole('button',{name:'Открыть студию'}).click();await p.getByRole('button',{name:'Мои работы',exact:true}).click();
+  await p.locator('.fb-bottom-nav [data-nav-panel=studio]').click();await p.getByRole('button',{name:'Мои работы',exact:true}).click();
   await p.locator('[data-library-kind=image]').click();
   let seen=0;
   for(let displayPage=0;displayPage<3;displayPage++){
