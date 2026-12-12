@@ -29,10 +29,16 @@ async def open_panel(page, panel):
     """Use only actual R1 shell controls; no injected product controls."""
     await page.locator('[data-panel="home"]').click()
     if panel in ('catalogue', 'library'):
-        await page.locator('#home [data-panel="studio"]').click()
+        await page.locator('.fb-bottom-nav [data-nav-panel="studio"]').click()
     elif panel in ('balance', 'settings', 'profile'):
-        await page.locator('#home [data-panel="account"]').click()
-    await page.locator('[data-panel="' + panel + '"]:visible').click()
+        await page.locator('.fb-header [data-nav-panel="account"]').click()
+    if panel == 'account':
+        selector = '.fb-header [data-nav-panel="account"]'
+    elif panel in ('studio', 'support', 'information'):
+        selector = '.fb-bottom-nav [data-nav-panel="' + panel + '"]'
+    else:
+        selector = '[data-panel="' + panel + '"]:visible'
+    await page.locator(selector).click()
 
 
 async def browser_api(page, path, *, method='GET', body=None, expected=200):
